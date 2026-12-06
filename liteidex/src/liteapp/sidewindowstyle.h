@@ -33,7 +33,7 @@ class QToolButton;
 
 struct SideActionState
 {
-    QWidget *toolBtn;
+    QAction *tabAction;
     QWidget *widget;
     QList<QWidget*> widgetList;
     QList<QAction*> widgetActions;
@@ -94,7 +94,6 @@ public:
 signals:
     void moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*);
 protected slots:
-    void setHideToolBar(bool b);
     void dockVisible(bool);
     void toggledAction(bool b);
     void currenActionChanged(QAction *org, QAction *act);
@@ -120,7 +119,6 @@ public:
     OutputDockWidget *dockWidget() const;
     void addAction(QAction *action, QWidget *widget, const QString &id, const QString &title, QList<QAction*> widgetActions, QList<QWidget*> widgetList);
     void removeAction(QAction *action);
-    void setHideToolBar(bool b);
     virtual QAction *findToolAction(QWidget *widget) const;
     virtual QToolBar *toolBar() const { return m_toolBar; }
     virtual QMap<QAction*,SideActionState*> actionMap() const { return m_actionStateMap; }
@@ -135,7 +133,6 @@ protected:
    // QAction  *spacerAct;
     OutputDockWidget *m_dock;
     QMap<QAction*,SideActionState*> m_actionStateMap;
-    bool m_bHideToolBar;
 };
 
 class SideWindowStyle : public IWindowStyle

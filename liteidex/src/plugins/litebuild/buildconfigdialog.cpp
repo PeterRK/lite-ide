@@ -131,22 +131,16 @@ void BuildConfigDialog::resizeTableView(QTableView *tableView)
     QAbstractItemModel *model = tableView->model();
     if (model && model->columnCount() >= 2) {
         tableView->resizeColumnToContents(0);
-#if QT_VERSION >= 0x050000
         tableView->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Interactive);
         for (int i = 1; i < model->columnCount(); i++) {
              tableView->horizontalHeader()->setSectionResizeMode(i,QHeaderView::Stretch);
         }
-#else
-        tableView->horizontalHeader()->setResizeMode(0,QHeaderView::Interactive);
-        for (int i = 1; i < model->columnCount(); i++) {
-            tableView->horizontalHeader()->setResizeMode(i,QHeaderView::Stretch);
-        }
-#endif
     }
 }
 
 void BuildConfigDialog::setBuild(LiteApi::IBuild *build, const QString &buildPath, const QMap<QString, QString> &liteEnvMap)
 {    
+    m_clearGopath = false;
     m_buildPath = buildPath;
 
     updateBuildConfigHelp(build,buildPath,liteEnvMap,m_liteideModel,m_configModel,m_customModel,m_actionModel);
@@ -156,59 +150,15 @@ void BuildConfigDialog::setBuild(LiteApi::IBuild *build, const QString &buildPat
     resizeTableView(ui->actionTableView);
     resizeTableView(ui->customTableView);
 
-#if QT_VERSION >= 0x050000
     ui->customTableView->horizontalHeader()->setSectionResizeMode(2,QHeaderView::ResizeToContents);
-#else
-    ui->customTableView->horizontalHeader()->setResizeMode(2,QHeaderView::ResizeToContents);
-#endif
 
     ui->buildIdLabel->setText(build->id());
     ui->buildFileLabel->setText(buildPath);
 
-    QString customKey = "litebuild-custom/"+buildPath;
-
-    bool use_custom_gopath = m_liteApp->settings()->value(customKey+"#use_custom_gopath",false).toBool();
-    ui->useCustomGopathGroupBox->setChecked(use_custom_gopath);
-
-    bool inherit_sys_gopath = m_liteApp->settings()->value(customKey+"#inherit_sys_gopath",true).toBool();
-    bool inherit_lite_gopath = m_liteApp->settings()->value(customKey+"#inherit_lite_gopath",true).toBool();
-    bool custom_gopath = m_liteApp->settings()->value(customKey+"#custom_gopath",false).toBool();
-
-    ui->inheritSysGopathCheckBox->setChecked(inherit_sys_gopath);
-    ui->inheritLiteGopathCheckBox->setChecked(inherit_lite_gopath);
-    ui->customGopathCheckBox->setChecked(custom_gopath);
-
-    QProcessEnvironment env = LiteApi::getSysEnvironment(m_liteApp);
-#ifdef Q_OS_WIN
-    QString sep = ";";
-#else
-    QString sep = ":";
-#endif
-
-    QStringList pathList;
-    foreach (QString path, env.value("GOPATH").split(sep,qtSkipEmptyParts)) {
-        pathList.append(QDir::toNativeSeparators(path));
-    }
-    pathList.removeDuplicates();
-    ui->sysGopathLabel->setText(pathList.join("\n"));
-
-    pathList.clear();
-    foreach (QString path, m_liteApp->settings()->value("liteide/gopath").toStringList()) {
-          pathList.append(QDir::toNativeSeparators(path));
-    }
-    pathList.removeDuplicates();
-    ui->liteGopathLabel->setText(pathList.join("\n"));
-
-    pathList.clear();
-    foreach (QString path, m_liteApp->settings()->value(customKey+"#gopath").toStringList()) {
-          pathList.append(QDir::toNativeSeparators(path));
-    }
-    pathList.removeDuplicates();
-    ui->customGopathEdit->setPlainText(pathList.join("\n"));
-
-//    QStringList saveAutoRun = m_liteApp->settings()->value(customKey+"#saveautorun").toStringList();
-//    ui->saveAutoRunEdit->setText(saveAutoRun.join(";"));
-
+    const QString key = "litebuild-custom/" + buildPath;
+    ui->projectGopathGroupBox->setVisible(m_liteApp->settings()->value(key + "#use_custom_gopath", false).toBool());
+    const auto env = LiteApi::getSysEnvironment(m_liteApp);
+    ui->customGopathEdit->setPlainText(LiteApi::projectGopathOverride(m_liteApp, key, env).join('\n'));
     updat_gopath_info();
 }
 
@@ -225,23 +175,14 @@ void BuildConfigDialog::saveGopath()
         return;
     }
 
-    QString customKey = "litebuild-custom/"+m_buildPath;
-
-    bool use_custom_gopath = ui->useCustomGopathGroupBox->isChecked();
-    bool inherit_sys_gopath = ui->inheritSysGopathCheckBox->isChecked();
-    bool inherit_lite_gopath = ui->inheritLiteGopathCheckBox->isChecked();
-    bool custom_gopath = ui->customGopathCheckBox->isChecked();
-
-//    m_liteApp->settings()->setValue(customKey+"#use_custom_gopath",use_custom_gopath);
-//    m_liteApp->settings()->setValue(customKey+"#inherit_sys_gopath",inherit_sys_gopath);
-//    m_liteApp->settings()->setValue(customKey+"#inherit_lite_gopath",inherit_lite_gopath);
-//    m_liteApp->settings()->setValue(customKey+"#custom_gopath",custom_gopath);
-//    m_liteApp->settings()->setValue(customKey+"#gopath",ui->customGopathEdit->toPlainText().split("\n"));
-    LiteApi::updateAppSetting(m_liteApp,customKey+"#use_custom_gopath",use_custom_gopath,false);
-    LiteApi::updateAppSetting(m_liteApp,customKey+"#inherit_sys_gopath",inherit_sys_gopath,true);
-    LiteApi::updateAppSetting(m_liteApp,customKey+"#inherit_lite_gopath",inherit_lite_gopath,true);
-    LiteApi::updateAppSetting(m_liteApp,customKey+"#custom_gopath",custom_gopath,false);
-    LiteApi::updateAppSetting(m_liteApp,customKey+"#gopath",ui->customGopathEdit->toPlainText().split("\n"),"");
+    const QString key = "litebuild-custom/" + m_buildPath;
+    if (!m_clearGopath) {
+        return;
+    }
+    m_clearGopath = false;
+    m_liteApp->settings()->remove(key + "#use_custom_gopath");
+    m_liteApp->settings()->remove(key + "#gopathOverride");
+    ui->projectGopathGroupBox->hide();
 
     LiteApi::IGoEnvManger *goEnv = LiteApi::getGoEnvManager(m_liteApp);
     if (goEnv) {
@@ -288,21 +229,9 @@ void BuildConfigDialog::saveAction()
 //    LiteApi::updateAppSetting(m_liteApp,key+"#saveautorun",task,QStringList());
 }
 
-void BuildConfigDialog::on_customGopathBrowserButton_clicked()
-{
-    static QString last = QDir::homePath();
-    QString dir = QFileDialog::getExistingDirectory(this, tr("Choose directory to add to GOPATH:"),
-                                                    last,
-                                                    QFileDialog::ShowDirsOnly
-                                                    | QFileDialog::DontResolveSymlinks);
-    if (!dir.isEmpty()) {
-        last = dir;
-        ui->customGopathEdit->appendPlainText(dir);
-    }
-}
-
 void BuildConfigDialog::on_customGopathClear_clicked()
 {
+    m_clearGopath = true;
     ui->customGopathEdit->clear();
 }
 
@@ -322,24 +251,8 @@ void BuildConfigDialog::on_customResetAllButton_clicked()
 
 void BuildConfigDialog::updat_gopath_info()
 {
-#ifdef Q_OS_WIN
-    QString sep = ";";
-#else
-    QString sep = ":";
-#endif
-    QString customPath;
-    QProcessEnvironment env = LiteApi::getCustomGoEnvironment(m_liteApp,m_buildPath,&customPath);
-
-    QString infoHead;
-    if (!customPath.isEmpty()) {
-        infoHead = QString("Use custom GOPATH for build path <b>%1</b>").arg(QDir::toNativeSeparators(customPath));
-    } else {
-        infoHead = "Use LiteIDE Global GOPATH";
-    }
-    QStringList gopathList = env.value("GOPATH").split(sep);
-
-    ui->gopathInfoHeadLabel->setText(infoHead);
-    ui->gopathInfoLabel->setText(gopathList.join("\n"));
+    const auto env = LiteApi::getCustomGoEnvironment(m_liteApp, m_buildPath);
+    ui->gopathInfoLabel->setPlainText(env.value("GOPATH").split(QDir::listSeparator()).join('\n'));
 }
 
 void BuildConfigDialog::updateBuildConfigHelp(LiteApi::IBuild *build, const QString &buildRootPath, const QMap<QString,QString> &liteEnvMap, QStandardItemModel *liteideModel, QStandardItemModel *configModel, QStandardItemModel *customModel, QStandardItemModel *actionModel)

@@ -37,6 +37,7 @@ copy "%LITEIDE_ROOT%\bin\gotools.exe" liteide\bin\
 copy "%LITEIDE_ROOT%\bin\gomodifytags.exe" liteide\bin\
 copy "%LITEIDE_ROOT%\bin\gopls.exe" liteide\bin\
 xcopy "%LITEIDE_ROOT%\liteide\lib\liteide\plugins\*.dll" liteide\lib\liteide\plugins /y
+for %%F in (fakevimedit.dll fakevimeditd.dll filebrowser.dll filebrowserd.dll golangpackage.dll golangpackaged.dll) do if exist "liteide\lib\liteide\plugins\%%F" del "liteide\lib\liteide\plugins\%%F"
 xcopy "%LITEIDE_ROOT%\deploy" liteide\share\liteide /e /y /i
 xcopy "%LITEIDE_ROOT%\os_deploy\windows" liteide\share\liteide /e /y /i
 exit /b 0

@@ -381,84 +381,17 @@ void GolangEdit::editorCreated(LiteApi::IEditor *editor)
     }
 
     //editor->widget()->addAction(m_commentAct);
-    QMenu *menu = LiteApi::getEditMenu(editor);
-    if (menu) {
+    for (auto *menu : {LiteApi::getEditMenu(editor), LiteApi::getContextMenu(editor)}) {
+        if (!menu) {
+            continue;
+        }
         menu->addSeparator();
-        menu->addAction(m_viewGodocAct);
-        menu->addSeparator();
-        menu->addAction(m_findInfoAct);
-        menu->addAction(m_jumpDeclAct);
-        menu->addAction(m_findUseAct);
-        menu->addAction(m_findAllUseSkipGorootAct);
-        menu->addAction(m_findAllUseSkipTestsAct);
-        menu->addAction(m_findAllUseWithGorootAct);
-        menu->addSeparator();
-        QMenu *sub = menu->addMenu(tr("Refactor"));
-        sub->addAction(m_renameSymbolAct);
-        sub->addAction(m_renameAllSymbolSkipGorootAct);
-        sub->addAction(m_renameAllSymbolWithGorootAct);
-
-#if 0 // Source Query is superseded by gopls.
-        menu->addSeparator();
-        menu->addAction(m_sourceWhatAct);
-        sub = menu->addMenu(tr("SourceQuery"));
-        sub->addAction(m_sourceCalleesAct);
-        sub->addAction(m_sourceCallersAct);
-        sub->addAction(m_sourceCallstackAct);
-        sub->addAction(m_sourceDefinitionAct);
-        sub->addAction(m_sourceDescribeAct);
-        sub->addAction(m_sourceFreevarsAct);
-        sub->addAction(m_sourceImplementsAct);
-        sub->addAction(m_sourceImplementsGopathAct);
-        sub->addAction(m_sourcePeersAct);
-        sub->addAction(m_sourcePointstoAct);
-        sub->addAction(m_sourceReferrersAct);
-        sub->addAction(m_sourceWhicherrs);
-#endif
-
-        menu->addSeparator();
-        menu->addAction(m_goAddTagsAct);
-        menu->addAction(m_goRemoveTagAct);
-    }
-    menu = LiteApi::getContextMenu(editor);
-    if (menu) {
-        menu->addSeparator();
-        menu->addAction(m_viewGodocAct);
-        menu->addSeparator();
-        menu->addAction(m_findInfoAct);
-        menu->addAction(m_jumpDeclAct);
-        menu->addAction(m_findUseAct);
-        menu->addAction(m_findAllUseSkipGorootAct);
-        menu->addAction(m_findAllUseSkipTestsAct);
-        menu->addAction(m_findAllUseWithGorootAct);
-        menu->addSeparator();
-        QMenu *sub = menu->addMenu(tr("Refactor"));
-        sub->addAction(m_renameSymbolAct);
-        sub->addAction(m_renameAllSymbolSkipGorootAct);
-        sub->addAction(m_renameAllSymbolWithGorootAct);
-        connect(menu,SIGNAL(aboutToShow()),this,SLOT(aboutToShowContextMenu()));
-
-#if 0 // Source Query is superseded by gopls.
-        menu->addSeparator();
-        menu->addAction(m_sourceWhatAct);
-        sub = menu->addMenu(tr("SourceQuery"));
-        sub->addAction(m_sourceCalleesAct);
-        sub->addAction(m_sourceCallersAct);
-        sub->addAction(m_sourceCallstackAct);
-        sub->addAction(m_sourceDefinitionAct);
-        sub->addAction(m_sourceDescribeAct);
-        sub->addAction(m_sourceFreevarsAct);
-        sub->addAction(m_sourceImplementsAct);
-        sub->addAction(m_sourceImplementsGopathAct);
-        sub->addAction(m_sourcePeersAct);
-        sub->addAction(m_sourcePointstoAct);
-        sub->addAction(m_sourceReferrersAct);
-        sub->addAction(m_sourceWhicherrs);
-#endif
-
-        menu->addSeparator();
-        menu->addAction(m_goAddTagsAct);
-        menu->addAction(m_goRemoveTagAct);
+        auto *navigation = menu->addMenu(QCoreApplication::translate("OptionsBrowser", "Go Navigation"));
+        navigation->addActions({m_jumpDeclAct, m_findUseAct, m_findAllUseSkipGorootAct,
+                                m_findAllUseSkipTestsAct, m_findAllUseWithGorootAct,
+                                m_findInfoAct, m_viewGodocAct});
+        auto *refactor = menu->addMenu(tr("Refactor"));
+        refactor->addActions({m_renameSymbolAct, m_goAddTagsAct, m_goRemoveTagAct});
     }
     m_editor = LiteApi::getLiteEditor(editor);
     if (m_editor) {
@@ -688,6 +621,15 @@ void GolangEdit::editorViewGodoc()
 
 void GolangEdit::editorJumpToDecl()
 {
+    QObject *gopls = m_liteApp->extension()->findObject("LiteApi.IGoplsService");
+    if (gopls && gopls->property("liteideGoplsActive").toBool()) {
+        auto *definition = LiteApi::findExtensionObject<QAction*>(m_liteApp, "LiteApi.GoplsDefinitionAction");
+        if (definition) {
+            definition->trigger();
+            return;
+        }
+    }
+
     bool moveLeft = false;
     int selectStart = 0;
     QString text = LiteApi::wordUnderCursor(m_plainTextEdit->textCursor(),&moveLeft,&selectStart);
@@ -704,13 +646,12 @@ void GolangEdit::editorJumpToDecl()
     m_srcData = m_editor->utf8Data();
     QFileInfo info(m_editor->filePath());
 
-    QString cmd;
+    QString cmd = FileUtil::findExecute(LiteApi::getGotools(m_liteApp));
     QStringList args;
-    if (m_useGocodeInfo) {
+    if (cmd.isEmpty()) {
         cmd  = getGocode(m_liteApp);
         args << "liteide_typesinfo" << info.fileName() << QString("%1").arg(offset) << selectionUnderCursor(m_lastCursor,moveLeft);
     } else {
-        cmd = LiteApi::getGotools(m_liteApp);
         args << "types";
         QString tags = LiteApi::getGoBuildFlagsArgument(m_liteApp,m_editor,"-tags");
         if (!tags.isEmpty()) {

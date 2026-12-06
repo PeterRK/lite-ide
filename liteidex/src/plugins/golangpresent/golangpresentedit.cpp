@@ -297,13 +297,7 @@ void GolangPresentEdit::extFinish(bool error, int code, QString /*msg*/)
             FileUtil::CopyDirectory(m_liteApp->resourcePath()+"/packages/gopresent/js",dir.path()+"/js");
             m_liteApp->appendLog("GoPresent","export "+exportInfo.filePath(),false);
             if (dlg.isExportAndView()) {
-                LiteApi::IWebKitBrowser *browser = LiteApi::getWebKitBrowser(m_liteApp);
-                if (browser) {
-                    m_liteApp->editorManager()->activeBrowser(browser);
-                    browser->openUrl(QUrl::fromLocalFile(exportInfo.filePath()));
-                } else {
-                    QDesktopServices::openUrl(QUrl::fromLocalFile(exportInfo.filePath()));
-                }
+                QDesktopServices::openUrl(QUrl::fromLocalFile(exportInfo.filePath()));
             }
         } else if (exportType == EXPORT_TYPE_PDF) {
             QString init = QFileInfo(m_editor->filePath()).absolutePath()+"/"+QFileInfo(m_editor->filePath()).completeBaseName()+".pdf";
@@ -356,7 +350,7 @@ bool GolangPresentEdit::startExportHtmlDoc(EXPORT_TYPE type)
     if (type == EXPORT_TYPE_VERIFY) {
         m_process->startEx(cmd,QStringList() << "gopresent" << "-v" << "-i" << info.fileName().toUtf8());
     } else {
-        m_process->startEx(cmd,QStringList() << "gopresent" << "-stdout" << "-i " << info.fileName().toUtf8());
+        m_process->startEx(cmd,QStringList() << "gopresent" << "-stdout" << "-i" << info.fileName());
     }
     return true;
 }

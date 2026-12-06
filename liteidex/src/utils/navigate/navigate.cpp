@@ -39,11 +39,7 @@
 
 static QString escaped(const QString &text)
 {
-#if QT_VERSION >= 0x050000
     return text.toHtmlEscaped();
-#else
-    return Qt::escape(text);
-#endif
 }
 
 NavigateBar::NavigateBar(LiteApi::IApplication *app, QObject *parent) :

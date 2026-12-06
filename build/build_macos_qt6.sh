@@ -26,7 +26,7 @@ cd "$BUILD_ROOT"
 rm -rf liteide
 mkdir -p liteide
 cp -R "$LITEIDE_ROOT/liteide/bin/LiteIDE.app" liteide/
-rm -f liteide/LiteIDE.app/Contents/PlugIns/*.a
+rm -f liteide/LiteIDE.app/Contents/PlugIns/*.a liteide/LiteIDE.app/Contents/PlugIns/libfakevimedit.dylib liteide/LiteIDE.app/Contents/PlugIns/libfakevimedit_debug.dylib liteide/LiteIDE.app/Contents/PlugIns/libfilebrowser.dylib liteide/LiteIDE.app/Contents/PlugIns/libfilebrowser_debug.dylib liteide/LiteIDE.app/Contents/PlugIns/libgolangpackage.dylib liteide/LiteIDE.app/Contents/PlugIns/libgolangpackage_debug.dylib
 cp -R "$LITEIDE_ROOT/src/liteide/Info.plist" liteide/LiteIDE.app/Contents/
 cp "$LITEIDE_ROOT/LICENSE.LGPL" "$LITEIDE_ROOT/LGPL_EXCEPTION.TXT" liteide/
 cp "$LITEIDE_ROOT/../README.md" "$LITEIDE_ROOT/../CONTRIBUTORS" liteide/
@@ -34,7 +34,6 @@ cp "$LITEIDE_ROOT/bin/gocode" "$LITEIDE_ROOT/bin/gotools" \
 	"$LITEIDE_ROOT/bin/gomodifytags" "$LITEIDE_ROOT/bin/gopls" \
 	liteide/LiteIDE.app/Contents/MacOS/
 cp -R "$LITEIDE_ROOT/deploy/." liteide/LiteIDE.app/Contents/Resources/
-cp -R "$LITEIDE_ROOT/os_deploy/macosx/." liteide/LiteIDE.app/Contents/Resources/
 # Hardened Runtime is required on Apple Silicon so CoreText/ImageIO can decode
 # Apple Color Emoji (otherwise the editor crashes at 0xbad4007 while painting).
 codesign --force --deep --options runtime --entitlements "$LITEIDE_ROOT/src/liteide/LiteIDE.entitlements" --sign - liteide/LiteIDE.app

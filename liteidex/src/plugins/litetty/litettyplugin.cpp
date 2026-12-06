@@ -43,7 +43,3 @@ bool LiteTtyPlugin::load(LiteApi::IApplication *app)
     app->extension()->addObject("LiteApi.ILiteTty",new LiteTty(this));
     return true;
 }
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

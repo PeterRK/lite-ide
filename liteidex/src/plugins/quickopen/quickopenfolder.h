@@ -26,6 +26,7 @@
 
 #include "quickopenapi/quickopenapi.h"
 #include "fileutil/findfilesthread.h"
+#include <QPointer>
 
 class QStandardItemModel;
 class QSortFilterProxyModel;
@@ -35,7 +36,6 @@ class QuickOpenFolder : public LiteApi::IQuickOpenFolder
     Q_OBJECT
 public:
     QuickOpenFolder(LiteApi::IApplication *app, QObject *parent = 0);
-    virtual ~QuickOpenFolder();
     virtual QString id() const;
     virtual QString info() const;
     virtual QString placeholderText() const;
@@ -49,12 +49,12 @@ public:
     virtual void cancel();
     virtual void setFolder(const QString &folder);
     virtual void setPlaceholderText(const QString &text);
-public slots:
+private:
     void findResult(const QStringList &fileList);
 protected:
     void startFindThread();
     LiteApi::IApplication *m_liteApp;
-    FindFilesThread *m_thread;
+    QPointer<FindFilesThread> m_thread;
     QStandardItemModel *m_model;
     QSortFilterProxyModel *m_proxyModel;
     Qt::CaseSensitivity m_matchCase;

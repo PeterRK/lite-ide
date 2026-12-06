@@ -47,12 +47,10 @@
 #include <QTextCodec>
 #include <QClipboard>
 #include <QLabel>
-#include <QStandardItemModel>
 #include <QHeaderView>
 #include <QDebug>
 #include "fileutil/fileutil.h"
 #include "liteapp.h"
-#include "openeditorswidget.h"
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -70,7 +68,6 @@ EditorManager::~EditorManager()
     delete m_tabContextNofileMenu;
     delete m_editorTabWidget;
     delete m_listMenu;
-    delete m_openEditorWidget;
     m_browserActionMap.clear();
     if (!m_nullMenu->parent()) {
         delete m_nullMenu;
@@ -101,15 +98,6 @@ bool EditorManager::initWithApp(IApplication *app)
     m_editorTabWidget->setListMenu(m_listMenu);
     connect(m_listMenu,SIGNAL(aboutToShow()),this,SLOT(aboutToShowListMenu()));
     connect(m_listGroup,SIGNAL(triggered(QAction*)),this,SLOT(triggeredListAction(QAction*)));
-
-    //create editor model
-    m_editorModel = new QStandardItemModel(this);
-
-    //create opne editor for model
-    m_openEditorWidget = new OpenEditorsWidget(app);
-    m_openEditorWidget->setEditorModel(m_editorModel);
-
-    m_liteApp->toolWindowManager()->addToolWindow(Qt::LeftDockWidgetArea,m_openEditorWidget,"OpenEditor",tr("Open Editor"),true);
 
     m_editorTabWidget->tabBar()->setTabsClosable(m_liteApp->settings()->value(LITEAPP_EDITTABSCLOSABLE,true).toBool());
     m_editorTabWidget->tabBar()->setEnableWheel(m_liteApp->settings()->value(LITEAPP_EDITTABSENABLEWHELL,true).toBool());
@@ -295,12 +283,6 @@ QList<IEditor*> EditorManager::sortedEditorList() const
     return editorList;
 }
 
-class EditorItem : public QStandardItem
-{
-public:
-    LiteApi::IEditor    *editor;
-};
-
 void EditorManager::addEditor(IEditor *editor)
 {
     QWidget *w = m_widgetEditorMap.key(editor,0);
@@ -316,11 +298,6 @@ void EditorManager::addEditor(IEditor *editor)
         LiteApi::IEditContext *context = LiteApi::getEditContext(editor);
         if (context) {
             this->addEditContext(context);
-        }
-        if (!editor->filePath().isEmpty()) {
-            QStandardItem *item = new QStandardItem(editor->name());
-            item->setToolTip(editor->filePath());
-            m_editorModel->appendRow(QList<QStandardItem*>() << item);
         }
     }
 }
@@ -450,17 +427,6 @@ bool EditorManager::closeEditor(IEditor *editor)
     emit editorAboutToClose(editor);
     m_editorTabWidget->removeTab(index);
     m_widgetEditorMap.remove(editor->widget());
-    QString filePath = editor->filePath();
-    if (!filePath.isEmpty()) {
-        for (int i = 0; i < m_editorModel->rowCount(); i++) {
-            QStandardItem *item = m_editorModel->item(i,0);
-            if (item->toolTip() == filePath) {
-                m_editorModel->removeRow(i);
-                break;
-            }
-        }
-    }
-
     QMapIterator<IEditor*,QAction*> i(m_browserActionMap);
     while (i.hasNext()) {
         i.next();
@@ -769,20 +735,12 @@ void EditorManager::modificationChanged(bool b)
     IEditor *editor = static_cast<IEditor*>(sender());
     if (editor) {
         QString text = editor->name();
-        QString filePath = editor->filePath();
         if (b) {
             text += " *";
         }
         int index = m_editorTabWidget->indexOf(editor->widget());
         if (index >= 0) {
             m_editorTabWidget->setTabText(index,text);
-        }
-        for (int i = 0; i < m_editorModel->rowCount(); i++) {
-            QStandardItem *item = m_editorModel->item(i,0);
-            if (item->toolTip() == filePath) {
-                item->setText(text);
-                break;
-            }
         }
         emit editorModifyChanged(editor,b);
     }
@@ -1181,40 +1139,6 @@ void EditorManager::applyOption(QString id)
     m_editorTabWidget->tabBar()->setEnableWheel(m_liteApp->settings()->value(LITEAPP_EDITTABSENABLEWHELL,true).toBool());
     m_mouseExtNavigate = m_liteApp->settings()->value(LITEAPP_EDITORMOUSEEXTNAVIGATE,true).toBool();
 
-#ifdef Q_OS_MAC
-#if QT_VERSION >= 0x050900
-    QString qss = m_liteApp->settings()->value(LITEAPP_QSS,"default.qss").toString();
-    if (qss == "default.qss") {
-        m_editorTabWidget->tabBar()->setStyleSheet(
-                    "QTabBar::tab {"
-                    "border: 1px solid #C4C4C3;"
-                    "border-bottom-color: #C2C7CB; /* same as the pane color */"
-                    "min-width: 8ex;"
-                    "padding: 4px 2px 4px 2px;"
-                    "}"
-                    "QTabBar::close-button:hover,QTabBar::close-button:selected {"
-                    "margin: 0px;"
-                    "image: url(:/images/close.png);"
-                    "subcontrol-position: left;"
-                    "padding: 1px;"
-                    "}"
-                    "QTabBar::tab:selected, QTabBar::tab:hover {"
-                    "background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,"
-                    "stop: 0 #fafafa, stop: 0.4 #f4f4f4,"
-                    "stop: 0.5 #e7e7e7, stop: 1.0 #fafafa);"
-                    "}"
-                    "QTabBar::tab:selected {"
-                    "border-color: #9B9B9B;"
-                    "border-bottom-color: #C2C7CB; /* same as pane color */"
-                    "}"
-                    "QTabBar::tab:!selected {"
-                    "margin-top: 2px; /* make non-selected tabs look smaller */"
-                    "}");
-    } else {
-      m_editorTabWidget->tabBar()->setStyleSheet("QTabBar::close-button:hover,QTabBar::close-button:selected {margin: 0px; image: url(:/images/close.png); subcontrol-position: left; }");
-    }
-#endif
-#endif
 
 }
 

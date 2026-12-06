@@ -82,8 +82,8 @@ protected:
     QMap<QString,QAction*> m_idSeperatorMap;
     QMap<QString, QMap<QString,QAction*> > m_idMenuSepMap;
     QMenu *m_viewMenu;
-    QAction *m_baseToolBarAct;
-    QAction *m_baseBrowserAct;
+    QMenu *m_toolbarsMenu;
+    QMenu *m_toolWindowsMenu;
     QMap<QObject*,IActionContext*> m_objContextMap;
 };
 

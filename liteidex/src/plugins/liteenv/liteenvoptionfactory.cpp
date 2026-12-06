@@ -41,13 +41,13 @@ LiteEnvOptionFactory::LiteEnvOptionFactory(LiteApi::IApplication *app, QObject *
 
 QStringList LiteEnvOptionFactory::mimeTypes() const
 {
-    return QStringList() << "option/liteenv";
+    return {"option/liteenv", "option/ideenvironment"};
 }
 
 LiteApi::IOption *LiteEnvOptionFactory::create(const QString &mimeType)
 {
-    if (mimeType == "option/liteenv") {
-        return new LiteEnvOption(m_liteApp,this);
+    if (mimeTypes().contains(mimeType)) {
+        return new LiteEnvOption(m_liteApp, mimeType == "option/ideenvironment", this);
     }
     return 0;
 }

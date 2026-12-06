@@ -12,7 +12,6 @@ include(../../utils/processex/processex.pri)
 include(../../utils/htmlutil/htmlutil.pri)
 include(../../utils/golangapi/golangapi.pri)
 include(../../3rdparty/qtc_editutil/qtc_editutil.pri)
-include(../../3rdparty/qjson/qjson.pri)
 include(../../3rdparty/qt_browser/qt_browser.pri)
 
 DEFINES += GOLANGDOC_LIBRARY
@@ -20,17 +19,13 @@ DEFINES += GOLANGDOC_LIBRARY
 SOURCES += golangdocplugin.cpp \
     golangdoc.cpp \
     golangdocoptionfactory.cpp \
-    golangdocoption.cpp \
-    finddocwidget.cpp \
-    findapiwidget.cpp
+    golangdocoption.cpp
 
 HEADERS += golangdocplugin.h\
         golangdoc_global.h \
     golangdoc.h \
     golangdocoptionfactory.h \
-    golangdocoption.h \
-    finddocwidget.h \
-    findapiwidget.h
+    golangdocoption.h
 
 FORMS += \
     golangdocoption.ui

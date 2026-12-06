@@ -22,11 +22,11 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "packagebrowser.h"
-#include "golangpackageoption.h"
 #include "golangpackage_global.h"
 #include "liteenvapi/liteenvapi.h"
 #include "golangdocapi/golangdocapi.h"
-#include "qjson/include/QJson/Parser"
+#include <QJsonDocument>
+#include <QJsonObject>
 #include "fileutil/fileutil.h"
 #include "packageproject.h"
 #include "liteapi/liteids.h"
@@ -84,22 +84,13 @@ PackageBrowser::PackageBrowser(LiteApi::IApplication *app, QObject *parent) :
     m_fileMenu = new QMenu;
 
     m_reloadAct = new QAction(tr("Reload All"),this);
-    m_setupGopathAct = new QAction(QIcon("icon:images/gopath.png"),tr("Manage GOPATH/Modules ..."),this);
-
-    LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(this,"GoPkg");
-
-    actionContext->regAction(m_setupGopathAct,"SetupGOPATH","");
-
     m_godocAct = new QAction(tr("Use godoc View"),this);
     m_loadPackageInNewWindowAct = new QAction(tr("Load Package in New Window"),this);
     m_addToFoldersAct = new QAction(tr("Add Package to Folders"),this);
     m_openSrcAct = new QAction(tr("Open Source File"),this);
     m_copyNameAct = new QAction(tr("Copy Name to Clipboard"),this);
 
-    m_liteApp->actionManager()->insertMenuActions(ID_MENU_TOOLS,"sep/gopath",true,QList<QAction*>() << m_setupGopathAct);
-
     m_rootMenu->addAction(m_reloadAct);
-    m_rootMenu->addAction(m_setupGopathAct);
 
     m_pkgMenu->addAction(m_loadPackageInNewWindowAct);
     m_pkgMenu->addAction(m_addToFoldersAct);
@@ -108,41 +99,24 @@ PackageBrowser::PackageBrowser(LiteApi::IApplication *app, QObject *parent) :
     m_pkgMenu->addAction(m_copyNameAct);
     m_pkgMenu->addSeparator();
     m_pkgMenu->addAction(m_reloadAct);
-    m_pkgMenu->addAction(m_setupGopathAct);
 
     m_fileMenu->addAction(m_openSrcAct);
     m_fileMenu->addSeparator();
     m_fileMenu->addAction(m_reloadAct);
-    m_fileMenu->addAction(m_setupGopathAct);
-
 
     m_toolWindowAct = m_liteApp->toolWindowManager()->addToolWindow(Qt::LeftDockWidgetArea,m_widget,"GoPackageBrowser",tr("Go Package Browser"),true);
     connect(m_toolWindowAct,SIGNAL(triggered(bool)),this,SLOT(toggledToolWindow(bool)));
     connect(m_goTool,SIGNAL(finished(int,QProcess::ExitStatus)),this,SLOT(finished(int,QProcess::ExitStatus)));
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     connect(m_goTool, &GoTool::error, this, &PackageBrowser::error);
-#else
-    connect(m_goTool,SIGNAL(error(QProcess::ProcessError)),this,SLOT(error(QProcess::ProcessError)));
-#endif
     connect(m_treeView,SIGNAL(customContextMenuRequested(QPoint)),this,SLOT(customContextMenuRequested(QPoint)));
     connect(m_treeView,SIGNAL(doubleClicked(QModelIndex)),this,SLOT(doubleClicked()));
     connect(m_treeView,SIGNAL(enterKeyPressed(QModelIndex)),this,SLOT(enterKeyPressed(QModelIndex)));
     connect(m_reloadAct,SIGNAL(triggered()),this,SLOT(reloadAll()));
-    connect(m_setupGopathAct,SIGNAL(triggered()),this,SLOT(setupGopath()));
     connect(m_godocAct,SIGNAL(triggered()),this,SLOT(loadPackageDoc()));
     connect(m_loadPackageInNewWindowAct,SIGNAL(triggered()),this,SLOT(loadPackageInNewWindow()));
     connect(m_addToFoldersAct,SIGNAL(triggered()),this,SLOT(addPackageToFolders()));
     connect(m_openSrcAct,SIGNAL(triggered()),this,SLOT(doubleClicked()));
     connect(m_copyNameAct,SIGNAL(triggered()),this,SLOT(copyPackageName()));
-
-    //QAction *act = new QAction(QIcon("icon:images/gopath.png"),tr("GOPATH Setup"),this);
-    //connect(act,SIGNAL(triggered()),this,SLOT(setupGopath()));
-
-    QToolBar *toolBar = m_liteApp->actionManager()->loadToolBar(ID_TOOLBAR_STD);
-    if (toolBar) {
-        toolBar->addSeparator();
-        toolBar->addAction(m_setupGopathAct);
-    }
 
     LiteApi::IEnvManager *env = LiteApi::getEnvManager(m_liteApp);
     if (env) {
@@ -232,73 +206,6 @@ void PackageBrowser::reloadAll()
 //    return true;
 //}
 
-void PackageBrowser::setupGopath()
-{
-    m_liteApp->optionManager()->exec("option/golangpackage");
-//    SetupGopathDialog *dlg = new SetupGopathDialog(m_liteApp->mainWindow());
-//    dlg->setSysPathList(m_goTool->sysGopath());
-//    dlg->setLitePathList(m_goTool->liteGopath());
-//    dlg->setUseSysGopath(m_liteApp->settings()->value(LITEIDE_USESYSGOPATH,true).toBool());
-//    dlg->setUseLiteGopath(m_liteApp->settings()->value(LITEIDE_USELITEIDEGOPATH,true).toBool());
-//    dlg->setUseGoModule(m_liteApp->settings()->value(LITEIDE_CUSTOMGO111MODULE,false).toBool());
-//    dlg->setGo111Module(m_liteApp->settings()->value(LITEIDE_GO111MODULE,"auto").toString());
-//    dlg->setUseGoProxy(m_liteApp->settings()->value(LITEIDE_USEGOPROXY,false).toBool());
-//    dlg->setGoProxy(m_liteApp->settings()->value(LITEIDE_GOPROXY,"").toString());
-
-//    dlg->setUseGoPrivate(GO_PRIVATE,m_liteApp->settings()->value(LITEIDE_USEGOPRIVATE,false).toBool());
-//    dlg->setGoPrivate(GO_PRIVATE,m_liteApp->settings()->value(LITEIDE_GOPRIVATE,"").toString());
-
-//    dlg->setUseGoPrivate(GO_NOPROXY,m_liteApp->settings()->value(LITEIDE_USEGONOPROXY,false).toBool());
-//    dlg->setGoPrivate(GO_NOPROXY,m_liteApp->settings()->value(LITEIDE_GONOPROXY,"").toString());
-
-//    dlg->setUseGoPrivate(GO_NOSUMDB,m_liteApp->settings()->value(LITEIDE_USEGONOSUMDB,false).toBool());
-//    dlg->setGoPrivate(GO_NOSUMDB,m_liteApp->settings()->value(LITEIDE_GONOSUMDB,"").toString());
-
-//    QProcessEnvironment env = LiteApi::getCurrentEnvironment(m_liteApp);
-//    QString info = env.value("GO111MODULE");
-//    if (!info.isEmpty()) {
-//        dlg->setSysGoModuleInfo(QString("system GO111MODULE=%1").arg(info));
-//    } else {
-//        dlg->setSysGoModuleInfo("system GO111MODULE unset");
-//    }
-//    bool useMod = dlg->isUseGoModule();
-//    QString goMod = dlg->go111Module();
-//    if (dlg->exec() == QDialog::Accepted) {
-//        //QStringList orgLitePath = m_goTool->liteGopath();
-//        QStringList newLitePath = dlg->litePathList();
-//        //m_liteApp->sendBroadcast("golangpackage","reloadgopath");
-//        m_liteApp->settings()->setValue(LITEIDE_USESYSGOPATH,dlg->isUseSysGopath());
-//        m_liteApp->settings()->setValue(LITEIDE_USELITEIDEGOPATH,dlg->isUseLiteGopath());
-//        m_liteApp->settings()->setValue(LITEIDE_CUSTOMGO111MODULE,dlg->isUseGoModule());
-//        m_liteApp->settings()->setValue(LITEIDE_GO111MODULE,dlg->go111Module());
-
-//        m_liteApp->settings()->setValue(LITEIDE_USEGOPROXY,dlg->isUseGoProxy());
-//        m_liteApp->settings()->setValue(LITEIDE_GOPROXY,dlg->goProxy());
-
-//        m_liteApp->settings()->setValue(LITEIDE_USEGOPRIVATE,dlg->isUseGoPrivate(GO_PRIVATE));
-//        m_liteApp->settings()->setValue(LITEIDE_GOPRIVATE,dlg->goPrivate(GO_PRIVATE));
-
-//        m_liteApp->settings()->setValue(LITEIDE_USEGONOPROXY,dlg->isUseGoPrivate(GO_NOPROXY));
-//        m_liteApp->settings()->setValue(LITEIDE_GONOPROXY,dlg->goPrivate(GO_NOPROXY));
-
-//        m_liteApp->settings()->setValue(LITEIDE_USEGONOSUMDB,dlg->isUseGoPrivate(GO_NOSUMDB));
-//        m_liteApp->settings()->setValue(LITEIDE_GONOSUMDB,dlg->goPrivate(GO_NOSUMDB));
-//        //if (!hasSameList(orgLitePath,newLitePath)) {
-//        m_goTool->setLiteGopath(newLitePath);
-//        this->reloadAll();
-//        if (useMod != dlg->isUseGoModule() || goMod != dlg->go111Module()) {
-//            LiteApi::IEnvManager *env = LiteApi::getEnvManager(m_liteApp);
-//            if (env) {
-//                env->reloadCurrentEnv();
-//            }
-//        } else {
-//            LiteApi::IGoEnvManger *env = LiteApi::getGoEnvManager(m_liteApp);
-//            if (env) {
-//                env->updateGoEnv();
-//            }
-//        }
-//    }
-}
 
 void PackageBrowser::loadPackageDoc()
 {
@@ -505,14 +412,12 @@ void PackageBrowser::resetTree(const QByteArray &data)
     foreach(QByteArray line, data.split('\n')) {
         jsonData.append(line);
         if (line == "}") {
-            QJson::Parser parser;
-            bool ok = false;
-            QVariant json = parser.parse(jsonData, &ok).toMap();
+            const QJsonDocument json = QJsonDocument::fromJson(jsonData);
             jsonData.clear();
-            if (!ok) {
+            if (!json.isObject()) {
                 continue;
             }
-            QVariantMap jsonMap = json.toMap();
+            const QJsonObject jsonMap = json.object();
             QString root = QDir::toNativeSeparators(jsonMap.value("Root").toString());
             if (root.isEmpty()) {
                 continue;

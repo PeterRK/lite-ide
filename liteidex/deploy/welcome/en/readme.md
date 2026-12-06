@@ -7,6 +7,8 @@ LiteIDE X
 
 _LiteIDE is a simple, open source, cross-platform Go IDE._
 
+This fork focuses on Go syntax highlighting, formatting, cross-module navigation, and one-click build and run. The core edition removes FakeVim, including its modal editing commands and startup mappings.
+
 * Version: X38.4
 * Author: [visualfc](mailto:visualfc@gmail.com)
 
@@ -37,11 +39,10 @@ _LiteIDE is a simple, open source, cross-platform Go IDE._
 	* Support go1 GOPATH
 	* Golang build environment management
 	* Compile and test using standard Golang tools
-	* Custom GOPATH support system, IDE and project
+	* Optional GOPATH overrides
 	* Custom project build configuration
-	* Golang package browser
-	* Golang class view and outline
-	* Golang doc search and api index
+	* Go file outline
+	* Go package documentation
 	* Source code navigation and information tips
 	* Source code find usages
 	* Source code refactoring and revert
@@ -58,9 +59,8 @@ _LiteIDE is a simple, open source, cross-platform Go IDE._
 * OpenBSD 5.6 or higher (64-bit)
 
 ### LiteIDE Command Line
-	liteide [files|folder] [--select-env id] [--local-setting] [--user-setting] [--reset-setting]
+	liteide [files|folder] [--local-setting] [--user-setting] [--reset-setting]
 	 
-	--select-env [system|win32|cross-linux64|...]     select init environment id
 	--local-setting   force use local setting
 	--user-setting    force use user setting
 	--reset-setting   reset current setting ( clear setting file)

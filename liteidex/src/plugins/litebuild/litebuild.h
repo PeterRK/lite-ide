@@ -143,12 +143,8 @@ protected:
     QAction     *m_fmctxGoTestAllAct;
     QAction     *m_fmctxGoCleanAct;
     QAction     *m_fmctxGoCleanAllAct;
-    QAction     *m_fmctxGoGetAct;
-    QAction     *m_fmctxGoGetUpdateAct;
-    QAction     *m_fmctxGoGetForceAct;
     QAction     *m_fmctxGoFmtAct;
     QAction     *m_fmctxGoVetAct;
-    QAction     *m_fmctxGoVetAllCheckAct;
     QAction     *m_fmctxGodocAct;
     QCheckBox   *m_checkBoxLockBuild;
     QFileInfo   m_fmctxInfo;

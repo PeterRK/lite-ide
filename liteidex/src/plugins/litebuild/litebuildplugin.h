@@ -58,9 +58,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<LiteBuildPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-#if QT_VERSION >= 0x050000
     Q_PLUGIN_METADATA(IID "liteidex.LiteBuildPlugin")
-#endif
 public:
     PluginFactory() {
         m_info->setId("plugin/litebuild");

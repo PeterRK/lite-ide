@@ -33,13 +33,12 @@ class FindFilesThread : public QThread
 {
     Q_OBJECT
 public:
-    FindFilesThread(QObject *parent);
-    void setFolderList(const QStringList &folderLis, const QSet<QString> &extSet, const QSet<QString> &exceptFiles, int maxCount);
-    void stop(int time = 1000);
+    FindFilesThread(const QStringList &folders, const QSet<QString> &extensions,
+                    const QSet<QString> &exceptFiles, int maxCount, QObject *parent);
+    ~FindFilesThread() override;
 protected:
-    virtual void run();
-    void findFolder(QString folder);
-    void sendResult(const QStringList &fileList);
+    void run() override;
+    void findFolder(const QString &folder, QStringList &batch);
 signals:
     void findResult(const QStringList &fileList);
 protected:
@@ -48,9 +47,7 @@ protected:
     QSet<QString> m_extSet;
     QSet<QString> m_processFolderSet;
     int           m_maxFileCount;
-    int           m_filesCount;
-    int           m_maxBlockSendCount;
-    bool          m_cancel;
+
 };
 
 #endif // FINDFILESTHREAD_H

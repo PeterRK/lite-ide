@@ -93,13 +93,13 @@ bool QuickOpenManager::initWithApp(IApplication *app)
     context->regAction(m_quickOpenActionAct,"QuickOpenCommand","CTRL+SHIFT+P");
     context->regAction(m_quickOpenSymbolAct,"QuickOpenSymbol","CTRL+SHIFT+O");
     context->regAction(m_quickOpenHelpAct,"QuickOpenHelp","");
+    m_liteApp->mainWindow()->addAction(m_quickOpenHelpAct);
 
     m_liteApp->actionManager()->insertMenuActions(ID_MENU_TOOLS,"sep/quickopen",true, QList<QAction*>()
                                                   << m_quickOpenAct
                                                   << m_quickOpenActionAct
                                                   << m_quickOpenEditAct
-                                                  << m_quickOpenSymbolAct
-                                                  << m_quickOpenHelpAct );
+                                                  << m_quickOpenSymbolAct);
 
     connect(m_quickOpenAct,SIGNAL(triggered(bool)),this,SLOT(quickOpen()));
     connect(m_quickOpenEditAct,SIGNAL(triggered(bool)),this,SLOT(quickOpenEditor()));
@@ -157,6 +157,10 @@ void QuickOpenManager::setCurrentFilter(IQuickOpen *filter)
     }
     if (m_currentFilter == filter) {
         return;
+    }
+    if (m_currentFilter) {
+        m_currentFilter->cancel();
+        m_updateMap.remove(m_currentFilter);
     }
     m_currentFilter = filter;
     if (m_currentFilter) {

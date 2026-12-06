@@ -22,7 +22,9 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "snippetapi.h"
-#include "qjson/include/QJson/Parser"
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFile>
 #include <QDebug>
 //lite_memory_check_begin
@@ -71,31 +73,23 @@ bool SnippetApi::loadApi()
         return true;
     }
     m_bLoad = true;
-    QJson::Parser parser;
-    QString name;
-    QString info;
-    QString text;
-    foreach (QString file, m_apiFiles) {
+    for (const QString &file : std::as_const(m_apiFiles)) {
         QFile f(file);
         if (!f.open(QIODevice::ReadOnly)) {
             continue;
         }
-        QByteArray data = f.readAll();
-        bool ok;
-        QVariant json = parser.parse(data, &ok);
-        if (ok) {
-            foreach (QVariant v, json.toList()) {
-                QMap<QString,QVariant> m = v.toMap();
-                name = m.value("name").toString();
-                info = m.value("info").toString();
-                text = m.value("text").toString();
-                if (!name.isEmpty() && !info.isEmpty() && !text.isEmpty()) {
-                    LiteApi::Snippet *snippet = new LiteApi::Snippet;
-                    snippet->Name = name;
-                    snippet->Info = info;
-                    snippet->Text = text;
-                    m_snippetList.append(snippet);
-                }
+        const QJsonArray snippets = QJsonDocument::fromJson(f.readAll()).array();
+        for (const QJsonValue &entry : snippets) {
+            const QJsonObject values = entry.toObject();
+            const QString name = values.value("name").toVariant().toString();
+            const QString info = values.value("info").toVariant().toString();
+            const QString text = values.value("text").toVariant().toString();
+            if (!name.isEmpty() && !info.isEmpty() && !text.isEmpty()) {
+                auto *snippet = new LiteApi::Snippet;
+                snippet->Name = name;
+                snippet->Info = info;
+                snippet->Text = text;
+                m_snippetList.append(snippet);
             }
         }
     }

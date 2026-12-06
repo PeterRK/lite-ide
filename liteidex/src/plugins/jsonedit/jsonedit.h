@@ -26,8 +26,6 @@
 
 #include <liteapi/liteapi.h>
 #include <liteeditorapi/liteeditorapi.h>
-#include <qjson/include/QJson/Parser>
-#include <qjson/include/QJson/Serializer>
 
 class JsonEdit : public QObject
 {
@@ -35,7 +33,6 @@ class JsonEdit : public QObject
 public:
     explicit JsonEdit(LiteApi::IApplication *app, QObject *parent = 0);
 
-    void fmtEditor(LiteApi::IEditor *editor, bool compact, bool tabs, bool diff, int timeout);
 signals:
 
 public slots:
@@ -44,7 +41,8 @@ public slots:
     void verify();
     void format();
     void compact();
-protected:
+private:
+    void fmtEditor(LiteApi::IEditor *editor, bool compact);
     bool verifyJson(LiteApi::IEditor *editor);
     LiteApi::IApplication *m_liteApp;
     QAction *m_verifyAct;

@@ -13,18 +13,6 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            qt_version: '5.15.2'
-            qt_arch: gcc_64
-            qt_modules: ''
-          - os: macos-latest
-            qt_version: '5.15.2'
-            qt_arch: clang_64
-            qt_modules: ''
-          - os: windows-latest
-            qt_version: '5.15.2'
-            qt_arch: win64_msvc2019_64
-            qt_modules: ''
-          - os: ubuntu-latest
             qt_version: '6.8.3'
             qt_arch: linux_gcc_64
             qt_modules: qt5compat
@@ -82,7 +70,7 @@ jobs:
           cache: true
 
       - name: Remove obsolete AGL dependency (Qt 6 macOS)
-        if: runner.os == 'macOS' && startsWith(matrix.qt_version, '6.')
+        if: runner.os == 'macOS'
         shell: bash
         run: |
           qt_prefix="$(qmake -query QT_INSTALL_PREFIX)"
@@ -94,14 +82,8 @@ jobs:
             exit 1
           fi
 
-      - name: Set up MSVC 2019
-        if: runner.os == 'Windows' && startsWith(matrix.qt_version, '5.')
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          toolset: 14.29
-
       - name: Set up MSVC 2022
-        if: runner.os == 'Windows' && startsWith(matrix.qt_version, '6.')
+        if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Configure (Linux)
@@ -119,9 +101,7 @@ jobs:
           mkdir -p build-ci
           cd build-ci
           qmake_args=(CONFIG+=release 'QMAKE_LIBS_OPENGL=-framework OpenGL')
-          if [[ '${{ matrix.qt_version }}' == 6.* ]]; then
-            qmake_args+=('QMAKE_CXXFLAGS+=-include arm_acle.h')
-          fi
+          qmake_args+=('QMAKE_CXXFLAGS+=-include arm_acle.h')
           qmake ../liteidex "${qmake_args[@]}"
 
       - name: Configure (Windows)
@@ -140,4 +120,5 @@ jobs:
       - name: Compile (Windows)
         if: runner.os == 'Windows'
         shell: cmd
-        run: nmake /f build-ci\Makefile
+        working-directory: build-ci
+        run: nmake

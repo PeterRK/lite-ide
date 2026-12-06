@@ -34,6 +34,8 @@
 #include <QFont>
 #include <QVBoxLayout>
 #include <QDebug>
+#include <QJsonArray>
+#include <QJsonObject>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -91,6 +93,7 @@ AstWidget::AstWidget(bool outline, LiteApi::IApplication *app, QWidget *parent) 
 
 void AstWidget::clear()
 {
+    m_contextItem = nullptr;
     m_model->clear();
     m_filterEdit->clear();
 }
@@ -209,6 +212,9 @@ void AstWidget::gotoDefinition()
 
 void AstWidget::viewImportDoc()
 {
+    if (!m_contextItem) {
+        return;
+    }
     QString pkg = m_contextItem->text();
     QString orgPkg = pkg;
     //check mod and vendor pkg
@@ -277,12 +283,14 @@ void AstWidget::enterKeyPressed(const QModelIndex &index)
 
 void AstWidget::gotoItemDefinition(GolangAstItem *item)
 {
-    if (item->m_posList.isEmpty()) {
+    if (!item || item->m_posList.isEmpty()) {
          return;
     }
     AstItemPos pos = item->m_posList.at(0);
     QFileInfo info(QDir(m_workPath),pos.fileName);
-    LiteApi::gotoLine(m_liteApp,info.filePath(),pos.line-1,pos.column-1,true,true);
+    const int line = pos.selectionLine > 0 ? pos.selectionLine : pos.line;
+    const int column = pos.selectionColumn > 0 ? pos.selectionColumn : pos.column;
+    LiteApi::gotoLine(m_liteApp, info.filePath(), line - 1, column - 1, true, true);
     return;
 //    LiteApi::IEditor *editor = m_liteApp->fileManager()->openEditor(info.filePath());
 //    if (!editor) {
@@ -559,16 +567,76 @@ void AstWidget::findModelIndex(const QModelIndex &parent, const QString &fileNam
             continue;
         }
         foreach (AstItemPos pos, item->m_posList) {
-            if (pos.fileName == fileName && line >= pos.line && column >= pos.column && line <= pos.endLine) {
-                if (line < pos.endLine || (line == pos.endLine && column <= pos.endColumn) ) {
-                    finds.push_back(index);
-                }
+            const bool afterStart = line > pos.line || (line == pos.line && column >= pos.column);
+            const bool beforeEnd = line < pos.endLine || (line == pos.endLine && column <= pos.endColumn);
+            if (pos.fileName == fileName && afterStart && beforeEnd) {
+                finds.push_back(index);
             }
         }
         if (item->hasChildItem()) {
             findModelIndex(index,fileName,line,column,finds);
         }
     }
+}
+
+static LiteApi::ASTTAG_ENUM documentSymbolTag(int kind)
+{
+    // LSP SymbolKind values.
+    switch (kind) {
+    case 6: return LiteApi::TagTypeMethod;
+    case 8: return LiteApi::TagTypeValue;
+    case 11: return LiteApi::TagInterface;
+    case 12: return LiteApi::TagFunc;
+    case 13: return LiteApi::TagValue;
+    case 14: return LiteApi::TagConst;
+    case 23: return LiteApi::TagStruct;
+    default: return LiteApi::TagType;
+    }
+}
+
+static void appendDocumentSymbols(QStandardItem *parent, const QJsonArray &symbols, const QString &fileName,
+                                  bool flat, const QString &prefix = {})
+{
+    for (const QJsonValue &value : symbols) {
+        const QJsonObject symbol = value.toObject();
+        const QString name = symbol.value("name").toString();
+        if (name.isEmpty()) {
+            continue;
+        }
+        const QJsonObject range = symbol.value("range").toObject();
+        const QJsonObject start = range.value("start").toObject();
+        const QJsonObject end = range.value("end").toObject();
+        const auto selection = symbol.value("selectionRange").toObject().value("start").toObject();
+        auto *item = new GolangAstItem;
+        item->m_tagFlag = documentSymbolTag(symbol.value("kind").toInt());
+        item->setText(prefix + name);
+        item->setToolTip(symbol.value("detail").toString());
+        item->setIcon(GolangAstIcon::instance()->iconFromTagEnum(item->m_tagFlag, name.front().isUpper()));
+        item->m_posList.append(AstItemPos{fileName, start.value("line").toInt() + 1,
+                                        start.value("character").toInt() + 1, end.value("line").toInt() + 1,
+                                        end.value("character").toInt() + 1,
+                                        selection.value("line").toInt(-1) + 1,
+                                        selection.value("character").toInt(-1) + 1});
+        parent->appendRow(item);
+        appendDocumentSymbols(flat ? parent : item, symbol.value("children").toArray(), fileName, flat,
+                              flat ? QString(prefix + name + '.') : QString());
+    }
+}
+
+void AstWidget::parseDocumentSymbols(QStandardItemModel *model, const QJsonArray &symbols,
+                                     const QString &fileName, bool flat)
+{
+    appendDocumentSymbols(model->invisibleRootItem(), symbols, fileName, flat);
+}
+
+void AstWidget::updateDocumentSymbols(const QJsonArray &symbols, const QString &fileName)
+{
+    SymbolTreeState state;
+    m_tree->saveState(&state);
+    m_contextItem = nullptr;
+    m_model->clear();
+    parseDocumentSymbols(m_model, symbols, fileName, false);
+    restoreTreeState(state);
 }
 
 // level,tag,name,pos,@info
@@ -578,28 +646,20 @@ void AstWidget::updateModel(const QByteArray &data, const QByteArray &sep)
     SymbolTreeState state;
     m_tree->saveState(&state);
 
+    m_contextItem = nullptr;
     m_model->clear();
 
     parserModel(m_model,data,sep,false,false);
 
-    //load state
+    restoreTreeState(state);
+}
+
+void AstWidget::restoreTreeState(SymbolTreeState &state)
+{
     if (!m_tree->isExpanded(m_tree->rootIndex())) {
         m_tree->expandToDepth(0);
     }
     m_tree->loadState(proxyModel,&state);
-    /*
-    if (m_bOutline && m_bFirst) {
-        //m_tree->expandToDepth(1);
-        for(int i = 0; i < proxyModel->rowCount(); i++) {
-            QModelIndex index = proxyModel->index(i,0);
-            m_tree->expand(index);
-            for (int j = 0; j < proxyModel->rowCount(index);j++) {
-                m_tree->expand(proxyModel->index(j,0,index));
-            }
-        }
-        m_bFirst = false;
-    }
-    */
     QString text = m_filterEdit->text().trimmed();
     if (!text.isEmpty()) {
         this->filterChanged(text);

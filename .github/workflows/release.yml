@@ -16,48 +16,26 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            qt_version: '5.15.2'
-            qt_arch: gcc_64
-            qt_modules: ''
-            qt_major: 5
-            asset_suffix: linux-x86_64-qt5.tar.gz
-          - os: ubuntu-latest
             qt_version: '6.8.3'
             qt_arch: linux_gcc_64
             qt_modules: qt5compat
-            qt_major: 6
             asset_suffix: linux-x86_64-qt6.tar.gz
-          - os: macos-latest
-            qt_version: '5.15.2'
-            qt_arch: clang_64
-            qt_modules: ''
-            qt_major: 5
-            asset_suffix: macos-qt5.zip
           - os: macos-latest
             qt_version: '6.8.3'
             qt_arch: clang_64
             qt_modules: qt5compat
-            qt_major: 6
             macos_arch: arm64
             asset_suffix: macos-arm64-qt6.zip
           - os: macos-latest
             qt_version: '6.8.3'
             qt_arch: clang_64
             qt_modules: qt5compat
-            qt_major: 6
             macos_arch: universal2
             asset_suffix: macos-universal2-qt6.zip
-          - os: windows-latest
-            qt_version: '5.15.2'
-            qt_arch: win64_msvc2019_64
-            qt_modules: ''
-            qt_major: 5
-            asset_suffix: windows-x86_64-qt5.zip
           - os: windows-latest
             qt_version: '6.8.3'
             qt_arch: win64_msvc2022_64
             qt_modules: qt5compat
-            qt_major: 6
             asset_suffix: windows-x86_64-qt6.zip
 
     steps:
@@ -119,18 +97,12 @@ jobs:
           install-deps: ${{ runner.os == 'Linux' }}
           cache: true
 
-      - name: Set up MSVC 2019
-        if: runner.os == 'Windows' && matrix.qt_major == 5
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          toolset: 14.29
-
       - name: Set up MSVC 2022
-        if: runner.os == 'Windows' && matrix.qt_major == 6
+        if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Remove obsolete AGL dependency (Qt 6 macOS)
-        if: runner.os == 'macOS' && matrix.qt_major == 6
+        if: runner.os == 'macOS'
         shell: bash
         run: |
           qt_prefix="$(qmake -query QT_INSTALL_PREFIX)"
@@ -156,7 +128,7 @@ jobs:
               qmake_args+=('QMAKE_CXXFLAGS+=-arch arm64')
               qmake_args+=('QMAKE_LFLAGS+=-arch arm64')
             fi
-            [[ "${{ matrix.qt_major }}" == 6 ]] && qmake_args+=('QMAKE_CXXFLAGS+=-include arm_acle.h')
+            qmake_args+=('QMAKE_CXXFLAGS+=-include arm_acle.h')
             qmake ../liteidex "${qmake_args[@]}"
             make -j2
           else
@@ -176,7 +148,7 @@ jobs:
           cp -R liteidex/deploy/. package/LiteIDE.app/Contents/Resources/
           cp -R liteidex/os_deploy/macosx/. package/LiteIDE.app/Contents/Resources/
           macdeployqt package/LiteIDE.app -always-overwrite
-          cp LICENSE.LGPL LGPL_EXCEPTION.TXT package/
+          cp LICENSE.LGPL liteidex/LGPL_EXCEPTION.TXT package/
           if [[ "${{ matrix.macos_arch }}" == "universal2" ]]; then
             lipo -info package/LiteIDE.app/Contents/MacOS/LiteIDE | grep -q 'x86_64 arm64\|arm64 x86_64'
           elif [[ "${{ matrix.macos_arch }}" == "arm64" ]]; then
@@ -189,17 +161,17 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ github.event.release.tag_name }}
-          OUTPUT: liteide-${{ github.event.release.tag_name }}-linux-x86_64-qt${{ matrix.qt_major }}.AppImage
+          OUTPUT: liteide-${{ github.event.release.tag_name }}-linux-x86_64-qt6.AppImage
         run: |
           mkdir -p AppDir/usr/bin AppDir/usr/lib/liteide/plugins AppDir/usr/share/liteide
           cp liteidex/liteide/bin/liteide AppDir/usr/bin/
           cp liteidex/bin/gocode liteidex/bin/gotools liteidex/bin/gomodifytags liteidex/bin/gopls \
             AppDir/usr/bin/
-          cp liteidex/liteide/lib/liteide/libliteapp.so AppDir/usr/lib/liteide/
+          cp -a liteidex/liteide/lib/liteide/libliteapp.so* AppDir/usr/lib/liteide/
           cp liteidex/liteide/lib/liteide/plugins/*.so AppDir/usr/lib/liteide/plugins/
           cp -R liteidex/deploy/. AppDir/usr/share/liteide/
           cp -R liteidex/os_deploy/linux/. AppDir/usr/share/liteide/
-          cp LICENSE.LGPL LGPL_EXCEPTION.TXT AppDir/usr/
+          cp LICENSE.LGPL liteidex/LGPL_EXCEPTION.TXT AppDir/usr/
           cp liteidex/liteide.desktop AppDir/
           cp liteidex/liteide.png AppDir/
 
@@ -217,11 +189,7 @@ jobs:
             --plugin qt \
             --output appimage
 
-          appimage="$(find . -maxdepth 1 -type f -name '*.AppImage' \
-            ! -name 'linuxdeploy.AppImage' ! -name 'linuxdeploy-plugin-qt.AppImage' \
-            -print -quit)"
-          test -n "$appimage"
-          mv "$appimage" "liteide-${{ github.event.release.tag_name }}-linux-x86_64-qt${{ matrix.qt_major }}.AppImage"
+          test -s "$OUTPUT"
 
           cp -R AppDir/usr "liteide-${{ github.event.release.tag_name }}"
           tar -czf "liteide-${{ github.event.release.tag_name }}-${{ matrix.asset_suffix }}" \
@@ -238,8 +206,8 @@ jobs:
           New-Item -ItemType Directory package/share/liteide -Force | Out-Null
           Copy-Item liteidex/deploy/* package/share/liteide -Recurse
           Copy-Item liteidex/os_deploy/windows/* package/share/liteide -Recurse
-          Copy-Item LICENSE.LGPL, LGPL_EXCEPTION.TXT package
-          windeployqt --no-angle --no-opengl-sw --dir package/bin package/bin/liteapp.dll
+          Copy-Item LICENSE.LGPL, liteidex/LGPL_EXCEPTION.TXT package
+          windeployqt --no-opengl-sw --dir package/bin package/bin/liteapp.dll
           Compress-Archive -Path package/* -DestinationPath "liteide-${{ github.event.release.tag_name }}-${{ matrix.asset_suffix }}"
 
       - name: Upload release assets (Linux)
@@ -249,7 +217,7 @@ jobs:
           tag_name: ${{ github.event.release.tag_name }}
           files: |
             liteide-${{ github.event.release.tag_name }}-${{ matrix.asset_suffix }}
-            liteide-${{ github.event.release.tag_name }}-linux-x86_64-qt${{ matrix.qt_major }}.AppImage
+            liteide-${{ github.event.release.tag_name }}-linux-x86_64-qt6.AppImage
 
       - name: Upload release asset (Windows and macOS)
         if: runner.os != 'Linux'
@@ -273,7 +241,7 @@ jobs:
           sed -e "s/^pkgver=.*/pkgver=${version}/" \
               build/liteide_archlinux/PKGBUILD > archlinux-pkgbuild/PKGBUILD
           cp build/liteide_archlinux/liteide.md archlinux-pkgbuild/
-          cp liteide.desktop archlinux-pkgbuild/
+          cp build/liteide.desktop archlinux-pkgbuild/
           zip -r "liteide-${GITHUB_REF_NAME}-archlinux-pkgbuild.zip" archlinux-pkgbuild
 
       - name: Upload PKGBUILD asset
@@ -281,73 +249,3 @@ jobs:
         with:
           tag_name: ${{ github.event.release.tag_name }}
           files: liteide-${{ github.event.release.tag_name }}-archlinux-pkgbuild.zip
-
-  linux32-qt5:
-    name: Linux i686 Qt 5
-    runs-on: ubuntu-latest
-    container:
-      image: debian:bullseye
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: stable
-          cache: false
-
-      - name: Install 32-bit build dependencies
-        run: |
-          dpkg --add-architecture i386
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates \
-            build-essential \
-            gcc-multilib \
-            g++-multilib \
-            file \
-            git \
-            qt5-qmake:i386 \
-            qtbase5-dev:i386 \
-            qttools5-dev-tools:i386 \
-            libqt5svg5-dev:i386 \
-            zlib1g-dev:i386
-
-      - name: Build and package
-        shell: bash
-        run: |
-          mkdir -p liteidex/bin
-          for module in \
-            github.com/visualfc/gocode@latest \
-            github.com/visualfc/gotools@latest \
-            github.com/fatih/gomodifytags@latest \
-            golang.org/x/tools/gopls@latest; do
-            GOOS=linux GOARCH=386 GOBIN="$PWD/liteidex/bin" go install "$module"
-          done
-          qmake liteidex CONFIG+=release \
-            QMAKE_CC='gcc -m32' \
-            QMAKE_CXX='g++ -m32' \
-            QMAKE_LINK='g++ -m32'
-          make -j2
-          go run liteidex/src/tools/exportqrc/main.go -root liteidex
-
-          file liteidex/liteide/bin/liteide | grep -q 'ELF 32-bit'
-
-          package_dir="liteide-${GITHUB_REF_NAME}-linux-i686-qt5"
-          rm -rf "$package_dir"
-          mkdir -p "$package_dir/bin" "$package_dir/lib/liteide/plugins" "$package_dir/share/liteide"
-          cp liteidex/liteide/bin/liteide "$package_dir/bin/"
-          cp liteidex/bin/gocode liteidex/bin/gotools liteidex/bin/gomodifytags liteidex/bin/gopls "$package_dir/bin/"
-          cp liteidex/liteide/lib/liteide/libliteapp.so "$package_dir/lib/liteide/"
-          cp liteidex/liteide/lib/liteide/plugins/*.so "$package_dir/lib/liteide/plugins/"
-          cp -R liteidex/deploy/. "$package_dir/share/liteide/"
-          cp -R liteidex/os_deploy/linux/. "$package_dir/share/liteide/"
-          cp liteidex/LICENSE.LGPL liteidex/LGPL_EXCEPTION.TXT "$package_dir/"
-          tar -czf "$package_dir.tar.gz" "$package_dir"
-
-      - name: Upload Linux32 asset
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event.release.tag_name }}
-          files: liteide-${{ github.event.release.tag_name }}-linux-i686-qt5.tar.gz

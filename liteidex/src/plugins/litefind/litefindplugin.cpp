@@ -130,7 +130,3 @@ void LiteFindPlugin::replace()
     m_findEditor->setReplaceMode(true);
     m_findEditor->setVisible(true);
 }
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

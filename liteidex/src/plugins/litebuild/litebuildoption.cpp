@@ -50,11 +50,7 @@ LiteBuildOption::LiteBuildOption(LiteApi::IApplication *app,QObject *parent) :
     ui->fileTreeView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     ui->fileTreeView->setModel(m_fileModel);
     ui->fileTreeView->setRootIndex(root);
-#if QT_VERSION >= 0x050000
     ui->fileTreeView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
-#else
-    ui->fileTreeView->header()->setResizeMode(QHeaderView::ResizeToContents);
-#endif
     connect(ui->fileTreeView,SIGNAL(doubleClicked(QModelIndex)),this,SLOT(doubleClickedFile(QModelIndex)));
 }
 

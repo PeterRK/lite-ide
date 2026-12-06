@@ -16,11 +16,6 @@ include(../../../liteideutils.pri)
 #win32:DESTDIR = $$OUT_PWD
 #macx:QMAKE_LFLAGS_SONAME = -Wl,-install_name,@rpath/
 
-# check if we need to build qjson
-lessThan(QT_MAJOR_VERSION, 5) {
-    include(json/json.pri)
-}
-
 PRIVATE_HEADERS += \
     qjsonrpcservice_p.h \
     qjsonrpcsocket_p.h \
@@ -39,13 +34,8 @@ INSTALL_HEADERS += \
     qjsonrpcglobal.h \
     qjsonrpcservicereply.h \
     qjsonrpchttpclient.h \
-    qjsonrpchttpserver.h
-
-greaterThan(QT_MAJOR_VERSION, 4) {
-    greaterThan(QT_MINOR_VERSION, 1) {
-        INSTALL_HEADERS += qjsonrpcmetatype.h
-    }
-}
+    qjsonrpchttpserver.h \
+    qjsonrpcmetatype.h
 
 HEADERS += \
     $${INSTALL_HEADERS} \

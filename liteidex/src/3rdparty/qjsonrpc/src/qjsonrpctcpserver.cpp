@@ -65,11 +65,7 @@ int QJsonRpcTcpServer::connectedClientCount() const
     return d->clients.size();
 }
 
-#if QT_VERSION >= QT_VERSION_CHECK(5,0,0)
 void QJsonRpcTcpServer::incomingConnection(qintptr socketDescriptor)
-#else
-void QJsonRpcTcpServer::incomingConnection(int socketDescriptor)
-#endif
 {
     Q_D(QJsonRpcTcpServer);
     QTcpSocket *tcpSocket = new QTcpSocket(this);

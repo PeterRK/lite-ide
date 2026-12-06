@@ -121,14 +121,9 @@ void ImageEditorWidget::doScale(qreal factor)
 
 void ImageEditorWidget::wheelEvent(QWheelEvent *event)
 {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     const QPoint angleDelta = event->angleDelta();
     const bool horizontal = qAbs(angleDelta.x()) > qAbs(angleDelta.y());
     int delta = horizontal ? angleDelta.x() : angleDelta.y();
-#else
-    int delta = event->delta();
-    const bool horizontal = event->orientation() == Qt::Horizontal;
-#endif
     if (event->modifiers() & Qt::ControlModifier) {
         if (delta < 0)
             zoomOut();
@@ -137,11 +132,9 @@ void ImageEditorWidget::wheelEvent(QWheelEvent *event)
         return;
     }
     if (delta != 0) {
-#if QT_VERSION >= 0x050700
         if (event->inverted()) {
             delta = -delta;
         }
-#endif
         if (horizontal) {
             this->horizontalScrollBar()->setValue(this->horizontalScrollBar()->value()-delta);
         } else {

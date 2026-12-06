@@ -859,11 +859,7 @@ void DlvDebugger::readStdOutput()
                 valueItem->setToolTip(valueToolTip(value));
                 QMap<QString,QString>::iterator it = m_varNameMap.find(name);
                 if (it != m_varNameMap.end() && it.value() != value) {
-#if QT_VERSION >= 0x050000
         valueItem->setData(QColor(Qt::red),Qt::ForegroundRole);
-#else
-        valueItem->setData(Qt::red,Qt::ForegroundRole);
-#endif
                 }
                 m_varsModel->appendRow(QList<QStandardItem*>() << nameItem << valueItem);
             }
@@ -885,17 +881,9 @@ void DlvDebugger::readStdOutput()
                         if (nameItem->text() == name) {
                             find = true;
                             if (m_watchNameMap.value(name) == value) {
-#if QT_VERSION >= 0x050000
                                 valueItem->setData(QColor(Qt::black),Qt::ForegroundRole);
-#else
-                                valueItem->setData(Qt::black,Qt::ForegroundRole);
-#endif
                             } else {
-#if QT_VERSION >= 0x050000
                                 valueItem->setData(QColor(Qt::red),Qt::ForegroundRole);
-#else
-                                valueItem->setData(Qt::red,Qt::ForegroundRole);
-#endif
                                 valueItem->setText(value);
                             }
                         }

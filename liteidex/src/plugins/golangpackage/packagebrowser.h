@@ -59,7 +59,6 @@ public slots:
     void toggledToolWindow(bool);
     void currentEnvChanged(LiteApi::IEnv*);
     void reloadAll();
-    void setupGopath();
     void loadPackageDoc();
     void loadPackageInNewWindow();
     void addPackageToFolders();
@@ -86,7 +85,6 @@ protected:
     QMenu       *m_pkgMenu;
     QMenu       *m_fileMenu;
     QAction     *m_reloadAct;
-    QAction     *m_setupGopathAct;
     QAction     *m_godocAct;
     QAction     *m_loadPackageInNewWindowAct;
     QAction     *m_addToFoldersAct;

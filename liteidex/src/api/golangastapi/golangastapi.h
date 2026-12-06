@@ -25,7 +25,7 @@
 #define GOLANGASTAPI_H
 
 #include "liteapi/liteapi.h"
-#include <QProcessEnvironment>
+#include <QJsonArray>
 
 namespace LiteApi {
 /*
@@ -77,6 +77,18 @@ public:
     virtual ~IGolangAst() {}
     virtual QIcon iconFromTag(const QString &tag, bool pub) const = 0;
     virtual QIcon iconFromTagEnum(LiteApi::ASTTAG_ENUM tag, bool pub) const = 0;
+};
+
+class IGoDocumentSymbols : public IPlugin
+{
+    Q_OBJECT
+public:
+    virtual bool documentSymbolsAvailable() const = 0;
+    virtual int requestDocumentSymbols(IEditor *editor) = 0;
+
+signals:
+    void documentSymbolsReady(int id, const QJsonArray &symbols, bool success);
+    void documentSymbolsAvailabilityChanged();
 };
 
 } //namespace LiteApi

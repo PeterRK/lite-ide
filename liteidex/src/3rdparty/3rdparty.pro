@@ -11,10 +11,8 @@ SUBDIRS = \
     qtc_searchresult \
     qtc_itemview \
     qt_browser \
-    qjson \
     elidedlabel \
     cplusplus \
-    fakevim \
     diff_match_patch \
     qjsonrpc \
     libucd \

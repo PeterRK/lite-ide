@@ -1,7 +1,7 @@
 #ifndef GOPLSPLUGIN_H
 #define GOPLSPLUGIN_H
 
-#include "liteapi/liteapi.h"
+#include "golangastapi/golangastapi.h"
 #include "liteenvapi/liteenvapi.h"
 #include <QHash>
 #include <QSet>
@@ -16,7 +16,7 @@ class QAction;
 class QEvent;
 namespace LiteApi { class ICompleter; }
 
-class GoplsPlugin : public LiteApi::IPlugin
+class GoplsPlugin : public LiteApi::IGoDocumentSymbols
 {
     Q_OBJECT
 public:
@@ -24,6 +24,8 @@ public:
     ~GoplsPlugin();
     virtual bool load(LiteApi::IApplication *app);
     virtual QStringList dependPluginList() const;
+    bool documentSymbolsAvailable() const override;
+    int requestDocumentSymbols(LiteApi::IEditor *editor) override;
 
 protected:
     bool eventFilter(QObject *object, QEvent *event);
@@ -55,6 +57,9 @@ private slots:
     void applyOption(const QString &option);
 
 private:
+    void startForCurrentEditor();
+    void setServerActionsEnabled(bool enabled);
+    void clearDiagnostics();
     QString workspaceRoot() const;
     QString workspaceKey() const;
     void setLegacyCompletionEnabled(bool enabled);
@@ -121,6 +126,8 @@ private:
     bool m_loggedProgram;
     bool m_useFeatures;
     bool m_showDiagnostics;
+    bool m_environmentReady = false;
+    QProcessEnvironment m_environment;
     QString m_workspaceKey;
     QString m_restartReason;
     QSet<QString> m_metadataWarnings;
@@ -132,9 +139,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<GoplsPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-#if QT_VERSION >= 0x050000
     Q_PLUGIN_METADATA(IID "liteidex.GoplsPlugin")
-#endif
 public:
     PluginFactory() {
         m_info->setId("plugin/gopls");
@@ -143,7 +148,6 @@ public:
         m_info->setVer("X38.5");
         m_info->setInfo("Go language server support");
         m_info->appendDepend("plugin/liteenv");
-        m_info->appendDepend("plugin/golangast");
         m_info->appendDepend("plugin/litefind");
     }
 };

@@ -118,24 +118,15 @@ void GolangFmtPlugin::editorCreated(LiteApi::IEditor *editor)
     if (editor->mimeType() != "text/x-gosrc") {
         return;
     }
-    QMenu *menu = LiteApi::getEditMenu(editor);
-    if (menu) {
-        menu->addSeparator();
-        menu->addAction(m_gofmtAct);
-        menu->addAction(m_goimportsAct);
-    }
-    menu = LiteApi::getContextMenu(editor);
-    if (menu) {
-        menu->addSeparator();
-        menu->addAction(m_gofmtAct);
-        menu->addAction(m_goimportsAct);
+    for (auto *menu : {LiteApi::getEditMenu(editor), LiteApi::getContextMenu(editor)}) {
+        if (menu) {
+            menu->addSeparator();
+            auto *format = menu->addMenu(QCoreApplication::translate("OptionsBrowser", "Formatting"));
+            format->addActions({m_gofmtAct, m_goimportsAct});
+        }
     }
     LiteApi::ILiteEditor *ed = LiteApi::getLiteEditor(editor);
     if (ed) {
         ed->setEnableAutoIndentAction(false);
     }
 }
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

@@ -25,7 +25,7 @@
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_3">
        <item>
-        <widget class="QGroupBox" name="groupBox">
+        <widget class="QGroupBox" name="editorFontGroup">
          <property name="title">
           <string>Font</string>
          </property>
@@ -145,7 +145,7 @@
         </widget>
        </item>
        <item>
-        <widget class="QGroupBox" name="groupBox_2">
+        <widget class="QGroupBox" name="colorSchemeGroup">
          <property name="title">
           <string>Editor Color Scheme</string>
          </property>
@@ -215,86 +215,74 @@
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_4">
        <item>
-        <widget class="QGroupBox" name="groupBox_6">
+        <widget class="QGroupBox" name="completionGroup">
          <property name="title">
           <string>Syntax Auto-completion</string>
          </property>
-         <layout class="QHBoxLayout" name="horizontalLayout_5">
+         <layout class="QVBoxLayout" name="completionLayout">
           <item>
-           <widget class="QCheckBox" name="autoBraces0CheckBox">
-            <property name="toolTip">
-             <string notr="true"/>
-            </property>
-            <property name="text">
-             <string notr="true">{}</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="autoBraces1CheckBox">
-            <property name="toolTip">
-             <string notr="true"/>
-            </property>
-            <property name="text">
-             <string notr="true"> ()</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="autoBraces2CheckBox">
-            <property name="toolTip">
-             <string notr="true"/>
-            </property>
-            <property name="text">
-             <string notr="true">[]</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="autoBraces3CheckBox">
-            <property name="toolTip">
-             <string notr="true"/>
-            </property>
-            <property name="text">
-             <string notr="true">''</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="autoBraces4CheckBox">
-            <property name="toolTip">
-             <string notr="true"/>
-            </property>
-            <property name="text">
-             <string notr="true">&quot;&quot;</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="autoBraces5CheckBox">
-            <property name="toolTip">
-             <string/>
-            </property>
-            <property name="text">
-             <string notr="true">``</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="groupBox_3">
-         <property name="title">
-          <string>Behavior</string>
-         </property>
-         <layout class="QVBoxLayout" name="verticalLayout_2">
-          <item>
-           <widget class="QCheckBox" name="autoIndentCheckBox">
-            <property name="text">
-             <string>Automatic indentation</string>
-            </property>
-           </widget>
+           <layout class="QHBoxLayout" name="horizontalLayout_5">
+            <item>
+             <widget class="QCheckBox" name="autoBraces0CheckBox">
+              <property name="toolTip">
+               <string notr="true"/>
+              </property>
+              <property name="text">
+               <string notr="true">{}</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QCheckBox" name="autoBraces1CheckBox">
+              <property name="toolTip">
+               <string notr="true"/>
+              </property>
+              <property name="text">
+               <string notr="true"> ()</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QCheckBox" name="autoBraces2CheckBox">
+              <property name="toolTip">
+               <string notr="true"/>
+              </property>
+              <property name="text">
+               <string notr="true">[]</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QCheckBox" name="autoBraces3CheckBox">
+              <property name="toolTip">
+               <string notr="true"/>
+              </property>
+              <property name="text">
+               <string notr="true">''</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QCheckBox" name="autoBraces4CheckBox">
+              <property name="toolTip">
+               <string notr="true"/>
+              </property>
+              <property name="text">
+               <string notr="true">&quot;&quot;</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QCheckBox" name="autoBraces5CheckBox">
+              <property name="toolTip">
+               <string/>
+              </property>
+              <property name="text">
+               <string notr="true">``</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
           </item>
           <item>
            <widget class="QCheckBox" name="completerFuzzyCheckBox">
@@ -351,6 +339,22 @@
             </property>
            </widget>
           </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="behaviorGroup">
+         <property name="title">
+          <string>Behavior</string>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_2">
+          <item>
+           <widget class="QCheckBox" name="autoIndentCheckBox">
+            <property name="text">
+             <string>Automatic indentation</string>
+            </property>
+           </widget>
+          </item>
           <item>
            <widget class="QCheckBox" name="cleanWhitespaceOnSaveCheckBox">
             <property name="text">
@@ -359,23 +363,9 @@
            </widget>
           </item>
           <item>
-           <widget class="QCheckBox" name="wheelZoomingCheckBox">
-            <property name="text">
-             <string>Enable scroll wheel zooming</string>
-            </property>
-           </widget>
-          </item>
-          <item>
            <widget class="QCheckBox" name="enableCopyToHtmlCheckBox">
             <property name="text">
              <string>Add copied text into the clipboard as HTML</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="allowVscrollLastLineCheckBox">
-            <property name="text">
-             <string>Allow vertical scrolling to the last line [*]</string>
             </property>
            </widget>
           </item>
@@ -403,7 +393,7 @@
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_7">
        <item>
-        <widget class="QGroupBox" name="groupBox_5">
+        <widget class="QGroupBox" name="loadFileGroup">
          <property name="title">
           <string>Load File</string>
          </property>
@@ -419,11 +409,25 @@
         </widget>
        </item>
        <item>
-        <widget class="QGroupBox" name="groupBox_4">
+        <widget class="QGroupBox" name="displayGroup">
          <property name="title">
           <string>Display</string>
          </property>
          <layout class="QVBoxLayout" name="verticalLayout_8">
+          <item>
+           <widget class="QCheckBox" name="wheelZoomingCheckBox">
+            <property name="text">
+             <string>Enable scroll wheel zooming</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="allowVscrollLastLineCheckBox">
+            <property name="text">
+             <string>Allow vertical scrolling to the last line [*]</string>
+            </property>
+           </widget>
+          </item>
           <item>
            <widget class="QCheckBox" name="codeFoldVisibleCheckBox">
             <property name="text">
@@ -528,7 +532,7 @@
        </item>
       </layout>
      </widget>
-     <widget class="QWidget" name="tab_2">
+     <widget class="QWidget" name="fileTypesPage">
       <attribute name="title">
        <string>File Types</string>
       </attribute>

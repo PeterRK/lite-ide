@@ -24,39 +24,56 @@
 #ifndef OPTIONSBROWSER_H
 #define OPTIONSBROWSER_H
 
-#include <QWidget>
 #include <QDialog>
+#include <QSet>
+#include <initializer_list>
 
 #include "liteapi/liteapi.h"
 
 namespace Ui {
-    class OptionsWidget;
+class OptionsWidget;
 }
 
-class QListWidgetItem;
 class QAbstractButton;
-class OptionsBrowser : public QDialog//LiteApi::IBrowserEditor
+class QTreeWidgetItem;
+
+class OptionsBrowser : public QDialog
 {
     Q_OBJECT
 public:
-    explicit OptionsBrowser(LiteApi::IApplication *app, QWidget *parent = 0);
-    ~OptionsBrowser();
-    virtual QString name() const;
-    virtual QString mimeType() const;
-    void addOption(LiteApi::IOption *opt);
+    explicit OptionsBrowser(QWidget *parent = nullptr);
+    ~OptionsBrowser() override;
+    void addOption(LiteApi::IOption *option);
     int execute(const QString &mimeType);
-    QString currenMimeType() const;
+    QString currentPage() const;
+
 signals:
     void applyOption(QString);
-protected slots:
-    void itemSelectionChanged();    
-private slots:
-    void clicked(QAbstractButton*);
-    void applay();
+
 private:
-    LiteApi::IApplication   *m_liteApp;
+    enum Category { General, Appearance, Editing, Environment, Build, Other };
+
+    void createPages();
+    struct Section {
+        LiteApi::IOption *owner;
+        QWidget *widget;
+    };
+    void addPage(Category category, const QString &title, const QString &id,
+                 std::initializer_list<Section> sections);
+    void loadPage(QWidget *page);
+    void watchChanges(LiteApi::IOption *option);
+    void buttonClicked(QAbstractButton *button);
+    void applyChanges();
+
     Ui::OptionsWidget *ui;
-    QMap<QListWidgetItem*,LiteApi::IOption*>    m_widgetOptionMap;
+    QList<LiteApi::IOption *> m_options;
+    QMap<Category, QTreeWidgetItem *> m_categories;
+    QMap<QString, QTreeWidgetItem *> m_pages;
+    QMap<QTreeWidgetItem *, QTreeWidgetItem *> m_lastChild;
+    QMap<QWidget *, QList<LiteApi::IOption *>> m_pageOptions;
+    QSet<LiteApi::IOption *> m_loaded;
+    QSet<LiteApi::IOption *> m_changed;
+    bool m_loading = false;
 };
 
 #endif // OPTIONSBROWSER_H

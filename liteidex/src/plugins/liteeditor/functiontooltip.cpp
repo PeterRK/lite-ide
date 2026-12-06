@@ -25,11 +25,7 @@
 #include "faketooltip.h"
 
 #include <QApplication>
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QScreen>
-#else
-#include <QDesktopWidget>
-#endif
 #include <QStylePainter>
 #include <QStyleOptionFrame>
 #include <QToolButton>
@@ -197,16 +193,7 @@ void FunctionTooltip::showPopup(int startpos)
     QToolTip::hideText();
     m_popup->setFixedWidth(m_popup->minimumSizeHint().width());
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     const QRect screen = m_editor->widget()->screen()->availableGeometry();
-#else
-    const QDesktopWidget *desktop = QApplication::desktop();
-#ifdef Q_WS_MAC
-    const QRect screen = desktop->availableGeometry(desktop->screenNumber(m_editor->widget()));
-#else
-    const QRect screen = desktop->screenGeometry(desktop->screenNumber(m_editor->widget()));
-#endif
-#endif
 
     const QSize sz = m_popup->sizeHint();
     QPoint pos = m_editor->cursorRect(startpos).topLeft();

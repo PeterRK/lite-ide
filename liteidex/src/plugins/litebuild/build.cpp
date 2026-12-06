@@ -29,6 +29,8 @@
 #include <QDir>
 #include <QMenu>
 #include <QAction>
+#include <QCoreApplication>
+#include <QHash>
 #include <QDebug>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -167,7 +169,43 @@ void Build::make()
 
 QAction *Build::makeAction(BuildAction *ba)
 {
-    QAction *act = new QAction(ba->id(),this);
+    static const QHash<QString, const char *> labels = {
+        {"BuildAndRun", QT_TRANSLATE_NOOP("LiteBuild", "Build and Run")},
+        {"Build", QT_TRANSLATE_NOOP("LiteBuild", "Build Package")},
+        {"Test", QT_TRANSLATE_NOOP("LiteBuild", "Test Package")},
+        {"RunOptions", QT_TRANSLATE_NOOP("LiteBuild", "Run Options")},
+        {"BuildOptions", QT_TRANSLATE_NOOP("LiteBuild", "Build Options")},
+        {"TestOptions", QT_TRANSLATE_NOOP("LiteBuild", "Test Options")},
+        {"Utils", QT_TRANSLATE_NOOP("LiteBuild", "Code Tools")},
+        {"Module", QT_TRANSLATE_NOOP("LiteBuild", "Go Modules")},
+        {"Run", QT_TRANSLATE_NOOP("LiteBuild", "Run Existing Binary")},
+        {"RunTerm", QT_TRANSLATE_NOOP("LiteBuild", "Run in Terminal")},
+        {"FileRun", QT_TRANSLATE_NOOP("LiteBuild", "Run Current File")},
+        {"BuildAll", QT_TRANSLATE_NOOP("LiteBuild", "Build All Packages")},
+        {"ForceBuild", QT_TRANSLATE_NOOP("LiteBuild", "Force Rebuild")},
+        {"FileBuild", QT_TRANSLATE_NOOP("LiteBuild", "Build Current File")},
+        {"Install", QT_TRANSLATE_NOOP("LiteBuild", "Install Package")},
+        {"Clean", QT_TRANSLATE_NOOP("LiteBuild", "Clean Build Files")},
+        {"TestAll", QT_TRANSLATE_NOOP("LiteBuild", "Test All Packages")},
+        {"FileTest", QT_TRANSLATE_NOOP("LiteBuild", "Test Current File")},
+        {"TestBench", QT_TRANSLATE_NOOP("LiteBuild", "Run Benchmarks")},
+        {"TestBuild", QT_TRANSLATE_NOOP("LiteBuild", "Build Test Binary")},
+        {"TestCover", QT_TRANSLATE_NOOP("LiteBuild", "Show Coverage Summary")},
+        {"TestCoverHtml", QT_TRANSLATE_NOOP("LiteBuild", "Show Coverage in Browser")},
+        {"GoFmt", QT_TRANSLATE_NOOP("LiteBuild", "Format Package")},
+        {"GoVet", QT_TRANSLATE_NOOP("LiteBuild", "Run Go Vet")},
+        {"GoGenerate", QT_TRANSLATE_NOOP("LiteBuild", "Generate Code")},
+        {"Make", QT_TRANSLATE_NOOP("LiteBuild", "Run Make")},
+        {"Go Module Init", QT_TRANSLATE_NOOP("LiteBuild", "Initialize Module")},
+        {"Go Module Tidy", QT_TRANSLATE_NOOP("LiteBuild", "Tidy Dependencies")},
+        {"Go Module Verify", QT_TRANSLATE_NOOP("LiteBuild", "Verify Dependencies")},
+        {"Go Module Graph", QT_TRANSLATE_NOOP("LiteBuild", "Show Dependency Graph")},
+        {"Go Module Vendor", QT_TRANSLATE_NOOP("LiteBuild", "Vendor Dependencies")},
+    };
+    const bool isGoBuild = m_mimeType == QStringLiteral("text/x-gosrc") ||
+                           m_mimeType == QStringLiteral("text/x-gomod");
+    const char *label = isGoBuild ? labels.value(ba->id()) : nullptr;
+    auto *act = new QAction(label ? QCoreApplication::translate("LiteBuild", label) : ba->id(), this);
     act->setObjectName(ba->id());
     if (ba->isSeparator()) {
         act->setSeparator(true);
@@ -178,7 +216,7 @@ QAction *Build::makeAction(BuildAction *ba)
                 list.append(QKeySequence(key));
             }
             act->setShortcuts(list);
-            act->setToolTip(QString("%1 (%2)").arg(ba->id()).arg(ba->key()));
+            act->setToolTip(QStringLiteral("%1 (%2)").arg(act->text(), ba->key()));
         }
         if (!ba->img().isEmpty()) {
             QIcon icon(ba->img());
@@ -342,6 +380,7 @@ bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev, const QSt
                 act->setNavigate(attrs.value("navigate").toString());
                 act->setFolder(attrs.value("folder").toString());
                 act->setTakeall(attrs.value("takeall").toString());
+                act->setHidden(attrs.value("hidden").toString());
                 QString img = attrs.value("img").toString();
                 if (!img.isEmpty()) {
                     if (!img.contains(":")) {

@@ -93,11 +93,7 @@ void SymbolTreeView::init(bool bResizeToContents)
     {
         this->setHeaderHidden(true);
         if (bResizeToContents) {
-#if QT_VERSION >= 0x050000
             this->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
-#else
-            this->header()->setResizeMode(QHeaderView::ResizeToContents);
-#endif
             this->header()->setStretchLastSection(false);
         }
         this->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);

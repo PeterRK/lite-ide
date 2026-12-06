@@ -31,11 +31,7 @@
 #include <QScrollBar>
 #include <QSortFilterProxyModel>
 #include <QItemSelectionModel>
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QScreen>
-#else
-#include <QDesktopWidget>
-#endif
 #include <QItemDelegate>
 #include <QLabel>
 #include <QRegExp>
@@ -184,14 +180,7 @@ public:
     // Workaround QTCREATORBUG-11653
     void calculateMaximumWidth()
     {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
         const int desktopWidth = screen()->availableGeometry().width();
-#else
-        const QDesktopWidget *desktopWidget = QApplication::desktop();
-        const int desktopWidth = desktopWidget->isVirtualDesktop()
-                ? desktopWidget->width()
-                : desktopWidget->availableGeometry(desktopWidget->primaryScreen()).width();
-#endif
         const QMargins widgetMargins = contentsMargins();
         const QMargins layoutMargins = layout()->contentsMargins();
         const int margins = widgetMargins.left() + widgetMargins.right()
@@ -228,11 +217,7 @@ QSize CodeCompleterListView::calculateSize() const
     const int firstVisibleRow = verticalScrollBar()->value();
 
     QStyleOptionViewItem option;
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     initViewItemOption(&option);
-#else
-    option = viewOptions();
-#endif
     QSize shint;
     for (int i = 0; i < visibleItems; ++i) {
         QSize tmp = itemDelegate()->sizeHint(option, model()->index(i + firstVisibleRow, 0));
@@ -782,11 +767,7 @@ void CodeCompleterEx::complete(const QRect &rect)
         return;
     }
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     const QRect screen = m_widget->screen()->availableGeometry();
-#else
-    const QRect screen = QApplication::desktop()->availableGeometry(m_widget);
-#endif
     Qt::LayoutDirection dir = m_widget->layoutDirection();
     QPoint pos;
     int rh, w;

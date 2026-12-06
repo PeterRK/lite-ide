@@ -60,11 +60,7 @@ QT_END_NAMESPACE
 
 namespace TextEditor {
 
-#if QT_VERSION < QT_VERSION_CHECK(5, 6, 0)
-typedef QList<QTextLayout::FormatRange> FormatRangeList;
-#else
 typedef QVector<QTextLayout::FormatRange> FormatRangeList;
-#endif
 
 class SyntaxHighlighterPrivate;
 

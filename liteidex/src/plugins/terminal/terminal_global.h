@@ -33,7 +33,6 @@
 #endif
 
 #define TERMINAL_CURCMD "terminal/curcmd"
-#define TERMINAL_DARKMODE "terminal/darkmode"
 #define TERMINAL_LOGINSHELL "terminal/loginshell"
 
 #define OPTION_TERMIANL "option/terminal"

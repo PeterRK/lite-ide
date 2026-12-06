@@ -12,9 +12,9 @@ echo BUILD_ROOT=$BUILD_ROOT
 echo LITEIDE_ROOT=$LITEIDE_ROOT
 echo .
 
-echo qmake-qt5 liteide ...
+echo Qt 6 qmake liteide ...
 echo .
-qmake-qt5 $LITEIDE_ROOT "CONFIG+=release"
+"${QMAKE:-qmake6}" "$LITEIDE_ROOT" "CONFIG+=release"
 
 if [ $? -ge 1 ]; then
 	echo 'error, qmake fail'
@@ -85,8 +85,8 @@ cp -a -v $LITEIDE_ROOT/bin/gocode liteide/local/bin
 cp -a -v $LITEIDE_ROOT/bin/gomodifytags liteide/local/bin
 cp -a -v $LITEIDE_ROOT/liteide/lib/liteide/libliteapp.* liteide/local/lib/liteide
 cp -a -v $LITEIDE_ROOT/liteide/lib/liteide/plugins/*.so liteide/local/lib/liteide/plugins
+rm -f liteide/local/lib/liteide/plugins/libfakevimedit.so liteide/local/lib/liteide/plugins/libfilebrowser.so liteide/local/lib/liteide/plugins/libgolangpackage.so
 
 cp -r -v $LITEIDE_ROOT/deploy/* liteide/local/share/liteide/
-cp -r -v $LITEIDE_ROOT/os_deploy/openbsd/* liteide/local/share/liteide/
 cp -r -v $LITEIDE_ROOT/deploy/welcome/images/liteide-logo*.png liteide/local/share/pixmaps
 

@@ -26,7 +26,6 @@ RESOURCES += \
     imageeditor.qrc
 
 !isEmpty(QT.svg.name) {
-    QT += svg
-    greaterThan(QT_MAJOR_VERSION, 5): QT += svgwidgets
+    QT += svg svgwidgets
 }
 else: DEFINES += QT_NO_SVG

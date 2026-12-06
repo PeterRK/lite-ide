@@ -57,13 +57,13 @@ public slots:
 protected:
     void resizeTableView(QTableView *tableView);
 private slots:
-    void on_customGopathBrowserButton_clicked();
     void on_customGopathClear_clicked();
     void on_customResetAllButton_clicked();
     void updat_gopath_info();
 private:
     LiteApi::IApplication *m_liteApp;
     Ui::BuildConfigDialog *ui;
+    bool m_clearGopath = false;
     QString                m_buildPath;
     QStandardItemModel *m_liteideModel;
     QStandardItemModel *m_configModel;

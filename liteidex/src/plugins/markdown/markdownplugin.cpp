@@ -22,7 +22,6 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "markdownplugin.h"
-#include "htmlpreview.h"
 #include "markdownedit.h"
 #include "markdownbatchbrowser.h"
 #include <QtPlugin>
@@ -50,8 +49,6 @@ bool MarkdownPlugin::load(LiteApi::IApplication *app)
 
     connect(m_liteApp->editorManager(),SIGNAL(editorCreated(LiteApi::IEditor*)),this,SLOT(editorCreated(LiteApi::IEditor*)));
 
-    new HtmlPreview(m_liteApp,this);
-
     return true;
 }
 
@@ -62,7 +59,3 @@ void MarkdownPlugin::editorCreated(LiteApi::IEditor *editor)
     }
     new MarkdownEdit(m_liteApp,editor,this);
 }
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

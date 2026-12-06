@@ -76,7 +76,6 @@ MainWindow::MainWindow(IApplication *app, QWidget *parent)
     m_mainSplitter = new QSplitter(Qt::Vertical,this);
     setCentralWidget(m_mainSplitter);
 
-#if QT_VERSION >= 0x050200
 #ifdef Q_OS_OSX
     if (!s_macDocMenu) {
         s_macDocMenu = new QMenu;
@@ -89,7 +88,6 @@ MainWindow::MainWindow(IApplication *app, QWidget *parent)
         connect(act,SIGNAL(triggered(bool)),this,SLOT(triggeredWindowsAct()));
         s_windowActions.insert(this,act);
     }
-#endif
 #endif
 }
 

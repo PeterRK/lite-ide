@@ -52,7 +52,3 @@ void GolangPresentPlugin::editorCreated(LiteApi::IEditor *editor)
     }
     new GolangPresentEdit(m_liteApp,editor,this);
 }
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

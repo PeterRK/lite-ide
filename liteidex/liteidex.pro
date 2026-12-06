@@ -7,7 +7,7 @@ SUBDIRS = src
 
 TRANSLATIONS = \
     liteide_zh.ts   \
-    liteide_zh_tw.ts \
+    liteide_zh_TW.ts \
     liteide_ru.ts   \
     liteide_ja.ts   \
     liteide_fr.ts   \

@@ -55,6 +55,7 @@ protected:
     LiteApi::IApplication *m_liteApp;
     Utils::FilterLineEdit *m_edit;
     QTreeView   *m_view;
+    QMetaObject::Connection m_rowsInserted;
     QVBoxLayout *m_layout;
     QScopedPointer<QToolBar>  m_tmpToolBar;
     bool         m_wrap;

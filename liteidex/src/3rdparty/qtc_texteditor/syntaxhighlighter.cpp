@@ -111,11 +111,7 @@ void SyntaxHighlighterPrivate::applyFormatChanges(int from, int charsRemoved, in
 
     QTextLayout *layout = currentBlock.layout();
 
-#if QT_VERSION < QT_VERSION_CHECK(5, 6, 0)
-    FormatRangeList ranges = layout->additionalFormats();
-#else
     FormatRangeList ranges = layout->formats();
-#endif
 
     bool doAdjustRange = currentBlock.contains(from);
 
@@ -182,11 +178,7 @@ void SyntaxHighlighterPrivate::applyFormatChanges(int from, int charsRemoved, in
 
     if (formatsChanged) {
         ranges.append(new_ranges);
-#if QT_VERSION < QT_VERSION_CHECK(5, 6, 0)
-        layout->setAdditionalFormats(ranges);
-#else
         layout->setFormats(ranges);
-#endif
         doc->markContentsDirty(currentBlock.position(), currentBlock.length());
     }
 }
@@ -430,11 +422,7 @@ void SyntaxHighlighter::setDocument(QTextDocument *doc)
         QTextCursor cursor(d->doc);
         cursor.beginEditBlock();
         for (QTextBlock blk = d->doc->begin(); blk.isValid(); blk = blk.next()) {
-#if QT_VERSION < QT_VERSION_CHECK(5, 6, 0)
-            blk.layout()->clearAdditionalFormats();
-#else
             blk.layout()->clearFormats();
-#endif
         }
         cursor.endEditBlock();
     }
@@ -795,11 +783,7 @@ void SyntaxHighlighter::setExtraAdditionalFormats(const QTextBlock& block,
     FormatRangeList previousSemanticFormats;
     FormatRangeList formatsToApply;
 
-#if QT_VERSION < QT_VERSION_CHECK(5, 6, 0)
-    const FormatRangeList all = block.layout()->additionalFormats();
-#else
     const FormatRangeList all = block.layout()->formats();
-#endif
     foreach (const QTextLayout::FormatRange &r, all) {
         if (r.format.hasProperty(QTextFormat::UserProperty))
             previousSemanticFormats.append(r);
@@ -829,11 +813,7 @@ void SyntaxHighlighter::setExtraAdditionalFormats(const QTextBlock& block,
 
     bool wasInReformatBlocks = d->inReformatBlocks;
     d->inReformatBlocks = true;
-#if QT_VERSION < QT_VERSION_CHECK(5, 6, 0)
-    block.layout()->setAdditionalFormats(formatsToApply);
-#else
     block.layout()->setFormats(formatsToApply);
-#endif
     document()->markContentsDirty(block.position(), block.length()-1);
     d->inReformatBlocks = wasInReformatBlocks;
 }

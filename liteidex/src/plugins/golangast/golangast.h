@@ -43,51 +43,32 @@ public:
     ~GolangAst();
     virtual QIcon iconFromTag(const QString &tag, bool pub) const;
     virtual QIcon iconFromTagEnum(LiteApi::ASTTAG_ENUM tag, bool pub) const;
-public:
-    void setEnable(bool b);
-    void loadProject(LiteApi::IProject *project);
-    void loadProjectPath(const QString &path);
 public slots:
-    void astProjectEnable(bool);
     void astFileEnable(bool);
-    void projectReloaded();
-    void projectChanged(LiteApi::IProject*);
-    void editorCreated(LiteApi::IEditor*);
     void editorAboutToClose(LiteApi::IEditor *editor);
     void editorChanged(LiteApi::IEditor*);
     void editorSaved(LiteApi::IEditor*);
-    void finishedProcess(int,QProcess::ExitStatus);
     void finishedProcessFile(int,QProcess::ExitStatus);
-    void updateAst();
-    void updateAstNow();
-    void updateAstFile();
     void updateAstNowFile();
-    void syncClassView(bool b);
     void syncOutline(bool b);
     void editorPositionChanged();
-protected:
+private:
+    void requestLegacyOutline();
+    void documentSymbolsReady(int id, const QJsonArray &symbols, bool success);
+    LiteApi::IGoDocumentSymbols *m_documentSymbols = nullptr;
+    int m_documentSymbolsRequest = 0;
     LiteApi::IApplication *m_liteApp;
-    QTimer  *m_timer;
     QTimer  *m_timerFile;
-    QProcess *m_process;
     QProcess *m_processFile;
-    QStringList m_updateFileNames;
-    QStringList m_updateFilePaths;
-    QString m_editorFileName;
-    QString m_editorFilePath;
-    QString m_workPath;
+    QString m_requestedFile;
     QStackedWidget *m_stackedWidget;
     QLabel    *m_blankWidget;
-    AstWidget *m_projectAstWidget;
     LiteApi::IEditor *m_currentEditor;
     QPlainTextEdit   *m_currentPlainTextEditor;
     QMap<LiteApi::IEditor*,AstWidget*> m_editorAstWidgetMap;
-    QAction *m_syncClassViewAct;
     QAction *m_syncOutlineAct;
-    bool    m_isSyncClassView;
     bool    m_isSyncOutline;
     QByteArray m_astviewSep;
-    QAction *m_classViewToolAct;
     QAction *m_outlineToolAct;
 };
 

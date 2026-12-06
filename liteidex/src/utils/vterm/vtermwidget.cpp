@@ -183,7 +183,6 @@ void VTermWidget::keyPressEvent(QKeyEvent *e)
         return;
     }
     if ((e->modifiers() & TermControlModifier) ) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
         // Qt key codes for special keys (arrows, function keys, ...) are
         // outside the UTF-16 range and must not be converted to QChar.
         const int key = e->key();
@@ -192,16 +191,6 @@ void VTermWidget::keyPressEvent(QKeyEvent *e)
             m_process->write(array);
             return;
         }
-#else
-        QChar c(e->key());
-        char asciiVal = c.toUpper().toLatin1();
-        QByteArray array;
-        if (asciiVal >= 0x41 && asciiVal <= 0x5f) {
-            array.push_back(asciiVal-0x40);
-            m_process->write(array);
-            return;
-        }
-#endif
     }
     VTermWidgetBase::keyPressEvent(e);
 }

@@ -58,7 +58,6 @@ bool attrs_is_equal(VTermScreenCellAttrs *a, VTermScreenCellAttrs *b)
     return  a->bold == b->bold && a->italic == b->italic && a->strike == b->strike && a->underline == b->underline;
 }
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 static bool is_valid_cell_char(const VTermScreenCell &cell)
 {
     if (cell.chars[0] == 0 || cell.chars[0] == static_cast<uint32_t>(-1)) {
@@ -71,7 +70,6 @@ static bool is_valid_cell_char(const VTermScreenCell &cell)
     }
     return true;
 }
-#endif
 
 
 int vterm_damage(VTermRect rect, void *user)
@@ -143,7 +141,6 @@ VTermWidgetBase::VTermWidgetBase(LiteApi::IApplication *app, int rows, int cols,
     m_cursor.col = -1;
     m_cursor.visible = false;
     m_ignoreScroll = false;
-    m_darkMode = false;
     m_leftButtonPress = false;
 
     m_vt = vterm_new(rows,cols);
@@ -155,27 +152,11 @@ VTermWidgetBase::VTermWidgetBase(LiteApi::IApplication *app, int rows, int cols,
     vterm_screen_set_damage_merge(m_screen,  VTERM_DAMAGE_SCROLL);
     vterm_screen_enable_altscreen(m_screen,1);
 
-//    static QColor colorTable[] = {
-//        QColor(0x00,0x00,0x00), QColor(0xB2,0x18,0x18), // Black, Red
-//        QColor(0x18,0xB2,0x18), QColor(0xB2,0x68,0x18), // Green, Yellow
-//        QColor(0x18,0x18,0xB2), QColor(0xB2,0x18,0xB2), // Blue, Magenta
-//        QColor(0x18,0xB2,0xB2), QColor(0xB2,0xB2,0xB2), // Cyan, White
-//        QColor(0x68,0x68,0x68), QColor(0xFF,0x54,0x54),
-//        QColor(0x54,0xFF,0x54), QColor(0xFF,0xFF,0x54),
-//        QColor(0x54,0x54,0xFF), QColor(0xFF,0x54,0xFF),
-//        QColor(0x54,0xFF,0xFF), QColor(0xFF,0xFF,0xFF),
-//    };
-
-//    for (int i = 0;  i < 16; i++) {
-//         QColor c = colorTable[i];
-//         setPaletteColor(i,c.red(),c.green(),c.blue());
-//    }
-
     memset(&m_empytCell,0,sizeof (VTermScreenCell));
     m_empytCell.chars[0] = '\0';
     m_empytCell.width = 1;
 
-    setDarkMode(false);
+    vterm_state_get_default_colors(m_state, &m_empytCell.fg, &m_empytCell.bg);
 
     vterm_screen_reset(m_screen, 1);
 
@@ -444,8 +425,8 @@ int VTermWidgetBase::vterm_sb_popline(int cols, VTermScreenCell *cells)
     }
     for (int i = ncells; i < cols; ++i) {
         cells[i].width = 1;
-        cells[i].fg = m_defaultFg;
-        cells[i].bg = m_defaultBg;
+        cells[i].fg = m_empytCell.fg;
+        cells[i].bg = m_empytCell.bg;
     }
     m_sbList.pop_front();
     delete sb;
@@ -468,10 +449,11 @@ bool VTermWidgetBase::fetchCell(int row, int col, VTermScreenCell *cell) const
             return false;
         }
     } else {
-       vterm_screen_get_cell(m_screen,VTermPos{row,col},cell);
+        if (!vterm_screen_get_cell(m_screen, VTermPos{row,col}, cell)) {
+            *cell = m_empytCell;
+            return false;
+        }
     }
-    vterm_screen_convert_color_to_rgb(m_screen, &cell->fg);
-    vterm_screen_convert_color_to_rgb(m_screen, &cell->bg);
     return true;
 }
 
@@ -530,51 +512,10 @@ void VTermWidgetBase::inputKey(Qt::Key _key, Qt::KeyboardModifier _mod)
     flushOutput();
 }
 
-void VTermWidgetBase::setDarkMode(bool b)
-{
-    m_darkMode = b;
-    if (m_darkMode) {
-        vterm_color_rgb(&m_defaultBg,30,30,30);
-        vterm_color_rgb(&m_defaultFg,200,200,200);
-        m_clrSelect = QColor(86,86,84);
-    } else {
-        vterm_color_rgb(&m_defaultBg,255,255,255);
-        vterm_color_rgb(&m_defaultFg,0,0,0);
-        m_clrSelect = QColor(179,215,253);
-    }
-    m_clrCursor = toQColor(&m_defaultFg,128);
-
-    vterm_state_set_default_colors(m_state,&m_defaultFg,&m_defaultBg);
-
-    m_empytCell.bg = m_defaultBg;
-    m_empytCell.fg = m_defaultFg;
-
-    vterm_screen_reset(m_screen, 1);
-}
-
-bool VTermWidgetBase::isDarkMode() const
-{
-    return  m_darkMode;
-}
-
 void VTermWidgetBase::paintEvent(QPaintEvent *e)
 {
     QPainter p(viewport());
-    p.fillRect(this->rect(),toQColor(&m_defaultBg));
-
-//    qDebug() << e->region().rectCount();
-//   for (QRegion::const_iterator it=e->region().begin(); it != e->region().end(); it++) {
-//       //p.fillRect(*it,toQColor(&m_defaultBg));
-//       //p.setClipRect(*it);
-//       VTermRect rc = qrect_to_vtermrect(*it);
-//       if (rc.end_row == rc.start_row) {
-//           rc.end_row++;
-//       }
-//       qDebug() << "update" << rc.start_row << rc.end_row << rc.start_col << rc.end_col << "-" << m_rows << m_cols;
-//       drawScreenCell(p,rc);
-//   }
-//   return;
-//    //qDebug() << "check" << this->verticalScrollBar()->value()-m_sbList.size();
+    p.fillRect(e->rect(), palette().brush(QPalette::Base));
     VTermRect rect;
     rect.start_row = topVisibleRow();
     rect.end_row = rect.start_row+m_rows;
@@ -589,28 +530,29 @@ void VTermWidgetBase::drawScreenCell(QPainter &p, VTermRect rect)
 {
     QFont fnt = this->font();
     QFontMetrics fm(fnt);
-    p.setPen(toQColor(&m_defaultFg));
-    p.setBrush(toQColor(&m_defaultBg));
-
+    const QPalette colors = palette();
+    const QColor textColor = colors.color(QPalette::Text);
+    const QColor baseColor = colors.color(QPalette::Base);
+    const auto cellColor = [&](VTermColor color) {
+        if (VTERM_COLOR_IS_DEFAULT_FG(&color)) {
+            return textColor;
+        }
+        if (VTERM_COLOR_IS_DEFAULT_BG(&color)) {
+            return baseColor;
+        }
+        vterm_screen_convert_color_to_rgb(m_screen, &color);
+        return toQColor(&color);
+    };
 
     VTermScreenCell cell;
     int xoff = m_ptOffset.x();//(this->width()-this->verticalScrollBar()->sizeHint().width() -m_cellSize.width()*m_cols)/2;
     int yoff = 1-fm.descent()+m_ptOffset.y();
 
     QRect cursorRect;
-    QPen oldPen = p.pen();
-    QBrush oldBrush = p.brush();
     for (int row = rect.start_row; row < rect.end_row; row++) {
         int x = xoff;
         int y = yoff+(row-rect.start_row)*m_cellSize.height();
-        QString text;
-        VTermColor last_bg = m_defaultBg;
-        VTermColor last_fg = m_defaultFg;
         VTermScreenCellAttrs last_attr = m_empytCell.attrs;
-        QTextLayout::FormatRange lastFR;
-        QFont lastFnt = this->font();
-        p.setPen(oldPen);
-        p.setBrush(oldBrush);
         p.setFont(this->font());
         for (int col = rect.start_col; col < rect.end_col; col++) {
             bool b = fetchCell(row,col,&cell);
@@ -619,16 +561,12 @@ void VTermWidgetBase::drawScreenCell(QPainter &p, VTermRect rect)
             if (cell.attrs.reverse) {
                 qSwap(bg,fg);
             }
-            last_fg = *fg;
-            last_bg = *bg;
             QString c;
             if (!b || !cell.chars[0]) {
-                text += ' ';
                 cell.width = 1;
                 c = ' ';
             } else {
                 c = QString::fromUcs4(cell.chars);
-                text += c;
             }
 
             QRect rc(x+col*m_cellSize.width(),y+fm.descent(),m_cellSize.width()*cell.width,m_cellSize.height());
@@ -653,18 +591,12 @@ void VTermWidgetBase::drawScreenCell(QPainter &p, VTermRect rect)
             }
             last_attr = cell.attrs;
 
-            if (!vterm_color_is_equal(&m_defaultBg,bg)) {
-                p.fillRect(rc,toQColor(bg));
+            const bool selected = isSelection(row,col);
+            const QColor background = selected ? colors.color(QPalette::Highlight) : cellColor(*bg);
+            if (background != baseColor) {
+                p.fillRect(rc, background);
             }
-            if (!vterm_color_is_equal(&m_defaultFg,fg)) {
-                p.setPen(toQColor(fg));
-            } else {
-                p.setPen(oldPen);
-            }
-            if (isSelection(row,col)) {
-                p.fillRect(rc,m_clrSelect);
-            }
-
+            p.setPen(selected ? colors.color(QPalette::HighlightedText) : cellColor(*fg));
             p.drawText(x+col*m_cellSize.width(),y+m_cellSize.height(),c);
             if (cell.width > 1) {
                 col += cell.width-1;
@@ -688,11 +620,12 @@ void VTermWidgetBase::drawScreenCell(QPainter &p, VTermRect rect)
         cursorRect.setRight(cursorRect.left()+2);
         break;
     }
-    //p.fillRect(cursorRect,QColor(40,40,40,128));
+    QColor cursorColor = textColor;
+    cursorColor.setAlpha(160);
     if (this->hasFocus()) {
-        p.fillRect(cursorRect,m_clrCursor);
+        p.fillRect(cursorRect,cursorColor);
     } else {
-        p.setPen(m_clrCursor);
+        p.setPen(cursorColor);
         p.drawRect(cursorRect);
     }
 }
@@ -904,30 +837,18 @@ void VTermWidgetBase::setSelectionUnderWord(int row, int col)
     }
     VTermScreenCell cell;
     this->adjustFetchCell(row,&col,&cell);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     if (!is_valid_cell_char(cell)) {
-#else
-    if (!cell.chars[0]) {
-#endif
         int ncol = col+1;
         for (; ncol < m_cols; ++ncol) {
             this->fetchCell(row,ncol,&cell);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
             if (is_valid_cell_char(cell)) {
-#else
-            if (cell.chars[0]) {
-#endif
                 break;
             }
         }
         int pcol = col-1;
         for (;pcol >= 0;--pcol) {
             this->fetchCell(row,pcol,&cell);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
             if (is_valid_cell_char(cell)) {
-#else
-            if (cell.chars[0]) {
-#endif
                 break;
             }
         }
@@ -938,11 +859,7 @@ void VTermWidgetBase::setSelectionUnderWord(int row, int col)
         int ncol = col+width;
         for (; ncol < m_cols;) {
             this->fetchCell(row,ncol,&cell);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
             if (!is_valid_cell_char(cell)) {
-#else
-            if (!cell.chars[0]) {
-#endif
                 break;
             }
             QChar c = QString::fromUcs4(cell.chars)[0];
@@ -956,11 +873,7 @@ void VTermWidgetBase::setSelectionUnderWord(int row, int col)
         int pcol = col-1;
         for (; pcol >= 0;--pcol) {
             this->adjustFetchCell(row,&pcol,&cell);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
             if (!is_valid_cell_char(cell)) {
-#else
-            if (!cell.chars[0]) {
-#endif
                 break;
             }
             QChar c = QString::fromUcs4(cell.chars)[0];

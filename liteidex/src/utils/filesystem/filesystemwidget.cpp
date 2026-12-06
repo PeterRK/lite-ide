@@ -447,11 +447,7 @@ void FileSystemWidget::viewGodoc()
 
 void FileSystemWidget::addFolder()
 {
-#if QT_VERSION >= 0x050000
         static QString home = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
-#else
-        static QString home = QDesktopServices::storageLocation(QDesktopServices::HomeLocation);
-#endif
     QString folder = QFileDialog::getExistingDirectory(this,tr("Add Folder"),home);
     if (folder.isEmpty()) {
         return;
@@ -478,45 +474,7 @@ void FileSystemWidget::closeAllFolders()
 
 void FileSystemWidget::openShell()
 {
-    QDir dir = contextDir();
-    QProcessEnvironment env = LiteApi::getCurrentEnvironment(m_liteApp);
-    QString shell = env.value("LITEIDE_SHELL");
-    if (!shell.isEmpty()) {
-        foreach (QString info, shell.split(";",qtSkipEmptyParts)) {
-            QStringList ar = info.split(" ",qtSkipEmptyParts);
-            if (ar.size() >= 1) {
-                QString cmd = FileUtil::lookPath(ar[0],LiteApi::getCurrentEnvironment(m_liteApp),false);
-                if (!cmd.isEmpty()) {
-                    QString path = dir.path();
-                    ar.pop_front();
-#ifdef Q_OS_MAC
-                    ar.push_back(path);
-#endif
-#ifdef Q_OS_WIN
-    if (path.length() == 2 && path.right(1) == ":") {
-        path += "/";
-    }
-#endif
-                    QProcess::startDetached(cmd,ar,path);
-                    return;
-                }
-            }
-        }
-        return;
-    }
-    QString cmd = env.value("LITEIDE_TERM");
-    QStringList args = env.value("LITEIDE_TERMARGS").split(" ",qtSkipEmptyParts);
-    //qDebug() << cmd;
-    QString path = dir.path();
-#ifdef Q_OS_MAC
-    args.append(path);
-#endif
-#ifdef Q_OS_WIN
-    if (path.length() == 2 && path.right(1) == ":") {
-        path += "/";
-    }
-#endif
-    QProcess::startDetached(cmd,args,path);
+    FileUtil::openInShell(LiteApi::getCurrentEnvironment(m_liteApp), contextDir().absolutePath());
 }
 
 void FileSystemWidget::treeViewContextMenuRequested(const QPoint &pos)

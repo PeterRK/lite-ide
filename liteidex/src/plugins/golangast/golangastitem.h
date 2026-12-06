@@ -33,6 +33,8 @@ struct AstItemPos {
     int     column;
     int     endLine;
     int     endColumn;
+    int     selectionLine = -1;
+    int     selectionColumn = -1;
 };
 
 class GolangAstItem : public QStandardItem

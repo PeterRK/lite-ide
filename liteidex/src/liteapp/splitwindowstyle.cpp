@@ -142,39 +142,17 @@ SplitDockWidget *SplitActionToolBar::dock(bool split) const
 
 void SplitActionToolBar::addAction(QAction *action, const QString &title, bool split)
 {
-    RotationToolButton *btn = new RotationToolButton;
-    btn->setDefaultAction(action);
-    if (area == Qt::LeftDockWidgetArea) {
-        btn->setRotation(RotationToolButton::CounterClockwise);
-    } else if (area == Qt::RightDockWidgetArea) {
-        btn->setRotation(RotationToolButton::Clockwise);
-    }
-    m_actionWidgetMap.insert(action,btn);
-    if (split) {
-        dock2->addAction(action,title);
-        toolBar->addWidget(btn);
-    } else {
-        dock1->addAction(action,title);
-        toolBar->insertWidget(spacerAct,btn);
-    }
-    if (toolBar->isHidden() && !bHideToolBar) {
-        toolBar->show();
-    }
+    dock(split)->addAction(action, title);
+    auto *tab = RotationToolButton::addToolWindowTab(toolBar, action, area, split ? nullptr : spacerAct);
+    m_tabActions.insert(action, tab);
+    toolBar->setVisible(!bHideToolBar);
 }
 
 void SplitActionToolBar::removeAction(QAction *action, bool split)
 {
-    QWidget *widget = m_actionWidgetMap.value(action);
-    if (widget) {
-        delete widget;
-    }
-    m_actionWidgetMap.remove(action);
-    if (split) {
-        dock2->removeAction(action);
-    } else {
-        dock1->removeAction(action);
-    }
-    if (dock1->actions().isEmpty() && dock2->actions().isEmpty()) {
+    delete m_tabActions.take(action);
+    dock(split)->removeAction(action);
+    if (m_tabActions.isEmpty()) {
         toolBar->hide();
     }
 }
@@ -182,13 +160,7 @@ void SplitActionToolBar::removeAction(QAction *action, bool split)
 void SplitActionToolBar::setHideToolBar(bool b)
 {
     bHideToolBar = b;
-    if (bHideToolBar) {
-        toolBar->hide();
-    } else {
-        if (!dock1->actions().isEmpty() || !dock2->actions().isEmpty()){
-            toolBar->show();
-        }
-    }
+    toolBar->setVisible(!b && !m_tabActions.isEmpty());
 }
 
 void SplitActionToolBar::dock1Visible(bool b)
@@ -273,10 +245,7 @@ SplitWindowStyle::~SplitWindowStyle()
 
 void SplitWindowStyle::createToolWindowMenu()
 {
-    QMenu *menu = m_liteApp->actionManager()->loadMenu(ID_MENU_VIEW);
-    if (menu) {
-        m_windowMenu = menu->addMenu(tr("Tool Windows"));
-    }
+    m_windowMenu = m_liteApp->actionManager()->loadMenu(ID_MENU_TOOL_WINDOWS);
 }
 
 void SplitWindowStyle::toggledAction(bool)
@@ -368,7 +337,6 @@ QAction *SplitWindowStyle::addToolWindow(LiteApi::IApplication *app,Qt::DockWidg
     action->setText(title);
     int index = m_actStateMap.size();
     if ((index <= 9) && m_useShortcuts) {
-        action->setText(QString("%1: %2").arg(index).arg(title));
         QKeySequence ks(LiteApi::UseMacShortcuts?QString("Ctrl+Alt+%1").arg(index):QString("Alt+%1").arg(index));
         LiteApi::IActionContext *actionContext = app->actionManager()->getActionContext(app,"App");
         actionContext->regAction(action,"ToolWindow_"+id,ks.toString());
@@ -474,6 +442,9 @@ void SplitWindowStyle::saveToolState() const
 void SplitWindowStyle::restoreToolsState()
 {
     m_hideSideAct->setChecked(m_liteApp->settings()->value("split_side_hide").toBool());
+    for (auto *bar : std::as_const(m_areaToolBar)) {
+        bar->setHideToolBar(bar->area != Qt::BottomDockWidgetArea && m_hideSideAct->isChecked());
+    }
 }
 
 void SplitWindowStyle::updateConer()

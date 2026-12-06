@@ -60,8 +60,6 @@ public:
     void setTermSize(int rows, int cols);
     void inputWrite(const QByteArray &data);
     void inputKey(Qt::Key key, Qt::KeyboardModifier mod);
-    void setDarkMode(bool b);
-    bool isDarkMode() const;
 public:
     int vterm_damage(VTermRect rect);
     int vterm_moverect(VTermRect dest, VTermRect src);
@@ -129,17 +127,12 @@ protected:
     int m_sbListCapacity;
     bool m_altScreen;
     bool m_ignoreScroll;
-    bool m_darkMode;
     bool m_leftButtonPress;
     char textbuf[0x1fff];
     std::vector<uint32_t> m_lineBuf;
     VTerm       *m_vt;
     VTermScreen *m_screen;
     VTermState  *m_state;
-    VTermColor   m_defaultFg;
-    VTermColor   m_defaultBg;
-    QColor       m_clrSelect;
-    QColor       m_clrCursor;
     QSize m_cellSize;
     QVTermCursor   m_cursor;
     QList<ScrollbackLine*> m_sbList;

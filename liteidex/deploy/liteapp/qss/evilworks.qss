@@ -213,6 +213,7 @@ QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
 
 /* === QMenu === */
 QMenu {
+	icon-size: 16px;
 	background-color: black;
 	border: 1px solid gray;
 	color: white;

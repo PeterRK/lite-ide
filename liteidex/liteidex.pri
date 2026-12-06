@@ -18,8 +18,8 @@ isEmpty(IDE_LIBRARY_BASENAME) {
     IDE_LIBRARY_BASENAME = lib
 }
 
-greaterThan(QT_MAJOR_VERSION, 4): QT += widgets printsupport
-greaterThan(QT_MAJOR_VERSION, 5): QT += core5compat
+!equals(QT_MAJOR_VERSION, 6): error("LiteIDE requires Qt 6. Use qmake6 or qmake from a Qt 6 SDK.")
+QT += widgets printsupport core5compat
 
 DEFINES += LITEAPP_LIBRARY
 
@@ -44,7 +44,6 @@ macx {
     IDE_PLUGIN_PATH = $$IDE_LIBRARY_PATH
     IDE_DATA_PATH   = $$IDE_APP_PATH/$${IDE_APP_TARGET}.app/Contents/Resources
     IDE_BIN_PATH     = $$IDE_APP_PATH/$${IDE_APP_TARGET}.app/Contents/MacOS
-    contains(QT_CONFIG, ppc):CONFIG += ppc x86
     copydata = 1
 } else {
     win32 {
@@ -86,15 +85,4 @@ linux-g++-* {
 win32-msvc* {
     #Don't warn about sprintf, fopen etc being 'unsafe'
     DEFINES += _CRT_SECURE_NO_WARNINGS
-}
-
-linux* {
-    contains(CONFIG, liteide_qtwebkit) {
-        DEFINES += LITEIDE_QTWEBKIT
-    }
-} else {
-    greaterThan(QT_MAJOR_VERSION, 4) {
-    } else {
-        DEFINES += LITEIDE_QTWEBKIT
-    }
 }

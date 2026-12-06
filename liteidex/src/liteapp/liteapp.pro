@@ -79,7 +79,6 @@ SOURCES += main.cpp\
     splitwindowstyle.cpp \
     sidewindowstyle.cpp \
     outputoption.cpp \
-    openeditorswidget.cpp \
     idletimer.cpp \
     recentmanager.cpp \
     multifolderwindow.cpp \
@@ -115,7 +114,6 @@ HEADERS  += mainwindow.h \
     splitwindowstyle.h \
     sidewindowstyle.h \
     outputoption.h \
-    openeditorswidget.h \
     idletimer.h \
     recentmanager.h \
     multifolderwindow.h \

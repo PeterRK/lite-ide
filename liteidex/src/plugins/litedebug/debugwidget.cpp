@@ -93,17 +93,10 @@ DebugWidget::DebugWidget(LiteApi::IApplication *app, QObject *parent) :
     m_watchView->setContextMenuPolicy(Qt::CustomContextMenu);
 
     m_framesView->setEditTriggers(QAbstractItemView::NoEditTriggers);
-#if QT_VERSION >= 0x050000
     m_framesView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
     m_threadsView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
     m_goroutinesView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
     m_asmView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
-#else
-    m_framesView->header()->setResizeMode(QHeaderView::ResizeToContents);
-    m_threadsView->header()->setResizeMode(QHeaderView::ResizeToContents);
-    m_goroutinesView->header()->setResizeMode(QHeaderView::ResizeToContents);
-    m_asmView->header()->setResizeMode(QHeaderView::ResizeToContents);
-#endif
 
     m_libraryView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_threadsView->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -209,11 +202,7 @@ static void setResizeView(QTreeView *view)
     } else {
         view->setHeaderHidden(false);
     }
-#if QT_VERSION >= 0x050000
     view->header()->setSectionResizeMode(0,QHeaderView::ResizeToContents);
-#else
-    view->header()->setResizeMode(0,QHeaderView::ResizeToContents);
-#endif
 }
 
 void DebugWidget::updateView(QTreeView *view, LiteApi::IDebugger *debug, LiteApi::DEBUG_MODEL_TYPE type, const QString &title)

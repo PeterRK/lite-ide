@@ -65,11 +65,7 @@ void SearchResultTreeItemDelegate::paint(QPainter *painter, const QStyleOptionVi
     if (checkable) {
         QVariant checkStateData = index.data(Qt::CheckStateRole);
         checkState = static_cast<Qt::CheckState>(checkStateData.toInt());
-#if QT_VERSION >= 0x050000
         checkRect = doCheck(opt, opt.rect, checkStateData);
-#else // Qt4
-        checkRect = check(opt, opt.rect, checkStateData);
-#endif
     }
 
     // icon
@@ -132,7 +128,7 @@ int SearchResultTreeItemDelegate::drawLineNumber(QPainter *painter, const QStyle
 
     QStyleOptionViewItem opt = option;
     opt.displayAlignment = Qt::AlignRight | Qt::AlignVCenter;
-    opt.palette.setColor(cg, QPalette::Text, Qt::darkGray);
+    opt.palette.setColor(cg, QPalette::Text, option.palette.color(cg, QPalette::PlaceholderText));
 
     const QStyle *style = QApplication::style();
     const int textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, 0, 0) + 1;
@@ -198,7 +194,9 @@ void SearchResultTreeItemDelegate::drawText(QPainter *painter,
     }
     const QColor highlightBackground =
             index.model()->data(index, ItemDataRoles::ResultHighlightBackgroundColor).value<QColor>();
-    painter->fillRect(resultHighlightRect.adjusted(textMargin, 0, textMargin - 1, 0), QBrush(highlightBackground));
+    painter->fillRect(resultHighlightRect.adjusted(textMargin, 0, textMargin - 1, 0),
+                      highlightBackground.isValid() ? QBrush(highlightBackground)
+                                                    : option.palette.brush(cg, QPalette::Highlight));
 
     // Text before the highlighting
     QStyleOptionViewItem noHighlightOpt = baseOption;
@@ -211,9 +209,13 @@ void SearchResultTreeItemDelegate::drawText(QPainter *painter,
 
     // Highlight text
     QStyleOptionViewItem highlightOpt = noHighlightOpt;
+    if (isSelected) {
+        highlightOpt.font.setUnderline(true);
+    }
     const QColor highlightForeground =
             index.model()->data(index, ItemDataRoles::ResultHighlightForegroundColor).value<QColor>();
-    highlightOpt.palette.setColor(QPalette::Text, highlightForeground);
+    highlightOpt.palette.setColor(QPalette::Text, highlightForeground.isValid() ? highlightForeground
+                                     : option.palette.color(cg, QPalette::HighlightedText));
     QItemDelegate::drawDisplay(painter, highlightOpt, resultHighlightRect,
                                text.mid(searchTermStart, searchTermLength));
 

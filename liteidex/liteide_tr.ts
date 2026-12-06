@@ -190,6 +190,18 @@ LiteIDE sade, açık kaynaklı ve platform bağımsız bir geliştirme ortamıd�
         <oldsource>Standard ToolBar</oldsource>
         <translation>Standart Araç Çubuğu</translation>
     </message>
+    <message>
+        <source>Open &amp;Recent</source>
+        <translation>&amp;Son Kullanılanları Aç</translation>
+    </message>
+    <message>
+        <source>Toolbars</source>
+        <translation>Araç Çubukları</translation>
+    </message>
+    <message>
+        <source>Tool Windows</source>
+        <translation>Araç Pencereleri</translation>
+    </message>
 </context>
 <context>
     <name>AstWidget</name>
@@ -633,6 +645,22 @@ LiteIDE sade, açık kaynaklı ve platform bağımsız bir geliştirme ortamıd�
         <source>Choose directory to add to GOPATH:</source>
         <translation>GOPATH&apos;a eklenecek dizini seçin:</translation>
     </message>
+    <message>
+        <source>Effective GOPATH</source>
+        <translation>Etkin GOPATH</translation>
+    </message>
+    <message>
+        <source>Project GOPATH</source>
+        <translation>Proje GOPATH Değeri</translation>
+    </message>
+    <message>
+        <source>One directory per line. Leave blank to inherit the global GOPATH.</source>
+        <translation>Her satıra bir dizin yazın. Genel GOPATH değerini devralmak için boş bırakın.</translation>
+    </message>
+    <message>
+        <source>Remove Override</source>
+        <translation>Geçersiz Kılmayı Kaldır</translation>
+    </message>
 </context>
 <context>
     <name>CreateDirDialog</name>
@@ -987,232 +1015,6 @@ LiteIDE sade, açık kaynaklı ve platform bağımsız bir geliştirme ortamıd�
         <location filename="src/plugins/golangpresent/exportdialog.ui" line="56"/>
         <source>ExportAndView</source>
         <translation>Dışa Aktar ve İncele</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="194"/>
-        <source>Use Vim-style Editing</source>
-        <translation>Vim Tarzı Editör Kullan</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="196"/>
-        <source>Read .vimrc</source>
-        <translation>.vimrc Oku</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="198"/>
-        <source>Path to .vimrc</source>
-        <translation>.vimrc Yolu</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal::FakeVimHandler</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="153"/>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="161"/>
-        <source>Unknown option: %1</source>
-        <translation>Bilinmeyen seçenek:%1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="156"/>
-        <source>Argument must be positive: %1=%2</source>
-        <translation>Argüman pozitif olmalıdır:%1=%2</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="949"/>
-        <source>Mark &quot;%1&quot; not set.</source>
-        <translation>&quot;%1&quot; işareti ayarlanmadı.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3538"/>
-        <source>%1%2%</source>
-        <translation>%1%2%</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3540"/>
-        <source>%1All</source>
-        <translation>%1 Hespsi</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3554"/>
-        <source>Not implemented in FakeVim.</source>
-        <translation>FakeVim&apos;de uygulanmaz.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5719"/>
-        <source>Unknown option:</source>
-        <translation>Bilinmeyen seçenek:</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5730"/>
-        <source>Invalid argument:</source>
-        <translation>Geçersiz argüman:</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5733"/>
-        <source>Trailing characters:</source>
-        <translation>Sondaki karakterler:</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5816"/>
-        <source>Move lines into themselves.</source>
-        <translation>Çizgileri kendi içlerine taşıyın.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5860"/>
-        <source>%n lines moved.</source>
-        <translation>
-            <numerusform>%n satır geçildi.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5920"/>
-        <source>File &quot;%1&quot; exists (add ! to override)</source>
-        <translation>&quot;%1&quot; dosyası var (geçersiz kılmak için! ekleyin)</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5934"/>
-        <source>Cannot open file &quot;%1&quot; for writing</source>
-        <translation>&quot;%1&quot; dosyası yazmak için açılamıyor</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5940"/>
-        <source>&quot;%1&quot; %2 %3L, %4C written.</source>
-        <translation>&quot;%1&quot; %2 %3L, %4C yazıldı.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5949"/>
-        <source>Cannot open file &quot;%1&quot; for reading</source>
-        <translation>&quot;%1&quot; dosyası okumak için açılamıyor</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5978"/>
-        <source>&quot;%1&quot; %2L, %3C</source>
-        <translation>&quot;%1&quot; %2L, %3C</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6005"/>
-        <source>%n lines filtered.</source>
-        <translation>
-            <numerusform>%n satır filtrelendi.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6093"/>
-        <source>Cannot open file %1</source>
-        <translation>%1 dosyası açılamadı</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6259"/>
-        <source>Invalid regular expression: %1</source>
-        <translation>Geçersiz düzenli ifade: %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6295"/>
-        <source>Pattern not found: %1</source>
-        <translation>Kalıp bulunamadı: %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6299"/>
-        <source>Search hit BOTTOM, continuing at TOP.</source>
-        <translation>Arama SON&apos;a geldi, BAŞ&apos;tan devam edecek.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6300"/>
-        <source>Search hit TOP, continuing at BOTTOM.</source>
-        <translation>Arama, SONDAN&apos;da devam ederek BAŞA&apos;a ulaştı.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6305"/>
-        <source>Search hit BOTTOM without match for: %1</source>
-        <translation>Eşleşmeden SONA ulaşıldı:%1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6306"/>
-        <source>Search hit TOP without match for: %1</source>
-        <translation>Eşleşmeden BAŞA ulaşıldı:%1</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6413"/>
-        <source>%n lines indented.</source>
-        <translation>
-            <numerusform>%n satır girintili.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6470"/>
-        <source>%n lines %1ed %2 time.</source>
-        <translation>
-            <numerusform>%n satır %1er %2 kez.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7043"/>
-        <source>%n lines yanked.</source>
-        <translation>
-            <numerusform>%n çizgi çekildi.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7748"/>
-        <source>Already at oldest change.</source>
-        <translation>Zaten en eski değişimde.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7749"/>
-        <source>Already at newest change.</source>
-        <translation>Zaten son değişiklikte.</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal::FakeVimHandler::Private</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="2788"/>
-        <source>Recursive mapping</source>
-        <translation>Yinelemeli haritalama</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="4195"/>
-        <source>Type Alt-V, Alt-V to quit FakeVim mode.</source>
-        <translation>FakeVim modundan çıkmak için Alt-V, Alt-V yapın.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5941"/>
-        <source> [New] </source>
-        <translation> [Yeni] </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6166"/>
-        <source>Not an editor command: %1</source>
-        <translation>%1 düzenleyici komutu değil</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVimEdit</name>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimedit.cpp" line="68"/>
-        <source>Use FakeVim Editing</source>
-        <translation>FakeVim Düzenlemeyi Kullanın</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVimEditOption</name>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="14"/>
-        <source>Form</source>
-        <translation>Form</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="20"/>
-        <source>FakeVim initialization command list (# start is comment):</source>
-        <translation>FakeVim başlatma komut listesi (# başlangıç yorumdur):</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="28"/>
-        <source>Load default init command list</source>
-        <translation>Varsayılan başlangıç komut listesini yükle</translation>
     </message>
 </context>
 <context>
@@ -2783,6 +2585,18 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <source>Clear</source>
         <translation>Temizle</translation>
     </message>
+    <message>
+        <source>System GO111MODULE=%1</source>
+        <translation>Sistemde GO111MODULE=%1</translation>
+    </message>
+    <message>
+        <source>System GO111MODULE is unset</source>
+        <translation>Sistemde GO111MODULE ayarlanmamış.</translation>
+    </message>
+    <message>
+        <source>One directory per line. Leave blank to inherit GOPATH from Go.</source>
+        <translation>Her satıra bir dizin yazın. Go ortamının GOPATH değerini kullanmak için boş bırakın.</translation>
+    </message>
 </context>
 <context>
     <name>GolangPresentEdit</name>
@@ -2940,74 +2754,6 @@ Success: %2.</oldsource>
         <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="263"/>
         <source>New File Name:</source>
         <translation>Yeni Dosya Adı:</translation>
-    </message>
-</context>
-<context>
-    <name>HtmlPreview</name>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="72"/>
-        <source>Page Style</source>
-        <translation>Sayfa Yapısı</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="77"/>
-        <source>Reload</source>
-        <translation>Yenile</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="78"/>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="382"/>
-        <source>Export Html</source>
-        <translation>HTML Dışa Aktar</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="79"/>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="414"/>
-        <source>Export PDF</source>
-        <translation>PDF Dışa Aktar</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="80"/>
-        <source>Print Preview</source>
-        <translation>Baskı Önizleme</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="83"/>
-        <source>Synchronize preview and code scrollbars</source>
-        <translation>Önizleme ve kod kaydırma çubuklarını senkronize edin</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="89"/>
-        <source>Config</source>
-        <translation>Ayar</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="169"/>
-        <source>Plain HTML</source>
-        <translation>Düz HTML</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="390"/>
-        <source>Export Failed</source>
-        <translation>Dışa Aktarım Başarısız</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="86"/>
-        <source>Automatically display preview</source>
-        <oldsource>Automatically Display Preview</oldsource>
-        <translation>Önizlemeyi otomatik göster</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="100"/>
-        <source>HTML Preview</source>
-        <oldsource>Html Preview</oldsource>
-        <translation>HTML Önizleme</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="391"/>
-        <source>Could not open %1 for writing!</source>
-        <oldsource>Can not write file %1</oldsource>
-        <translation>%1 kaydetmek için açılamadı!</translation>
     </message>
 </context>
 <context>
@@ -3636,6 +3382,130 @@ Success: %2.</oldsource>
         <source>Failed to start process</source>
         <translation>İşlem başlatma hatası</translation>
     </message>
+    <message>
+        <source>Build and Run</source>
+        <translation>Derle ve Çalıştır</translation>
+    </message>
+    <message>
+        <source>Build Package</source>
+        <translation>Paketi Derle</translation>
+    </message>
+    <message>
+        <source>Test Package</source>
+        <translation>Paketi Test Et</translation>
+    </message>
+    <message>
+        <source>Run Options</source>
+        <translation>Çalıştırma Seçenekleri</translation>
+    </message>
+    <message>
+        <source>Build Options</source>
+        <translation>Derleme Seçenekleri</translation>
+    </message>
+    <message>
+        <source>Test Options</source>
+        <translation>Test Seçenekleri</translation>
+    </message>
+    <message>
+        <source>Code Tools</source>
+        <translation>Kod Araçları</translation>
+    </message>
+    <message>
+        <source>Go Modules</source>
+        <translation>Go Modülleri</translation>
+    </message>
+    <message>
+        <source>Run Existing Binary</source>
+        <translation>Mevcut İkiliyi Çalıştır</translation>
+    </message>
+    <message>
+        <source>Run in Terminal</source>
+        <translation>Terminalde Çalıştır</translation>
+    </message>
+    <message>
+        <source>Run Current File</source>
+        <translation>Geçerli Dosyayı Çalıştır</translation>
+    </message>
+    <message>
+        <source>Build All Packages</source>
+        <translation>Tüm Paketleri Derle</translation>
+    </message>
+    <message>
+        <source>Force Rebuild</source>
+        <translation>Yeniden Derlemeye Zorla</translation>
+    </message>
+    <message>
+        <source>Build Current File</source>
+        <translation>Geçerli Dosyayı Derle</translation>
+    </message>
+    <message>
+        <source>Install Package</source>
+        <translation>Paketi Kur</translation>
+    </message>
+    <message>
+        <source>Clean Build Files</source>
+        <translation>Derleme Dosyalarını Temizle</translation>
+    </message>
+    <message>
+        <source>Test All Packages</source>
+        <translation>Tüm Paketleri Test Et</translation>
+    </message>
+    <message>
+        <source>Test Current File</source>
+        <translation>Geçerli Dosyayı Test Et</translation>
+    </message>
+    <message>
+        <source>Run Benchmarks</source>
+        <translation>Performans Testlerini Çalıştır</translation>
+    </message>
+    <message>
+        <source>Build Test Binary</source>
+        <translation>Test İkilisini Derle</translation>
+    </message>
+    <message>
+        <source>Show Coverage Summary</source>
+        <translation>Kapsam Özetini Göster</translation>
+    </message>
+    <message>
+        <source>Show Coverage in Browser</source>
+        <translation>Kapsamı Tarayıcıda Göster</translation>
+    </message>
+    <message>
+        <source>Format Package</source>
+        <translation>Paketi Biçimlendir</translation>
+    </message>
+    <message>
+        <source>Run Go Vet</source>
+        <translation>Go Vet Çalıştır</translation>
+    </message>
+    <message>
+        <source>Generate Code</source>
+        <translation>Kod Üret</translation>
+    </message>
+    <message>
+        <source>Run Make</source>
+        <translation>Make Çalıştır</translation>
+    </message>
+    <message>
+        <source>Initialize Module</source>
+        <translation>Modülü Başlat</translation>
+    </message>
+    <message>
+        <source>Tidy Dependencies</source>
+        <translation>Bağımlılıkları Düzenle</translation>
+    </message>
+    <message>
+        <source>Verify Dependencies</source>
+        <translation>Bağımlılıkları Doğrula</translation>
+    </message>
+    <message>
+        <source>Show Dependency Graph</source>
+        <translation>Bağımlılık Grafiğini Göster</translation>
+    </message>
+    <message>
+        <source>Vendor Dependencies</source>
+        <translation>Bağımlılıkları vendor Dizinine Kopyala</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuildOption</name>
@@ -3750,6 +3620,18 @@ Success: %2.</oldsource>
         <location filename="src/plugins/litedebug/litedebug.cpp" line="135"/>
         <source>Remove All Breakpoints</source>
         <translation>Tüm Kesmeleri Kaldır</translation>
+    </message>
+    <message>
+        <source>Debug Tests</source>
+        <translation>Testlerde Hata Ayıkla</translation>
+    </message>
+    <message>
+        <source>Breakpoints</source>
+        <translation>Kesme Noktaları</translation>
+    </message>
+    <message>
+        <source>Debugger</source>
+        <translation>Hata Ayıklayıcı</translation>
     </message>
 </context>
 <context>
@@ -4189,6 +4071,14 @@ Success: %2.</oldsource>
         <source>Line: </source>
         <translation>Satır: </translation>
     </message>
+    <message>
+        <source>Go To</source>
+        <translation>Git</translation>
+    </message>
+    <message>
+        <source>Document Options</source>
+        <translation>Belge Seçenekleri</translation>
+    </message>
 </context>
 <context>
     <name>LiteEditorFileFactory</name>
@@ -4453,6 +4343,58 @@ Success: %2.</oldsource>
     <message><source>Environment ID (based on %1):</source><translation>Ortam Kimliği (%1 temel alınarak):</translation></message>
     <message><source>Delete %1?</source><translation>%1 silinsin mi?</translation></message>
     <message><source>Environment ID:</source><translation>Ortam Kimliği:</translation></message>
+    <message>
+        <source>Environment Variables</source>
+        <translation>Ortam Değişkenleri</translation>
+    </message>
+    <message>
+        <source>Override one environment variable per line using NAME=value.</source>
+        <translation>Her satırda bir ortam değişkenini AD=değer biçiminde geçersiz kılın.</translation>
+    </message>
+    <message>
+        <source>Leave blank to inherit the system environment.</source>
+        <translation>Sistem ortamını devralmak için boş bırakın.</translation>
+    </message>
+    <message>
+        <source>Go Environment Variables</source>
+        <translation>Go Ortam Değişkenleri</translation>
+    </message>
+    <message>
+        <source>LiteIDE Environment Variables</source>
+        <translation>LiteIDE Ortam Değişkenleri</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Ad</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Değer</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Ekle…</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Düzenle…</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Kaldır</translation>
+    </message>
+    <message>
+        <source>Add Variable</source>
+        <translation>Değişken Ekle</translation>
+    </message>
+    <message>
+        <source>Edit Variable</source>
+        <translation>Değişkeni Düzenle</translation>
+    </message>
+    <message>
+        <source>Remove a variable to inherit its default value.</source>
+        <translation>Varsayılan değerini devralmak için değişkeni kaldırın.</translation>
+    </message>
 </context>
 <context>
     <name>LiteFindPlugin</name>
@@ -4917,6 +4859,134 @@ Değiştirmek istiyor musun?</translation>
         <source>Options</source>
         <oldsource>Options Page</oldsource>
         <translation>Ayarlar</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>Genel</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Görünüm</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Düzenleyici</translation>
+    </message>
+    <message>
+        <source>Build and Run</source>
+        <translation>Derleme ve Çalıştırma</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Diğer</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation>Tema</translation>
+    </message>
+    <message>
+        <source>Editor Font</source>
+        <translation>Düzenleyici Yazı Tipi</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Yerleşim</translation>
+    </message>
+    <message>
+        <source>Application</source>
+        <translation>Uygulama</translation>
+    </message>
+    <message>
+        <source>Behavior</source>
+        <translation>Davranış</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Çıktı</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>Quick Open</source>
+        <translation>Hızlı Aç</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Semboller</translation>
+    </message>
+    <message>
+        <source>Go Navigation</source>
+        <translation>Go Gezinme</translation>
+    </message>
+    <message>
+        <source>GOPATH and Modules</source>
+        <translation>GOPATH ve Modüller</translation>
+    </message>
+    <message>
+        <source>Language Server</source>
+        <translation>Dil Sunucusu</translation>
+    </message>
+    <message>
+        <source>Formatting</source>
+        <translation>Biçimlendirme</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation>Derleme</translation>
+    </message>
+    <message>
+        <source>Debug</source>
+        <translation>Hata Ayıklama</translation>
+    </message>
+    <message>
+        <source>Go Toolchain</source>
+        <translation>Go Araç Zinciri</translation>
+    </message>
+    <message>
+        <source>Environment Variables</source>
+        <translation>Ortam Değişkenleri</translation>
+    </message>
+    <message>
+        <source>Go Environment Variables</source>
+        <translation>Go Ortam Değişkenleri</translation>
+    </message>
+    <message>
+        <source>LiteIDE Environment Variables</source>
+        <translation>LiteIDE Ortam Değişkenleri</translation>
+    </message>
+    <message>
+        <source>Startup and Session</source>
+        <translation>Başlangıç ve Oturum</translation>
+    </message>
+    <message>
+        <source>Keyboard Shortcuts</source>
+        <translation>Klavye Kısayolları</translation>
+    </message>
+    <message>
+        <source>Theme and Layout</source>
+        <translation>Tema ve Düzen</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation>Yazı Tipleri</translation>
+    </message>
+    <message>
+        <source>Editing and Saving</source>
+        <translation>Düzenleme ve Kaydetme</translation>
+    </message>
+    <message>
+        <source>Display and Navigation</source>
+        <translation>Görünüm ve Gezinme</translation>
+    </message>
+    <message>
+        <source>Code Assistance</source>
+        <translation>Kod Yardımı</translation>
+    </message>
+    <message>
+        <source>File Types</source>
+        <translation>Dosya Türleri</translation>
     </message>
 </context>
 <context>

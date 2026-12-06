@@ -10,10 +10,18 @@ if [ -n "$QTDIR" ]; then
 	export PATH
 fi
 
-command -v qmake >/dev/null 2>&1 || { echo 'error, qmake not found in PATH'; exit 1; }
-qmake -query QT_VERSION | grep -q '^6\.' || { echo 'error, qmake is not Qt 6'; exit 1; }
+if [ -z "${QMAKE:-}" ]; then
+    if [ -n "$QTDIR" ] && [ -x "$QTDIR/bin/qmake" ]; then
+        QMAKE="$QTDIR/bin/qmake"
+    elif command -v qmake6 >/dev/null 2>&1; then
+        QMAKE=qmake6
+    else
+        QMAKE=qmake
+    fi
+fi
+"$QMAKE" -query QT_VERSION | grep -q '^6\.' || { echo 'error, qmake is not Qt 6'; exit 1; }
 
-qmake "$LITEIDE_ROOT" -spec linux-g++ "CONFIG+=release"
+"$QMAKE" "$LITEIDE_ROOT" -spec linux-g++ "CONFIG+=release"
 make
 
 cd "$LITEIDE_ROOT"
@@ -29,7 +37,8 @@ cp -a "$LITEIDE_ROOT/../README.md" "$LITEIDE_ROOT/../CONTRIBUTORS" liteide/
 cp -a "$LITEIDE_ROOT/liteide/bin/liteide" liteide/bin/
 cp -a "$LITEIDE_ROOT/bin/gocode" "$LITEIDE_ROOT/bin/gotools" \
 	"$LITEIDE_ROOT/bin/gomodifytags" "$LITEIDE_ROOT/bin/gopls" liteide/bin/
-cp -a "$LITEIDE_ROOT/liteide/lib/liteide/libliteapp.so" liteide/lib/liteide/
+cp -a "$LITEIDE_ROOT/liteide/lib/liteide/"libliteapp.so* liteide/lib/liteide/
 cp -a "$LITEIDE_ROOT/liteide/lib/liteide/plugins/"*.so liteide/lib/liteide/plugins/
+rm -f liteide/lib/liteide/plugins/libfakevimedit.so liteide/lib/liteide/plugins/libfilebrowser.so liteide/lib/liteide/plugins/libgolangpackage.so
 cp -R "$LITEIDE_ROOT/deploy/." liteide/share/liteide/
 cp -R "$LITEIDE_ROOT/os_deploy/linux/." liteide/share/liteide/

@@ -28,9 +28,8 @@
 #include "htmlutil/htmlutil.h"
 #include "golangapi/golangapi.h"
 #include "documentbrowser/documentbrowser.h"
-#include "qjson/include/QJson/Parser"
-#include "finddocwidget.h"
-#include "findapiwidget.h"
+#include <QJsonDocument>
+#include <QJsonObject>
 
 #include <QListView>
 #include <QStringListModel>
@@ -49,9 +48,7 @@
 #include <QDir>
 #include <QTextBrowser>
 #include <QUrl>
-#if QT_VERSION >= 0x050000
 #include <QUrlQuery>
-#endif
 #include <QPlainTextEdit>
 #include <QTextCursor>
 #include <QGroupBox>
@@ -88,14 +85,6 @@ GolangDoc::GolangDoc(LiteApi::IApplication *app, QObject *parent) :
     m_findProcess = new ProcessEx(this);
     m_godocProcess = new ProcessEx(this);
 
-    m_findDocWidget = new FindDocWidget(m_liteApp);
-    m_docSearchWindowAct = m_liteApp->toolWindowManager()->addToolWindow(Qt::BottomDockWidgetArea,m_findDocWidget,"GoDocSearch",tr("Go Doc Search"),true);
-
-    m_findApiWidget = new FindApiWidget(m_liteApp);
-
-    m_apiSearchWindowAct = m_liteApp->toolWindowManager()->addToolWindow(Qt::BottomDockWidgetArea,m_findApiWidget,"GoApiIndex",tr("Go Api Index"),true);
-    connect(m_findApiWidget,SIGNAL(openApiUrl(QStringList)),this,SLOT(openApiUrl(QStringList)));
-
     m_docBrowser = new DocumentBrowser(m_liteApp,this);
     m_docBrowser->setName(tr("Godoc Search"));
 
@@ -114,19 +103,15 @@ GolangDoc::GolangDoc(LiteApi::IApplication *app, QObject *parent) :
     m_browserAct = m_liteApp->editorManager()->registerBrowser(m_docBrowser);
     m_liteApp->actionManager()->insertViewMenu(LiteApi::ViewMenuBrowserPos,m_browserAct);
 
-    connect(m_apiSearchWindowAct,SIGNAL(toggled(bool)),this,SLOT(toggledApiSearchWindow(bool)));
-    connect(m_docSearchWindowAct,SIGNAL(toggled(bool)),this,SLOT(toggledDocSearchWindow(bool)));
 
     connect(m_docBrowser,SIGNAL(requestUrl(QUrl)),this,SLOT(openUrl(QUrl)));
     connect(m_docBrowser,SIGNAL(linkHovered(QUrl)),this,SLOT(highlighted(QUrl)));
     connect(m_docBrowser,SIGNAL(documentLoaded()),this,SLOT(documentLoaded()));
-    connect(m_docBrowser,SIGNAL(anchorChanged(QString)),this,SLOT(anchorChanged(QString)));
     connect(m_godocFindComboBox,SIGNAL(textActivated(QString)),this,SLOT(godocFindPackage(QString)));
     connect(m_godocProcess,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(godocOutput(QByteArray,bool)));
     connect(m_godocProcess,SIGNAL(extFinish(bool,int,QString)),this,SLOT(godocFinish(bool,int,QString)));
     connect(m_findProcess,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(findOutput(QByteArray,bool)));
     connect(m_findProcess,SIGNAL(extFinish(bool,int,QString)),this,SLOT(findFinish(bool,int,QString)));
-    connect(m_liteApp,SIGNAL(loaded()),this,SLOT(appLoaded()));
 
     m_envManager = LiteApi::findExtensionObject<LiteApi::IEnvManager*>(m_liteApp,"LiteApi.IEnvManager");
     if (m_envManager) {
@@ -160,8 +145,6 @@ GolangDoc::~GolangDoc()
     if (m_docBrowser) {
         delete m_docBrowser;
     }
-    delete m_findDocWidget;
-    delete m_findApiWidget;
 }
 
 
@@ -211,15 +194,9 @@ void GolangDoc::loadGoroot()
                 if (start == 0 ) {
                     int end = line.indexOf("-->");
                     if (end > start) {
-                        QByteArray jsonData = line.mid(start+4,end-start-4);
-                        QJson::Parser parser;
-                        bool ok = false;
-                        QVariant json = parser.parse(jsonData, &ok).toMap();
-                        if (ok) {
-                            QVariantMap jsonMap = json.toMap();
-                            if (jsonMap.contains("Path")) {
-                                m_pathFileMap.insert(jsonMap.value("Path").toString(),info.filePath());
-                            }
+                        const auto metadata = QJsonDocument::fromJson(line.mid(start + 4, end - start - 4)).object();
+                        if (metadata.contains("Path")) {
+                            m_pathFileMap.insert(metadata.value("Path").toString(), info.filePath());
                         }
                     }
                 }
@@ -232,21 +209,6 @@ void GolangDoc::activeBrowser()
 {
     m_liteApp->editorManager()->activeBrowser(m_docBrowser);
 }
-
-//void GolangDoc::rebuildApiData()
-//{
-//    if (!m_liteApp->globalCookie().value("golangdoc.goapi.rebuild").toBool()) {
-//        QFileInfo info(m_findApiWidget->apiDataFile());
-//        if (!info.exists()) {
-//            m_findApiWidget->rebuildApiData();
-//        }
-//        QDateTime dt = info.lastModified();
-//        if (dt.toLocalTime().date() < QDate::currentDate()) {
-//            m_findApiWidget->rebuildApiData();
-//        }
-//        m_liteApp->globalCookie().value("golangdoc.goapi.rebuild",true);
-//    }
-//}
 
 void GolangDoc::listPkg()
 {
@@ -370,11 +332,7 @@ void GolangDoc::updateTextDoc(const QUrl &url, const QByteArray &ba, const QStri
 {
     m_lastUrl = url;
     QTextCodec *codec = QTextCodec::codecForUtfText(ba,QTextCodec::codecForName("utf-8"));
-#if QT_VERSION >= 0x050000
     QString html = codec->toUnicode(ba).toHtmlEscaped();
-#else
-    QString html = Qt::escape(codec->toUnicode(ba));
-#endif
     QString data = m_templateData;
     data.replace("{header}",header);
     data.replace("{nav}","");
@@ -571,13 +529,8 @@ void GolangDoc::openUrlFile(const QUrl &url)
         }
         if (editor) {
             QPlainTextEdit *ed = LiteApi::findExtensionObject<QPlainTextEdit*>(editor,"LiteApi.QPlainTextEdit");
-#if QT_VERSION >= 0x050000
             if (ed && QUrlQuery(url).hasQueryItem("s")) {
                 QStringList pos =  QUrlQuery(url).queryItemValue("s").split(":");
-#else
-            if (ed && url.hasQueryItem("s")) {
-                QStringList pos = url.queryItemValue("s").split(":");
-#endif
                 if (pos.length() == 2) {
                     bool ok = false;
                     int begin = pos.at(0).toInt(&ok);
@@ -871,46 +824,5 @@ void GolangDoc::openUrl(const QUrl &_url, const QVariant &addin)
 //}
 
 void GolangDoc::documentLoaded()
-{
-}
-
-void GolangDoc::anchorChanged(const QString &/*anchor*/)
-{
-    if (!m_docFind.isEmpty()) {
-        m_docBrowser->htmlWidget()->findText(m_docFind,QTextDocument::FindCaseSensitively|QTextDocument::FindWholeWords);
-        m_docFind.clear();
-    }
-}
-
-void GolangDoc::openApiUrl(QStringList urlList)
-{
-    if (urlList.isEmpty()) {
-        return;
-    }
-    if (urlList.size() >= 2) {
-        m_docFind = urlList.at(1);
-    } else {
-        m_docFind.clear();
-    }
-    QString text = urlList.at(0);
-    if (!text.isEmpty()) {
-        activeBrowser();
-        QUrl url(QString("pdoc:%1").arg(text));
-        openUrl(url);
-    }
-}
-
-void GolangDoc::appLoaded()
-{
-}
-
-void GolangDoc::toggledApiSearchWindow(bool /*b*/)
-{
-//    if (b) {
-//        rebuildApiData();
-//    }
-}
-
-void GolangDoc::toggledDocSearchWindow(bool /*b*/)
 {
 }

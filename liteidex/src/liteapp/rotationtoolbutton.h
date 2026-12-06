@@ -26,6 +26,8 @@
 
 #include <QToolButton>
 
+class QToolBar;
+
 class RotationToolButton : public QToolButton
 {
     Q_OBJECT
@@ -37,6 +39,8 @@ public:
         CounterClockwise = 270
     };
     explicit RotationToolButton(QWidget *parent = 0);
+    static QAction *addToolWindowTab(QToolBar *bar, QAction *action, Qt::DockWidgetArea area,
+                                     QAction *before = nullptr);
     void setRotation(Rotation rotation);
     Rotation rotation() const;
     QSize sizeHint() const;

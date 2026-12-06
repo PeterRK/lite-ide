@@ -157,6 +157,7 @@ QToolButton:pressed {
 }
 
 QMenu {
+  icon-size: 16px;
   background-color: #282c34;
   border: 1px solid #404859;
   border-radius: 6px;
@@ -332,7 +333,7 @@ QFrame#infoLabel {
 }
 
 QGroupBox {
-  margin-top: 1ex;
+  margin-top: 1.5em;
   border: 1px solid #464c55;
   border-radius: 6px;
 }
@@ -340,5 +341,4 @@ QGroupBox {
 QGroupBox::title {
   subcontrol-origin: margin;
   subcontrol-position: top left;
-  margin-bottom: 6px;
 }

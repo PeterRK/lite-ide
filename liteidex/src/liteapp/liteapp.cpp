@@ -126,13 +126,7 @@ QString LiteApp::getResoucePath()
 
 QString LiteApp::getStoragePath()
 {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     QString root = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-#elif QT_VERSION >= 0x050000
-    QString root = QStandardPaths::writableLocation(QStandardPaths::DataLocation);
-#else
-    QString root = QDesktopServices::storageLocation(QDesktopServices::DataLocation);
-#endif
     return root+"/liteide";
 }
 
@@ -292,9 +286,6 @@ LiteApp::LiteApp()
     m_optionAct->setMenuRole(QAction::PreferencesRole);
     m_actionManager->setViewMenuSeparator("sep/option",true);
     m_actionManager->insertViewMenuAction(m_optionAct,"sep/option");
-
-    m_stdToolBar->addSeparator();
-    m_stdToolBar->addAction(m_optionAct);
 
     connect(m_optionAct,SIGNAL(triggered()),m_optionManager,SLOT(exec()));
 
@@ -832,6 +823,7 @@ void LiteApp::createMenus()
     m_fileMenu->addAction(m_openFileAct);
     m_fileMenu->addAction(m_openFolderAct);
     m_fileMenu->addAction(m_openFolderNewWindowAct);
+    m_fileMenu->addMenu(m_actionManager->loadMenu(ID_MENU_RECENT));
     m_fileMenu->addSeparator();
     m_fileMenu->addAction(m_saveAct);
     m_fileMenu->addAction(m_saveAsAct);
@@ -935,33 +927,8 @@ void LiteApp::loadState()
         m_mainwindow->resize(800,600);
     }
     m_mainwindow->updateConer();
-    //fix Qt 5.9.6 QDockWidget bug
-#if QT_VERSION == 0x050906
-    QList<QDockWidget *> docks = m_mainwindow->findChildren<QDockWidget *>();
-    QList<int> horz;
-    QList<int> vert;
-    QList<QDockWidget*> ds;
-    foreach (QDockWidget *dock, docks) {
-        bool b = m_settings->value("dock_visible/"+dock->objectName()).toBool();
-        if (!b) {
-            continue;
-        }
-        dock->setVisible(b);
-        QSize sz = m_settings->value("dock_size/"+dock->objectName()).toSize();
-        horz << sz.width();
-        vert << sz.height();
-        ds << dock;
-    }
-    m_mainwindow->resizeDocks(ds,horz,Qt::Horizontal);
-    m_mainwindow->resizeDocks(ds,vert,Qt::Vertical);
-    foreach (QString id, m_actionManager->toolBarList()) {
-        QToolBar *tbar = m_actionManager->loadToolBar(id);
-        bool b = m_settings->value("toolbar_visible/"+tbar->objectName(),true).toBool();
-        tbar->setVisible(b);
-    }
-#else
+
     m_mainwindow->restoreState(m_settings->value("liteapp/state").toByteArray());
-#endif
 }
 
 void LiteApp::saveState()
@@ -969,18 +936,6 @@ void LiteApp::saveState()
     m_settings->setValue("liteapp/geometry",m_mainwindow->saveGeometry());
     m_settings->setValue("liteapp/state",m_mainwindow->saveState());
 
-    //fix Qt 5.9.6 QDockWidget bug
-#if QT_VERSION == 0x050906
-    QList<QDockWidget *> docks = m_mainwindow->findChildren<QDockWidget *>();
-    foreach (QDockWidget *dock, docks) {
-        m_settings->setValue("dock_size/"+dock->objectName(),dock->size());
-        m_settings->setValue("dock_visible/"+dock->objectName(),dock->isVisible());
-    }
-    foreach (QString id, m_actionManager->toolBarList()) {
-        QToolBar *tbar = m_actionManager->loadToolBar(id);
-        m_settings->setValue("toolbar_visible/"+tbar->objectName(),tbar->isVisible());
-    }
-#endif
 }
 
 

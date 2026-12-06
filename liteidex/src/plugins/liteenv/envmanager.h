@@ -26,89 +26,43 @@
 
 #include "liteenvapi/liteenvapi.h"
 
-class QComboBox;
-
-class EnvManager;
-class GoEnvManager;
 class Process;
+class GoEnvManager;
+
 class Env : public LiteApi::IEnv
 {
     Q_OBJECT
 public:
-    Env(LiteApi::IApplication *app, QObject *parent = 0);
-public:
-    virtual QString id() const;
-    virtual QString filePath() const;
-    virtual QProcessEnvironment& environment();
-    virtual QStringList orgEnvLines() const;
-    virtual QMap<QString,QString> goEnvMap() const;
-    virtual void reload();
-    void loadGoEnv();
-public:
-    void loadEnvFile(QIODevice *dev);
-    static Env *loadEnv(EnvManager *manager, const QString &filePath);
-protected slots:
-    void readStdout();
-    void readStderr();
-    void finished(int code, QProcess::ExitStatus);
-    void error(QProcess::ProcessError error);
-protected:
-    void updateIdeEnv(QProcessEnvironment &env);
-protected:
-    LiteApi::IApplication *m_liteApp;
-    QString m_filePath;
-    QStringList m_orgEnvLines;
-    QString m_id;
+    Env(LiteApi::IApplication *app, QObject *parent);
+    QProcessEnvironment &environment() override;
+    QMap<QString, QString> goEnvMap() const override;
+    void reload() override;
+
+private:
+    void updateEnvironment();
+    void finished(int code, QProcess::ExitStatus status);
+
+    LiteApi::IApplication *m_app;
+    Process *m_query;
     QProcessEnvironment m_env;
-    QMap<QString,QString> m_ideEnvMap;
-    QMap<QString,QString> m_goEnvMap;
-    Process *m_process;
+    QMap<QString, QString> m_goEnv;
 };
 
 class EnvManager : public LiteApi::IEnvManager
 {
     Q_OBJECT
 public:
-    EnvManager(QObject *parent = 0);   
-    ~EnvManager();
-public:
-    virtual bool initWithApp(LiteApi::IApplication *app);
-    virtual QList<LiteApi::IEnv*> envList() const;
-    virtual LiteApi::IEnv *findEnv(const QString &id, const QString &backup = "system") const;
-    virtual void setCurrentEnvId(const QString &id);
-    virtual LiteApi::IEnv *currentEnv() const;
-    virtual QProcessEnvironment currentEnvironment() const;
-protected slots:
-    virtual void reloadCurrentEnv();
-    void appLoaded();
-    void envActivated(QString);
-    void editCurrentEnv();
-    void editorSaved(LiteApi::IEditor*);
-    void goenvError(const QString &id, const QString &msg);
-    void goenvChanged(const QString &id);    
-    void selectEnvAction(QAction* act);
-public:    
-    void setCurrentEnv(LiteApi::IEnv *env);
-    void addEnv(LiteApi::IEnv *build);
-    void removeEnv(LiteApi::IEnv *build);
-    void loadEnvFiles(const QString &path, bool userPath = false);
-    void emitEnvChanged();
-    QString userEnvPath(const QString &id) const;
-    bool materializeCurrentEnv();
-    void addUserEnvFile(const QString &filePath);
-    void renameUserEnvFile(const QString &oldPath, const QString &newPath);
-    void removeUserEnvFile(const QString &filePath);
-public slots:
-    void broadcast(QString module, QString id, QVariant);
-protected:
-    QList<LiteApi::IEnv*>    m_envList;
-    LiteApi::IEnv           *m_curEnv;
-    QToolBar        *m_toolBar;
-    QComboBox       *m_envCmb;
-    bool             m_appLoaded;
-    GoEnvManager     *m_goEnvManager;
-    QActionGroup     *m_selectActionGroup;
-    QMenu            *m_selectMenu;
+    explicit EnvManager(QObject *parent = nullptr);
+    bool initWithApp(LiteApi::IApplication *app) override;
+    LiteApi::IEnv *currentEnv() const override;
+    QProcessEnvironment currentEnvironment() const override;
+    void reloadCurrentEnv() override;
+
+private:
+    void notifyChanged();
+
+    Env *m_env;
+    GoEnvManager *m_goEnvManager;
 };
 
 #endif // ENVMANAGER_H

@@ -884,11 +884,7 @@ void DlvRpcDebugger::readStdOutput()
                 valueItem->setToolTip(valueToolTip(value));
                 QMap<QString,QString>::iterator it = m_checkVarsMap.find(name);
                 if (it != m_checkVarsMap.end() && it.value() != value) {
-#if QT_VERSION >= 0x050000
         valueItem->setData(QColor(Qt::red),Qt::ForegroundRole);
-#else
-        valueItem->setData(Qt::red,Qt::ForegroundRole);
-#endif
                 }
                 m_varsModel->appendRow(QList<QStandardItem*>() << nameItem << valueItem);
             }
@@ -910,17 +906,9 @@ void DlvRpcDebugger::readStdOutput()
                         if (nameItem->text() == name) {
                             find = true;
                             if (m_watchNameMap.value(name) == value) {
-#if QT_VERSION >= 0x050000
                                 valueItem->setData(QColor(Qt::black),Qt::ForegroundRole);
-#else
-                                valueItem->setData(Qt::black,Qt::ForegroundRole);
-#endif
                             } else {
-#if QT_VERSION >= 0x050000
                                 valueItem->setData(QColor(Qt::red),Qt::ForegroundRole);
-#else
-                                valueItem->setData(Qt::red,Qt::ForegroundRole);
-#endif
                                 valueItem->setText(value);
                             }
                         }
@@ -1000,11 +988,7 @@ void DlvRpcDebugger::updateWatch(int id)
         QStandardItem *item = new QStandardItem(name);
         item->setData(name,VarNameRole);
         QStandardItem *type = new QStandardItem("not find");
-#if QT_VERSION >= 0x050000
             type->setData(QColor(Qt::red),Qt::ForegroundRole);
-#else
-            type->setData(Qt::red,Qt::ForegroundRole);
-#endif
         m_watchModel->appendRow(QList<QStandardItem*>() << item << type);
     }
     QMap<QString,QString> saveMap;
@@ -1192,11 +1176,7 @@ void DlvRpcDebugger::updateRegisters(int threadid, bool includeFp)
         QStandardItem *valueItem = new QStandardItem(r.Value);
         QMap<QString,QString>::const_iterator it = m_checkRegsMap.find(r.Name);
         if (it != m_checkRegsMap.end() && it.value() != r.Value) {
-#if QT_VERSION >= 0x050000
             valueItem->setData(QColor(Qt::red),Qt::ForegroundRole);
-#else
-            valueItem->setData(Qt::red,Qt::ForegroundRole);
-#endif
         }
         saveMap.insert(r.Name,r.Value);
         m_registersModel->appendRow(QList<QStandardItem*>() << name << valueItem);
@@ -1270,11 +1250,7 @@ void DlvRpcDebugger::updateVariableHelper(const QList<Variable> &vars, QStandard
         }
         QMap<QString,QString>::const_iterator it = checkMap.find(checkName);
         if (it != checkMap.end() && it.value() != var.Value) {
-#if QT_VERSION >= 0x050000
             valueItem->setData(QColor(Qt::red),Qt::ForegroundRole);
-#else
-            valueItem->setData(Qt::red,Qt::ForegroundRole);
-#endif
         }
         saveMap.insert(checkName,var.Value);
         if (parent) {

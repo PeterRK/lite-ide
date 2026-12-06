@@ -25,7 +25,6 @@
 #include "packagebrowser.h"
 #include "packageproject.h"
 #include "packageprojectfactory.h"
-#include "golangpackageoptionfactory.h"
 #include <QAction>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -46,12 +45,6 @@ bool GolangPackagePlugin::load(LiteApi::IApplication *app)
     new PackageBrowser(app,this);
     //PackageProjectFactory *factory = new PackageProjectFactory(app,this);
     //m_liteApp->projectManager()->addFactory(factory);
-    app->optionManager()->addFactory(new GolangPackageOptionFactory(app,this));
 
     return true;
 }
-
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

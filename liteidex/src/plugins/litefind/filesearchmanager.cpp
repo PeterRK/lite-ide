@@ -68,14 +68,7 @@ FileSearchManager::FileSearchManager(LiteApi::IApplication *app, QObject *parent
     m_searchResultWidget->setAutoExpandResults(true);
     m_searchResultWidget->setInfoWidgetLabel(tr("Only golang file changes can be revert!"));
 
-    QPalette pal = m_searchWidget->palette();
-    Find::Internal::SearchResultColor color;
-    color.textForeground = pal.color(QPalette::Text);
-    color.textBackground = pal.color(QPalette::Base);
-    color.highlightForeground = pal.color(QPalette::Text);
-    color.highlightBackground = QColor(56,169,235);//pal.color(QPalette::ToolTipBase);
-    QFont font = m_searchWidget->font();
-    m_searchResultWidget->setTextEditorFont(font,color);
+    m_searchResultWidget->setTextEditorFont(m_searchWidget->font(), {});
 
     m_widget->addWidget(m_searchWidget);
     m_widget->addWidget(m_searchResultWidget);

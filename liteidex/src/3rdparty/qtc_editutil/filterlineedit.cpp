@@ -71,6 +71,14 @@ void FilterLineEdit::slotTextChanged()
     }
 }
 
+void FilterLineEdit::applyPendingFilter()
+{
+    if (m_timer->isActive()) {
+        m_timer->stop();
+        dlyTextChanged();
+    }
+}
+
 void FilterLineEdit::dlyTextChanged()
 {
     emit filterChanged(m_lastFilterText);

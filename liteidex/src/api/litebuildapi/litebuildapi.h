@@ -40,7 +40,8 @@ public:
         m_killold(false),
         m_navigate(false),
         m_folder(false),
-        m_takeall(false)
+        m_takeall(false),
+        m_hidden(false)
     {}
     void setId(const QString &id) { m_id = id; }
     void setOs(const QString &os) { m_os = os; }
@@ -73,6 +74,9 @@ public:
     }
     void setTakeall(const QString &text) {
         m_takeall = QVariant(text).toBool();
+    }
+    void setHidden(const QString &text) {
+        m_hidden = QVariant(text).toBool();
     }
     void setWork(const QString &work) { m_work = work; }
     void setCodec(const QString &codec) { m_codec = codec; }
@@ -117,12 +121,13 @@ public:
         m_killold = false;
         m_folder = false;
         m_takeall = false;
+        m_hidden = false;
     }
     bool isEmpty() {
         return m_id.isEmpty();
     }
     bool isHidden() {
-        return m_id.isEmpty() || m_id[0].isLower();
+        return m_hidden || m_id.isEmpty() || m_id[0].isLower();
     }
 protected:
     QString m_id;
@@ -146,6 +151,7 @@ protected:
     bool    m_navigate;
     bool    m_folder;
     bool    m_takeall;
+    bool    m_hidden;
 };
 
 class BuildLookup

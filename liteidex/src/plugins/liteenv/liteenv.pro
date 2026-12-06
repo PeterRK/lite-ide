@@ -9,12 +9,14 @@ include(../../utils/processex/processex.pri)
 DEFINES += LITEENV_LIBRARY
 
 SOURCES += liteenvplugin.cpp \
+    environmentsettings.cpp \
     envmanager.cpp \
     liteenvoptionfactory.cpp \
     liteenvoption.cpp \
     goenvmanager.cpp
 
 HEADERS += liteenvplugin.h\
+        environmentsettings.h \
         liteenv_global.h \
     envmanager.h \
     liteenvoptionfactory.h \
@@ -23,6 +25,3 @@ HEADERS += liteenvplugin.h\
 
 FORMS += \
     liteenvoption.ui
-
-RESOURCES += \
-    liteenv.qrc

@@ -383,11 +383,7 @@ void FindDocWidget::showHelp()
 }
 
 static QString escape(const QString &text) {
-#if QT_VERSION >= 0x050000
     return QString(text).toHtmlEscaped();
-#else
-    return Qt::escape(text);
-#endif
 }
 
 QStringList FindDocWidget::docToHtml(const QString &url, const QString &file, const QStringList &comment)

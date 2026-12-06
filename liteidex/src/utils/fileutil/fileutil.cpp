@@ -30,9 +30,7 @@
 #include <QProcess>
 #include <QDesktopServices>
 #include <QDateTime>
-#if QT_VERSION >= 0x050000
 #include <QStandardPaths>
-#endif
 
 
 #ifdef WIN32
@@ -383,10 +381,6 @@ QString FileUtil::lookupGoBin(const QString &bin, LiteApi::IApplication *app, co
 //        goos = LiteApi::getDefaultGOOS();
 //    }
     QString goarch = env.value("GOARCH");
-//    QString goroot = env.value("GOROOT");
-//    if (goroot.isEmpty()) {
-//        goroot = LiteApi::getDefaultGOROOT();
-//    }
     QStringList pathList;
     foreach (QString path, env.value("GOPATH").split(sep,qtSkipEmptyParts)) {
         pathList.append(QDir::toNativeSeparators(path));
@@ -531,91 +525,39 @@ void FileUtil::openInExplorer(const QString &path)
     }
 }
 
-static bool startDetachedEx(const QString &cmd, const QStringList &args, const QString &workDir)
-{
-#ifdef Q_OS_WIN
-    return (intptr_t)ShellExecuteW(NULL, L"open", (LPCWSTR)cmd.toStdWString().data(), (LPCWSTR)args.join(" ").toStdWString().data(), (LPCWSTR)workDir.toStdWString().data(), SW_SHOW) > 32;
-#else
-    return QProcess::startDetached(cmd, args, workDir);
-#endif
-}
-
 void FileUtil::openInShell(const QProcessEnvironment &env, const QString &file)
 {
-    QFileInfo info(file);
-    QDir dir;
-    if (info.isDir()) {
-        dir.setCurrent(file);
-    } else {
-        dir = info.dir();
-    }
-    //check shell
-    QString shell = env.value("LITEIDE_SHELL");
-#ifdef Q_OS_LINUX
-    if (shell.isEmpty()) {
-        shell="gnome-terminal;lxterminal;konsole;xfce4-terminal;xterm";
-    }
+    const QFileInfo info(file);
+    const QString directory = info.isDir() ? info.absoluteFilePath() : info.absolutePath();
+    const auto launch = [&](const QString &command, QStringList args) {
+        if (command.isEmpty()) {
+            return false;
+        }
+        const QString executable = FileUtil::lookPath(command, env, false);
+        if (executable.isEmpty()) {
+            return false;
+        }
+#ifdef Q_OS_MACOS
+        args.append(directory);
 #endif
-    if (!shell.isEmpty()) {
-        foreach (QString info, shell.split(";",qtSkipEmptyParts)) {
-            QStringList ar = info.split(" ",qtSkipEmptyParts);
-            if (ar.size() >= 1) {
-                QString cmd = FileUtil::lookPath(ar[0],env,false);
-                if (!cmd.isEmpty()) {
-                    QString path = dir.path();
-                    ar.pop_front();
-#ifdef Q_OS_MAC
-                    ar.push_back(path);
-#endif
-#ifdef Q_OS_WIN
-    if (path.length() == 2 && path.right(1) == ":") {
-        path += "/";
-    }
-#endif
-                    QProcess::startDetached(cmd,ar,path);
-                    return;
-                }
+        QProcess process;
+        process.setProcessEnvironment(env);
+        process.setProgram(executable);
+        process.setArguments(args);
+        process.setWorkingDirectory(directory);
+        return process.startDetached();
+    };
+    for (const auto &entry : env.value("LITEIDE_SHELL").split(';', Qt::SkipEmptyParts)) {
+        QStringList args = QProcess::splitCommand(entry);
+        if (!args.isEmpty()) {
+            const QString command = args.takeFirst();
+            if (launch(command, args)) {
+                return;
             }
         }
-        return;
     }
-    //check LITEIDE_TERM
-    QString cmd = env.value("LITEIDE_TERM");
-    QStringList args = env.value("LITEIDE_TERMARGS").split(" ",qtSkipEmptyParts);
-#ifdef Q_OS_MAC
-    if (cmd.isEmpty()) {
-        cmd = "/usr/bin/open";
-    }
-    if (args.isEmpty()) {
-        args << "-a" << "Terminal";
-    }
-#endif
-#ifdef Q_OS_WIN
-    if (cmd.isEmpty()) {
-        cmd = env.value("COMSPEC");
-    }
-#endif
-
-    QString path = dir.path();
-#ifdef Q_OS_MAC
-    args.append(path);
-#endif
-#ifdef Q_OS_WIN
-    if (path.length() == 2 && path.right(1) == ":") {
-        path += "/";
-    }
-#endif
-//#if (QT_VERSION >= QT_VERSION_CHECK(5, 10, 0))
-//    QProcess p;
-//    p.setWorkingDirectory(path);
-//    p.setProcessEnvironment(env);
-//    p.setProgram(cmd);
-//    p.setArguments(args);
-//    p.startDetached();
-//#else
-    startDetachedEx(cmd,args,path);
+    launch(env.value("LITEIDE_TERM"), QProcess::splitCommand(env.value("LITEIDE_TERMARGS")));
 }
-
 
 struct Trash
 {
@@ -719,11 +661,7 @@ struct Trash
             QString xdgTrash( xdg_data_home );
             paths.append( xdgTrash + "/Trash" );
         }
-#if QT_VERSION >= 0x050000
         QString home = QStandardPaths::writableLocation( QStandardPaths::HomeLocation );
-#else
-        QString home = QDesktopServices::storageLocation(QDesktopServices::HomeLocation);
-#endif
         paths.append( home + "/.local/share/Trash" );
         paths.append( home + "/.trash" );
         foreach( QString path, paths ){

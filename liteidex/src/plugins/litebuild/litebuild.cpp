@@ -121,6 +121,7 @@ struct BuildBarInfo {
     LiteApi::IBuild *build;
     QMenu           *buildMenu;
     QList<QAction*>  toolbarActions;
+    QList<QAction*>  submenuActions;
 };
 
 LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
@@ -150,9 +151,6 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
 
     m_configAct = new QAction(QIcon("icon:litebuild/images/config.png"),tr("Build Configuration..."),this);
     actionContext->regAction(m_configAct,"Config","");
-
-    m_buildToolBar->addAction(m_configAct);
-    m_buildToolBar->addSeparator();
 
     m_checkBoxLockBuild = new QCheckBox;
 
@@ -206,25 +204,14 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     m_fmctxGoTestAllAct->setData("test $(TESTARGS) ./...");
 
     m_fmctxGoCleanAct = new QAction("Go Clean",this);
-    m_fmctxGoCleanAct->setData("clean -i -x");
+    m_fmctxGoCleanAct->setData("clean -x");
 
     m_fmctxGoCleanAllAct = new QAction("Go Clean All",this);
-    m_fmctxGoCleanAllAct->setData("clean -i -x ./...");
+    m_fmctxGoCleanAllAct->setData("clean -x ./...");
 
-    m_fmctxGoGetAct = new QAction("Go Get",this);
-    m_fmctxGoGetAct->setData("get $(GETARGS)");
-
-    m_fmctxGoGetUpdateAct = new QAction("Go Get Update",this);
-    m_fmctxGoGetUpdateAct->setData("get $(UPDATEGETARGS)");
-
-    m_fmctxGoGetForceAct = new QAction("Go Get Force",this);
-    m_fmctxGoGetForceAct->setData("get $(GORCEGETARGS)");
 
     m_fmctxGoVetAct = new QAction("Go Vet",this);
     m_fmctxGoVetAct->setData("vet $(VETARGS)");
-
-    m_fmctxGoVetAllCheckAct = new QAction("Go Vet (enable all checks)",this);
-    m_fmctxGoVetAllCheckAct->setData("tool vet $(TOOLVETARGS) .");
 
     m_fmctxGoFmtAct = new QAction("GoFmt",this);
 
@@ -236,10 +223,6 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     m_fmctxGoToolMenu->addAction(m_fmctxGoInstallAct);
     m_fmctxGoToolMenu->addAction(m_fmctxGoInstallAllAct);
     m_fmctxGoToolMenu->addSeparator();
-    m_fmctxGoToolMenu->addAction(m_fmctxGoGetAct);
-    m_fmctxGoToolMenu->addAction(m_fmctxGoGetUpdateAct);
-    m_fmctxGoToolMenu->addAction(m_fmctxGoGetForceAct);
-    m_fmctxGoToolMenu->addSeparator();
     m_fmctxGoToolMenu->addAction(m_fmctxGoTestAct);
     m_fmctxGoToolMenu->addAction(m_fmctxGoTestAllAct);
     m_fmctxGoToolMenu->addSeparator();
@@ -247,7 +230,6 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     m_fmctxGoToolMenu->addAction(m_fmctxGoCleanAllAct);
     m_fmctxGoToolMenu->addSeparator();
     m_fmctxGoToolMenu->addAction(m_fmctxGoVetAct);
-    m_fmctxGoToolMenu->addAction(m_fmctxGoVetAllCheckAct);
     m_fmctxGoToolMenu->addSeparator();
     m_fmctxGoToolMenu->addAction(m_fmctxGoFmtAct);
 
@@ -266,11 +248,7 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     connect(m_fmctxGoTestAllAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
     connect(m_fmctxGoCleanAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
     connect(m_fmctxGoCleanAllAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoGetAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoGetUpdateAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoGetForceAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
     connect(m_fmctxGoVetAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoVetAllCheckAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
 
     connect(m_fmctxGoFmtAct,SIGNAL(triggered()),this,SLOT(fmctxGofmt()));
     connect(m_fmctxGodocAct,SIGNAL(triggered(bool)),this,SLOT(fmctxGodoc()));
@@ -281,7 +259,6 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     m_buildMenu->addAction(m_configAct);
     m_buildMenu->addSeparator();
     m_buildMenu->addAction(m_stopAct);
-    m_buildMenu->addAction(m_clearAct);
     m_buildMenu->addSeparator();
 
     //m_liteApp->outputManager()->addOutuput(m_output,tr("Build Output"));
@@ -730,7 +707,6 @@ void LiteBuild::currentEnvChanged(LiteApi::IEnv*)
     m_process->setEnvironment(env.toStringList());
 
     m_output->updateExistsTextColor();
-    m_output->appendTag(tr("Current environment change id \"%1\"").arg(ienv->id())+"\n");
 
     m_debugEnvProcess->setEnvironment(env.toStringList());
     if (!m_debugEnvProcess->isStop()) {
@@ -759,18 +735,6 @@ void LiteBuild::currentEnvChanged(LiteApi::IEnv*)
     m_output->append("\nGOARCH="+goarch);
     m_output->append("\nGOOS="+goos);
     m_output->append("\n");
-//    QString gobin = FileUtil::lookupGoBin("go",m_liteApp,true);
-//    if (gobin.isEmpty()) {
-//        m_output->updateExistsTextColor();
-//        m_output->appendTag(tr("Current environment change id \"%1\"").arg(ienv->id())+"\n");
-//        m_output->append("go bin not found!",Qt::red);
-//        return;
-//    }
-//    if (m_process->isStop()) {
-//        m_output->updateExistsTextColor();
-//        m_output->appendTag(tr("Current environment change id \"%1\"").arg(ienv->id())+"\n");
-//        this->execCommand(gobin,"env",LiteApi::getGOROOT(m_liteApp),false,false);
-//    }
 }
 
 void LiteBuild::loadProjectInfo(const QString &filePath)
@@ -1231,6 +1195,11 @@ void LiteBuild::loadBuildType(const QString &mimeType)
     if (build == m_build) {
         return;
     }
+    if (const auto *previous = m_buildBarInfoMap.value(m_buildMimeType)) {
+        for (auto *action : previous->submenuActions) {
+            m_liteApp->mainWindow()->removeAction(action);
+        }
+    }
     m_build = build;
     m_buildMimeType = mimeType;
 
@@ -1248,6 +1217,8 @@ void LiteBuild::loadBuildType(const QString &mimeType)
         m_buildMenu->setEnabled(false);
 #endif
         m_buildMenu->menuAction()->setMenu(menu);
+        // Submenu shortcuts belong to the window only while their build profile is active.
+        m_liteApp->mainWindow()->addActions(info->submenuActions);
     } else {
         m_buildMenu->menuAction()->setMenu(m_nullMenu);
     }
@@ -1280,6 +1251,11 @@ void LiteBuild::editorCreated(LiteApi::IEditor *editor)
         foreach (QAction *act, actions) {
             QMenu *subMenu = act->menu();
             if (subMenu) {
+                for (auto *action : subMenu->actions()) {
+                    if (!action->isSeparator()) {
+                        info->submenuActions.append(action);
+                    }
+                }
                 BuildAction *ba = build->findAction(subMenu->menuAction()->objectName());
                 if (ba) {
                     QToolButton *btn = new QToolButton(m_buildToolBar);
@@ -1302,23 +1278,21 @@ void LiteBuild::editorCreated(LiteApi::IEditor *editor)
                 acts.push_back(cb);
             }
         }
-        QMenu *menu = new QMenu;
-        menu->addAction(m_configAct);
-        menu->addSeparator();
-        menu->addAction(m_stopAct);
-        menu->addAction(m_clearAct);
-        menu->addSeparator();
-
-        foreach (QAction *act, actions) {
-            QMenu *subMenu = act->menu();
-            if (subMenu) {
-                if (!menu->isEmpty())
-                    menu->addSeparator();
-                menu->addActions(subMenu->actions());
-            } else {
-                menu->addAction(act);
+        QMenu *menu = new QMenu(m_buildMenu);
+        menu->addActions(actions);
+        QAction *firstSubmenu = nullptr;
+        for (QAction *action : actions) {
+            if (action->menu()) {
+                firstSubmenu = action;
+                break;
             }
         }
+        menu->insertAction(firstSubmenu, m_stopAct);
+        if (firstSubmenu) {
+            menu->insertSeparator(firstSubmenu);
+        }
+        menu->addSeparator();
+        menu->addAction(m_configAct);
         info->build = build;
         info->toolbarActions = acts;
         info->buildMenu = menu;
@@ -1798,7 +1772,12 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
 
 
     if (!ba->isOutput()) {
-        bool b = QProcess::startDetached(cmd,args.split(" "),m_workDir);
+        QProcess process;
+        process.setProgram(cmd);
+        process.setArguments(QProcess::splitCommand(args));
+        process.setWorkingDirectory(m_workDir);
+        process.setProcessEnvironment(sysenv);
+        const bool b = process.startDetached();
         m_output->appendTag(QString("%1 %2 [%3]\n")
                              .arg(QDir::cleanPath(cmd)).arg(args).arg(m_workDir));
         m_output->appendTag(b?tr("Started process successfully"):tr("Failed to start process")+"\n");

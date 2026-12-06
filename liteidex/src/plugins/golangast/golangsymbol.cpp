@@ -25,6 +25,7 @@
 #include "astwidget.h"
 #include "golangastitem.h"
 #include "golangast_global.h"
+#include "fileutil/fileutil.h"
 #include <liteenvapi/liteenvapi.h>
 #include <QStandardItemModel>
 #include <QSortFilterProxyModel>
@@ -51,6 +52,22 @@ GolangSymbol::GolangSymbol(LiteApi::IApplication *app, QObject *parent)
     m_matchCase = Qt::CaseInsensitive;
     m_importPath = true;
     m_astviewSep = ",,,";
+    connect(app, &LiteApi::IApplication::loaded, this, [this] {
+        m_documentSymbols = LiteApi::findExtensionObject<LiteApi::IGoDocumentSymbols*>(
+            m_liteApp, "LiteApi.IGoDocumentSymbols");
+        if (!m_documentSymbols) {
+            return;
+        }
+        connect(m_documentSymbols, &LiteApi::IGoDocumentSymbols::documentSymbolsReady,
+                this, &GolangSymbol::documentSymbolsReady);
+        connect(m_documentSymbols, &LiteApi::IGoDocumentSymbols::documentSymbolsAvailabilityChanged,
+                this, [this] {
+            if (m_documentSymbolsRequest != 0 && !m_documentSymbols->documentSymbolsAvailable()) {
+                m_documentSymbolsRequest = 0;
+                requestLegacySymbols();
+            }
+        });
+    });
 }
 
 QString GolangSymbol::id() const
@@ -85,6 +102,7 @@ QModelIndex GolangSymbol::rootIndex() const
 
 void GolangSymbol::updateModel()
 {
+    cancel();
     m_matchCase = m_liteApp->settings()->value(GOLANGAST_QUICKOPEN_SYMBOL_MATCHCASE,false).toBool()?Qt::CaseSensitive:Qt::CaseInsensitive;
     m_importPath = m_liteApp->settings()->value(GOLANGAST_QUICKOPNE_SYMBOL_IMPORTPATH,true).toBool();
 
@@ -92,16 +110,30 @@ void GolangSymbol::updateModel()
     m_proxy->setFilterCaseSensitivity(m_matchCase);
 
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
-    if (!editor) {
+    if (!editor || editor->mimeType() != "text/x-gosrc") {
         return;
     }
-    QString filePath = editor->filePath();
-    if (filePath.isEmpty()) {
+    m_filePath = editor->filePath();
+    if (m_filePath.isEmpty()) {
         return;
     }
-    QFileInfo info(filePath);
+    // The legacy outline includes imports. Keep them in Quick Open when requested and available.
+    if (m_documentSymbols && (!m_importPath || FileUtil::findExecute(LiteApi::getGotools(m_liteApp)).isEmpty())) {
+        m_documentSymbolsRequest = m_documentSymbols->requestDocumentSymbols(editor);
+        if (m_documentSymbolsRequest != 0) {
+            return;
+        }
+    }
+    requestLegacySymbols();
+}
 
-    QString cmd = LiteApi::getGotools(m_liteApp);
+void GolangSymbol::requestLegacySymbols()
+{
+    const QString cmd = FileUtil::findExecute(LiteApi::getGotools(m_liteApp));
+    if (m_filePath.isEmpty() || cmd.isEmpty() || m_process->state() != QProcess::NotRunning) {
+        return;
+    }
+    const QFileInfo info(m_filePath);
     QStringList args;
     args << "astview";
     args << "-outline";
@@ -138,8 +170,10 @@ bool GolangSymbol::gotoIndex(const QModelIndex &index,bool saveHistroy)
          return false;
     }
     AstItemPos pos = item->m_posList.at(0);
-    QFileInfo info(QDir(m_process->workingDirectory()),pos.fileName);
-    LiteApi::gotoLine(m_liteApp,info.filePath(),pos.line-1,pos.column-1,true,saveHistroy);
+    QFileInfo info(QDir(QFileInfo(m_filePath).absolutePath()), pos.fileName);
+    const int line = pos.selectionLine > 0 ? pos.selectionLine : pos.line;
+    const int column = pos.selectionColumn > 0 ? pos.selectionColumn : pos.column;
+    LiteApi::gotoLine(m_liteApp, info.filePath(), line - 1, column - 1, true, saveHistroy);
     return true;
 }
 
@@ -155,12 +189,30 @@ bool GolangSymbol::selected(const QString &/*text*/, const QModelIndex &index)
 
 void GolangSymbol::cancel()
 {
+    m_documentSymbolsRequest = 0;
+    m_filePath.clear();
+    if (m_process->state() != QProcess::NotRunning) {
+        m_process->kill();
+        m_process->waitForFinished(100);
+    }
+}
 
+void GolangSymbol::documentSymbolsReady(int id, const QJsonArray &symbols, bool success)
+{
+    if (id != m_documentSymbolsRequest || m_filePath.isEmpty()) {
+        return;
+    }
+    m_documentSymbolsRequest = 0;
+    if (!success) {
+        requestLegacySymbols();
+        return;
+    }
+    AstWidget::parseDocumentSymbols(m_model, symbols, QFileInfo(m_filePath).fileName(), true);
 }
 
 void GolangSymbol::finished(int code, QProcess::ExitStatus status)
 {
-    if (code == 0 && status == QProcess::NormalExit) {
+    if (!m_filePath.isEmpty() && code == 0 && status == QProcess::NormalExit) {
         QByteArray ar = m_process->readAll();
         AstWidget::parserModel(m_model,ar,m_astviewSep,true,!m_importPath);
         LiteApi::IQuickOpenManager *mgr = LiteApi::getQuickOpenManager(m_liteApp);

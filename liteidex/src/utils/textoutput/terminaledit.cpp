@@ -306,12 +306,7 @@ void TerminalEdit::cursorPositionChanged()
     if (pos < m_lastPosition) {
         m_paste->setEnabled(false);
     } else {
-        QClipboard *clipboard = QApplication::clipboard();
-        if (clipboard->mimeData()->hasText() ||
-                clipboard->mimeData()->hasHtml()){
-            m_paste->setEnabled(true);
-        } else {
-            m_paste->setEnabled(false);
-        }
+        const QMimeData *data = QApplication::clipboard()->mimeData();
+        m_paste->setEnabled(data && (data->hasText() || data->hasHtml()));
     }
 }

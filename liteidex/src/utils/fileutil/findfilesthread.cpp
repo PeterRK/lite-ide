@@ -22,7 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "findfilesthread.h"
-#include <QDir>
+#include <QDirIterator>
 #include <QFileInfo>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -34,80 +34,54 @@
 #endif
 //lite_memory_check_end
 
-FindFilesThread::FindFilesThread(QObject *parent) : QThread(parent)
+FindFilesThread::FindFilesThread(const QStringList &folders, const QSet<QString> &extensions,
+                                 const QSet<QString> &exceptFiles, int maxCount, QObject *parent)
+    : QThread(parent), m_folderList(folders), m_exceptFiles(exceptFiles),
+      m_extSet(extensions), m_maxFileCount(maxCount)
 {
-    m_cancel = false;
-    m_maxFileCount = 10000;
-    m_filesCount = 0;
-    m_maxBlockSendCount = 10;
 }
 
-void FindFilesThread::setFolderList(const QStringList &folderList, const QSet<QString> &extSet, const QSet<QString> &exceptFiles, int maxCount)
+FindFilesThread::~FindFilesThread()
 {
-    m_folderList = folderList;
-    m_extSet = extSet;
-    m_exceptFiles = exceptFiles;
-    m_maxFileCount = maxCount;
-    m_filesCount = 0;
-    m_processFolderSet.clear();
-    m_cancel = false;
-}
-
-void FindFilesThread::stop(int time)
-{
-    m_cancel = true;
-    if (this->isRunning()) {
-        this->quit();
-        this->wait(time);
-    }
+    requestInterruption();
+    wait();
 }
 
 void FindFilesThread::run()
 {
-    m_cancel = false;
-    foreach (QString folder, m_folderList) {
-        findFolder(folder);
+    QStringList batch;
+    for (const QString &folder : std::as_const(m_folderList)) {
+        findFolder(folder, batch);
+    }
+    if (!batch.isEmpty() && !isInterruptionRequested()) {
+        emit findResult(batch);
     }
 }
 
-void FindFilesThread::sendResult(const QStringList &fileList)
+void FindFilesThread::findFolder(const QString &folder, QStringList &batch)
 {
-    emit findResult(fileList);
-}
-
-void FindFilesThread::findFolder(QString folder)
-{
-    if (m_cancel) {
+    if (isInterruptionRequested() || m_maxFileCount <= 0) {
         return;
     }
-    if (m_processFolderSet.contains(folder)) {
+    const QString canonicalPath = QFileInfo(folder).canonicalFilePath();
+    if (canonicalPath.isEmpty() || m_processFolderSet.contains(canonicalPath)) {
         return;
     }
-    m_processFolderSet.insert(folder);
-    QDir dir(folder);
-    QList<QString> fileList;
-    foreach (QFileInfo info, dir.entryInfoList(QDir::Dirs|QDir::Files|QDir::NoDotAndDotDot)) {
-        if (m_cancel) {
-            return;
-        }
-        QString filePath = info.filePath();
+    m_processFolderSet.insert(canonicalPath);
+    QDirIterator entries(folder, QDir::Dirs | QDir::Files | QDir::NoDotAndDotDot);
+    while (!isInterruptionRequested() && m_maxFileCount > 0 && entries.hasNext()) {
+        entries.next();
+        const QFileInfo info = entries.fileInfo();
+        const QString path = info.filePath();
         if (info.isDir()) {
-            findFolder(filePath);
-        } else if (info.isFile()) {
-            if (m_extSet.contains(info.suffix()) && !m_exceptFiles.contains(filePath) ) {
-                m_filesCount++;
-                if (m_filesCount > m_maxFileCount) {
-                    return;
-                }
-                fileList << filePath;
+            findFolder(path, batch);
+        } else if (info.isFile() && m_extSet.contains(info.suffix()) && !m_exceptFiles.contains(path)) {
+            batch.append(path);
+            --m_maxFileCount;
+            if (batch.size() == 10) {
+                emit findResult(batch);
+                batch.clear();
             }
         }
-        if (fileList.size() >= m_maxBlockSendCount) {
-            sendResult(fileList);
-            fileList.clear();
-        }
-    }
-    if (!fileList.isEmpty()) {
-        sendResult(fileList);
     }
 }

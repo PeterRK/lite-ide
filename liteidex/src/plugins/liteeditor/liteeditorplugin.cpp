@@ -94,7 +94,3 @@ void LiteEditorPlugin::editorNavigateVisibleChanged(bool b)
     m_liteApp->settings()->setValue(EDITOR_NAVBAR_VISIBLE,b);
     m_liteApp->sendBroadcast("liteeditor",EDITOR_NAVBAR_VISIBLE,b);
 }
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

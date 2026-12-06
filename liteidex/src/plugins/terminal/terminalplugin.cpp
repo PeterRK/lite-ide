@@ -45,7 +45,3 @@ bool TerminalPlugin::load(LiteApi::IApplication *app)
     app->optionManager()->addFactory(new TerminalOptionFactory(app,this));
     return true;
 }
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

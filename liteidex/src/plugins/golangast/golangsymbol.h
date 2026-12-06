@@ -25,11 +25,13 @@
 #define GOLANGSYMBOL_H
 
 #include <quickopenapi/quickopenapi.h>
+#include <QPointer>
 #include <QProcess>
 
 class QStandardItemModel;
 class QSortFilterProxyModel;
-class QProcess;
+class QJsonArray;
+namespace LiteApi { class IGoDocumentSymbols; }
 class GolangSymbol : public LiteApi::IQuickOpen
 {
     Q_OBJECT
@@ -49,7 +51,12 @@ public:
     bool gotoIndex(const QModelIndex &index, bool saveHistroy);
 public slots:
     void finished(int code,QProcess::ExitStatus status);
-protected:
+private:
+    void requestLegacySymbols();
+    void documentSymbolsReady(int id, const QJsonArray &symbols, bool success);
+    QPointer<LiteApi::IGoDocumentSymbols> m_documentSymbols;
+    int m_documentSymbolsRequest = 0;
+    QString m_filePath;
     LiteApi::IApplication *m_liteApp;
     QStandardItemModel    *m_model;
     QSortFilterProxyModel *m_proxy;

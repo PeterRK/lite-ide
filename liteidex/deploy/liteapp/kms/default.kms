@@ -75,7 +75,6 @@ CloseWindow=Ctrl+Shift+W
 Escape=Esc
 NewWindow=Ctrl+Shift+N
 OpenFolderNewWindow=
-ToolWindow_HtmlPreview=Alt+6
 ToolWindow_WebKitBrowser=Alt+5
 ToolWindow_buildoutput=Alt+2
 ToolWindow_classview=Alt+3

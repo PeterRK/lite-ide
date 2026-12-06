@@ -232,13 +232,8 @@ void LiteEditor::setCompleter(LiteApi::ICompleter *complter)
 
 void LiteEditor::clipbordDataChanged()
 {
-    QClipboard *clipboard = QApplication::clipboard();
-    if (clipboard->mimeData()->hasText() ||
-            clipboard->mimeData()->hasHtml()) {
-        m_pasteAct->setEnabled(true);
-    } else {
-        m_pasteAct->setEnabled(false);
-    }
+    const QMimeData *data = QApplication::clipboard()->mimeData();
+    m_pasteAct->setEnabled(data && (data->hasText() || data->hasHtml()));
 }
 
 static void setActionsShortcutContext(const QList<QAction*> &actionList, Qt::ShortcutContext context)
@@ -659,7 +654,6 @@ void LiteEditor::createMenu()
     subMenu->addAction(m_cleanWhitespaceAct);
     subMenu->addSeparator();
     subMenu->addAction(m_selectBlockAct);
-    subMenu->addAction(m_selectAllAct);
 
 #ifndef QT_NO_PRINTER
     subMenu->addSeparator();
@@ -669,23 +663,13 @@ void LiteEditor::createMenu()
     subMenu->addAction(m_filePrintAct);
 #endif
 
-    subMenu = m_editMenu->addMenu(tr("Goto"));
+    subMenu = m_editMenu->addMenu(tr("Go To"));
 
     subMenu->addAction(m_gotoLineAct);
     subMenu->addAction(m_gotoMatchBraceAct);
     subMenu->addSeparator();
     subMenu->addAction(m_gotoPrevBlockAct);
     subMenu->addAction(m_gotoNextBlockAct);
-    subMenu->addAction(m_gotoLineStartAct);
-    subMenu->addAction(m_gotoLineEndAct);
-    subMenu->addAction(m_gotoPrevLineAct);
-    subMenu->addAction(m_gotoNextLineAct);
-    subMenu->addAction(m_gotoPrevCharacterAct);
-    subMenu->addAction(m_gotoNextCharacterAct);
-    subMenu->addAction(m_gotoPrevWordAct);
-    subMenu->addAction(m_gotoNextWordAct);
-    subMenu->addAction(m_gotoDocStartAct);
-    subMenu->addAction(m_gotoDocEndAct);
 
 
     subMenu = m_editMenu->addMenu(tr("Convert Case"));
@@ -704,8 +688,7 @@ void LiteEditor::createMenu()
     subMenu->addAction(m_foldAllAct);
     subMenu->addAction(m_unfoldAllAct);
 
-    subMenu = m_editMenu->addMenu(tr("Settings"));
-    subMenu->menuAction()->setMenuRole(QAction::NoRole);
+    subMenu = m_editMenu->addMenu(tr("Document Options"));
     subMenu->addAction(m_visualizeWhitespaceAct);
     subMenu->addSeparator();
     subMenu->addAction(m_mimeLineWrapAct);
@@ -749,52 +732,12 @@ void LiteEditor::createMenu()
     subMenu->addAction(m_selectBlockAct);
     subMenu->addAction(m_selectAllAct);
 
-    subMenu = m_contextMenu->addMenu(tr("Goto"));
+    subMenu = m_contextMenu->addMenu(tr("Go To"));
     subMenu->addAction(m_gotoLineAct);
     subMenu->addAction(m_gotoMatchBraceAct);
     subMenu->addSeparator();
     subMenu->addAction(m_gotoPrevBlockAct);
     subMenu->addAction(m_gotoNextBlockAct);
-    subMenu->addAction(m_gotoLineStartAct);
-    subMenu->addAction(m_gotoLineEndAct);
-    subMenu->addAction(m_gotoPrevLineAct);
-    subMenu->addAction(m_gotoNextLineAct);
-    subMenu->addAction(m_gotoPrevCharacterAct);
-    subMenu->addAction(m_gotoNextCharacterAct);
-    subMenu->addAction(m_gotoPrevWordAct);
-    subMenu->addAction(m_gotoNextWordAct);
-    subMenu->addAction(m_gotoDocStartAct);
-    subMenu->addAction(m_gotoDocEndAct);
-
-    subMenu = m_contextMenu->addMenu(tr("Convert Case"));
-    subMenu->addAction(m_convertCaseTitleAct);
-    subMenu->addAction(m_convertCaseUpperAct);
-    subMenu->addAction(m_convertCaseLowerAct);
-    subMenu->addAction(m_convertCaseSwapAct);
-
-    subMenu = m_contextMenu->addMenu(tr("Convert Tab"));
-    subMenu->addAction(m_convertTabToSpaces);
-    subMenu->addAction(m_convertSpacesToTab);
-
-    subMenu = m_contextMenu->addMenu(tr("Code Folding"));
-    subMenu->addAction(m_foldAct);
-    subMenu->addAction(m_unfoldAct);
-    subMenu->addAction(m_foldAllAct);
-    subMenu->addAction(m_unfoldAllAct);
-
-    subMenu = m_contextMenu->addMenu(tr("Settings"));
-    subMenu->menuAction()->setMenuRole(QAction::NoRole);
-    subMenu->addAction(m_visualizeWhitespaceAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_mimeLineWrapAct);
-    subMenu->addAction(m_mimeTabToSpacesAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_increaseFontSizeAct);
-    subMenu->addAction(m_decreaseFontSizeAct);
-    subMenu->addAction(m_resetFontSizeAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_lineEndingWindowAct);
-    subMenu->addAction(m_lineEndingUnixAct);
 
     m_contextMenu->addSeparator();
     m_contextMenu->addAction(m_commentAct);
@@ -835,11 +778,7 @@ QIcon LiteEditor::icon() const
 
 static QString escaped(const QString &text)
 {
-#if QT_VERSION >= 0x050000
     return text.toHtmlEscaped();
-#else
-    return Qt::escape(text);
-#endif
 }
 
 
@@ -1249,11 +1188,7 @@ void LiteEditor::filePrint()
     QPrinter printer(QPrinter::HighResolution);
     QPrintDialog *dlg = new QPrintDialog(&printer, m_widget);
     if (m_editorWidget->textCursor().hasSelection()) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
         dlg->setOption(QAbstractPrintDialog::PrintSelection);
-#else
-        dlg->addEnabledOption(QAbstractPrintDialog::PrintSelection);
-#endif
     }
     dlg->setWindowTitle(tr("Print Document"));
     if (dlg->exec() == QDialog::Accepted) {

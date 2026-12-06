@@ -54,9 +54,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<GolangLintPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-#if QT_VERSION >= 0x050000
     Q_PLUGIN_METADATA(IID "liteidex.GolangLintPlugin")
-#endif
 public:
     PluginFactory() {
         m_info->setId("plugin/golanglint");

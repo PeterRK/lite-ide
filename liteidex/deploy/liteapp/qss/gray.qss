@@ -138,6 +138,7 @@ QToolButton:checked, QToolButton:pressed {
 
 /* === QMenu === */
 QMenu {
+	icon-size: 16px;
 	background-color: #282828;
 	border: 1px solid gray;
 	color: white;

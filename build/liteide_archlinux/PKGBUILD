@@ -10,13 +10,13 @@ pkgrel=1
 pkgdesc='IDE for editing and building projects written in the Go programming language'
 license=('LGPL')
 arch=('x86_64')
-url='https://github.com/visualfc/liteide'
+url='https://github.com/PeterRK/lite-ide'
 makedepends=('go' 'gendesk' 'git')
-depends=('go-tools' 'qt5-base')
+depends=('go-tools' 'qt6-base' 'qt6-5compat' 'qt6-svg')
 optdepends=('go: go compiler'
             'gcc-go: go compiler')
 options=('!strip' '!emptydirs')
-source=("$pkgname-x$pkgver::git+https://github.com/visualfc/liteide.git#tag=x$pkgver")
+source=("$pkgname-x$pkgver::git+${url}.git#tag=x$pkgver")
 md5sums=('SKIP')
 
 prepare() {
@@ -39,7 +39,6 @@ build() {
   export GOPATH="$(pwd)/go"
   export QTDIR=/usr
 
-  ./update_pkg.sh
   ./build_linux.sh
 
 }

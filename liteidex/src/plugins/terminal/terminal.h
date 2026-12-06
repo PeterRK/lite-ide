@@ -101,7 +101,6 @@ public slots:
     void closeCurrenTab();
     void closeAllTab();
     void triggeredCmd(QAction* act);
-    void toggledDarkMode(bool checked);
     void toggledLoginMode(bool checked);
     void applyOption(const QString &opt);
     void appLoaded();
@@ -120,7 +119,6 @@ protected:
     QAction *m_closeTabAct;
     QAction *m_closeAllTabAct;
     QAction *m_loadEnvAct;
-    QAction *m_darkModeAct;
     QAction *m_loginModeAct;
     QMenu   *m_listMenu;
     QActionGroup *m_listGroup;
@@ -128,7 +126,6 @@ protected:
     QString  m_curName;
     QFileInfo m_fmctxFileInfo;
     //QAction *m_fmctxOpenTerminalAct;
-    bool m_darkMode;
     bool m_loginMode;
     int m_indexId;
     QFont m_terminalFont;

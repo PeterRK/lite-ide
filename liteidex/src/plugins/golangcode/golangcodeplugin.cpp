@@ -99,7 +99,3 @@ void GolangCodePlugin::currentEditorChanged(LiteApi::IEditor *editor)
     }
     m_code->setCompleter(0);
 }
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

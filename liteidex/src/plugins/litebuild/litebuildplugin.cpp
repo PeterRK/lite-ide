@@ -111,7 +111,7 @@ bool LiteBuildPlugin::load(LiteApi::IApplication *app)
     LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(m_build,"Build");
     QAction *execAct = new QAction(tr("Execute File"),this);
     actionContext->regAction(execAct,"ExecuteFile","Ctrl+`");
-    m_liteApp->actionManager()->insertMenuActions(ID_MENU_TOOLS,"sep/exec",true,QList<QAction*>() << execAct);
+    m_liteApp->mainWindow()->addAction(execAct);
 
     connect(execAct,SIGNAL(triggered()),this,SLOT(showExecute()));
     connect(m_commandCombo->lineEdit(),SIGNAL(returnPressed()),this,SLOT(execute()));
@@ -187,7 +187,3 @@ bool LiteBuildPlugin::eventFilter(QObject *obj, QEvent *event)
     }
     return LiteApi::IPlugin::eventFilter(obj,event);
 }
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

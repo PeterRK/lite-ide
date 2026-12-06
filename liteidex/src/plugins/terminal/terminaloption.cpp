@@ -77,11 +77,7 @@ void TerminalOption::load()
     ui->antialiasCheckBox->setChecked(antialias);
 
     if (!QFontDatabase().hasFamily(m_fontFamily)) {
-#if QT_VERSION >= 0x050200
         m_fontFamily = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
-#else
-        m_fontFamily = QApplication::font().family();
-#endif
     }
     ui->fontComboBox->setEditText(m_fontFamily);
     int index = ui->fontComboBox->findText(m_fontFamily);

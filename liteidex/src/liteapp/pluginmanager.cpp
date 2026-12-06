@@ -65,6 +65,13 @@ void PluginManager::loadPlugins(const QString &dir)
     QMap<QString,IPluginFactory*> idPlguinMap;
     foreach (QFileInfo info, pluginsDir.entryInfoList()) {
         QPluginLoader loader(info.filePath());
+        // An in-place upgrade may leave binaries from retired plugins.
+        const QString iid = loader.metaData().value(QStringLiteral("IID")).toString();
+        if (iid == QStringLiteral("liteidex.FakeVimEditPlugin") ||
+            iid == QStringLiteral("liteidex.FileBrowserPlugin") ||
+            iid == QStringLiteral("liteidex.GolangPackagePlugin")) {
+            continue;
+        }
         if (IPluginFactory *factory = qobject_cast<IPluginFactory*>(loader.instance())) {
             if (factory) {
                 factory->setFilePath(info.filePath());

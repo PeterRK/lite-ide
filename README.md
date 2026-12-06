@@ -9,6 +9,8 @@ LiteIDE X
 
 _LiteIDE is a simple, open source, cross-platform Go IDE._
 
+This fork focuses on Go syntax highlighting, formatting, cross-module navigation, and one-click build and run. The core edition removes FakeVim, including its modal editing commands and startup mappings.
+
 * Version: X38.4
 * Author: [visualfc](mailto:visualfc@gmail.com)
 
@@ -40,11 +42,10 @@ _LiteIDE is a simple, open source, cross-platform Go IDE._
     * Support Go1 GOPATH
     * Golang build environment management
     * Compile and test using standard Golang tools
-    * Custom GOPATH support system, IDE and project
+    * Optional GOPATH overrides
     * Custom project build configuration
-    * Golang package browser
-    * Golang class view and outline
-    * Golang doc search and api index
+    * Go file outline
+    * Go package documentation
     * Source code navigation and information tips
     * Source code find usages
     * Source code refactoring and revert
@@ -53,32 +54,28 @@ _LiteIDE is a simple, open source, cross-platform Go IDE._
     * Support source query tools guru
     * Debug with GDB and [Delve](https://github.com/derekparker/delve)
 
-### Supported Systems
-* Windows x86 (32-bit or 64-bit)
-* Linux x86 (32-bit or 64-bit)
-* MacOS X10.6 or higher (64-bit)
-* FreeBSD 9.2 or higher (32-bit or 64-bit)
-* OpenBSD 5.6 or higher (64-bit)
+### Building with Qt 6
 
-### Latest Release Supported Platform Details
-* Windows
-    * liteide-latest.windows-qt5.zip -> WindowsXP, Windows 7 8 10
-    * liteide-latest.windows-qt4.zip -> WindowsXP, Windows 7
-* macOS
-    * liteide-latest.macosx-qt5.zip -> macOS 10.8 or higher
-* Linux x64
-    * liteide-latest.linux-64-qt4.tar.bz2 -> Linux (64 bit) build on ubuntu 16.04
-    * liteide-latest.linux-64-qt5.tar.bz2 -> Linux (64 bit) build on ubuntu 16.04
-* Linux x32
-    * liteide-latest.linux-32-qt4.tar.bz2 -> Linux (32 bit) build on ubuntu 16.04
-    * liteide-latest.linux-32-qt5.tar.bz2 -> Linux (32 bit) build on ubuntu 16.04
-* ArchLinux
-    * liteide-latest.archlinux-pkgbuild.zip -> ArchLinux (64 bit) PKGBUILD
+LiteIDE uses Qt Widgets and qmake. The CI builds Qt 6.8.3 for Linux, macOS and Windows.
+Qt 6 Core5Compat provides the codecs and regular expressions used by the editor.
+Qt SVG enables the image viewer's SVG support.
+
+On Ubuntu 26.04, run these commands from the repository root:
+
+```sh
+sudo apt update
+sudo apt install build-essential qt6-base-dev qt6-5compat-dev qt6-svg-dev
+qmake6 -query QT_VERSION
+mkdir -p build/qt6
+(cd build/qt6 && qmake6 ../../liteidex CONFIG+=release && make -j4)
+```
+
+The executable is written to `liteidex/liteide/bin/liteide`. For a runnable distribution
+with resources and Go tools, see the [installation guide](liteidex/deploy/welcome/en/install.md).
 
 ### LiteIDE Command Line
-	liteide [files|folder] [--select-env id] [--local-setting] [--user-setting] [--reset-setting]
+	liteide [files|folder] [--local-setting] [--user-setting] [--reset-setting]
 
-	--select-env [system|win32|cross-linux64|...]     select init environment id
 	--local-setting   force use local setting
 	--user-setting    force use user setting
 	--reset-setting   reset current setting ( clear setting file)	
@@ -93,11 +90,11 @@ _LiteIDE is a simple, open source, cross-platform Go IDE._
 
 ### Documents
 * How to Install
-<https://github.com/visualfc/liteide/blob/master/liteidex/deploy/welcome/en/install.md>
+[Build and installation](liteidex/deploy/welcome/en/install.md)
 * FAQ
 <https://github.com/visualfc/liteide/blob/master/liteidex/deploy/welcome/en/guide.md>
 * 安装 LiteIDE
-<https://github.com/visualfc/liteide/blob/master/liteidex/deploy/welcome/zh_CN/install.md>
+[构建和安装](liteidex/deploy/welcome/zh_CN/install.md)
 * FAQ 中文
 <https://github.com/visualfc/liteide/blob/master/liteidex/deploy/welcome/zh_CN/guide.md>
 

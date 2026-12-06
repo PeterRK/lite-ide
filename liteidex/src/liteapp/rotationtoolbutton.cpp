@@ -22,6 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "rotationtoolbutton.h"
+#include <QToolBar>
 #include <QStylePainter>
 #include <QStyleOptionToolButton>
 //lite_memory_check_begin
@@ -39,6 +40,19 @@ static const int Vertical_Mask = 0x02;
 RotationToolButton::RotationToolButton(QWidget *parent) :
     QToolButton(parent), rot(NoRotation)
 {
+}
+
+QAction *RotationToolButton::addToolWindowTab(QToolBar *bar, QAction *action,
+                                             Qt::DockWidgetArea area, QAction *before)
+{
+    auto *button = new RotationToolButton;
+    button->setDefaultAction(action);
+    if (area == Qt::LeftDockWidgetArea) {
+        button->setRotation(CounterClockwise);
+    } else if (area == Qt::RightDockWidgetArea) {
+        button->setRotation(Clockwise);
+    }
+    return bar->insertWidget(before, button);
 }
 
 void RotationToolButton::setRotation(Rotation rotation)

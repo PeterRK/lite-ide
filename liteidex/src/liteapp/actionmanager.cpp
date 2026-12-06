@@ -42,8 +42,8 @@
 ActionManager::ActionManager(QObject *parent) :
     IActionManager(parent),
     m_viewMenu(0),
-    m_baseToolBarAct(0),
-    m_baseBrowserAct(0)
+    m_toolbarsMenu(nullptr),
+    m_toolWindowsMenu(nullptr)
 {
 }
 
@@ -62,14 +62,17 @@ bool ActionManager::initWithApp(IApplication *app)
         return false;
     }
 
-    insertMenu(ID_MENU_FILE,tr("&File"));
-    insertMenu(ID_MENU_RECENT,tr("&Recent"));
+    auto *fileMenu = insertMenu(ID_MENU_FILE, tr("&File"));
+    auto *recentMenu = new QMenu(tr("Open &Recent"), fileMenu);
+    recentMenu->setObjectName(ID_MENU_RECENT);
+    m_idMenuMap.insert(ID_MENU_RECENT, recentMenu);
     insertMenu(ID_MENU_EDIT,tr("&Edit"));
     insertMenu(ID_MENU_FIND,tr("F&ind"));
     m_viewMenu = insertMenu(ID_MENU_VIEW,tr("&View"));
-    m_viewMenu->addSeparator();
-    m_baseToolBarAct = m_viewMenu->addSeparator();
-    m_baseBrowserAct = m_viewMenu->addSeparator();
+    m_toolbarsMenu = m_viewMenu->addMenu(tr("Toolbars"));
+    m_toolWindowsMenu = m_viewMenu->addMenu(tr("Tool Windows"));
+    m_toolWindowsMenu->setObjectName(ID_MENU_TOOL_WINDOWS);
+    m_idMenuMap.insert(m_toolWindowsMenu->objectName(), m_toolWindowsMenu);
     m_viewMenu->addSeparator();
     insertMenu(ID_MENU_TOOLS,tr("&Tools"));
     insertMenu(ID_MENU_BUILD,tr("&Build"));
@@ -193,9 +196,9 @@ void ActionManager::removeToolBar(QToolBar* toolBar)
 void ActionManager::insertViewMenu(VIEWMENU_ACTION_POS pos, QAction *act)
 {
     if (pos == ViewMenuToolBarPos) {
-        m_viewMenu->insertAction(m_baseToolBarAct,act);
+        m_toolbarsMenu->addAction(act);
     } else if(pos == ViewMenuBrowserPos){
-        m_viewMenu->insertAction(m_baseBrowserAct,act);
+        m_toolWindowsMenu->addAction(act);
     } else {
         m_viewMenu->addAction(act);
     }

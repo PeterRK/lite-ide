@@ -203,14 +203,6 @@ SideActionBar::~SideActionBar()
 
 void SideActionBar::addAction(QAction *action, QWidget *widget, const QString &id, const QString &title, QList<QAction *> widgetActions, QList<QWidget *> widgetList)
 {
-    RotationToolButton *btn = new RotationToolButton;
-    btn->setDefaultAction(action);    
-    if (m_area == Qt::LeftDockWidgetArea) {
-        btn->setRotation(RotationToolButton::CounterClockwise);
-    } else if (m_area == Qt::RightDockWidgetArea) {
-        btn->setRotation(RotationToolButton::Clockwise);
-    }
-
     SideDockWidget *dock = new SideDockWidget(m_iconSize, m_window);
     dock->setObjectName(dockWidgetObjName(id));
     dock->setWindowTitle(title);
@@ -226,7 +218,7 @@ void SideActionBar::addAction(QAction *action, QWidget *widget, const QString &i
     connect(dock,SIGNAL(currenActionChanged(QAction*,QAction*)),this,SLOT(currenActionChanged(QAction*,QAction*)));
 
     SideActionState *state = new SideActionState;
-    state->toolBtn = btn;
+    state->tabAction = RotationToolButton::addToolWindowTab(m_toolBar, action, m_area);
     state->widget = widget;
     state->id = id;
     state->title = title;
@@ -234,9 +226,7 @@ void SideActionBar::addAction(QAction *action, QWidget *widget, const QString &i
     state->widgetList = widgetList;
     m_actionStateMap.insert(action,state);
     dock->setCheckedAction(action);
-    //toolBar->insertWidget(spacerAct,btn);
-    m_toolBar->addWidget(btn);
-    if (m_toolBar->isHidden() && !m_bHideToolBar) {
+    if (!m_bHideToolBar) {
         m_toolBar->show();
     }
     m_dockList.append(dock);
@@ -255,7 +245,6 @@ void SideActionBar::removeAction(QAction *action)
             dock->hide();
             m_window->removeDockWidget(dock);
             m_dockList.removeAt(i);
-            m_toolBar->removeAction(action);
             dock->deleteLater();
             break;
         }
@@ -263,7 +252,7 @@ void SideActionBar::removeAction(QAction *action)
 
     SideActionState *state = m_actionStateMap.value(action);
     if (state) {
-        delete state->toolBtn;
+        delete state->tabAction;
     }
     m_actionStateMap.remove(action);
     delete state;
@@ -271,18 +260,8 @@ void SideActionBar::removeAction(QAction *action)
     foreach(SideDockWidget *dock, m_dockList) {
         dock->setActions(m_actionStateMap);
     }
-    if (m_actionStateMap.isEmpty()) {
+    if (m_toolBar->actions().isEmpty()) {
         m_toolBar->hide();
-    }
-}
-
-void SideActionBar::setHideToolBar(bool b)
-{
-    m_bHideToolBar = b;
-    if (m_bHideToolBar) {
-        m_toolBar->hide();
-    } else {
-        m_toolBar->show();
     }
 }
 
@@ -343,11 +322,8 @@ void SideActionBar::updateAction(QAction *action)
 
 void SideActionBar::setShowToolBar(bool visible)
 {
-    if (!visible) {
-        m_toolBar->hide();
-    } else if (!m_actionStateMap.isEmpty()) {
-        m_toolBar->show();
-    }
+    m_bHideToolBar = !visible;
+    m_toolBar->setVisible(visible && !m_toolBar->actions().isEmpty());
 }
 
 
@@ -378,7 +354,7 @@ void SideActionBar::currenActionChanged(QAction *org, QAction *act)
 
 
 OutputActionBar::OutputActionBar(QSize iconSize, QMainWindow *window, Qt::DockWidgetArea _area)
-    : BaseActionBar(window), m_area(_area), m_bHideToolBar(false)
+    : BaseActionBar(window), m_area(_area)
 {
     m_toolBar = new QToolBar;
     m_toolBar->hide();
@@ -415,15 +391,8 @@ OutputDockWidget *OutputActionBar::dockWidget() const
 
 void OutputActionBar::addAction(QAction *action, QWidget *widget, const QString &id, const QString &title, QList<QAction *> widgetActions, QList<QWidget *> widgetList)
 {
-    RotationToolButton *btn = new RotationToolButton;
-    btn->setDefaultAction(action);
-    if (m_area == Qt::LeftDockWidgetArea) {
-        btn->setRotation(RotationToolButton::CounterClockwise);
-    } else if (m_area == Qt::RightDockWidgetArea) {
-        btn->setRotation(RotationToolButton::Clockwise);
-    }
     SideActionState *state = new SideActionState;
-    state->toolBtn = btn;
+    state->tabAction = RotationToolButton::addToolWindowTab(m_toolBar, action, m_area);
     state->widget = widget;
     state->id = id;
     state->title = title;
@@ -431,11 +400,7 @@ void OutputActionBar::addAction(QAction *action, QWidget *widget, const QString 
     state->widgetList = widgetList;
     m_actionStateMap.insert(action,state);
     m_dock->addAction(action,title);
-    //toolBar->insertWidget(spacerAct,btn);
-    m_toolBar->addWidget(btn);
-    if (m_toolBar->isHidden() && !m_bHideToolBar) {
-        m_toolBar->show();
-    }
+    m_toolBar->show();
     connect(action,SIGNAL(toggled(bool)),this,SLOT(toggledAction(bool)));
 }
 
@@ -446,25 +411,13 @@ void OutputActionBar::removeAction(QAction *action)
     }
     SideActionState *state = m_actionStateMap.value(action);
     if (state) {
-        delete state->toolBtn;
+        delete state->tabAction;
     }
     m_dock->removeAction(action);
     m_actionStateMap.remove(action);
     delete state;
-    if (m_dock->actions().isEmpty()) {
+    if (m_toolBar->actions().isEmpty()) {
         m_toolBar->hide();
-    }
-}
-
-void OutputActionBar::setHideToolBar(bool b)
-{
-    m_bHideToolBar = b;
-    if (m_bHideToolBar) {
-        m_toolBar->hide();
-    } else {
-        if (!m_dock->actions().isEmpty()){
-            m_toolBar->show();
-        }
     }
 }
 
@@ -583,8 +536,11 @@ void SideWindowStyle::createToolWindowMenu()
     QMenu *menu = m_liteApp->actionManager()->loadMenu(ID_MENU_VIEW);
     if (menu) {
         menu->addAction(m_hideSideAct);
-        m_sideMenu = menu->addMenu(tr("SideBar Windows"));
-        m_outputMenu = menu->addMenu(tr("Output Windows"));
+    }
+    if (auto *windows = m_liteApp->actionManager()->loadMenu(ID_MENU_TOOL_WINDOWS)) {
+        m_sideMenu = windows->addMenu(tr("SideBar Windows"));
+        m_outputMenu = windows->addMenu(tr("Output Windows"));
+        windows->addSeparator();
     }
     LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(m_liteApp,"App");
     actionContext->regAction(m_hideSideAct,"HideSideBar",LiteApi::UseMacShortcuts?"Ctrl+Alt+0":"Alt+0");
@@ -707,6 +663,8 @@ void SideWindowStyle::saveToolState() const
 void SideWindowStyle::restoreToolsState()
 {
     m_hideSideAct->setChecked(m_liteApp->settings()->value("side_side_hide").toBool());
+    m_leftSideBar->setShowToolBar(!m_hideSideAct->isChecked());
+    m_rightSideBar->setShowToolBar(!m_hideSideAct->isChecked());
 }
 
 void SideWindowStyle::updateConer()
@@ -744,7 +702,6 @@ void SideWindowStyle::moveToolWindow(Qt::DockWidgetArea from, Qt::DockWidgetArea
         if (m_useShortcuts) {
             int index = m_leftSideBar->actionMap().size()+m_rightSideBar->actionMap().size();
             if (index <= 9) {
-                action->setText(QString("%1: %2").arg(index).arg(title));
                 QKeySequence ks(QString("Ctrl+Alt+%1").arg(index));
                 LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(m_liteApp,"App");
                 actionContext->regAction(action,"ToolWindow_"+id,ks.toString());
@@ -760,7 +717,6 @@ void SideWindowStyle::moveToolWindow(Qt::DockWidgetArea from, Qt::DockWidgetArea
         if (m_useShortcuts) {
             int index = m_outputBar->actionMap().size();
             if (index <= 9) {
-                action->setText(QString("%1: %2").arg(index).arg(title));
 #ifdef Q_OS_MAC
                 QKeySequence ks(QString("Ctrl+Meta+%1").arg(index));
 #else
@@ -813,7 +769,6 @@ QAction *SideWindowStyle::addToolWindow(LiteApi::IApplication *app, Qt::DockWidg
         int index = m_outputBar->actionMap().size();
         action->setText(title);
         if ((index <= 9) && m_useShortcuts) {
-            action->setText(QString("%1: %2").arg(index).arg(title));
             //QKeySequence ks(LiteApi::UseMacShortcuts?QString("Ctrl+Alt+%1").arg(index):QString("Alt+%1").arg(index));
 #ifdef Q_OS_MAC
             QKeySequence ks(QString("Ctrl+Meta+%1").arg(index));
@@ -832,7 +787,6 @@ QAction *SideWindowStyle::addToolWindow(LiteApi::IApplication *app, Qt::DockWidg
         int index = m_leftSideBar->actionMap().size()+m_rightSideBar->actionMap().size();
         action->setText(title);
         if ((index <= 9) && m_useShortcuts) {
-            action->setText(QString("%1: %2").arg(index).arg(title));
             //QKeySequence ks(LiteApi::UseMacShortcuts?QString("Ctrl+Alt+%1").arg(index):QString("Ctrl+Alt+%1").arg(index));
             QKeySequence ks(QString("Ctrl+Alt+%1").arg(index));
             LiteApi::IActionContext *actionContext = app->actionManager()->getActionContext(app,"App");

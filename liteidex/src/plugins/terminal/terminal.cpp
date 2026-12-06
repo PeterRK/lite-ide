@@ -124,9 +124,6 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
     m_liteApp(app), m_indexId(0)
 {
     qRegisterMetaType<TabInfoData>("TabInfoData");
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    qRegisterMetaTypeStreamOperators<TabInfoData>("TabInfoData");
-#endif
 
     m_widget = new QWidget;
     m_tab = new LiteTabWidget(QSize(16,16));
@@ -186,22 +183,13 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
     }
 #endif
     m_curName = m_liteApp->settings()->value(TERMINAL_CURCMD,m_cmdList[0].name).toString();
-    m_darkMode = m_liteApp->settings()->value(TERMINAL_DARKMODE,false).toBool();
     m_loginMode = m_liteApp->settings()->value(TERMINAL_LOGINSHELL,false).toBool();
 #ifdef Q_OS_WIN
     m_loginMode = false;
 #endif
 
-    m_darkModeAct = new QAction(tr("Dark Mode"),this);
-    m_darkModeAct->setCheckable(true);
-    m_darkModeAct->setChecked(m_darkMode);
-
-
     m_newTabAct->setText(tr("New")+" ["+m_curName+"]");
 
-    connect(m_darkModeAct,SIGNAL(toggled(bool)),this,SLOT(toggledDarkMode(bool)));
-
-    m_filterMenu->addAction(m_darkModeAct);
 #ifndef Q_OS_WIN
     m_loginModeAct = new QAction(tr("Login Mode (shell --login)"),this);
     m_loginModeAct->setCheckable(true);
@@ -253,10 +241,7 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
 
     connect(m_liteApp,SIGNAL(loaded()),this,SLOT(appLoaded()));
     connect(m_liteApp->optionManager(),SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
-#if QT_VERSION >= 0x050000
 //    connect(m_tab->tabBar(),SIGNAL(tabBarDoubleClicked(int)),this,SLOT(tabBarDoubleClicked(int)));
-#endif
-    applyOption(OPTION_LITEAPP);
 
     m_liteApp->extension()->addObject("LiteApi.ITerminal",this);
 
@@ -498,11 +483,7 @@ void Terminal::updateFont()
 
 
     if (!QFontDatabase().hasFamily(fontFamily)) {
-#if QT_VERSION >= 0x050200
         fontFamily = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
-#else
-        fontFamily = QApplication::font().family();
-#endif
     }
     m_terminalFont.setFamily(fontFamily);
     m_terminalFont.setPointSize(fontSize*fontZoom/100.0);
@@ -530,7 +511,6 @@ void Terminal::openTerminal(int index, VTermWidget *term, const QString &cmdName
 
     term->setFocus();
     term->updateGeometry();
-    term->setDarkMode(m_darkMode);
 
     connect(term,SIGNAL(titleChanged(QString)),this,SLOT(termTitleChanged(QString)));
     connect(term,SIGNAL(exited()),this,SLOT(termExited()));
@@ -816,11 +796,7 @@ void Terminal::triggeredCmd(QAction *act)
     m_newTabAct->setText(tr("New")+ " ["+m_curName+"]");
 }
 
-void Terminal::toggledDarkMode(bool checked)
-{
-    m_darkMode = checked;
-    m_liteApp->settings()->setValue(TERMINAL_DARKMODE,m_darkMode);
-}
+
 
 void Terminal::toggledLoginMode(bool checked)
 {
@@ -832,40 +808,5 @@ void Terminal::applyOption(const QString &opt)
 {
     if (opt == OPTION_TERMIANL) {
         updateFont();
-    } else if (opt == OPTION_LITEAPP) {
-#ifdef Q_OS_MAC
-#if QT_VERSION >= 0x050900
-    QString qss = m_liteApp->settings()->value(LITEAPP_QSS,"default.qss").toString();
-    if (qss == "default.qss") {
-        m_tab->tabBar()->setStyleSheet(
-                    "QTabBar::tab {"
-                    "border: 1px solid #C4C4C3;"
-                    "border-bottom-color: #C2C7CB; /* same as the pane color */"
-                    "min-width: 8ex;"
-                    "padding: 4px 2px 4px 2px;"
-                    "}"
-                    "QTabBar::close-button:hover,QTabBar::close-button:selected {"
-                    "margin: 0px;"
-                    "image: url(:/images/close.png);"
-                    "subcontrol-position: left;"
-                    "padding: 1px;"
-                    "}"
-                    "QTabBar::tab:selected, QTabBar::tab:hover {"
-                    "background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,"
-                    "stop: 0 #fafafa, stop: 0.4 #f4f4f4,"
-                    "stop: 0.5 #e7e7e7, stop: 1.0 #fafafa);"
-                    "}"
-                    "QTabBar::tab:selected {"
-                    "border-color: #9B9B9B;"
-                    "border-bottom-color: #C2C7CB; /* same as pane color */"
-                    "}"
-                    "QTabBar::tab:!selected {"
-                    "margin-top: 2px; /* make non-selected tabs look smaller */"
-                    "}");
-    } else {
-      m_tab->tabBar()->setStyleSheet("QTabBar::close-button:hover,QTabBar::close-button:selected {margin: 0px; image: url(:/images/close.png); subcontrol-position: left; }");
-    }
-#endif
-#endif
     }
 }

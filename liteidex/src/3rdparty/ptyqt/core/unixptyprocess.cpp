@@ -248,11 +248,9 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, const QStringList &a
     m_shellProcess.setWorkingDirectory(workingDirectory);
     m_shellProcess.setProcessEnvironment(envFormat);
     m_shellProcess.setReadChannel(QProcess::StandardOutput);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     m_shellProcess.setChildProcessModifier([this]() {
         m_shellProcess.setupPtyChildProcess();
     });
-#endif
     m_shellProcess.start(m_shellPath, arguments);
     m_shellProcess.waitForStarted();
 
@@ -432,12 +430,6 @@ void UnixPtyProcess::moveToThread(QThread *targetThread)
     m_shellProcess.moveToThread(targetThread);
 }
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-void ShellProcess::setupChildProcess()
-{
-    setupPtyChildProcess();
-}
-#endif
 
 void ShellProcess::setupPtyChildProcess()
 {

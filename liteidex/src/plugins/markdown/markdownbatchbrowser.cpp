@@ -214,19 +214,11 @@ void MarkdownBatchBrowser::loadFinished(bool b)
         }
     } else if (m_mode == MODE_MERGE_PRINT) {
         QPrinter printer(QPrinter::HighResolution);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
         printer.setPageMargins(QMarginsF(10, 10, 10, 10), QPageLayout::Millimeter);
-#else
-        printer.setPageMargins(10,10,10,10,QPrinter::Millimeter);
-#endif
         m_doc->print(&printer);
     } else if (m_mode == MODE_MERGE_PRINTPREVIEW) {
         QPrinter printer(QPrinter::HighResolution);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
         printer.setPageMargins(QMarginsF(10, 10, 10, 10), QPageLayout::Millimeter);
-#else
-        printer.setPageMargins(10,10,10,10,QPrinter::Millimeter);
-#endif
         QPrintPreviewDialog dlg(&printer);
         connect(&dlg,SIGNAL(paintRequested(QPrinter*)),m_doc,SLOT(print(QPrinter*)));
         dlg.exec();

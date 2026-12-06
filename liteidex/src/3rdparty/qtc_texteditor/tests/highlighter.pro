@@ -1,8 +1,7 @@
 TEMPLATE = app
 TARGET = tst_highlighter
-QT += widgets testlib printsupport
-greaterThan(QT_MAJOR_VERSION, 5): QT += core5compat
-CONFIG += testcase console c++11
+QT += widgets testlib printsupport core5compat
+CONFIG += testcase console c++17
 CONFIG -= app_bundle
 
 INCLUDEPATH += .. ../../../utils ../../../api

@@ -51,16 +51,6 @@ QuickOpenFiles::QuickOpenFiles(LiteApi::IApplication *app, QObject *parent)
     m_proxyModel->setSourceModel(m_model);
     m_matchCase = Qt::CaseInsensitive;
     m_maxCount = 10000;
-    m_thread = new FindFilesThread(this);
-    connect(m_thread,SIGNAL(findResult(QStringList)),this,SLOT(findResult(QStringList)));
-}
-
-QuickOpenFiles::~QuickOpenFiles()
-{
-    if (m_thread) {
-        m_thread->stop();
-        delete m_thread;
-    }
 }
 
 QString QuickOpenFiles::id() const
@@ -121,8 +111,6 @@ void QuickOpenFiles::updateModel()
         m_model->appendRow(QList<QStandardItem*>() << new QStandardItem("*") << new QStandardItem(ar[0]) << new QStandardItem(ar[1]));
         m_filesModel->appendRow(QList<QStandardItem*>() << new QStandardItem("*") << new QStandardItem(ar[0]) << new QStandardItem(ar[1]));
     }
-
-    startFindThread();
 }
 
 void QuickOpenFiles::startFindThread()
@@ -138,20 +126,25 @@ void QuickOpenFiles::startFindThread()
         }
     }
 
-    int count = m_model->rowCount();
-    int maxcount = count+m_liteApp->settings()->value(QUICKOPEN_FILES_MAXCOUNT,100000).toInt();
-    QSet<QString> editorSet(m_editors.begin(), m_editors.end());
+    const QSet<QString> editorSet(m_editors.begin(), m_editors.end());
 
-    LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
     QStringList folderList;
+    LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
     if (editor && !editor->filePath().isEmpty()) {
         folderList << QFileInfo(editor->filePath()).path();
     }
     folderList << m_liteApp->fileManager()->folderList();
 
-    m_thread->setFolderList(folderList,extSet,editorSet,maxcount);
-
-    m_thread->start();
+    m_scanStarted = true;
+    m_thread = new FindFilesThread(folderList, extSet, editorSet, m_maxCount, this);
+    const auto scan = m_thread;
+    connect(scan, &FindFilesThread::findResult, this, [this, scan](const QStringList &results) {
+        if (scan && scan == m_thread) {
+            findResult(results);
+        }
+    });
+    connect(scan, &QThread::finished, scan, &QObject::deleteLater);
+    scan->start();
 }
 
 void QuickOpenFiles::findResult(const QStringList &fileList)
@@ -164,10 +157,17 @@ void QuickOpenFiles::findResult(const QStringList &fileList)
 QModelIndex QuickOpenFiles::filterChanged(const QString &text)
 {
     m_proxyModel->setFilterFixedString(text);
-    //check text size >= 3 for files or editor
     if (text.size() >= 3) {
+        if (!m_scanStarted) {
+            startFindThread();
+        }
         m_proxyModel->setSourceModel(m_filesModel);
     } else {
+        if (m_thread) {
+            cancel();
+            const int opened = m_model->rowCount();
+            m_filesModel->removeRows(opened, m_filesModel->rowCount() - opened);
+        }
         m_proxyModel->setSourceModel(m_model);
     }
 
@@ -181,9 +181,9 @@ QModelIndex QuickOpenFiles::filterChanged(const QString &text)
     if (m_proxyModel->rowCount() > 0)
         return m_proxyModel->index(0,0);
     QFileInfo file(text);
-    if (file.exists() && file.isFile()) {
+    if (text.size() >= 3 && file.isFile()) {
         m_filesModel->appendRow(QList<QStandardItem*>() << new QStandardItem("f") << new QStandardItem(file.fileName()) << new QStandardItem(file.filePath()));
-        return m_model->index(0,0);
+        return m_proxyModel->index(0,0);
     }
     return QModelIndex();
 }
@@ -206,5 +206,9 @@ bool QuickOpenFiles::selected(const QString &/*text*/, const QModelIndex &index)
 
 void QuickOpenFiles::cancel()
 {
-    m_thread->stop();
+    if (m_thread) {
+        m_thread->requestInterruption();
+        m_thread.clear();
+    }
+    m_scanStarted = false;
 }

@@ -22,49 +22,32 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "liteenvoption.h"
-#include "ui_liteenvoption.h"
 #include "liteenvapi/liteenvapi.h"
-#include "envmanager.h"
-#include <QDir>
-#include <QFileInfo>
-#include <QStandardItemModel>
-#include <QFile>
-#include <QMessageBox>
-#include <QInputDialog>
+#include "ui_liteenvoption.h"
+#include <QComboBox>
 #include <QDialog>
-#include <QTimer>
-//lite_memory_check_begin
-#if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
-     #define _CRTDBG_MAP_ALLOC
-     #include <stdlib.h>
-     #include <crtdbg.h>
-     #define DEBUG_NEW new( _NORMAL_BLOCK, __FILE__, __LINE__ )
-     #define new DEBUG_NEW
-#endif
-//lite_memory_check_end
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QHeaderView>
+#include <QLineEdit>
+#include <QRegularExpression>
+#include <QSet>
+#include <algorithm>
+#include <utility>
 
-LiteEnvOption::LiteEnvOption(LiteApi::IApplication *app,QObject *parent) :
-    LiteApi::IOption(parent),
-    m_liteApp(app),
-    m_widget(new QWidget),
-    ui(new Ui::LiteEnvOption)
+LiteEnvOption::LiteEnvOption(LiteApi::IApplication *app, bool ideVariables, QObject *parent)
+    : LiteApi::IOption(parent), m_ideVariables(ideVariables), m_liteApp(app), m_widget(new QWidget), ui(new Ui::LiteEnvOption)
 {
     ui->setupUi(m_widget);
-
-    m_fileModel = new QStandardItemModel(this);
-    m_fileModel->setHorizontalHeaderLabels(QStringList() << tr("Environment"));
-    ui->fileTreeView->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    ui->fileTreeView->setModel(m_fileModel);
-#if QT_VERSION >= 0x050000
-    ui->fileTreeView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
-#else
-    ui->fileTreeView->header()->setResizeMode(QHeaderView::ResizeToContents);
-#endif
-    connect(ui->fileTreeView,SIGNAL(doubleClicked(QModelIndex)),this,SLOT(doubleClickedFile(QModelIndex)));
-    connect(ui->newButton,SIGNAL(clicked()),this,SLOT(newUserTemplate()));
-    connect(ui->deleteButton,SIGNAL(clicked()),this,SLOT(deleteUserTemplate()));
-    connect(ui->renameButton,SIGNAL(clicked()),this,SLOT(renameUserTemplate()));
-    refreshFiles();
+    ui->variables->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    connect(ui->addButton, &QPushButton::clicked, this, [this] { editVariable(nullptr); });
+    connect(ui->editButton, &QPushButton::clicked, this, [this] { editVariable(ui->variables->currentItem()); });
+    connect(ui->removeButton, &QPushButton::clicked, this, &LiteEnvOption::removeVariable);
+    connect(ui->variables, &QTreeWidget::itemDoubleClicked, this, &LiteEnvOption::editVariable);
+    connect(ui->variables, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *item) {
+        ui->editButton->setEnabled(item);
+        ui->removeButton->setEnabled(item);
+    });
 }
 
 LiteEnvOption::~LiteEnvOption()
@@ -80,168 +63,144 @@ QWidget *LiteEnvOption::widget()
 
 QString LiteEnvOption::name() const
 {
-    return "LiteEnv";
+    return m_ideVariables ? tr("LiteIDE Environment Variables") : tr("Go Environment Variables");
 }
 
 QString LiteEnvOption::mimeType() const
 {
-    return "option/liteenv";
+    return m_ideVariables ? QStringLiteral("option/ideenvironment") : QStringLiteral("option/liteenv");
 }
 
 void LiteEnvOption::load()
 {
-    refreshFiles();
+    m_changes.clear();
+    m_variables = EnvironmentSettings::editableDefinitions(m_liteApp);
+    refreshRows();
+}
+
+void LiteEnvOption::refreshRows()
+{
+    ui->variables->clear();
+    QSet<QString> seen;
+    // A legacy file may assign a variable several times with references in between.
+    // Display its last assignment and retain the original evaluation order.
+    for (qsizetype i = m_variables.size(); i-- > 0;) {
+        const auto &variable = m_variables.at(i);
+        QString key = variable.name;
+#ifdef Q_OS_WIN
+        key = key.toUpper();
+#endif
+        if (EnvironmentSettings::isIdeVariable(key) != m_ideVariables || seen.contains(key)) {
+            continue;
+        }
+        seen.insert(key);
+        auto *item = new QTreeWidgetItem({variable.name, variable.value});
+        item->setData(0, Qt::UserRole, i);
+        ui->variables->insertTopLevelItem(0, item);
+    }
+    ui->editButton->setEnabled(false);
+    ui->removeButton->setEnabled(false);
+}
+
+void LiteEnvOption::editVariable(QTreeWidgetItem *item)
+{
+    const qsizetype index = item ? item->data(0, Qt::UserRole).toLongLong() : -1;
+    QDialog dialog(m_widget);
+    dialog.setWindowTitle(item ? tr("Edit Variable") : tr("Add Variable"));
+    QFormLayout form(&dialog);
+    QComboBox name;
+    name.setEditable(true);
+    if (m_ideVariables) {
+        name.addItems({"LITEIDE_TERM", "LITEIDE_TERMARGS", "LITEIDE_EXEC", "LITEIDE_EXECOPT",
+                       "LITEIDE_SHELL"});
+    } else {
+        name.addItems({"GOROOT", "GOPATH", "GOMODCACHE", "GOPROXY", "GOPRIVATE", "GONOPROXY",
+                   "GONOSUMDB", "GOBIN", "GOTOOLCHAIN", "GOOS", "GOARCH", "CGO_ENABLED", "PATH"});
+    }
+    name.setCurrentText(item ? item->text(0) : QString());
+    name.setEnabled(!item);
+    QLineEdit value(item ? item->text(1) : QString());
+    if (!item) {
+        const auto environment = LiteApi::getSysEnvironment(m_liteApp);
+        connect(&name, &QComboBox::currentTextChanged, &value, [&value, environment](const QString &key) {
+            if (!value.isModified()) {
+                value.setText(environment.value(key));
+            }
+        });
+    }
+    form.addRow(tr("Name"), &name);
+    form.addRow(tr("Value"), &value);
+    QDialogButtonBox buttons(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    form.addRow(&buttons);
+    const auto validate = [&] {
+        static const QRegularExpression validName(QStringLiteral("^[A-Za-z_][A-Za-z0-9_]*$"));
+        const QString key = name.currentText().trimmed();
+        bool available = validName.match(key).hasMatch() && EnvironmentSettings::isIdeVariable(key) == m_ideVariables;
+        for (const auto &entry : std::as_const(m_variables)) {
+            if (EnvironmentSettings::namesMatch(entry.name, key)) {
+                available = false;
+                break;
+            }
+        }
+        buttons.button(QDialogButtonBox::Ok)->setEnabled(item || available);
+    };
+    connect(&name, &QComboBox::currentTextChanged, &dialog, validate);
+    connect(&buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(&buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    validate();
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    if (item) {
+        if (m_variables.at(index).value != value.text()) {
+            m_changes.append({m_variables.at(index).name, value.text()});
+            m_variables[index].value = value.text();
+            m_variables[index].expand = true;
+            item->setText(1, value.text());
+        }
+    } else {
+        m_changes.append({name.currentText().trimmed(), value.text()});
+        m_variables.append({name.currentText().trimmed(), value.text()});
+        refreshRows();
+        ui->variables->setCurrentItem(ui->variables->topLevelItem(ui->variables->topLevelItemCount() - 1));
+    }
+}
+
+void LiteEnvOption::removeVariable()
+{
+    if (auto *item = ui->variables->currentItem()) {
+        const QString name = item->text(0);
+        m_changes.append({name, std::nullopt});
+        m_variables.removeIf([&](const auto &v) { return EnvironmentSettings::namesMatch(v.name, name); });
+        // Removing the item emits rowsRemoved even when the table becomes empty.
+        delete item;
+        refreshRows();
+    }
 }
 
 void LiteEnvOption::save()
 {
-}
-
-void LiteEnvOption::doubleClickedFile(QModelIndex index)
-{
-    if (!index.isValid()) {
+    if (m_changes.isEmpty()) {
         return;
     }
-    QString path = index.data(Qt::UserRole).toString();
-    if (!path.isEmpty()) {
-        const QString templateRoot = QDir(m_liteApp->resourcePath()+"/liteenv").absolutePath();
-        if (QDir::cleanPath(QFileInfo(path).absolutePath()) == QDir::cleanPath(templateRoot)) {
-            path = QDir(m_liteApp->storagePath()+"/liteenv").absoluteFilePath(QFileInfo(path).fileName());
-            QDir userDir = QFileInfo(path).dir();
-            if (!userDir.exists() && !QDir().mkpath(userDir.absolutePath())) {
-                return;
-            }
-            if (!QFileInfo::exists(path) && !QFile::copy(index.data(Qt::UserRole).toString(),path)) {
-                return;
-            }
+    auto current = EnvironmentSettings::editableDefinitions(m_liteApp);
+    for (const auto &change : std::as_const(m_changes)) {
+        const auto matches = [&](const auto &v) { return EnvironmentSettings::namesMatch(v.name, change.name); };
+        if (!change.value) {
+            current.removeIf(matches);
+            continue;
         }
-        if (m_liteApp->fileManager()->openEditor(path)) {
-            QDialog *dialog = qobject_cast<QDialog*>(m_widget->window());
-            if (dialog) {
-                dialog->accept();
-            }
+        const EnvironmentSettings::Variable variable{change.name, *change.value};
+        auto existing = std::find_if(current.rbegin(), current.rend(), matches);
+        if (existing == current.rend()) {
+            current.append(variable);
+        } else {
+            *existing = variable;
         }
     }
-}
-
-void LiteEnvOption::refreshFiles()
-{
-    m_fileModel->clear();
-    m_fileModel->setHorizontalHeaderLabels(QStringList() << tr("Environment"));
-    const QDir templateDir(m_liteApp->resourcePath()+"/liteenv");
-    const QDir userDir(m_liteApp->storagePath()+"/liteenv");
-    const QStringList templates = templateDir.entryList(QStringList() << "*.env", QDir::Files | QDir::NoSymLinks, QDir::Name);
-    foreach (const QString &fileName, templates) {
-        QStandardItem *item = new QStandardItem(tr("[System] %1").arg(fileName));
-        item->setData(templateDir.absoluteFilePath(fileName),Qt::UserRole);
-        item->setData(false,Qt::UserRole + 1);
-        m_fileModel->appendRow(item);
+    EnvironmentSettings::save(m_liteApp, current);
+    m_changes.clear();
+    if (auto *manager = LiteApi::getEnvManager(m_liteApp)) {
+        manager->reloadCurrentEnv();
     }
-    const QStringList users = userDir.entryList(QStringList() << "*.env", QDir::Files | QDir::NoSymLinks, QDir::Name);
-    foreach (const QString &fileName, users) {
-        QStandardItem *item = new QStandardItem(tr("[User] %1").arg(fileName));
-        item->setData(userDir.absoluteFilePath(fileName),Qt::UserRole);
-        item->setData(true,Qt::UserRole + 1);
-        m_fileModel->appendRow(item);
-    }
-    ui->fileTreeView->resizeColumnToContents(0);
-}
-
-bool LiteEnvOption::closeEditor(const QString &path)
-{
-    LiteApi::IEditor *editor = m_liteApp->editorManager()->findEditor(path, false);
-    return !editor || m_liteApp->editorManager()->closeEditor(editor);
-}
-
-void LiteEnvOption::newUserTemplate()
-{
-    QModelIndex current = ui->fileTreeView->currentIndex();
-    QString source = current.data(Qt::UserRole).toString();
-    if (source.isEmpty() || !QFileInfo::exists(source)) {
-        source = QDir(m_liteApp->resourcePath() + "/liteenv").absoluteFilePath("system.env");
-    }
-    const QString sourceName = QFileInfo(source).fileName();
-    bool ok = false;
-    QString id = QInputDialog::getText(m_widget,tr("New User Environment"),tr("Environment ID (based on %1):").arg(sourceName),QLineEdit::Normal,QString(),&ok).trimmed();
-    if (!ok || id.isEmpty() || id.contains('/') || id.contains('\\') || id.endsWith(".env")) {
-        return;
-    }
-    const QString fileName = id + ".env";
-    const QString path = QDir(m_liteApp->storagePath()+"/liteenv").absoluteFilePath(fileName);
-    if (QFileInfo::exists(path)) {
-        return;
-    }
-    QDir userDir = QFileInfo(path).dir();
-    if (!userDir.exists() && !QDir().mkpath(userDir.absolutePath())) {
-        return;
-    }
-    if (QFileInfo::exists(source)) {
-        if (!QFile::copy(source, path)) {
-            return;
-        }
-    } else {
-        QFile file(path);
-        if (!file.open(QIODevice::WriteOnly)) {
-            return;
-        }
-        file.close();
-    }
-    refreshFiles();
-    EnvManager *envManager = qobject_cast<EnvManager*>(LiteApi::getEnvManager(m_liteApp));
-    if (envManager) {
-        envManager->addUserEnvFile(path);
-    }
-    QDialog *dialog = qobject_cast<QDialog*>(m_widget->window());
-    if (dialog) {
-        dialog->accept();
-    }
-    QTimer::singleShot(0, m_liteApp->mainWindow(), [this, path]() {
-        m_liteApp->fileManager()->openEditor(path,true);
-    });
-}
-
-void LiteEnvOption::deleteUserTemplate()
-{
-    QModelIndex index = ui->fileTreeView->currentIndex();
-    if (!index.isValid() || !index.data(Qt::UserRole + 1).toBool()) {
-        return;
-    }
-    const QString path = index.data(Qt::UserRole).toString();
-    if (QMessageBox::question(m_widget,tr("Delete User Environment"),tr("Delete %1?").arg(QFileInfo(path).fileName()),QMessageBox::Yes | QMessageBox::No,QMessageBox::No) != QMessageBox::Yes) {
-        return;
-    }
-    if (!closeEditor(path)) {
-        return;
-    }
-    if (QFile::remove(path)) {
-        refreshFiles();
-        LiteApi::IEnvManager *envManager = LiteApi::getEnvManager(m_liteApp);
-        EnvManager *manager = qobject_cast<EnvManager*>(envManager);
-        if (manager) {
-            manager->removeUserEnvFile(path);
-        }
-    }
-}
-
-void LiteEnvOption::renameUserTemplate()
-{
-    QModelIndex index = ui->fileTreeView->currentIndex();
-    if (!index.isValid() || !index.data(Qt::UserRole + 1).toBool()) {
-        return;
-    }
-    const QString oldPath = index.data(Qt::UserRole).toString();
-    bool ok = false;
-    QString id = QInputDialog::getText(m_widget,tr("Rename User Environment"),tr("Environment ID:"),QLineEdit::Normal,QFileInfo(oldPath).completeBaseName(),&ok).trimmed();
-    if (!ok || id.isEmpty() || id.contains('/') || id.contains('\\') || id.endsWith(".env")) {
-        return;
-    }
-    const QString newPath = QFileInfo(oldPath).dir().absoluteFilePath(id + ".env");
-    if (QFileInfo::exists(newPath) || !closeEditor(oldPath) || !QFile::rename(oldPath,newPath)) {
-        return;
-    }
-    EnvManager *envManager = qobject_cast<EnvManager*>(LiteApi::getEnvManager(m_liteApp));
-    if (envManager) {
-        envManager->renameUserEnvFile(oldPath,newPath);
-    }
-    refreshFiles();
 }

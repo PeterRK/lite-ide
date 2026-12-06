@@ -25,37 +25,41 @@
 #define LITEENVOPTION_H
 
 #include "liteapi/liteapi.h"
-#include <QModelIndex>
+#include "environmentsettings.h"
+#include <optional>
+
+class QTreeWidgetItem;
 
 namespace Ui {
     class LiteEnvOption;
 }
 
-class QStandardItemModel;
 class LiteEnvOption : public LiteApi::IOption
 {
     Q_OBJECT
 
 public:
-    explicit LiteEnvOption(LiteApi::IApplication *app, QObject *parent = 0);
+    explicit LiteEnvOption(LiteApi::IApplication *app, bool ideVariables, QObject *parent = 0);
     ~LiteEnvOption();
     virtual QWidget *widget();
     virtual QString name() const;
     virtual QString mimeType() const;
     virtual void load();
     virtual void save();
-public slots:
-    void doubleClickedFile(QModelIndex);
-    void newUserTemplate();
-    void deleteUserTemplate();
-    void renameUserTemplate();
 private:
-    void refreshFiles();
-    bool closeEditor(const QString &path);
+    void editVariable(QTreeWidgetItem *item);
+    void removeVariable();
+    void refreshRows();
+    bool m_ideVariables;
+    struct Change {
+        QString name;
+        std::optional<QString> value;
+    };
+    QList<Change> m_changes;
+    QList<EnvironmentSettings::Variable> m_variables;
     LiteApi::IApplication   *m_liteApp;
     QWidget           *m_widget;
     Ui::LiteEnvOption *ui;
-    QStandardItemModel *m_fileModel;
 };
 
 #endif // LITEENVOPTION_H

@@ -29,9 +29,7 @@
 #include <QSettings>
 #include <QSplashScreen>
 #include <QTextCodec>
-#if QT_VERSION >= 0x050000
 #include <QStandardPaths>
-#endif
 #ifdef Q_OS_MACOS
 #include <QtConcurrent/QtConcurrent>
 #endif
@@ -101,10 +99,6 @@ int main(int argc, char *argv[])
         _CrtSetDbgFlag(_CrtSetDbgFlag(_CRTDBG_REPORT_FLAG) | _CRTDBG_LEAK_CHECK_DF);
     #endif
 #endif
-    
-#if QT_VERSION >= QT_VERSION_CHECK(5, 6, 0)
-    QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
-#endif
 
 #ifdef Q_OS_MACOS
     LiteIDEApplication app(argc, argv);
@@ -116,7 +110,7 @@ int main(int argc, char *argv[])
     //init load file or folder list
     QStringList fileList;
 
-    //liteide --select-env [system|win32|cross-linux64|...]     select init environment id
+    // --select-env is accepted when importing settings from a legacy installation.
     //liteide --reset-setting   reset current setting
     //liteide --local-setting   force user local setting
     //liteide --user-setting    force use user setting
@@ -161,10 +155,6 @@ int main(int argc, char *argv[])
         LiteApp::s_cookie.insert(flagUserSetting,true);
     }
 
-#if QT_VERSION >= 0x050100
-    app.setAttribute(Qt::AA_UseHighDpiPixmaps);
-#endif
-
     //QFont::insertSubstitution(".Lucida Grande UI", "Lucida Grande");
     QTranslator translator;
     QTranslator qtTranslator;
@@ -200,11 +190,13 @@ int main(int argc, char *argv[])
     if (!locale.isEmpty()) {
         const QString &liteideTrPath = resPath+"/translations";
         if (translator.load(QLatin1String("liteide_") + locale, liteideTrPath)) {
-            const QString &qtTrPath = QLibraryInfo::location(QLibraryInfo::TranslationsPath);
-            const QString &qtTrFile = QLatin1String("qt_") + locale;
-            // Binary installer puts Qt tr files into creatorTrPath            
+            const QString qtTrPath = QLibraryInfo::location(QLibraryInfo::TranslationsPath);
+            const QLocale qtLocale(locale);
             app.installTranslator(&translator);
-            if (qtTranslator.load(qtTrFile, qtTrPath) || qtTranslator.load(qtTrFile, liteideTrPath)) {
+            if (qtTranslator.load(qtLocale, QStringLiteral("qt"), QStringLiteral("_"), qtTrPath) ||
+                qtTranslator.load(qtLocale, QStringLiteral("qtbase"), QStringLiteral("_"), qtTrPath) ||
+                qtTranslator.load(qtLocale, QStringLiteral("qt"), QStringLiteral("_"), liteideTrPath) ||
+                qtTranslator.load(qtLocale, QStringLiteral("qtbase"), QStringLiteral("_"), liteideTrPath)) {
                 app.installTranslator(&qtTranslator);
             }
             app.setProperty("liteide_locale", locale);

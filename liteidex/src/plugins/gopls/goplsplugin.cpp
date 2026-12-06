@@ -120,6 +120,7 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     actions->regAction(m_renameAction,"Rename","");
     actions->regAction(m_formatAction,"Format","");
     actions->regAction(m_organizeImportsAction,"OrganizeImports","");
+    setServerActionsEnabled(false);
     connect(m_definitionAction,SIGNAL(triggered()),this,SLOT(goToDefinition()));
     connect(m_referencesAction,SIGNAL(triggered()),this,SLOT(findReferences()));
     connect(m_implementationAction,SIGNAL(triggered()),this,SLOT(findImplementations()));
@@ -127,7 +128,14 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     connect(m_formatAction,SIGNAL(triggered()),this,SLOT(formatDocument()));
     connect(m_organizeImportsAction,SIGNAL(triggered()),this,SLOT(organizeImports()));
     app->extension()->addObject("LiteApi.IGoplsService",m_client);
+    app->extension()->addObject("LiteApi.IGoDocumentSymbols",this);
+    app->extension()->addObject("LiteApi.GoplsDefinitionAction",m_definitionAction);
     connect(app,SIGNAL(loaded()),this,SLOT(appLoaded()));
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
+        m_appLoaded = false;
+        m_restartClient = false;
+        m_client->stop();
+    });
     connect(app->optionManager(),SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
     connect(m_client,SIGNAL(initialized()),this,SLOT(clientInitialized()));
     connect(m_client,SIGNAL(stopped()),this,SLOT(clientStopped()));
@@ -139,17 +147,24 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     connect(app->editorManager(),SIGNAL(currentEditorChanged(LiteApi::IEditor*)),this,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(app->editorManager(),SIGNAL(editorAboutToClose(LiteApi::IEditor*)),this,SLOT(editorAboutToClose(LiteApi::IEditor*)));
     connect(app->editorManager(),SIGNAL(editorSaved(LiteApi::IEditor*)),this,SLOT(editorSaved(LiteApi::IEditor*)));
-    //connect(app->projectManager(),SIGNAL(currentProjectChanged(LiteApi::IProject*)),this,SLOT(workspaceChanged()));
     LiteApi::IEnvManager *envManager = LiteApi::getEnvManager(app);
+    m_environmentReady = !envManager;
     if (envManager) {
         connect(envManager,SIGNAL(currentEnvChanged(LiteApi::IEnv*)),this,SLOT(environmentChanged(LiteApi::IEnv*)));
+    }
+    if (auto *goEnvManager = LiteApi::getGoEnvManager(app)) {
+        connect(goEnvManager, &LiteApi::IGoEnvManger::customGOPATHChanged, this, [this] {
+            if (m_environmentReady) {
+                environmentChanged(nullptr);
+            }
+        });
     }
     return true;
 }
 
 QStringList GoplsPlugin::dependPluginList() const
 {
-    return QStringList() << "plugin/liteenv" << "plugin/golangast" << "plugin/litefind";
+    return QStringList() << "plugin/liteenv" << "plugin/litefind";
 }
 
 bool GoplsPlugin::eventFilter(QObject *object, QEvent *event)
@@ -199,24 +214,36 @@ QString GoplsPlugin::workspaceKey() const
     if (editor && !editor->filePath().isEmpty()) {
         dir = QFileInfo(editor->filePath()).absoluteDir();
     }
+    const QString goWork = LiteApi::getSysEnvironment(m_liteApp).value("GOWORK");
+    if (QDir::isAbsolutePath(goWork) && QFileInfo(goWork).isFile()) {
+        return QDir::cleanPath(goWork);
+    }
+    QString module;
     while (dir.exists()) {
-        if (QFileInfo(dir.filePath("go.work")).isFile()) {
+        if (goWork != "off" && QFileInfo(dir.filePath("go.work")).isFile()) {
             return QFileInfo(dir.filePath("go.work")).absoluteFilePath();
         }
-        if (QFileInfo(dir.filePath("go.mod")).isFile()) {
-            return QFileInfo(dir.filePath("go.mod")).absoluteFilePath();
+        if (module.isEmpty() && QFileInfo(dir.filePath("go.mod")).isFile()) {
+            module = dir.filePath("go.mod");
         }
         if (!dir.cdUp()) {
             break;
         }
     }
-    return workspaceRoot();
+    return module.isEmpty() ? workspaceRoot() : module;
 }
 
 void GoplsPlugin::appLoaded()
 {
     m_appLoaded = true;
-    if (m_client->isRunning()) {
+    currentEditorChanged(m_liteApp->editorManager()->currentEditor());
+}
+
+void GoplsPlugin::startForCurrentEditor()
+{
+    LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
+    // The first environment notification arrives when the asynchronous go env query finishes.
+    if (!m_appLoaded || !m_environmentReady || !m_useFeatures || !isGoEditor(editor) || m_client->isRunning()) {
         return;
     }
 
@@ -234,7 +261,9 @@ void GoplsPlugin::appLoaded()
     resetStandaloneTags();
     applyEditorBuildTags(m_liteApp->editorManager()->currentEditor(),false);
 
-    QString root = workspaceRoot();
+    m_workspaceKey = workspaceKey();
+    const QFileInfo workspaceFile(m_workspaceKey);
+    const QString root = workspaceFile.isFile() ? workspaceFile.absolutePath() : m_workspaceKey;
     QJsonObject capabilities;
     QJsonObject textDocument;
     QJsonObject completion;
@@ -242,6 +271,7 @@ void GoplsPlugin::appLoaded()
     completionItem.insert("snippetSupport",false);
     completion.insert("completionItem",completionItem);
     textDocument.insert("completion",completion);
+    textDocument.insert("documentSymbol",QJsonObject{{"hierarchicalDocumentSymbolSupport",true}});
     textDocument.insert("synchronization",QJsonObject());
     capabilities.insert("textDocument",textDocument);
     QJsonObject workspace;
@@ -256,13 +286,21 @@ void GoplsPlugin::appLoaded()
     params.insert("capabilities",capabilities);
     params.insert("initializationOptions",goplsSettings());
     params.insert("workspaceFolders",QJsonArray{QJsonObject{{"uri",QUrl::fromLocalFile(root).toString()},{"name",QFileInfo(root).fileName()}}});
-    m_client->start(program,root,LiteApi::getCustomGoEnvironment(m_liteApp,m_liteApp->editorManager()->currentEditor()),params);
+    m_environment = LiteApi::getCustomGoEnvironment(m_liteApp, editor);
+    m_client->start(program, root, m_environment, params);
 }
 
 void GoplsPlugin::clientInitialized()
 {
+    if (!m_useFeatures || m_restartClient) {
+        return;
+    }
+    if (isGoEditor(m_liteApp->editorManager()->currentEditor()) && workspaceKey() != m_workspaceKey) {
+        workspaceChanged();
+        return;
+    }
     m_ready = true;
-    m_workspaceKey = workspaceKey();
+    setServerActionsEnabled(true);
     m_client->setProperty("liteideGoplsActive", m_useFeatures);
     if (m_restartReason.isEmpty()) {
         m_liteApp->appendLog("Gopls","gopls initialized");
@@ -275,17 +313,20 @@ void GoplsPlugin::clientInitialized()
     }
     applyEditorBuildTags(m_liteApp->editorManager()->currentEditor(),true);
     foreach (LiteApi::IEditor *editor, m_liteApp->editorManager()->editorList()) {
-        editorCreated(editor);
         openDocument(editor);
     }
     currentEditorChanged(m_liteApp->editorManager()->currentEditor());
+    emit documentSymbolsAvailabilityChanged();
 }
 
 void GoplsPlugin::clientStopped()
 {
     m_ready = false;
+    setServerActionsEnabled(false);
+    clearDiagnostics();
     m_client->setProperty("liteideGoplsActive", false);
     m_openDocuments.clear();
+    m_documentVersions.clear();
     if (m_completer) {
         LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
         if (editor) {
@@ -298,6 +339,13 @@ void GoplsPlugin::clientStopped()
     m_completionRoots.clear();
     m_pendingCompletions.clear();
     m_pendingHovers.clear();
+    m_hintEditors.clear();
+    m_hintPositions.clear();
+    m_locationRequests.clear();
+    m_locationSearchText.clear();
+    m_editRequests.clear();
+    m_editRequestEditors.clear();
+    m_completionAdditionalEdits.clear();
     m_navigationEditors.clear();
     m_navigationPositions.clear();
     m_navigationStarts.clear();
@@ -305,9 +353,11 @@ void GoplsPlugin::clientStopped()
     m_navigationHoverText.clear();
     m_metadataWarnings.clear();
     setLegacyCompletionEnabled(true);
+    emit documentSymbolsAvailabilityChanged();
     if (m_restartClient) {
         m_restartClient = false;
-        appLoaded();
+        // The process can emit stopped() from inside stop().
+        QMetaObject::invokeMethod(this, &GoplsPlugin::startForCurrentEditor, Qt::QueuedConnection);
     }
 }
 
@@ -318,31 +368,18 @@ void GoplsPlugin::applyOption(const QString &option)
     if (showDiagnostics != m_showDiagnostics) {
         m_showDiagnostics = showDiagnostics;
         if (!showDiagnostics) {
-            foreach (LiteApi::IEditor *editor, m_liteApp->editorManager()->editorList()) {
-                LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(editor);
-                if (liteEditor) {
-                    liteEditor->clearAllNavigateMark(LiteApi::EditorNavigateBad,"gopls");
-                }
-            }
+            clearDiagnostics();
         }
     }
     bool enabled = m_liteApp->settings()->value(GOPLS_USE_FEATURES,false).toBool();
     if (enabled == m_useFeatures) return;
     m_useFeatures = enabled;
-    if (enabled) {
-        if (m_client->isRunning()) {
-            m_client->setProperty("liteideGoplsActive", true);
-            setLegacyCompletionEnabled(false);
-            currentEditorChanged(m_liteApp->editorManager()->currentEditor());
-        } else {
-            appLoaded();
-        }
-    } else if (m_client->isRunning()) {
+    if (!enabled) {
+        m_restartClient = false;
+        m_restartReason.clear();
         m_client->stop();
-    } else {
-        setLegacyCompletionEnabled(true);
-        currentEditorChanged(m_liteApp->editorManager()->currentEditor());
     }
+    currentEditorChanged(m_liteApp->editorManager()->currentEditor());
 }
 
 void GoplsPlugin::clientLog(const QString &message, bool error)
@@ -368,6 +405,26 @@ void GoplsPlugin::clientLog(const QString &message, bool error)
         return;
     }
     m_liteApp->appendLog("Gopls",message,error);
+}
+
+void GoplsPlugin::setServerActionsEnabled(bool enabled)
+{
+    for (QAction *action : {m_definitionAction, m_referencesAction, m_implementationAction,
+                            m_renameAction, m_formatAction, m_organizeImportsAction}) {
+        action->setEnabled(enabled);
+    }
+}
+
+void GoplsPlugin::clearDiagnostics()
+{
+    if (m_documentVersions.isEmpty()) {
+        return;
+    }
+    for (LiteApi::IEditor *editor : m_liteApp->editorManager()->editorList()) {
+        if (auto *liteEditor = LiteApi::getLiteEditor(editor)) {
+            liteEditor->clearAllNavigateMark(LiteApi::EditorNavigateBad, "gopls");
+        }
+    }
 }
 
 void GoplsPlugin::setLegacyCompletionEnabled(bool enabled)
@@ -562,23 +619,28 @@ void GoplsPlugin::editorCreated(LiteApi::IEditor *editor)
 
 void GoplsPlugin::currentEditorChanged(LiteApi::IEditor *editor)
 {
-    QString key = workspaceKey();
-    if (m_appLoaded && m_ready && !key.isEmpty() && key != m_workspaceKey) {
-        workspaceChanged();
-        return;
-    }
-    m_workspaceKey = key;
-    if (m_ready && applyEditorBuildTags(editor,true)) {
-        reloadDocument(editor);
-    }
     if (m_completer) {
         disconnect(m_completer,0,this,0);
         m_completer->setSearchSeparator(true);
         m_completer->setExternalMode(false);
         m_completer = 0;
     }
-    if (!m_useFeatures || !m_ready || !isGoEditor(editor)) {
+    if (!m_appLoaded || !m_useFeatures || !isGoEditor(editor)) {
         return;
+    }
+    if (!m_client->isRunning()) {
+        startForCurrentEditor();
+        return;
+    }
+    if (workspaceKey() != m_workspaceKey) {
+        workspaceChanged();
+        return;
+    }
+    if (!m_ready) {
+        return;
+    }
+    if (applyEditorBuildTags(editor,true)) {
+        reloadDocument(editor);
     }
     m_completer = LiteApi::findExtensionObject<LiteApi::ICompleter*>(editor,"LiteApi.ICompleter");
     configureCompleter(editor,m_useFeatures && m_completer != 0);
@@ -776,8 +838,27 @@ QString GoplsPlugin::completionKind(int kind) const
     }
 }
 
+bool GoplsPlugin::documentSymbolsAvailable() const
+{
+    return m_ready && m_useFeatures;
+}
+
+int GoplsPlugin::requestDocumentSymbols(LiteApi::IEditor *editor)
+{
+    if (!documentSymbolsAvailable() || !m_openDocuments.contains(editor)) {
+        return 0;
+    }
+    changeDocument(editor);
+    return m_client->request("textDocument/documentSymbol",
+                             QJsonObject{{"textDocument",QJsonObject{{"uri",documentUri(editor)}}}});
+}
+
 void GoplsPlugin::clientResponse(int id, const QString &method, const QJsonValue &result, const QJsonObject &error)
 {
+    if (method == "textDocument/documentSymbol") {
+        emit documentSymbolsReady(id, result.toArray(), error.isEmpty());
+        return;
+    }
     if (method == "textDocument/rename" || method == "textDocument/formatting" || method == "textDocument/codeAction") {
         handleEditResponse(id,method,result,error);
         return;
@@ -1006,13 +1087,10 @@ void GoplsPlugin::addEditorActions(LiteApi::IEditor *editor)
     foreach (QMenu *menu, QList<QMenu*>() << editMenu << contextMenu) {
         if (menu) {
             menu->addSeparator();
-            menu->addAction(m_definitionAction);
-            menu->addAction(m_referencesAction);
-            menu->addAction(m_implementationAction);
-            menu->addSeparator();
-            menu->addAction(m_renameAction);
-            menu->addAction(m_formatAction);
-            menu->addAction(m_organizeImportsAction);
+            auto *languageServer = menu->addMenu(QCoreApplication::translate("OptionsBrowser", "Language Server"));
+            languageServer->addActions({m_definitionAction, m_referencesAction, m_implementationAction});
+            languageServer->addSeparator();
+            languageServer->addActions({m_renameAction, m_formatAction, m_organizeImportsAction});
         }
     }
 }
@@ -1336,29 +1414,30 @@ void GoplsPlugin::completionAccepted(const QString &text, const QString &, const
 
 void GoplsPlugin::workspaceChanged()
 {
-    if (!m_appLoaded) return;
-    QString key = workspaceKey();
-    if (key != m_workspaceKey) {
-        m_restartReason = QString("workspace changed: %1 -> %2").arg(m_workspaceKey, key);
-        m_workspaceKey = key;
-    } else if (m_restartReason.isEmpty()) {
-        m_restartReason = QString("workspace changed: %1").arg(key);
+    if (!m_appLoaded || !m_useFeatures) {
+        return;
     }
     m_ready = false;
-    m_openDocuments.clear();
+    m_client->setProperty("liteideGoplsActive", false);
     if (m_client->isRunning()) {
+        m_restartReason = QStringLiteral("workspace or Go environment changed");
         m_restartClient = true;
         m_client->stop();
     } else {
-        appLoaded();
+        startForCurrentEditor();
     }
 }
 
 void GoplsPlugin::environmentChanged(LiteApi::IEnv *)
 {
+    m_environmentReady = true;
+    if (!m_appLoaded || !m_useFeatures) {
+        return;
+    }
+    LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
+    if (m_client->isRunning() && isGoEditor(editor) &&
+        m_environment == LiteApi::getCustomGoEnvironment(m_liteApp, editor)) {
+        return;
+    }
     workspaceChanged();
 }
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

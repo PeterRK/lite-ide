@@ -31,11 +31,7 @@ public Q_SLOTS:
     virtual void notifyConnectedClients(const QString &method, const QJsonArray &params);
 
 protected:
-#if QT_VERSION >= 0x050000
     virtual void incomingConnection(qintptr socketDescriptor);
-#else
-    virtual void incomingConnection(int socketDescriptor);
-#endif
 
 private Q_SLOTS:
     void processIncomingMessage(const QJsonRpcMessage &message);

@@ -24,7 +24,8 @@
 #include "packageproject.h"
 #include "filepathmodel.h"
 #include "gotool.h"
-#include "qjson/include/QJson/Parser"
+#include <QJsonDocument>
+#include <QJsonObject>
 #include "fileutil/fileutil.h"
 #include "golangdocapi/golangdocapi.h"
 #include <QDir>
@@ -261,11 +262,9 @@ void PackageProject::finished(int code, QProcess::ExitStatus)
     if (code != 0) {
         return;
     }
-    QJson::Parser parser;
-    bool ok = false;
-    QVariant json = parser.parse(m_goTool->stdOutputData(), &ok).toMap();
-    if (ok) {
-        m_json = json.toMap();
+    const QJsonDocument json = QJsonDocument::fromJson(m_goTool->stdOutputData());
+    if (json.isObject()) {
+        m_json = json.object().toVariantMap();
         load();
         emit reloaded();
     }

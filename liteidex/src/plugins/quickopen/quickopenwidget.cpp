@@ -51,11 +51,7 @@ QuickOpenWidget::QuickOpenWidget(LiteApi::IApplication *app, QWidget *parent) :
     m_view = new QTreeView;
     m_view->setHeaderHidden(true);
     m_view->setTextElideMode(Qt::ElideLeft);
-#if QT_VERSION >= 0x050000
     m_view->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
-#else
-    m_view->header()->setResizeMode(QHeaderView::ResizeToContents);
-#endif
     m_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
     m_wrap = true;
@@ -78,8 +74,17 @@ QuickOpenWidget::QuickOpenWidget(LiteApi::IApplication *app, QWidget *parent) :
 
 void QuickOpenWidget::setModel(QAbstractItemModel *model,const QModelIndex &rootIndex)
 {
+    disconnect(m_rowsInserted);
     m_view->setModel(model);
     m_view->setRootIndex(rootIndex);
+    if (model) {
+        m_rowsInserted = connect(model, &QAbstractItemModel::rowsInserted, this,
+                                 [this, model](const QModelIndex &parent, int first, int) {
+            if (isVisible() && parent == m_view->rootIndex() && !m_view->currentIndex().isValid()) {
+                m_view->setCurrentIndex(model->index(first, 0, parent));
+            }
+        });
+    }
     setTempToolBar(0);
 }
 
@@ -141,6 +146,10 @@ bool QuickOpenWidget::eventFilter(QObject *o, QEvent *e)
 
         const int key = ke->key();
         switch (key) {
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+            m_edit->applyPendingFilter();
+            break;
         case Qt::Key_Up: {
             QModelIndex index = m_view->indexAbove(m_view->currentIndex());
             if (!index.isValid()) {

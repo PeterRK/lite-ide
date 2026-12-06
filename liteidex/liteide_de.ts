@@ -192,6 +192,18 @@ LiteIDE ist eine einfache, quelloffene, plattformunabhängige IDE.</translation>
         <oldsource>Standard ToolBar</oldsource>
         <translation>Standardwerkzeugleiste</translation>
     </message>
+    <message>
+        <source>Open &amp;Recent</source>
+        <translation>&amp;Zuletzt geöffnet</translation>
+    </message>
+    <message>
+        <source>Toolbars</source>
+        <translation>Symbolleisten</translation>
+    </message>
+    <message>
+        <source>Tool Windows</source>
+        <translation>Werkzeugfenster</translation>
+    </message>
 </context>
 <context>
     <name>AstWidget</name>
@@ -646,6 +658,22 @@ LiteIDE ist eine einfache, quelloffene, plattformunabhängige IDE.</translation>
         <source>Choose directory to add to GOPATH:</source>
         <translation type="unfinished">Verzeichnis zu GOPATH hinzufügen:</translation>
     </message>
+    <message>
+        <source>Effective GOPATH</source>
+        <translation>Wirksamer GOPATH</translation>
+    </message>
+    <message>
+        <source>Project GOPATH</source>
+        <translation>Projekt-GOPATH</translation>
+    </message>
+    <message>
+        <source>One directory per line. Leave blank to inherit the global GOPATH.</source>
+        <translation>Ein Verzeichnis pro Zeile. Leer lassen, um den globalen GOPATH zu übernehmen.</translation>
+    </message>
+    <message>
+        <source>Remove Override</source>
+        <translation>Überschreibung entfernen</translation>
+    </message>
 </context>
 <context>
     <name>CreateDirDialog</name>
@@ -1055,237 +1083,6 @@ LiteIDE ist eine einfache, quelloffene, plattformunabhängige IDE.</translation>
         <location filename="src/plugins/golangpresent/exportdialog.ui" line="56"/>
         <source>ExportAndView</source>
         <translation>Exportieren und anzeigen</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="194"/>
-        <source>Use Vim-style Editing</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="196"/>
-        <source>Read .vimrc</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="198"/>
-        <source>Path to .vimrc</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal::FakeVimHandler</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="153"/>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="161"/>
-        <source>Unknown option: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="156"/>
-        <source>Argument must be positive: %1=%2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="964"/>
-        <source>Mark &quot;%1&quot; not set.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3553"/>
-        <source>%1%2%</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3555"/>
-        <source>%1All</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3569"/>
-        <source>Not implemented in FakeVim.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5734"/>
-        <source>Unknown option:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5745"/>
-        <source>Invalid argument:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5748"/>
-        <source>Trailing characters:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5831"/>
-        <source>Move lines into themselves.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5875"/>
-        <source>%n lines moved.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5935"/>
-        <source>File &quot;%1&quot; exists (add ! to override)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5949"/>
-        <source>Cannot open file &quot;%1&quot; for writing</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5955"/>
-        <source>&quot;%1&quot; %2 %3L, %4C written.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5964"/>
-        <source>Cannot open file &quot;%1&quot; for reading</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5993"/>
-        <source>&quot;%1&quot; %2L, %3C</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6020"/>
-        <source>%n lines filtered.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6108"/>
-        <source>Cannot open file %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6274"/>
-        <source>Invalid regular expression: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6310"/>
-        <source>Pattern not found: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6314"/>
-        <source>Search hit BOTTOM, continuing at TOP.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6315"/>
-        <source>Search hit TOP, continuing at BOTTOM.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6320"/>
-        <source>Search hit BOTTOM without match for: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6321"/>
-        <source>Search hit TOP without match for: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6428"/>
-        <source>%n lines indented.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6485"/>
-        <source>%n lines %1ed %2 time.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7058"/>
-        <source>%n lines yanked.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7763"/>
-        <source>Already at oldest change.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7764"/>
-        <source>Already at newest change.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal::FakeVimHandler::Private</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="2803"/>
-        <source>Recursive mapping</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="4210"/>
-        <source>Type Alt-V, Alt-V to quit FakeVim mode.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5956"/>
-        <source> [New] </source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6181"/>
-        <source>Not an editor command: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FakeVimEdit</name>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimedit.cpp" line="68"/>
-        <source>Use FakeVim Editing</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FakeVimEditOption</name>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="14"/>
-        <source>Form</source>
-        <translation type="unfinished">Formular</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="20"/>
-        <source>FakeVim initialization command list (# start is comment):</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="28"/>
-        <source>Load default init command list</source>
-        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2779,7 +2576,7 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <location filename="src/plugins/golangpackage/golangpackageoption.ui" line="35"/>
         <source>Go Modules</source>
-        <translation type="unfinished"></translation>
+        <translation>Go-Module</translation>
     </message>
     <message>
         <location filename="src/plugins/golangpackage/golangpackageoption.ui" line="78"/>
@@ -2840,6 +2637,18 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="src/plugins/golangpackage/golangpackageoption.ui" line="240"/>
         <source>Clear</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>System GO111MODULE=%1</source>
+        <translation>GO111MODULE des Systems=%1</translation>
+    </message>
+    <message>
+        <source>System GO111MODULE is unset</source>
+        <translation>GO111MODULE ist im System nicht gesetzt.</translation>
+    </message>
+    <message>
+        <source>One directory per line. Leave blank to inherit GOPATH from Go.</source>
+        <translation>Ein Verzeichnis pro Zeile. Leer lassen, um GOPATH von Go zu übernehmen.</translation>
     </message>
 </context>
 <context>
@@ -3064,74 +2873,6 @@ Success: %2.</oldsource>
         <location filename="src/plugins/gopls/goplsplugin.cpp" line="1079"/>
         <source>New name:</source>
         <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>HtmlPreview</name>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="74"/>
-        <source>Page Style</source>
-        <translation type="unfinished">Seitenstil</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="79"/>
-        <source>Reload</source>
-        <translation>Neu laden</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="80"/>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="386"/>
-        <source>Export Html</source>
-        <translation type="unfinished">Exportiere HTML</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="81"/>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="418"/>
-        <source>Export PDF</source>
-        <translation type="unfinished">Exportiere PDF</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="82"/>
-        <source>Print Preview</source>
-        <translation type="unfinished">Druckvorschau</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="85"/>
-        <source>Synchronize preview and code scrollbars</source>
-        <translation type="unfinished">Scrollbalken von Code und Vorschau synchronisieren</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="91"/>
-        <source>Config</source>
-        <translation type="unfinished">Konfiguration</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="171"/>
-        <source>Plain HTML</source>
-        <translation type="unfinished">Flaches HTML</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="394"/>
-        <source>Export Failed</source>
-        <translation type="unfinished">Export fehlgeschlagen</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="88"/>
-        <source>Automatically display preview</source>
-        <oldsource>Automatically Display Preview</oldsource>
-        <translation type="unfinished">Vorschau automatisch anzeigen</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="102"/>
-        <source>HTML Preview</source>
-        <oldsource>Html Preview</oldsource>
-        <translation type="unfinished">HTML-Vorschau</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="395"/>
-        <source>Could not open %1 for writing!</source>
-        <oldsource>Can not write file %1</oldsource>
-        <translation type="unfinished">Kann Datei %1 nicht schreiben!</translation>
     </message>
 </context>
 <context>
@@ -3761,6 +3502,130 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <source>Failed to start process</source>
         <translation type="unfinished">Prozess konnten nicht gestartet werden</translation>
     </message>
+    <message>
+        <source>Build and Run</source>
+        <translation>Erstellen und ausführen</translation>
+    </message>
+    <message>
+        <source>Build Package</source>
+        <translation>Paket erstellen</translation>
+    </message>
+    <message>
+        <source>Test Package</source>
+        <translation>Paket testen</translation>
+    </message>
+    <message>
+        <source>Run Options</source>
+        <translation>Ausführungsoptionen</translation>
+    </message>
+    <message>
+        <source>Build Options</source>
+        <translation>Build-Optionen</translation>
+    </message>
+    <message>
+        <source>Test Options</source>
+        <translation>Testoptionen</translation>
+    </message>
+    <message>
+        <source>Code Tools</source>
+        <translation>Codewerkzeuge</translation>
+    </message>
+    <message>
+        <source>Go Modules</source>
+        <translation>Go-Module</translation>
+    </message>
+    <message>
+        <source>Run Existing Binary</source>
+        <translation>Vorhandenes Programm ausführen</translation>
+    </message>
+    <message>
+        <source>Run in Terminal</source>
+        <translation>Im Terminal ausführen</translation>
+    </message>
+    <message>
+        <source>Run Current File</source>
+        <translation>Aktuelle Datei ausführen</translation>
+    </message>
+    <message>
+        <source>Build All Packages</source>
+        <translation>Alle Pakete erstellen</translation>
+    </message>
+    <message>
+        <source>Force Rebuild</source>
+        <translation>Neuaufbau erzwingen</translation>
+    </message>
+    <message>
+        <source>Build Current File</source>
+        <translation>Aktuelle Datei erstellen</translation>
+    </message>
+    <message>
+        <source>Install Package</source>
+        <translation>Paket installieren</translation>
+    </message>
+    <message>
+        <source>Clean Build Files</source>
+        <translation>Build-Dateien bereinigen</translation>
+    </message>
+    <message>
+        <source>Test All Packages</source>
+        <translation>Alle Pakete testen</translation>
+    </message>
+    <message>
+        <source>Test Current File</source>
+        <translation>Aktuelle Datei testen</translation>
+    </message>
+    <message>
+        <source>Run Benchmarks</source>
+        <translation>Benchmarks ausführen</translation>
+    </message>
+    <message>
+        <source>Build Test Binary</source>
+        <translation>Testprogramm erstellen</translation>
+    </message>
+    <message>
+        <source>Show Coverage Summary</source>
+        <translation>Abdeckungsübersicht anzeigen</translation>
+    </message>
+    <message>
+        <source>Show Coverage in Browser</source>
+        <translation>Abdeckung im Browser anzeigen</translation>
+    </message>
+    <message>
+        <source>Format Package</source>
+        <translation>Paket formatieren</translation>
+    </message>
+    <message>
+        <source>Run Go Vet</source>
+        <translation>Go Vet ausführen</translation>
+    </message>
+    <message>
+        <source>Generate Code</source>
+        <translation>Code generieren</translation>
+    </message>
+    <message>
+        <source>Run Make</source>
+        <translation>Make ausführen</translation>
+    </message>
+    <message>
+        <source>Initialize Module</source>
+        <translation>Modul initialisieren</translation>
+    </message>
+    <message>
+        <source>Tidy Dependencies</source>
+        <translation>Abhängigkeiten aufräumen</translation>
+    </message>
+    <message>
+        <source>Verify Dependencies</source>
+        <translation>Abhängigkeiten überprüfen</translation>
+    </message>
+    <message>
+        <source>Show Dependency Graph</source>
+        <translation>Abhängigkeitsgraph anzeigen</translation>
+    </message>
+    <message>
+        <source>Vendor Dependencies</source>
+        <translation>Abhängigkeiten nach vendor kopieren</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuildOption</name>
@@ -3875,6 +3740,18 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <location filename="src/plugins/litedebug/litedebug.cpp" line="136"/>
         <source>Remove All Breakpoints</source>
         <translation type="unfinished">Alle Breakpoints entfernen</translation>
+    </message>
+    <message>
+        <source>Debug Tests</source>
+        <translation>Tests debuggen</translation>
+    </message>
+    <message>
+        <source>Breakpoints</source>
+        <translation>Haltepunkte</translation>
+    </message>
+    <message>
+        <source>Debugger</source>
+        <translation>Debugger</translation>
     </message>
 </context>
 <context>
@@ -4314,6 +4191,14 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <source>Line: </source>
         <translation type="unfinished">Zeile: </translation>
     </message>
+    <message>
+        <source>Go To</source>
+        <translation>Gehe zu</translation>
+    </message>
+    <message>
+        <source>Document Options</source>
+        <translation>Dokumentoptionen</translation>
+    </message>
 </context>
 <context>
     <name>LiteEditorFileFactory</name>
@@ -4617,6 +4502,58 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <location filename="src/plugins/liteenv/liteenvoption.cpp" line="234"/>
         <source>Environment ID:</source>
         <translation>Umgebungs-ID:</translation>
+    </message>
+    <message>
+        <source>Environment Variables</source>
+        <translation>Umgebungsvariablen</translation>
+    </message>
+    <message>
+        <source>Override one environment variable per line using NAME=value.</source>
+        <translation>Umgebungsvariablen zeilenweise als NAME=Wert überschreiben.</translation>
+    </message>
+    <message>
+        <source>Leave blank to inherit the system environment.</source>
+        <translation>Leer lassen, um die Systemumgebung zu übernehmen.</translation>
+    </message>
+    <message>
+        <source>Go Environment Variables</source>
+        <translation>Go-Umgebungsvariablen</translation>
+    </message>
+    <message>
+        <source>LiteIDE Environment Variables</source>
+        <translation>LiteIDE-Umgebungsvariablen</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Wert</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Hinzufügen…</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Bearbeiten…</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Add Variable</source>
+        <translation>Variable hinzufügen</translation>
+    </message>
+    <message>
+        <source>Edit Variable</source>
+        <translation>Variable bearbeiten</translation>
+    </message>
+    <message>
+        <source>Remove a variable to inherit its default value.</source>
+        <translation>Entfernen Sie eine Variable, um ihren Standardwert zu übernehmen.</translation>
     </message>
 </context>
 <context>
@@ -5082,6 +5019,134 @@ Soll es ersetzt werden?</translation>
         <source>Options</source>
         <oldsource>Options Page</oldsource>
         <translation>Optionen</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>Allgemein</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Darstellung</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Editor</translation>
+    </message>
+    <message>
+        <source>Build and Run</source>
+        <translation>Erstellen und Ausführen</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Weitere</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation>Design</translation>
+    </message>
+    <message>
+        <source>Editor Font</source>
+        <translation>Editorschrift</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Layout</translation>
+    </message>
+    <message>
+        <source>Application</source>
+        <translation>Anwendung</translation>
+    </message>
+    <message>
+        <source>Behavior</source>
+        <translation>Verhalten</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Ausgabe</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>Quick Open</source>
+        <translation>Schnell öffnen</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Symbole</translation>
+    </message>
+    <message>
+        <source>Go Navigation</source>
+        <translation>Go-Navigation</translation>
+    </message>
+    <message>
+        <source>GOPATH and Modules</source>
+        <translation>GOPATH und Module</translation>
+    </message>
+    <message>
+        <source>Language Server</source>
+        <translation>Sprachserver</translation>
+    </message>
+    <message>
+        <source>Formatting</source>
+        <translation>Formatierung</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation>Erstellen</translation>
+    </message>
+    <message>
+        <source>Debug</source>
+        <translation>Debuggen</translation>
+    </message>
+    <message>
+        <source>Go Toolchain</source>
+        <translation>Go-Toolchain</translation>
+    </message>
+    <message>
+        <source>Environment Variables</source>
+        <translation>Umgebungsvariablen</translation>
+    </message>
+    <message>
+        <source>Go Environment Variables</source>
+        <translation>Go-Umgebungsvariablen</translation>
+    </message>
+    <message>
+        <source>LiteIDE Environment Variables</source>
+        <translation>LiteIDE-Umgebungsvariablen</translation>
+    </message>
+    <message>
+        <source>Startup and Session</source>
+        <translation>Start und Sitzung</translation>
+    </message>
+    <message>
+        <source>Keyboard Shortcuts</source>
+        <translation>Tastenkürzel</translation>
+    </message>
+    <message>
+        <source>Theme and Layout</source>
+        <translation>Design und Layout</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation>Schriftarten</translation>
+    </message>
+    <message>
+        <source>Editing and Saving</source>
+        <translation>Bearbeiten und Speichern</translation>
+    </message>
+    <message>
+        <source>Display and Navigation</source>
+        <translation>Anzeige und Navigation</translation>
+    </message>
+    <message>
+        <source>Code Assistance</source>
+        <translation>Programmierhilfen</translation>
+    </message>
+    <message>
+        <source>File Types</source>
+        <translation>Dateitypen</translation>
     </message>
 </context>
 <context>

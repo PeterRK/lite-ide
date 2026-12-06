@@ -190,6 +190,18 @@ LiteIDE - це проста кросплатформена IDE з відкрит
         <oldsource>Standard ToolBar</oldsource>
         <translation>Стандартна панель</translation>
     </message>
+    <message>
+        <source>Open &amp;Recent</source>
+        <translation>Відкрити &amp;недавні</translation>
+    </message>
+    <message>
+        <source>Toolbars</source>
+        <translation>Панелі інструментів</translation>
+    </message>
+    <message>
+        <source>Tool Windows</source>
+        <translation>Вікна інструментів</translation>
+    </message>
 </context>
 <context>
     <name>AstWidget</name>
@@ -643,6 +655,22 @@ LiteIDE - це проста кросплатформена IDE з відкрит
         <source>Choose directory to add to GOPATH:</source>
         <translation>Додати обрану директорію в GOPATH:</translation>
     </message>
+    <message>
+        <source>Effective GOPATH</source>
+        <translation>Чинний GOPATH</translation>
+    </message>
+    <message>
+        <source>Project GOPATH</source>
+        <translation>GOPATH проєкту</translation>
+    </message>
+    <message>
+        <source>One directory per line. Leave blank to inherit the global GOPATH.</source>
+        <translation>Один каталог у рядку. Залиште порожнім, щоб успадкувати глобальний GOPATH.</translation>
+    </message>
+    <message>
+        <source>Remove Override</source>
+        <translation>Вилучити перевизначення</translation>
+    </message>
 </context>
 <context>
     <name>CreateDirDialog</name>
@@ -1052,242 +1080,6 @@ LiteIDE - це проста кросплатформена IDE з відкрит
         <location filename="src/plugins/golangpresent/exportdialog.ui" line="56"/>
         <source>ExportAndView</source>
         <translation>Експортувати з переглядом</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="194"/>
-        <source>Use Vim-style Editing</source>
-        <translation>Використовувати редагування в стилі Vim</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="196"/>
-        <source>Read .vimrc</source>
-        <translation>Прочитати .vimrc</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="198"/>
-        <source>Path to .vimrc</source>
-        <translation>Шлях до .vimrc</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal::FakeVimHandler</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="153"/>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="161"/>
-        <source>Unknown option: %1</source>
-        <translation>Невідома опція: %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="156"/>
-        <source>Argument must be positive: %1=%2</source>
-        <translation>Аргумент має бути додатним: %1=%2</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="964"/>
-        <source>Mark &quot;%1&quot; not set.</source>
-        <translation>Позначку &quot;%1&quot; не встановлено.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3553"/>
-        <source>%1%2%</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3555"/>
-        <source>%1All</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3569"/>
-        <source>Not implemented in FakeVim.</source>
-        <translation>Не реалізовано у FakeVim.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5734"/>
-        <source>Unknown option:</source>
-        <translation>Невідома опція:</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5745"/>
-        <source>Invalid argument:</source>
-        <translation>Помилковий аргумент:</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5748"/>
-        <source>Trailing characters:</source>
-        <translation type="unfinished">Кінцеві символи:</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5831"/>
-        <source>Move lines into themselves.</source>
-        <translation type="unfinished">Пересування рядків на те саме місце.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5875"/>
-        <source>%n lines moved.</source>
-        <translation>
-            <numerusform>%n рядок пересунуто.</numerusform>
-            <numerusform>%n рядки пересунуто.</numerusform>
-            <numerusform>%n рядків пересунуто.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5935"/>
-        <source>File &quot;%1&quot; exists (add ! to override)</source>
-        <translation>Файл &quot;%1&quot; існує (додайте ! для перезапису)</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5949"/>
-        <source>Cannot open file &quot;%1&quot; for writing</source>
-        <translation>Не вдалося відкрити файл &quot;%1&quot; для запису</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5955"/>
-        <source>&quot;%1&quot; %2 %3L, %4C written.</source>
-        <translation type="unfinished">&quot;%1&quot; %2 %3L, %4C записано.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5964"/>
-        <source>Cannot open file &quot;%1&quot; for reading</source>
-        <translation>Не вдалося відкрити файл &quot;%1&quot; для читання</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5993"/>
-        <source>&quot;%1&quot; %2L, %3C</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6020"/>
-        <source>%n lines filtered.</source>
-        <translation type="unfinished">
-            <numerusform>%n рядок змінено.</numerusform>
-            <numerusform>%n рядки змінено.</numerusform>
-            <numerusform>%n рядків змінено.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6108"/>
-        <source>Cannot open file %1</source>
-        <translation>Не вдалося відкрити файл %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6274"/>
-        <source>Invalid regular expression: %1</source>
-        <translation>Помилковий регулярний вираз: %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6310"/>
-        <source>Pattern not found: %1</source>
-        <translation>Шаблон не знайдно: %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6314"/>
-        <source>Search hit BOTTOM, continuing at TOP.</source>
-        <translation type="unfinished">Пошук досягнув КІНЦЯ, починаємо з ПОЧАТКУ.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6315"/>
-        <source>Search hit TOP, continuing at BOTTOM.</source>
-        <translation type="unfinished">Пошук досягнув ПОЧАТКУ, починаємо з КІНЦЯ.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6320"/>
-        <source>Search hit BOTTOM without match for: %1</source>
-        <translation type="unfinished">Пошук дійшов до КІНЦЯ без співпадінь: %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6321"/>
-        <source>Search hit TOP without match for: %1</source>
-        <translation type="unfinished">Пошук дійшов до ПОЧАТКУ без співпадінь: %1</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6428"/>
-        <source>%n lines indented.</source>
-        <translation type="unfinished">
-            <numerusform>%n рядок вирівняно.</numerusform>
-            <numerusform>%n рядки вирівняно.</numerusform>
-            <numerusform>%n рядків вирівняно.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6485"/>
-        <source>%n lines %1ed %2 time.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7058"/>
-        <source>%n lines yanked.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7763"/>
-        <source>Already at oldest change.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7764"/>
-        <source>Already at newest change.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal::FakeVimHandler::Private</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="2803"/>
-        <source>Recursive mapping</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="4210"/>
-        <source>Type Alt-V, Alt-V to quit FakeVim mode.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5956"/>
-        <source> [New] </source>
-        <translation> [Новий] </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6181"/>
-        <source>Not an editor command: %1</source>
-        <translation>Не команда редактора: %1</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVimEdit</name>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimedit.cpp" line="68"/>
-        <source>Use FakeVim Editing</source>
-        <translation>Викорстовувати редагування FakeVim</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVimEditOption</name>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="14"/>
-        <source>Form</source>
-        <translation>Форма</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="20"/>
-        <source>FakeVim initialization command list (# start is comment):</source>
-        <translation type="unfinished">Список команд ініціалізації FakeVim (# починає коментар):</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="28"/>
-        <source>Load default init command list</source>
-        <translation type="unfinished">Завантажити типовий список</translation>
     </message>
 </context>
 <context>
@@ -2804,7 +2596,7 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <location filename="src/plugins/golangpackage/golangpackageoption.ui" line="35"/>
         <source>Go Modules</source>
-        <translation type="unfinished"></translation>
+        <translation>Модулі Go</translation>
     </message>
     <message>
         <location filename="src/plugins/golangpackage/golangpackageoption.ui" line="78"/>
@@ -2865,6 +2657,18 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="src/plugins/golangpackage/golangpackageoption.ui" line="240"/>
         <source>Clear</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>System GO111MODULE=%1</source>
+        <translation>GO111MODULE у системі=%1</translation>
+    </message>
+    <message>
+        <source>System GO111MODULE is unset</source>
+        <translation>Змінну GO111MODULE у системі не задано.</translation>
+    </message>
+    <message>
+        <source>One directory per line. Leave blank to inherit GOPATH from Go.</source>
+        <translation>Один каталог у рядку. Залиште порожнім, щоб використовувати GOPATH із середовища Go.</translation>
     </message>
 </context>
 <context>
@@ -3089,74 +2893,6 @@ Success: %2.</oldsource>
         <location filename="src/plugins/gopls/goplsplugin.cpp" line="1079"/>
         <source>New name:</source>
         <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>HtmlPreview</name>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="74"/>
-        <source>Page Style</source>
-        <translation>Стиль сторінки</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="79"/>
-        <source>Reload</source>
-        <translation>Перезавантажити</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="80"/>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="386"/>
-        <source>Export Html</source>
-        <translation>Експорт HTML</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="81"/>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="418"/>
-        <source>Export PDF</source>
-        <translation>Експортувати в PDF</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="82"/>
-        <source>Print Preview</source>
-        <translation>Попередній перегляд друку</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="85"/>
-        <source>Synchronize preview and code scrollbars</source>
-        <translation>Синхронізувати гортання перегляду та коду</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="91"/>
-        <source>Config</source>
-        <translation type="unfinished">Конфігурація</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="171"/>
-        <source>Plain HTML</source>
-        <translation>Чистий HTML</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="394"/>
-        <source>Export Failed</source>
-        <translation type="unfinished">Експорт не виконано</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="88"/>
-        <source>Automatically display preview</source>
-        <oldsource>Automatically Display Preview</oldsource>
-        <translation>Автоматично показувати перегляд</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="102"/>
-        <source>HTML Preview</source>
-        <oldsource>Html Preview</oldsource>
-        <translation>Попередній перегляд HTML</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="395"/>
-        <source>Could not open %1 for writing!</source>
-        <oldsource>Can not write file %1</oldsource>
-        <translation>Неможливо відкрити %1 для запису!</translation>
     </message>
 </context>
 <context>
@@ -3785,6 +3521,130 @@ Success: %2.</oldsource>
         <source>Failed to start process</source>
         <translation>Не вдалося запустити процес</translation>
     </message>
+    <message>
+        <source>Build and Run</source>
+        <translation>Зібрати та запустити</translation>
+    </message>
+    <message>
+        <source>Build Package</source>
+        <translation>Зібрати пакунок</translation>
+    </message>
+    <message>
+        <source>Test Package</source>
+        <translation>Перевірити пакунок</translation>
+    </message>
+    <message>
+        <source>Run Options</source>
+        <translation>Варіанти запуску</translation>
+    </message>
+    <message>
+        <source>Build Options</source>
+        <translation>Варіанти збирання</translation>
+    </message>
+    <message>
+        <source>Test Options</source>
+        <translation>Варіанти тестування</translation>
+    </message>
+    <message>
+        <source>Code Tools</source>
+        <translation>Інструменти для коду</translation>
+    </message>
+    <message>
+        <source>Go Modules</source>
+        <translation>Модулі Go</translation>
+    </message>
+    <message>
+        <source>Run Existing Binary</source>
+        <translation>Запустити зібрану програму</translation>
+    </message>
+    <message>
+        <source>Run in Terminal</source>
+        <translation>Запустити в терміналі</translation>
+    </message>
+    <message>
+        <source>Run Current File</source>
+        <translation>Запустити поточний файл</translation>
+    </message>
+    <message>
+        <source>Build All Packages</source>
+        <translation>Зібрати всі пакунки</translation>
+    </message>
+    <message>
+        <source>Force Rebuild</source>
+        <translation>Примусово перебудувати</translation>
+    </message>
+    <message>
+        <source>Build Current File</source>
+        <translation>Зібрати поточний файл</translation>
+    </message>
+    <message>
+        <source>Install Package</source>
+        <translation>Встановити пакунок</translation>
+    </message>
+    <message>
+        <source>Clean Build Files</source>
+        <translation>Очистити файли збирання</translation>
+    </message>
+    <message>
+        <source>Test All Packages</source>
+        <translation>Перевірити всі пакунки</translation>
+    </message>
+    <message>
+        <source>Test Current File</source>
+        <translation>Перевірити поточний файл</translation>
+    </message>
+    <message>
+        <source>Run Benchmarks</source>
+        <translation>Запустити тести швидкодії</translation>
+    </message>
+    <message>
+        <source>Build Test Binary</source>
+        <translation>Зібрати тестову програму</translation>
+    </message>
+    <message>
+        <source>Show Coverage Summary</source>
+        <translation>Показати зведення покриття</translation>
+    </message>
+    <message>
+        <source>Show Coverage in Browser</source>
+        <translation>Показати покриття в браузері</translation>
+    </message>
+    <message>
+        <source>Format Package</source>
+        <translation>Форматувати пакунок</translation>
+    </message>
+    <message>
+        <source>Run Go Vet</source>
+        <translation>Запустити Go Vet</translation>
+    </message>
+    <message>
+        <source>Generate Code</source>
+        <translation>Згенерувати код</translation>
+    </message>
+    <message>
+        <source>Run Make</source>
+        <translation>Запустити Make</translation>
+    </message>
+    <message>
+        <source>Initialize Module</source>
+        <translation>Ініціалізувати модуль</translation>
+    </message>
+    <message>
+        <source>Tidy Dependencies</source>
+        <translation>Упорядкувати залежності</translation>
+    </message>
+    <message>
+        <source>Verify Dependencies</source>
+        <translation>Перевірити залежності</translation>
+    </message>
+    <message>
+        <source>Show Dependency Graph</source>
+        <translation>Показати граф залежностей</translation>
+    </message>
+    <message>
+        <source>Vendor Dependencies</source>
+        <translation>Скопіювати залежності до vendor</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuildOption</name>
@@ -3899,6 +3759,18 @@ Success: %2.</oldsource>
         <location filename="src/plugins/litedebug/litedebug.cpp" line="136"/>
         <source>Remove All Breakpoints</source>
         <translation>Видалити всі точки зупинки</translation>
+    </message>
+    <message>
+        <source>Debug Tests</source>
+        <translation>Налагодити тести</translation>
+    </message>
+    <message>
+        <source>Breakpoints</source>
+        <translation>Точки зупину</translation>
+    </message>
+    <message>
+        <source>Debugger</source>
+        <translation>Налагоджувач</translation>
     </message>
 </context>
 <context>
@@ -4338,6 +4210,14 @@ Success: %2.</oldsource>
         <source>Line: </source>
         <translation>Рядок: </translation>
     </message>
+    <message>
+        <source>Go To</source>
+        <translation>Перейти до</translation>
+    </message>
+    <message>
+        <source>Document Options</source>
+        <translation>Параметри документа</translation>
+    </message>
 </context>
 <context>
     <name>LiteEditorFileFactory</name>
@@ -4641,6 +4521,58 @@ Success: %2.</oldsource>
         <location filename="src/plugins/liteenv/liteenvoption.cpp" line="234"/>
         <source>Environment ID:</source>
         <translation>Ідентифікатор оточення:</translation>
+    </message>
+    <message>
+        <source>Environment Variables</source>
+        <translation>Змінні середовища</translation>
+    </message>
+    <message>
+        <source>Override one environment variable per line using NAME=value.</source>
+        <translation>Перевизначайте по одній змінній середовища в рядку у форматі ІМ’Я=значення.</translation>
+    </message>
+    <message>
+        <source>Leave blank to inherit the system environment.</source>
+        <translation>Залиште порожнім, щоб успадкувати системне середовище.</translation>
+    </message>
+    <message>
+        <source>Go Environment Variables</source>
+        <translation>Змінні середовища Go</translation>
+    </message>
+    <message>
+        <source>LiteIDE Environment Variables</source>
+        <translation>Змінні середовища LiteIDE</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Назва</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Значення</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Додати…</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Змінити…</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Вилучити</translation>
+    </message>
+    <message>
+        <source>Add Variable</source>
+        <translation>Додати змінну</translation>
+    </message>
+    <message>
+        <source>Edit Variable</source>
+        <translation>Змінити змінну</translation>
+    </message>
+    <message>
+        <source>Remove a variable to inherit its default value.</source>
+        <translation>Вилучіть змінну, щоб успадкувати типове значення.</translation>
     </message>
 </context>
 <context>
@@ -5105,6 +5037,134 @@ Do you want to replace it?</source>
         <source>Options</source>
         <oldsource>Options Page</oldsource>
         <translation>Параметри</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>Загальні</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Вигляд</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Редактор</translation>
+    </message>
+    <message>
+        <source>Build and Run</source>
+        <translation>Збирання та запуск</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Інше</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation>Тема</translation>
+    </message>
+    <message>
+        <source>Editor Font</source>
+        <translation>Шрифт редактора</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Компонування</translation>
+    </message>
+    <message>
+        <source>Application</source>
+        <translation>Застосунок</translation>
+    </message>
+    <message>
+        <source>Behavior</source>
+        <translation>Поведінка</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Вивід</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Термінал</translation>
+    </message>
+    <message>
+        <source>Quick Open</source>
+        <translation>Швидке відкриття</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Символи</translation>
+    </message>
+    <message>
+        <source>Go Navigation</source>
+        <translation>Навігація в Go</translation>
+    </message>
+    <message>
+        <source>GOPATH and Modules</source>
+        <translation>GOPATH і модулі</translation>
+    </message>
+    <message>
+        <source>Language Server</source>
+        <translation>Мовний сервер</translation>
+    </message>
+    <message>
+        <source>Formatting</source>
+        <translation>Форматування</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation>Збирання</translation>
+    </message>
+    <message>
+        <source>Debug</source>
+        <translation>Налагодження</translation>
+    </message>
+    <message>
+        <source>Go Toolchain</source>
+        <translation>Ланцюжок інструментів Go</translation>
+    </message>
+    <message>
+        <source>Environment Variables</source>
+        <translation>Змінні середовища</translation>
+    </message>
+    <message>
+        <source>Go Environment Variables</source>
+        <translation>Змінні середовища Go</translation>
+    </message>
+    <message>
+        <source>LiteIDE Environment Variables</source>
+        <translation>Змінні середовища LiteIDE</translation>
+    </message>
+    <message>
+        <source>Startup and Session</source>
+        <translation>Запуск і сеанс</translation>
+    </message>
+    <message>
+        <source>Keyboard Shortcuts</source>
+        <translation>Клавіатурні скорочення</translation>
+    </message>
+    <message>
+        <source>Theme and Layout</source>
+        <translation>Тема й компонування</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation>Шрифти</translation>
+    </message>
+    <message>
+        <source>Editing and Saving</source>
+        <translation>Редагування та збереження</translation>
+    </message>
+    <message>
+        <source>Display and Navigation</source>
+        <translation>Відображення та навігація</translation>
+    </message>
+    <message>
+        <source>Code Assistance</source>
+        <translation>Допомога в написанні коду</translation>
+    </message>
+    <message>
+        <source>File Types</source>
+        <translation>Типи файлів</translation>
     </message>
 </context>
 <context>

@@ -154,9 +154,15 @@ LiteDebug::LiteDebug(LiteApi::IApplication *app, QObject *parent) :
 
     m_debugMenu = m_liteApp->actionManager()->loadMenu(ID_MENU_DEBUG);
 
-    m_debugMenu->addAction(m_startDebugExternal);
-    m_debugMenu->addSeparator();
     m_debugMenu->addAction(m_startDebugAct);
+    if (auto *test = m_debugMenu->addAction(tr("Debug Tests"), this, &LiteDebug::startDebugTest)) {
+        connect(m_debugMenu, &QMenu::aboutToShow, test, [this, test] {
+            auto *build = m_liteBuild ? m_liteBuild->buildManager()->currentBuild() : nullptr;
+            auto *action = build ? build->findAction(QStringLiteral("DebugTest")) : nullptr;
+            test->setEnabled(action && action->isDebug() && m_debugger && !m_debugger->isRunning());
+        });
+    }
+    m_debugMenu->addAction(m_startDebugExternal);
     m_debugMenu->addAction(m_continueAct);
     m_debugMenu->addAction(m_stopDebugAct);
     m_debugMenu->addSeparator();
@@ -165,6 +171,8 @@ LiteDebug::LiteDebug(LiteApi::IApplication *app, QObject *parent) :
     m_debugMenu->addAction(m_stepOverAct);
     m_debugMenu->addAction(m_stepOutAct);
     m_debugMenu->addAction(m_runToLineAct);
+    auto *breakpoints = m_debugMenu->addMenu(tr("Breakpoints"));
+    breakpoints->addActions({m_switchBreakAct, m_removeAllBreakAct});
 
     connect(m_manager,SIGNAL(currentDebuggerChanged(LiteApi::IDebugger*)),this,SLOT(setDebugger(LiteApi::IDebugger*)));
     connect(m_liteApp,SIGNAL(loaded()),this,SLOT(appLoaded()));
@@ -216,25 +224,29 @@ void LiteDebug::appLoaded()
         markManager->registerMark(BreakPointMarkType,QIcon("icon:litedebug/images/breakmark.png"));
         markManager->registerMark(CurrentLineMarkType,QIcon("icon:litedebug/images/linemark.png"));
     }
-    //QMenu *menu = new QMenu(tr("Select Debug"));
-    QActionGroup *group = new QActionGroup(this);
-    QString mimeType = m_liteApp->settings()->value(LITEDEBUG_CURDEBUGGER,"debugger/delve").toString();
-    foreach (LiteApi::IDebugger *debug, m_manager->debuggerList()) {
-        QAction *act = new QAction(debug->mimeType(),this);
-        act->setObjectName(debug->mimeType());
-        act->setCheckable(true);
-        group->addAction(act);
-        if (mimeType == debug->mimeType()) {
-            act->setChecked(true);
-            m_manager->setCurrentDebugger(debug);
-        }
+    const auto debuggers = m_manager->debuggerList();
+    if (debuggers.isEmpty()) {
+        return;
     }
-   // menu->addActions(group->actions());
-    connect(group,SIGNAL(triggered(QAction*)),this,SLOT(selectedDebug(QAction*)));
-    QAction *first = m_debugMenu->actions().at(0);
-    //m_debugMenu->insertMenu(first,menu);
-    m_debugMenu->insertActions(first,group->actions());
-    m_debugMenu->insertSeparator(first);
+    const QString mimeType = m_liteApp->settings()->value(LITEDEBUG_CURDEBUGGER, "debugger/delve").toString();
+    auto *current = m_manager->findDebugger(mimeType);
+    if (!current) {
+        current = debuggers.constFirst();
+    }
+    m_manager->setCurrentDebugger(current);
+    if (debuggers.size() > 1) {
+        auto *menu = m_debugMenu->addMenu(tr("Debugger"));
+        auto *group = new QActionGroup(menu);
+        for (auto *debugger : debuggers) {
+            const QString id = debugger->mimeType();
+            auto *action = menu->addAction(id.section(QLatin1Char('/'), -1));
+            action->setObjectName(id);
+            action->setCheckable(true);
+            action->setChecked(debugger == current);
+            group->addAction(action);
+        }
+        connect(group, &QActionGroup::triggered, this, &LiteDebug::selectedDebug);
+    }
 }
 
 void LiteDebug::selectedDebug(QAction *act)
@@ -260,13 +272,7 @@ void LiteDebug::editorCreated(LiteApi::IEditor *editor)
         return;
     }
 
-    QMenu *menu = LiteApi::getEditMenu(editor);
-    if (menu) {
-        menu->addSeparator();
-        menu->addAction(m_switchBreakAct);
-        menu->addAction(m_removeAllBreakAct);
-    }
-    menu = LiteApi::getContextMenu(editor);
+    QMenu *menu = LiteApi::getContextMenu(editor);
     if (menu) {
         menu->addSeparator();
         menu->addAction(m_switchBreakAct);
@@ -506,6 +512,18 @@ void LiteDebug::startDebug()
             m_liteBuild->execBuildAction(build,act);
             return;
         }
+    }
+}
+
+void LiteDebug::startDebugTest()
+{
+    if (!m_liteBuild || !m_debugger || m_debugger->isRunning()) {
+        return;
+    }
+    auto *build = m_liteBuild->buildManager()->currentBuild();
+    auto *action = build ? build->findAction(QStringLiteral("DebugTest")) : nullptr;
+    if (action && action->isDebug()) {
+        m_liteBuild->execBuildAction(build, action);
     }
 }
 

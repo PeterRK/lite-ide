@@ -71,7 +71,7 @@ public:
     QAction  *spacerAct;
     SplitDockWidget *dock1;
     SplitDockWidget *dock2;
-    QMap<QAction*,QWidget*> m_actionWidgetMap;
+    QMap<QAction*,QAction*> m_tabActions;
     bool bHideToolBar;
 };
 

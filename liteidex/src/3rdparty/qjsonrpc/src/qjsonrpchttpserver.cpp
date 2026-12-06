@@ -1,11 +1,7 @@
 #include <QStringList>
 #include <QDateTime>
 
-#if QT_VERSION >= 0x050000
 #include <QJsonDocument>
-#else
-#include "json/qjsondocument.h"
-#endif
 
 #include "qjsonrpcsocket.h"
 #include "qjsonrpcmessage.h"
@@ -301,11 +297,7 @@ void QJsonRpcHttpServer::setSslConfiguration(const QSslConfiguration &config)
     d->sslConfiguration = config;
 }
 
-#if QT_VERSION >= 0x050000
 void QJsonRpcHttpServer::incomingConnection(qintptr socketDescriptor)
-#else
-void QJsonRpcHttpServer::incomingConnection(int socketDescriptor)
-#endif
 {
     Q_D(QJsonRpcHttpServer);
     QJsonRpcHttpServerSocket *socket = new QJsonRpcHttpServerSocket(this);

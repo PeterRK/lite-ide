@@ -30,11 +30,7 @@
 #include <QTextDocument>
 #include <QAbstractItemView>
 #include <QApplication>
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QScreen>
-#else
-#include <QDesktopWidget>
-#endif
 #include <QLabel>
 #include <QHBoxLayout>
 #include <QPlainTextEdit>
@@ -485,7 +481,7 @@ void GolangCode::currentEnvChanged(LiteApi::IEnv*)
 
     m_gocodeCmd = FileUtil::lookupGoBin("gocode",m_liteApp,env,true);
     if (m_gocodeCmd.isEmpty()) {
-         m_liteApp->appendLog("GolangCode","gocode was not found on system PATH (hint: is gocode installed? \"go install github.com/visualfc/gocode@latest\")",true);
+        m_liteApp->appendLog("GolangCode", "gocode was not found; legacy completion is unavailable");
     } else {
          m_liteApp->appendLog("GolangCode",QString("Found gocode at %1").arg(m_gocodeCmd));
     }
@@ -843,16 +839,7 @@ ImportPkgTip::~ImportPkgTip()
 
 void ImportPkgTip::showPkgHint(int startpos, const QStringList &pkg, QPlainTextEdit *ed)
 {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     const QRect screen = ed->screen()->availableGeometry();
-#else
-    const QDesktopWidget *desktop = QApplication::desktop();
-#ifdef Q_WS_MAC
-    const QRect screen = desktop->availableGeometry(desktop->screenNumber(ed));
-#else
-    const QRect screen = desktop->screenGeometry(desktop->screenNumber(ed));
-#endif
-#endif
     m_pkg = pkg;
     m_startPos = startpos;
     m_enterPressed = false;

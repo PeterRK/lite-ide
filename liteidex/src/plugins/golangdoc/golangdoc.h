@@ -45,8 +45,6 @@ class ProcessEx;
 class DocumentBrowser;
 class QSortFilterProxyModel;
 class GolangApi;
-class FindDocWidget;
-class FindApiWidget;
 
 class ListViewEx : public QListView
 {
@@ -67,10 +65,6 @@ public slots:
     virtual void openUrl(const QUrl &url, const QVariant &addin = QVariant());
     virtual void activeBrowser();
 public slots:
-    //void rebuildApiData();
-    void appLoaded();
-    void toggledApiSearchWindow(bool);
-    void toggledDocSearchWindow(bool);
     void loadEnv();
     void loadGoroot();
     void currentEnvChanged(LiteApi::IEnv*);
@@ -83,8 +77,6 @@ public slots:
     void godocFinish(bool,int,QString);
     void highlighted(const QUrl &url);
     void documentLoaded();
-    void anchorChanged(const QString &anchor);
-    void openApiUrl(QStringList);
 protected:
     QUrl parserUrl(const QUrl &url);
     void openUrlList(const QUrl &url);
@@ -99,8 +91,6 @@ protected:
     QVariant m_openUrlAddin;
     QUrl    m_lastUrl;
     QString m_lastPath;
-    FindDocWidget *m_findDocWidget;
-    FindApiWidget *m_findApiWidget;
     DocumentBrowser *m_docBrowser;
     QComboBox *m_godocFindComboBox;
     ProcessEx  *m_findProcess;
@@ -114,10 +104,7 @@ protected:
     //QString m_godocCmd;
     QStringList m_targetList;
     QMap<QString,QString> m_pathFileMap;
-    QAction *m_apiSearchWindowAct;
-    QAction *m_docSearchWindowAct;
     QMenu   *m_configMenu;
-    QString m_docFind;
 };
 
 #endif // GOLANGDOC_H

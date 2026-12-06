@@ -29,6 +29,7 @@
 #include "qtc_editutil/filterlineedit.h"
 
 class GolangAstItem;
+class QJsonArray;
 class QStandardItemModel;
 class QSortFilterProxyModel;
 
@@ -39,6 +40,7 @@ public:
     explicit AstWidget(bool outline, LiteApi::IApplication *app, QWidget *parent = 0);
 public:
     void clear();
+    void updateDocumentSymbols(const QJsonArray &symbols, const QString &fileName);
     void updateModel(const QByteArray &data, const QByteArray &sep);
     void setWorkPath(const QString &path) {
         m_workPath = path;
@@ -48,6 +50,8 @@ public:
     }
     GolangAstItem *astItemFromIndex(QModelIndex index);
     SymbolTreeView *tree() { return m_tree; }
+    static void parseDocumentSymbols(QStandardItemModel *model, const QJsonArray &symbols,
+                                     const QString &fileName, bool flat);
     static void parserModel(QStandardItemModel *model, const QByteArray &data, const QByteArray &sep, bool flatMode, bool skipimport);
     bool trySyncIndex(const QString &filePath, int line, int column);
     void findModelIndex(const QModelIndex &parent, const QString &fileName, int line, int column, QModelIndexList &finds);
@@ -62,6 +66,7 @@ public slots:
     void enterKeyPressed(const QModelIndex &index);
 protected:
     void gotoItemDefinition(GolangAstItem *item);
+    void restoreTreeState(SymbolTreeState &state);
     bool                m_bOutline;
     bool                m_bFirst;    
     SymbolTreeView     *m_tree;

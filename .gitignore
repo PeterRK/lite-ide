@@ -1,4 +1,5 @@
 /build-liteidex-Desktop*
+/build/qt6/
 # C++ objects and libs
 
 *.slo

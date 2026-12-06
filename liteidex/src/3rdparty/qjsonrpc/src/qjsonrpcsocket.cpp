@@ -2,11 +2,7 @@
 #include <QEventLoop>
 #include <QDebug>
 
-#if QT_VERSION >= 0x050000
 #include <QJsonDocument>
-#else
-#include "json/qjsondocument.h"
-#endif
 
 #include "qjsonrpcservice.h"
 #include "qjsonrpcservicereply_p.h"
@@ -72,11 +68,7 @@ void QJsonRpcSocketPrivate::writeData(const QJsonRpcMessage &message)
 {
     Q_Q(QJsonRpcSocket);
     QJsonDocument doc = QJsonDocument(message.toObject());
-#if QT_VERSION >= 0x050100 || QT_VERSION <= 0x050000
     QByteArray data = doc.toJson(QJsonDocument::Compact);
-#else
-    QByteArray data = doc.toJson();
-#endif
 
     device.data()->write(data);
     qJsonRpcDebug() << "sending(" << q << "): " << data;

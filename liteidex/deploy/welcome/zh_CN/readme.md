@@ -7,6 +7,8 @@ LiteIDE X
 
 _LiteIDE 是一个轻量级的开源跨平台 Go语言 IDE._
 
+本分支集中维护 Go 代码高亮、格式化、跨模块跳转和一键编译运行。核心版已移除 FakeVim，原有 Vim 操作模式和初始化命令不再生效。
+
 * 版本: X38.4
 * 作者: [七叶 (visualfc)](mailto:visualfc@gmail.com)
 
@@ -38,9 +40,8 @@ _LiteIDE 是一个轻量级的开源跨平台 Go语言 IDE._
 	* 使用标准 Go 工具编译和测试
 	* 自定义 GOPATH 支持 系统定义、IDE 定义和项目定义
 	* 自定义项目编译配置
-	* Go 包浏览器
-	* Go 类视图和大纲
-	* Go 文档搜索和 API 索引
+	* Go 文件大纲
+	* Go 包文档
 	* 代码导航和信息提示
 	* 代码查找引用
 	* 代码重构和恢复
@@ -57,9 +58,8 @@ _LiteIDE 是一个轻量级的开源跨平台 Go语言 IDE._
 * OpenBSD 5.6 or higher (64-bit)
 
 ### LiteIDE 命令行
-	liteide [files|folder] [--select-env id] [--local-setting] [--user-setting] [--reset-setting]
+	liteide [files|folder] [--local-setting] [--user-setting] [--reset-setting]
 	 
-	--select-env [system|win32|cross-linux64|...]     选择初始环境ID
 	--local-setting   强制使用本地配置
 	--user-setting    强制使用用户配置
 	--reset-setting   重置当前配置 ( 清除配置文件 )

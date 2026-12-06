@@ -27,6 +27,7 @@
 #define ID_MENU_FILE "menu/file"
 #define ID_MENU_RECENT "menu/recent"
 #define ID_MENU_VIEW "menu/view"
+#define ID_MENU_TOOL_WINDOWS "menu/view/toolwindows"
 #define ID_MENU_EDIT "menu/edit"
 #define ID_MENU_FIND "menu/find"
 #define ID_MENU_TOOLS "menu/tools"

@@ -41,6 +41,7 @@ class FilterLineEdit : public FancyLineEdit
     Q_OBJECT
 public:
     explicit FilterLineEdit(int dly,QWidget *parent = 0);
+    void applyPendingFilter();
 
 signals:
     void filterChanged(const QString &);

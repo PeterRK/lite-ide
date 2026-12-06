@@ -51,7 +51,3 @@ bool GolangEditPlugin::load(LiteApi::IApplication *app)
     new GolangEdit(app,this);
     return true;
 }
-
-#if QT_VERSION < 0x050000
-Q_EXPORT_PLUGIN2(PluginFactory,PluginFactory)
-#endif

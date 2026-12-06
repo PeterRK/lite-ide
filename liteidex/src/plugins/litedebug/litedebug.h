@@ -67,6 +67,7 @@ public slots:
     void currentEditorChanged(LiteApi::IEditor*);
     void startDebugExternal();
     virtual void startDebug();
+    void startDebugTest();
     virtual void continueRun();
     virtual void runToLine();
     virtual void stopDebug();

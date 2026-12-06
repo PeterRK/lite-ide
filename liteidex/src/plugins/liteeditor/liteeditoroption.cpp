@@ -82,11 +82,7 @@ LiteEditorOption::LiteEditorOption(LiteApi::IApplication *app,QObject *parent) :
     ui->mimeTreeView->setModel(m_mimeModel);
     ui->mimeTreeView->setRootIsDecorated(false);
 
-#if QT_VERSION >= 0x050000
     ui->mimeTreeView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
-#else
-    ui->mimeTreeView->header()->setResizeMode(QHeaderView::ResizeToContents);
-#endif
 
 }
 

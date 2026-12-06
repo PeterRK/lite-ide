@@ -85,11 +85,7 @@ LiteAppOption::LiteAppOption(LiteApi::IApplication *app,QObject *parent) :
     m_keysModel->setHeaderData(3,Qt::Horizontal,tr("NativeText"));
     m_keysModel->setHeaderData(4,Qt::Horizontal,tr("Standard"));
     ui->keysTreeView->setModel(m_keysModel);  
-#if QT_VERSION >= 0x050000
     ui->keysTreeView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
-#else
-    ui->keysTreeView->header()->setResizeMode(QHeaderView::ResizeToContents);
-#endif
 #ifndef Q_OS_MAC
     ui->keysTreeView->header()->hideSection(3);
 #endif

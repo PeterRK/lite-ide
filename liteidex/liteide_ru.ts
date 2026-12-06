@@ -190,6 +190,18 @@ LiteIDE это простая кросплатформенная среда ра
         <source>&amp;Debug</source>
         <translation>&amp;Отладка</translation>
     </message>
+    <message>
+        <source>Open &amp;Recent</source>
+        <translation>Открыть &amp;недавние</translation>
+    </message>
+    <message>
+        <source>Toolbars</source>
+        <translation>Панели инструментов</translation>
+    </message>
+    <message>
+        <source>Tool Windows</source>
+        <translation>Окна инструментов</translation>
+    </message>
 </context>
 <context>
     <name>AstWidget</name>
@@ -642,6 +654,22 @@ LiteIDE это простая кросплатформенная среда ра
         <source>GOPATH information</source>
         <translation>Информация о GOPATH</translation>
     </message>
+    <message>
+        <source>Effective GOPATH</source>
+        <translation>Действующий GOPATH</translation>
+    </message>
+    <message>
+        <source>Project GOPATH</source>
+        <translation>GOPATH проекта</translation>
+    </message>
+    <message>
+        <source>One directory per line. Leave blank to inherit the global GOPATH.</source>
+        <translation>Один каталог на строку. Оставьте пустым, чтобы унаследовать глобальный GOPATH.</translation>
+    </message>
+    <message>
+        <source>Remove Override</source>
+        <translation>Удалить переопределение</translation>
+    </message>
 </context>
 <context>
     <name>CreateDirDialog</name>
@@ -1051,242 +1079,6 @@ LiteIDE это простая кросплатформенная среда ра
         <location filename="src/plugins/golangpresent/exportdialog.ui" line="56"/>
         <source>ExportAndView</source>
         <translation>Экспортировать и просмотреть</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="194"/>
-        <source>Use Vim-style Editing</source>
-        <translation>Редактирования в стиле Vim</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="196"/>
-        <source>Read .vimrc</source>
-        <translation>Читать .vimrc</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="198"/>
-        <source>Path to .vimrc</source>
-        <translation>Путь к .vimrc</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal::FakeVimHandler</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="153"/>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="161"/>
-        <source>Unknown option: %1</source>
-        <translation>Неизвестный параметр: %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimactions.cpp" line="156"/>
-        <source>Argument must be positive: %1=%2</source>
-        <translation>Аргумент должен быть положительным: %1=%2</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="964"/>
-        <source>Mark &quot;%1&quot; not set.</source>
-        <translation>Метка «%1» не задана.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3553"/>
-        <source>%1%2%</source>
-        <translation>%1%2%</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3555"/>
-        <source>%1All</source>
-        <translation>%1Все</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="3569"/>
-        <source>Not implemented in FakeVim.</source>
-        <translation>Не реализовано в FakeVim.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5734"/>
-        <source>Unknown option:</source>
-        <translation>Неизвестный параметр:</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5745"/>
-        <source>Invalid argument:</source>
-        <translation>Неверный аргумент:</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5748"/>
-        <source>Trailing characters:</source>
-        <translation>Завершающие символы:</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5831"/>
-        <source>Move lines into themselves.</source>
-        <translation>Перемещать строки в себя.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5875"/>
-        <source>%n lines moved.</source>
-        <translation>
-            <numerusform>Перемещена %n строка.</numerusform>
-            <numerusform>Перемещено %n строки.</numerusform>
-            <numerusform>Перемещено %n строк.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5935"/>
-        <source>File &quot;%1&quot; exists (add ! to override)</source>
-        <translation>Файл «%1» существует (добавьте ! для перезаписи)</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5949"/>
-        <source>Cannot open file &quot;%1&quot; for writing</source>
-        <translation>Невозможно открыть файл «%1» для записи</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5955"/>
-        <source>&quot;%1&quot; %2 %3L, %4C written.</source>
-        <translation>&quot;%1&quot; %2 %3L, %4C записано.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5964"/>
-        <source>Cannot open file &quot;%1&quot; for reading</source>
-        <translation>Невозможно открыть файл «%1» для чтения</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5993"/>
-        <source>&quot;%1&quot; %2L, %3C</source>
-        <translation>&quot;%1&quot; %2L, %3C</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6020"/>
-        <source>%n lines filtered.</source>
-        <translation>
-            <numerusform>Отфильтрована %n строка.</numerusform>
-            <numerusform>Отфильтровано %n строки.</numerusform>
-            <numerusform>Отфильтровано %n строк.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6108"/>
-        <source>Cannot open file %1</source>
-        <translation>Невозможно открыть файл %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6274"/>
-        <source>Invalid regular expression: %1</source>
-        <translation>Неверное регулярное выражение: %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6310"/>
-        <source>Pattern not found: %1</source>
-        <translation>Шаблон не найден: %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6314"/>
-        <source>Search hit BOTTOM, continuing at TOP.</source>
-        <translation>Поиск достиг НИЗА и продолжен с ВЕРХА.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6315"/>
-        <source>Search hit TOP, continuing at BOTTOM.</source>
-        <translation>Поиск достиг ВЕРХА и продолжен с НИЗА.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6320"/>
-        <source>Search hit BOTTOM without match for: %1</source>
-        <translation>Поиск достиг НИЗА, не найдено совпадений с: %1</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6321"/>
-        <source>Search hit TOP without match for: %1</source>
-        <translation>Поиск достиг ВЕРХА, не найдено совпадений с: %1</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6428"/>
-        <source>%n lines indented.</source>
-        <translation>
-            <numerusform>Сделаны отступы для %n строки.</numerusform>
-            <numerusform>Сделаны отступы для %n строк.</numerusform>
-            <numerusform>Сделаны отступы для %n строк.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6485"/>
-        <source>%n lines %1ed %2 time.</source>
-        <translation>
-            <numerusform>%n строка %1 %2 раз(а).</numerusform>
-            <numerusform>%n строки %1 %2 раз(а).</numerusform>
-            <numerusform>%n строк %1 %2 раз(а).</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7058"/>
-        <source>%n lines yanked.</source>
-        <translation>
-            <numerusform>Скопирована %n строка.</numerusform>
-            <numerusform>Скопировано %n строки.</numerusform>
-            <numerusform>Скопировано %n строк.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7763"/>
-        <source>Already at oldest change.</source>
-        <translation>Уже на старейшем изменении.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="7764"/>
-        <source>Already at newest change.</source>
-        <translation>Уже на новейшем изменении.</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVim::Internal::FakeVimHandler::Private</name>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="2803"/>
-        <source>Recursive mapping</source>
-        <translation>Рекурсивное связывание</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="4210"/>
-        <source>Type Alt-V, Alt-V to quit FakeVim mode.</source>
-        <translation>Type Alt-V, Alt-V to quit FakeVim mode.</translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="5956"/>
-        <source> [New] </source>
-        <translation> [Новый] </translation>
-    </message>
-    <message>
-        <location filename="src/3rdparty/fakevim/fakevim/fakevimhandler.cpp" line="6181"/>
-        <source>Not an editor command: %1</source>
-        <translation>Не команда редактора: %1</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVimEdit</name>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimedit.cpp" line="68"/>
-        <source>Use FakeVim Editing</source>
-        <translation>Использовать редактирование FakeVim</translation>
-    </message>
-</context>
-<context>
-    <name>FakeVimEditOption</name>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="14"/>
-        <source>Form</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="20"/>
-        <source>FakeVim initialization command list (# start is comment):</source>
-        <translation>Список команд инициализации FakeVim (с # начинаются комментарии):</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/fakevimedit/fakevimeditoption.ui" line="28"/>
-        <source>Load default init command list</source>
-        <translation>Загрузить стандартные команды</translation>
     </message>
 </context>
 <context>
@@ -2791,7 +2583,7 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <location filename="src/plugins/golangpackage/golangpackageoption.ui" line="35"/>
         <source>Go Modules</source>
-        <translation type="unfinished">Модули Go</translation>
+        <translation>Модули Go</translation>
     </message>
     <message>
         <location filename="src/plugins/golangpackage/golangpackageoption.ui" line="78"/>
@@ -2852,6 +2644,18 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="src/plugins/golangpackage/golangpackageoption.ui" line="240"/>
         <source>Clear</source>
         <translation type="unfinished">Очистить</translation>
+    </message>
+    <message>
+        <source>System GO111MODULE=%1</source>
+        <translation>GO111MODULE в системе=%1</translation>
+    </message>
+    <message>
+        <source>System GO111MODULE is unset</source>
+        <translation>Переменная GO111MODULE в системе не задана.</translation>
+    </message>
+    <message>
+        <source>One directory per line. Leave blank to inherit GOPATH from Go.</source>
+        <translation>Один каталог на строку. Оставьте пустым, чтобы использовать GOPATH из окружения Go.</translation>
     </message>
 </context>
 <context>
@@ -3076,74 +2880,6 @@ Success: %2.</oldsource>
         <location filename="src/plugins/gopls/goplsplugin.cpp" line="1079"/>
         <source>New name:</source>
         <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>HtmlPreview</name>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="74"/>
-        <source>Page Style</source>
-        <translation>Стиль страницы</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="79"/>
-        <source>Reload</source>
-        <translation>Обновить</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="80"/>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="386"/>
-        <source>Export Html</source>
-        <translation>Экспорт в HTML</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="81"/>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="418"/>
-        <source>Export PDF</source>
-        <translation>Экспортировать в PDF</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="82"/>
-        <source>Print Preview</source>
-        <translation>Предпросмотр печати</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="85"/>
-        <source>Synchronize preview and code scrollbars</source>
-        <translation>Синхронизировать положение кода и предпросмотра</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="91"/>
-        <source>Config</source>
-        <translation>Конфигурация</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="171"/>
-        <source>Plain HTML</source>
-        <translation>Чистый HTML</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="394"/>
-        <source>Export Failed</source>
-        <translation>Ошибка экспорта</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="88"/>
-        <source>Automatically display preview</source>
-        <oldsource>Automatically Display Preview</oldsource>
-        <translation>Автоматически показывать предпросмотр</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="102"/>
-        <source>HTML Preview</source>
-        <oldsource>Html Preview</oldsource>
-        <translation>Просмотр HTML</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/markdown/htmlpreview.cpp" line="395"/>
-        <source>Could not open %1 for writing!</source>
-        <oldsource>Can not write file %1</oldsource>
-        <translation>Невозможно открыть %1 для записи!</translation>
     </message>
 </context>
 <context>
@@ -3770,6 +3506,130 @@ Success: %2.</oldsource>
         <source>Use godoc View</source>
         <translation>Открыть Godoc</translation>
     </message>
+    <message>
+        <source>Build and Run</source>
+        <translation>Собрать и запустить</translation>
+    </message>
+    <message>
+        <source>Build Package</source>
+        <translation>Собрать пакет</translation>
+    </message>
+    <message>
+        <source>Test Package</source>
+        <translation>Протестировать пакет</translation>
+    </message>
+    <message>
+        <source>Run Options</source>
+        <translation>Варианты запуска</translation>
+    </message>
+    <message>
+        <source>Build Options</source>
+        <translation>Варианты сборки</translation>
+    </message>
+    <message>
+        <source>Test Options</source>
+        <translation>Варианты тестирования</translation>
+    </message>
+    <message>
+        <source>Code Tools</source>
+        <translation>Инструменты для кода</translation>
+    </message>
+    <message>
+        <source>Go Modules</source>
+        <translation>Модули Go</translation>
+    </message>
+    <message>
+        <source>Run Existing Binary</source>
+        <translation>Запустить готовую программу</translation>
+    </message>
+    <message>
+        <source>Run in Terminal</source>
+        <translation>Запустить в терминале</translation>
+    </message>
+    <message>
+        <source>Run Current File</source>
+        <translation>Запустить текущий файл</translation>
+    </message>
+    <message>
+        <source>Build All Packages</source>
+        <translation>Собрать все пакеты</translation>
+    </message>
+    <message>
+        <source>Force Rebuild</source>
+        <translation>Пересобрать принудительно</translation>
+    </message>
+    <message>
+        <source>Build Current File</source>
+        <translation>Собрать текущий файл</translation>
+    </message>
+    <message>
+        <source>Install Package</source>
+        <translation>Установить пакет</translation>
+    </message>
+    <message>
+        <source>Clean Build Files</source>
+        <translation>Очистить файлы сборки</translation>
+    </message>
+    <message>
+        <source>Test All Packages</source>
+        <translation>Протестировать все пакеты</translation>
+    </message>
+    <message>
+        <source>Test Current File</source>
+        <translation>Протестировать текущий файл</translation>
+    </message>
+    <message>
+        <source>Run Benchmarks</source>
+        <translation>Запустить тесты производительности</translation>
+    </message>
+    <message>
+        <source>Build Test Binary</source>
+        <translation>Собрать тестовую программу</translation>
+    </message>
+    <message>
+        <source>Show Coverage Summary</source>
+        <translation>Показать сводку покрытия</translation>
+    </message>
+    <message>
+        <source>Show Coverage in Browser</source>
+        <translation>Показать покрытие в браузере</translation>
+    </message>
+    <message>
+        <source>Format Package</source>
+        <translation>Форматировать пакет</translation>
+    </message>
+    <message>
+        <source>Run Go Vet</source>
+        <translation>Запустить Go Vet</translation>
+    </message>
+    <message>
+        <source>Generate Code</source>
+        <translation>Сгенерировать код</translation>
+    </message>
+    <message>
+        <source>Run Make</source>
+        <translation>Запустить Make</translation>
+    </message>
+    <message>
+        <source>Initialize Module</source>
+        <translation>Инициализировать модуль</translation>
+    </message>
+    <message>
+        <source>Tidy Dependencies</source>
+        <translation>Упорядочить зависимости</translation>
+    </message>
+    <message>
+        <source>Verify Dependencies</source>
+        <translation>Проверить зависимости</translation>
+    </message>
+    <message>
+        <source>Show Dependency Graph</source>
+        <translation>Показать граф зависимостей</translation>
+    </message>
+    <message>
+        <source>Vendor Dependencies</source>
+        <translation>Скопировать зависимости в vendor</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuildOption</name>
@@ -3884,6 +3744,18 @@ Success: %2.</oldsource>
         <location filename="src/plugins/litedebug/litedebug.cpp" line="136"/>
         <source>Remove All Breakpoints</source>
         <translation>Удалить все точки останова</translation>
+    </message>
+    <message>
+        <source>Debug Tests</source>
+        <translation>Отладить тесты</translation>
+    </message>
+    <message>
+        <source>Breakpoints</source>
+        <translation>Точки останова</translation>
+    </message>
+    <message>
+        <source>Debugger</source>
+        <translation>Отладчик</translation>
     </message>
 </context>
 <context>
@@ -4317,6 +4189,14 @@ Success: %2.</oldsource>
         <source>Line Wrap (MimeType)</source>
         <translation>Перенос строк (MimeType)</translation>
     </message>
+    <message>
+        <source>Go To</source>
+        <translation>Перейти к</translation>
+    </message>
+    <message>
+        <source>Document Options</source>
+        <translation>Параметры документа</translation>
+    </message>
 </context>
 <context>
     <name>LiteEditorFileFactory</name>
@@ -4619,6 +4499,58 @@ Success: %2.</oldsource>
         <location filename="src/plugins/liteenv/liteenvoption.cpp" line="234"/>
         <source>Environment ID:</source>
         <translation>Идентификатор окружения:</translation>
+    </message>
+    <message>
+        <source>Environment Variables</source>
+        <translation>Переменные окружения</translation>
+    </message>
+    <message>
+        <source>Override one environment variable per line using NAME=value.</source>
+        <translation>Переопределяйте по одной переменной окружения на строку в формате ИМЯ=значение.</translation>
+    </message>
+    <message>
+        <source>Leave blank to inherit the system environment.</source>
+        <translation>Оставьте пустым, чтобы унаследовать системное окружение.</translation>
+    </message>
+    <message>
+        <source>Go Environment Variables</source>
+        <translation>Переменные окружения Go</translation>
+    </message>
+    <message>
+        <source>LiteIDE Environment Variables</source>
+        <translation>Переменные окружения LiteIDE</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Имя</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Значение</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Добавить…</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Изменить…</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Add Variable</source>
+        <translation>Добавить переменную</translation>
+    </message>
+    <message>
+        <source>Edit Variable</source>
+        <translation>Изменить переменную</translation>
+    </message>
+    <message>
+        <source>Remove a variable to inherit its default value.</source>
+        <translation>Удалите переменную, чтобы использовать значение по умолчанию.</translation>
     </message>
 </context>
 <context>
@@ -5092,6 +5024,134 @@ Do you want to replace it?</source>
         <source>Options</source>
         <oldsource>Options Page</oldsource>
         <translation>Параметры</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>Общие</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Внешний вид</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Редактор</translation>
+    </message>
+    <message>
+        <source>Build and Run</source>
+        <translation>Сборка и запуск</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Другое</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation>Тема</translation>
+    </message>
+    <message>
+        <source>Editor Font</source>
+        <translation>Шрифт редактора</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Компоновка</translation>
+    </message>
+    <message>
+        <source>Application</source>
+        <translation>Приложение</translation>
+    </message>
+    <message>
+        <source>Behavior</source>
+        <translation>Поведение</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Вывод</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Терминал</translation>
+    </message>
+    <message>
+        <source>Quick Open</source>
+        <translation>Быстрое открытие</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Символы</translation>
+    </message>
+    <message>
+        <source>Go Navigation</source>
+        <translation>Навигация в Go</translation>
+    </message>
+    <message>
+        <source>GOPATH and Modules</source>
+        <translation>GOPATH и модули</translation>
+    </message>
+    <message>
+        <source>Language Server</source>
+        <translation>Языковой сервер</translation>
+    </message>
+    <message>
+        <source>Formatting</source>
+        <translation>Форматирование</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation>Сборка</translation>
+    </message>
+    <message>
+        <source>Debug</source>
+        <translation>Отладка</translation>
+    </message>
+    <message>
+        <source>Go Toolchain</source>
+        <translation>Инструменты Go</translation>
+    </message>
+    <message>
+        <source>Environment Variables</source>
+        <translation>Переменные окружения</translation>
+    </message>
+    <message>
+        <source>Go Environment Variables</source>
+        <translation>Переменные окружения Go</translation>
+    </message>
+    <message>
+        <source>LiteIDE Environment Variables</source>
+        <translation>Переменные окружения LiteIDE</translation>
+    </message>
+    <message>
+        <source>Startup and Session</source>
+        <translation>Запуск и сеанс</translation>
+    </message>
+    <message>
+        <source>Keyboard Shortcuts</source>
+        <translation>Сочетания клавиш</translation>
+    </message>
+    <message>
+        <source>Theme and Layout</source>
+        <translation>Тема и компоновка</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation>Шрифты</translation>
+    </message>
+    <message>
+        <source>Editing and Saving</source>
+        <translation>Редактирование и сохранение</translation>
+    </message>
+    <message>
+        <source>Display and Navigation</source>
+        <translation>Отображение и навигация</translation>
+    </message>
+    <message>
+        <source>Code Assistance</source>
+        <translation>Помощь при написании кода</translation>
+    </message>
+    <message>
+        <source>File Types</source>
+        <translation>Типы файлов</translation>
     </message>
 </context>
 <context>

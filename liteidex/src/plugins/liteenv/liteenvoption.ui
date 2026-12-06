@@ -2,76 +2,25 @@
 <ui version="4.0">
  <class>LiteEnvOption</class>
  <widget class="QWidget" name="LiteEnvOption">
-  <property name="geometry">
-   <rect>
-    <x>0</x>
-    <y>0</y>
-    <width>464</width>
-    <height>260</height>
-   </rect>
-  </property>
-  <property name="windowTitle">
-   <string>Form</string>
-  </property>
   <layout class="QVBoxLayout" name="verticalLayout">
+   <item><widget class="QLabel" name="inheritLabel">
+    <property name="text"><string>Remove a variable to inherit its default value.</string></property>
+    <property name="wordWrap"><bool>true</bool></property>
+   </widget></item>
    <item>
-    <widget class="QLabel" name="treeLabel">
-     <property name="text">
-      <string>Environment definition files:</string>
-     </property>
-     <property name="wordWrap">
-      <bool>true</bool>
-     </property>
+    <widget class="QTreeWidget" name="variables">
+     <property name="rootIsDecorated"><bool>false</bool></property>
+     <property name="alternatingRowColors"><bool>true</bool></property>
+     <column><property name="text"><string>Name</string></property></column>
+     <column><property name="text"><string>Value</string></property></column>
     </widget>
    </item>
-   <item>
-    <widget class="QTreeView" name="fileTreeView"/>
-   </item>
-   <item>
-    <layout class="QHBoxLayout" name="templateLayout">
-     <item>
-      <widget class="QPushButton" name="newButton">
-       <property name="sizePolicy"><sizepolicy hsizetype="Fixed" vsizetype="Preferred"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
-       <property name="text"><string>New User Environment</string></property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="deleteButton">
-       <property name="sizePolicy"><sizepolicy hsizetype="Fixed" vsizetype="Preferred"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
-       <property name="text"><string>Delete User Environment</string></property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="renameButton">
-       <property name="sizePolicy"><sizepolicy hsizetype="Fixed" vsizetype="Preferred"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
-       <property name="text"><string>Rename User Environment</string></property>
-      </widget>
-     </item>
-     <item>
-      <spacer name="horizontalSpacer">
-       <property name="orientation">
-        <enum>Qt::Orientation::Horizontal</enum>
-       </property>
-       <property name="sizeHint" stdset="0">
-        <size>
-         <width>40</width>
-         <height>20</height>
-        </size>
-       </property>
-      </spacer>
-     </item>
-    </layout>
-   </item>
-   <item>
-    <widget class="QLabel" name="label">
-     <property name="text">
-      <string>Environment changes will take effect after switching environments.</string>
-     </property>
-     <property name="wordWrap">
-      <bool>true</bool>
-     </property>
-    </widget>
-   </item>
+   <item><layout class="QHBoxLayout" name="buttons">
+    <item><widget class="QPushButton" name="addButton"><property name="text"><string>Add...</string></property></widget></item>
+    <item><widget class="QPushButton" name="editButton"><property name="text"><string>Edit...</string></property></widget></item>
+    <item><widget class="QPushButton" name="removeButton"><property name="text"><string>Remove</string></property></widget></item>
+    <item><spacer name="stretch"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>1</height></size></property></spacer></item>
+   </layout></item>
   </layout>
  </widget>
  <resources/>

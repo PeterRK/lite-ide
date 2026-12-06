@@ -118,6 +118,12 @@ GolangDoc::GolangDoc(LiteApi::IApplication *app, QObject *parent) :
         connect(m_envManager,SIGNAL(currentEnvChanged(LiteApi::IEnv*)),this,SLOT(currentEnvChanged(LiteApi::IEnv*)));
     }
 
+    connect(app->editorManager(), &LiteApi::IEditorManager::currentEditorChanged, this,
+            [this](LiteApi::IEditor *editor) {
+        if (editor && editor->mimeType() == "text/x-gosrc" && !editor->filePath().isEmpty()) {
+            m_goEditorDirectory = QFileInfo(editor->filePath()).absolutePath();
+        }
+    });
     m_liteApp->extension()->addObject("LiteApi.IGolangDoc",this);
     //m_liteApp->extension()->addObject("LiteApi.IGolangApi",m_golangApiThread);
 
@@ -334,7 +340,7 @@ void GolangDoc::updateTextDoc(const QUrl &url, const QByteArray &ba, const QStri
     QTextCodec *codec = QTextCodec::codecForUtfText(ba,QTextCodec::codecForName("utf-8"));
     QString html = codec->toUnicode(ba).toHtmlEscaped();
     QString data = m_templateData;
-    data.replace("{header}",header);
+    data.replace("{header}",header.toHtmlEscaped());
     data.replace("{nav}","");
     data.replace("{content}",QString("<pre>%1</pre>").arg(html));
     m_docBrowser->setUrlHtml(url,data);
@@ -499,6 +505,38 @@ void GolangDoc::openUrlPdoc(const QUrl &url)
     }
     m_godocProcess->setEnvironment(LiteApi::getGoEnvironment(m_liteApp).toStringList());
     m_godocProcess->start(godocCmd,args);
+}
+
+void GolangDoc::openSdkDoc(const QUrl &url)
+{
+    QString directory = m_goEditorDirectory;
+    QStringList args;
+    const QString path = url.path();
+    if (url.scheme() == "list") {
+        args << "list" << (path.endsWith("cmd") ? "cmd/..." : "std");
+        directory.clear();
+    } else {
+        args << "doc" << "-all";
+        if (url.scheme() == "pdoc" && QDir::isAbsolutePath(path) && QDir(path).exists()) {
+            directory = path;
+            args << ".";
+        } else if (url.scheme() == "find") {
+            args << QProcess::splitCommand(path);
+        } else if (!path.isEmpty()) {
+            args << path;
+        }
+    }
+    const auto env = LiteApi::getCustomGoEnvironment(m_liteApp, directory);
+    const QString go = FileUtil::lookupGoSdkBin("go", env);
+    if (go.isEmpty()) {
+        m_liteApp->appendLog("GolangDoc", "Cannot find go in the Go SDK or PATH", true);
+        return;
+    }
+    m_godocProcess->stopAndWait(100, 2000);
+    m_godocData.clear();
+    m_godocProcess->setWorkingDirectory(directory.isEmpty() ? m_goroot : directory);
+    m_godocProcess->setProcessEnvironment(env);
+    m_godocProcess->start(go, args);
 }
 
 void GolangDoc::openUrlFile(const QUrl &url)
@@ -745,6 +783,9 @@ void GolangDoc::openUrl(const QUrl &_url, const QVariant &addin)
     m_openUrlAddin = addin;
     if (url.path().isEmpty() && !url.fragment().isEmpty()) {
         m_docBrowser->scrollToAnchor(url.fragment());
+    } else if ((url.scheme() == "find" || url.scheme() == "pdoc" || url.scheme() == "list") &&
+               FileUtil::findExecute(LiteApi::getGotools(m_liteApp)).isEmpty()) {
+        openSdkDoc(url);
     } else if (url.scheme() == "find") {
         openUrlFind(url);
     } else if (url.scheme() == "pdoc") {

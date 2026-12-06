@@ -204,19 +204,6 @@ LiteIDE это простая кросплатформенная среда ра
     </message>
 </context>
 <context>
-    <name>AstWidget</name>
-    <message>
-        <location filename="src/plugins/golangast/astwidget.cpp" line="77"/>
-        <source>Go To Definition</source>
-        <translation>Перейти к определению</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangast/astwidget.cpp" line="78"/>
-        <source>View Import Document</source>
-        <translation>Открыть документацию импорта</translation>
-    </message>
-</context>
-<context>
     <name>BaseDockWidget</name>
     <message>
         <location filename="src/liteapp/tooldockwidget.cpp" line="77"/>
@@ -2184,30 +2171,6 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
-    <name>GolangAst</name>
-    <message>
-        <location filename="src/plugins/golangast/golangast.cpp" line="60"/>
-        <source>No outline available</source>
-        <translation>Схема недоступна</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangast/golangast.cpp" line="74"/>
-        <location filename="src/plugins/golangast/golangast.cpp" line="77"/>
-        <source>Synchronize with editor</source>
-        <translation>Синхронизировать с редактором</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangast/golangast.cpp" line="80"/>
-        <source>Go Class View</source>
-        <translation>Обзор классов Go</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangast/golangast.cpp" line="81"/>
-        <source>Go Outline</source>
-        <translation>Схема Go</translation>
-    </message>
-</context>
-<context>
     <name>GolangAstOption</name>
     <message>
         <location filename="src/plugins/golangast/golangastoption.ui" line="14"/>
@@ -2733,87 +2696,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="src/plugins/golangast/golangsymbol.cpp" line="63"/>
         <source>Quick Open Symbol by Name</source>
         <translation>Быстрое открытие символа по имени</translation>
-    </message>
-</context>
-<context>
-    <name>GoplayBrowser</name>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="70"/>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="135"/>
-        <source>Go Playground</source>
-        <translation>Песочница Go</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="72"/>
-        <source>Run</source>
-        <translation>Выполнить</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="73"/>
-        <source>Stop</source>
-        <translation>Остановить</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="74"/>
-        <source>New</source>
-        <translation>Создать...</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="75"/>
-        <source>Load...</source>
-        <translation>Загрузить...</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="76"/>
-        <source>Save...</source>
-        <translation>Сохранить...</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="77"/>
-        <source>Explore Folder</source>
-        <translation>Открыть папку в проводнике</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="178"/>
-        <source>Running...</source>
-        <oldsource>Running...
-
-</oldsource>
-        <translation>Выполнение...</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="198"/>
-        <source>Error: %1.</source>
-        <oldsource>
-Error: %1.</oldsource>
-        <translation>Ошибка: %1.</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="200"/>
-        <source>Success: %2.</source>
-        <oldsource>
-Success: %2.</oldsource>
-        <translation>Успешно: %2.</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="250"/>
-        <source>Load File</source>
-        <translation>Загрузка файла</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="250"/>
-        <source>Select a file to load:</source>
-        <translation>Выберите файл:</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="266"/>
-        <source>Save File</source>
-        <translation>Сохранение файла</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="266"/>
-        <source>New File Name:</source>
-        <translation>Имя файла:</translation>
     </message>
 </context>
 <context>
@@ -3369,6 +3251,21 @@ Success: %2.</oldsource>
 </context>
 <context>
     <name>LiteBuild</name>
+    <message>
+        <location filename="src/plugins/litebuild/litebuild.cpp" line="1532"/>
+        <source>no runnable Go package was found in this module</source>
+        <translation>В этом модуле не найден исполняемый пакет Go</translation>
+    </message>
+    <message>
+        <location filename="src/plugins/litebuild/litebuild.cpp" line="1534"/>
+        <source>multiple runnable Go packages were found. Open a Go file in the package to run</source>
+        <translation>Найдено несколько исполняемых пакетов Go. Откройте файл Go в пакете, который хотите запустить</translation>
+    </message>
+    <message>
+        <location filename="src/plugins/litebuild/litebuild.cpp"/>
+        <source>the current test file is excluded by the Go build configuration</source>
+        <translation>текущий файл тестов исключён конфигурацией сборки Go</translation>
+    </message>
     <message>
         <location filename="src/plugins/litebuild/litebuild.cpp" line="143"/>
         <source>Build Toolbar</source>

@@ -28,6 +28,7 @@
 #include "liteenvapi/liteenvapi.h"
 #include "litebuildapi/litebuildapi.h"
 #include <QTextCursor>
+#include <optional>
 
 #define LITEBUILD_TAG "lightbuild/navtag"
 
@@ -89,7 +90,6 @@ public slots:
     void execAction(const QString &mime,const QString &id);
     void extOutput(const QByteArray &output,bool bError);
     void extFinish(bool error,int exitCode, QString msg);
-    void debugEnvOutput(const QByteArray &output,bool bError);
     void stopAction();
     void dbclickBuildOutput(const QTextCursor &cur);
     void enterTextBuildOutput(QString);
@@ -108,6 +108,21 @@ public slots:
     void setOutputLineWrap(bool b);
     void setOutputAutoClear(bool b);
     void setOutputAutoPosCursor(bool b);
+private:
+    enum class GoBuildCheck { TestFile, CurrentOrRootPackage, ModulePackages };
+    struct PendingGoBuild {
+        GoBuildCheck check;
+        QString path;
+        QStringList arguments;
+        QProcessEnvironment environment;
+        QByteArray packageInfo;
+        bool cancelled = false;
+    };
+    void cancelPendingGoBuild();
+    void startBuildProcess(const QString &cmd, const QString &args,
+                           const QStringList &commandArguments, const QString &codec);
+    std::optional<PendingGoBuild> m_pendingGoBuild;
+
 protected:
     QMenu *m_nullMenu;
     LiteApi::IApplication   *m_liteApp;
@@ -119,7 +134,6 @@ protected:
     QMap<QString,BuildBarInfo*> m_buildBarInfoMap;
     QString m_workDir;
     ProcessEx *m_process;
-    ProcessEx *m_debugEnvProcess;
     TextOutput *m_output;
     QMenu      *m_outputMenu;
     QAction    *m_outputLineWrapAct;

@@ -107,7 +107,6 @@ StartDebugTests=F6
 
 [GoFmt]
 Gofmt=Shift+F7
-Goplayfmt=Shift+F7
 
 [Markdown]
 Blockquote=Ctrl+Shift+Q

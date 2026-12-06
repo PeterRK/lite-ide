@@ -19,11 +19,9 @@ SUBDIRS = \
     golangcode \
     gopls \
     golangdoc \
-    golangplay \
     golangpresent \
     markdown \
     jsonedit \
-    rustedit \
     dlvdebugger \
     bookmarks \
     imageeditor \

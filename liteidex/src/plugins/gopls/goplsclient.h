@@ -5,6 +5,7 @@
 #include <QHash>
 #include <QJsonObject>
 #include <QProcess>
+#include <QTimer>
 
 class GoplsClient : public QObject
 {
@@ -39,10 +40,10 @@ private:
     void dispatch(const QJsonObject &message);
 
     QProcess *m_process;
+    QTimer m_initializeTimeout;
     QByteArray m_buffer;
     QHash<int,QString> m_requests;
     int m_nextId;
-    int m_initializeId;
     bool m_stopping;
 };
 

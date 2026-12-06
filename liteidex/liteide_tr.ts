@@ -204,19 +204,6 @@ LiteIDE sade, açık kaynaklı ve platform bağımsız bir geliştirme ortamıd�
     </message>
 </context>
 <context>
-    <name>AstWidget</name>
-    <message>
-        <location filename="src/plugins/golangast/astwidget.cpp" line="76"/>
-        <source>Go To Definition</source>
-        <translation>Tanımlamaya Git</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangast/astwidget.cpp" line="77"/>
-        <source>View Import Document</source>
-        <translation>İçeri Aktarma Görünümü</translation>
-    </message>
-</context>
-<context>
     <name>BaseDockWidget</name>
     <message>
         <location filename="src/liteapp/tooldockwidget.cpp" line="77"/>
@@ -2132,32 +2119,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
     </message>
 </context>
 <context>
-    <name>GolangAst</name>
-    <message>
-        <location filename="src/plugins/golangast/golangast.cpp" line="60"/>
-        <source>No outline available</source>
-        <translation>Taslak mevcut değil</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangast/golangast.cpp" line="74"/>
-        <location filename="src/plugins/golangast/golangast.cpp" line="77"/>
-        <source>Synchronize with editor</source>
-        <translation>Düzenletici ile senkronizasyon</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangast/golangast.cpp" line="80"/>
-        <source>Go Class View</source>
-        <oldsource>Class View</oldsource>
-        <translation>Go Sınıf Görünümü</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangast/golangast.cpp" line="81"/>
-        <source>Go Outline</source>
-        <oldsource>Outline</oldsource>
-        <translation>Go Taslağı</translation>
-    </message>
-</context>
-<context>
     <name>GolangAstOption</name>
     <message>
         <location filename="src/plugins/golangast/golangastoption.ui" line="14"/>
@@ -2676,87 +2637,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
     </message>
 </context>
 <context>
-    <name>GoplayBrowser</name>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="70"/>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="132"/>
-        <source>Go Playground</source>
-        <translation>Go Playground</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="72"/>
-        <source>Run</source>
-        <translation>Çalıştır</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="73"/>
-        <source>Stop</source>
-        <translation>Durdur</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="74"/>
-        <source>New</source>
-        <translation>Yeni</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="75"/>
-        <source>Load...</source>
-        <translation>Yükle...</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="76"/>
-        <source>Save...</source>
-        <translation>Kaydet...</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="77"/>
-        <source>Explore Folder</source>
-        <translation>Klasörleri Araştır</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="175"/>
-        <source>Running...</source>
-        <oldsource>Running...
-
-</oldsource>
-        <translation>Çalışıyor...</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="195"/>
-        <source>Error: %1.</source>
-        <oldsource>
-Error: %1.</oldsource>
-        <translation>Hata: %1.</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="197"/>
-        <source>Success: %2.</source>
-        <oldsource>
-Success: %2.</oldsource>
-        <translation>Başarılı: %2.</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="247"/>
-        <source>Load File</source>
-        <translation>Dosya Yükle</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="247"/>
-        <source>Select a file to load:</source>
-        <translation>Yüklenecek dosya seç:</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="263"/>
-        <source>Save File</source>
-        <translation>Dosya Kaydet</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangplay/goplaybrowser.cpp" line="263"/>
-        <source>New File Name:</source>
-        <translation>Yeni Dosya Adı:</translation>
-    </message>
-</context>
-<context>
     <name>ImageEditor</name>
     <message>
         <location filename="src/plugins/imageeditor/imageeditor.cpp" line="52"/>
@@ -3243,6 +3123,21 @@ Success: %2.</oldsource>
 </context>
 <context>
     <name>LiteBuild</name>
+    <message>
+        <location filename="src/plugins/litebuild/litebuild.cpp" line="1532"/>
+        <source>no runnable Go package was found in this module</source>
+        <translation>Bu modülde çalıştırılabilir bir Go paketi bulunamadı</translation>
+    </message>
+    <message>
+        <location filename="src/plugins/litebuild/litebuild.cpp" line="1534"/>
+        <source>multiple runnable Go packages were found. Open a Go file in the package to run</source>
+        <translation>Birden fazla çalıştırılabilir Go paketi bulundu. Çalıştırmak istediğiniz paketten bir Go dosyası açın</translation>
+    </message>
+    <message>
+        <location filename="src/plugins/litebuild/litebuild.cpp"/>
+        <source>the current test file is excluded by the Go build configuration</source>
+        <translation>geçerli test dosyası Go derleme yapılandırmasına dahil değil</translation>
+    </message>
     <message>
         <location filename="src/plugins/litebuild/litebuild.cpp" line="141"/>
         <source>Build Toolbar</source>

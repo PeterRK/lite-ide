@@ -82,6 +82,7 @@ protected:
     void openUrlList(const QUrl &url);
     void openUrlFind(const QUrl &url);
     void openUrlPdoc(const QUrl &url);
+    void openSdkDoc(const QUrl &url);
     void openUrlFile(const QUrl &url);
     void updateTextDoc(const QUrl &url, const QByteArray &ba, const QString &header);
     void updateHtmlDoc(const QUrl &url, const QByteArray &ba, const QString &header = QString(), bool toNav = true);
@@ -97,6 +98,7 @@ protected:
     ProcessEx  *m_godocProcess;
     QAction *m_browserAct;
     QString m_goroot;
+    QString m_goEditorDirectory;
     QByteArray  m_godocData;
     QByteArray  m_findData;
     QString  m_templateData;

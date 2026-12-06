@@ -29,7 +29,6 @@
 #include <QtPlugin>
 
 class GolangFmt;
-class QToolButton;
 class GolangFmtPlugin : public LiteApi::IPlugin
 {
     Q_OBJECT
@@ -39,15 +38,9 @@ public:
     virtual QStringList dependPluginList() const;
 protected slots:
     void editorCreated(LiteApi::IEditor*);
-    void appLoaded();
-    void goplayFmt();
 protected:
-    LiteApi::IApplication *m_liteApp;
     QAction   *m_gofmtAct;
     QAction   *m_goimportsAct;
-    QAction   *m_goplayAct;
-    LiteApi::IEditor *m_playEditor;
-    QToolButton *m_fmtBtn;
     GolangFmt *m_fmt;
 };
 

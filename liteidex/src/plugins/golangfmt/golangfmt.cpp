@@ -32,7 +32,6 @@
 #include <QDebug>
 #include <QProcess>
 #include <QFileInfo>
-#include <QDir>
 #include <QPlainTextEdit>
 #include <QTextCodec>
 #include <QTextCursor>
@@ -78,21 +77,27 @@ void GolangFmt::applyOption(QString id)
     m_timeout = m_liteApp->settings()->value(GOLANGFMT_SYNCTIMEOUT,500).toInt();
 }
 
-QString GolangFmt::formatCommand(const QProcessEnvironment &env, bool fixImports, QStringList &args) const
+QString GolangFmt::formatCommand(const QProcessEnvironment &env, const QString &fileName,
+                                 bool fixImports, QStringList &args) const
 {
     if (fixImports) {
+        const QString goimports = FileUtil::lookupGoBin("goimports", m_liteApp, env, false);
+        if (!goimports.isEmpty()) {
+            if (!fileName.isEmpty()) {
+                args << "-srcdir" << fileName;
+            }
+            return goimports;
+        }
+        const QString gotools = FileUtil::findExecute(LiteApi::getGotools(m_liteApp));
+        if (gotools.isEmpty()) {
+            m_liteApp->appendLog("gofmt", "Cannot find goimports or gotools", false);
+            return {};
+        }
         args << "gofmt" << "-fiximports" << "-d";
-        return LiteApi::getGotools(m_liteApp);
+        return gotools;
     }
 
-    const QString goroot = env.value("GOROOT");
-    QString gofmt;
-    if (!goroot.isEmpty()) {
-        gofmt = FileUtil::findExecute(QDir(goroot).filePath("bin/gofmt"));
-    }
-    if (gofmt.isEmpty()) {
-        gofmt = FileUtil::lookPath("gofmt", env, false);
-    }
+    const QString gofmt = FileUtil::lookupGoSdkBin("gofmt", env);
     if (gofmt.isEmpty()) {
         m_liteApp->appendLog("gofmt", "Cannot find gofmt in the Go SDK or PATH", false);
     }
@@ -132,7 +137,7 @@ void GolangFmt::syncfmtEditor(LiteApi::IEditor *editor, bool save, bool check, i
     const auto env = LiteApi::getCustomGoEnvironment(m_liteApp, editor);
     QStringList args;
     const bool fixImports = fmtStyle == 2 || (fmtStyle == 0 && m_fixImports);
-    const QString cmd = formatCommand(env, fixImports, args);
+    const QString cmd = formatCommand(env, fileName, fixImports, args);
     if (cmd.isEmpty()) {
         return;
     }
@@ -188,7 +193,7 @@ void GolangFmt::syncfmtEditor(LiteApi::IEditor *editor, bool save, bool check, i
     }
     liteEditor->setNavigateHead(LiteApi::EditorNavigateNormal,"go code format success");
 
-    if (fixImports) {
+    if (args.contains("-d")) {
         liteEditor->loadDiff(output);
     } else {
         liteEditor->loadTextUseDiff(output);
@@ -220,7 +225,7 @@ void GolangFmt::fmtEditor(LiteApi::IEditor *editor, bool save)
     }
     const auto env = LiteApi::getCustomGoEnvironment(m_liteApp, editor);
     QStringList args;
-    const QString cmd = formatCommand(env, m_fixImports, args);
+    const QString cmd = formatCommand(env, editor->filePath(), m_fixImports, args);
     if (cmd.isEmpty()) {
         return;
     }
@@ -230,7 +235,7 @@ void GolangFmt::fmtEditor(LiteApi::IEditor *editor, bool save)
     m_process->setUserData(0, editor->filePath());
     m_process->setUserData(1, edit->toPlainText());
     m_process->setUserData(2, save);
-    m_process->setUserData(3, m_fixImports);
+    m_process->setUserData(3, args.contains("-d"));
     m_process->setProcessEnvironment(env);
     m_process->setWorkingDirectory(info.absolutePath());
     m_process->start(cmd, args);

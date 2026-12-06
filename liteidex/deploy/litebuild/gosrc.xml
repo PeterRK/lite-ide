@@ -30,11 +30,11 @@
 		<custom id="MakeArgs" name="MAKEARGS" value="" />
 		<action id="BuildAndRun" img="buildrun.png" key="Ctrl+R;Ctrl+F7" task="BuildForRun;Run" killold="true"/>
 		<action id="Build" img="build.png" key="Ctrl+B;F7" cmd="$(GO)" args="build $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
-		<action id="BuildForRun" hidden="true" cmd="$(GO)" args="build -o $(TARGETNAME) $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="BuildForRun" hidden="true" func="go-build-for-run" cmd="$(GO)" args="build -o $(TARGETNAME) $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="Test" img="test.png" key = "Ctrl+T" cmd="$(GO)" args="test $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
 		<action id="RunOptions" folder="true" img="run.png"/>
 		<action id="Run" menu="RunOptions" img="run.png" key="Ctrl+Alt+R;Ctrl+F5" cmd="$(TARGETNAME)" args="$(TARGETARGS)" output="true" codec="utf-8" readline="true" work="$(TARGTWORKDIR)"/>
-		<action id="RunTerm" menu="RunOptions" img="runterm.png" key="Ctrl+Shift+F5" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) &quot;$(GOTOOLS)&quot; runcmd $(TARGETNAME) $(TARGETARGS)" output="false" readline="true" work="$(TARGTWORKDIR)"/>
+		<action id="RunTerm" menu="RunOptions" img="runterm.png" key="Ctrl+Shift+F5" func="go-run-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) &quot;$(GOTOOLS)&quot; runcmd $(TARGETNAME) $(TARGETARGS)" output="false" readline="true" work="$(TARGTWORKDIR)"/>
 		<action id="RunTerm" menu="RunOptions" os="macosx" img="runterm.png" key="Ctrl+Shift+F5" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME)" output="false" readline="true" work="$(TARGTWORKDIR)"/>
 		<action id="FileRun" menu="RunOptions" img="filerun.png" key="Shift+Alt+R;Alt+F6" cmd="$(GO)" args="run $(EDITOR_FILE_NAME)" save="editor" output="true" codec="utf-8" readline="true" work="$(EDITOR_DIR_PATH)"/>
 		<action id="BuildOptions" folder="true" img="build.png"/>
@@ -45,7 +45,7 @@
 		<action id="Clean" menu="BuildOptions" img="clean.png" cmd="$(GO)" args="clean" save="all" output="true"/>
 		<action id="TestOptions" folder="true" img="test.png"/>
 		<action id="TestAll" menu="TestOptions" img="test.png" key = "Ctrl+Alt+T" cmd="$(GO)" args="test $(TESTARGS) ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
-		<action id="FileTest" menu="TestOptions" img="filetest.png" key = "Alt+T" cmd="$(GOTOOLS)" args="gotest -f $(EDITOR_FILE_NAME) $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
+		<action id="FileTest" menu="TestOptions" img="filetest.png" key = "Alt+Shift+T" func="go-test-file" cmd="$(GOTOOLS)" args="gotest -f $(EDITOR_FILE_NAME) $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
 		<action id="TestBench" menu="TestOptions" img="testbench.png" cmd="$(GO)" args="test $(BENCHMARKARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="TestBuild" menu="TestOptions" img="buildtest.png" cmd="$(GO)" args="test $(TESTBUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)"/>
 		<action id="TestCover" menu="TestOptions" img="testcover.png" key="" task="Cover;ToolCover" killold="true"/>

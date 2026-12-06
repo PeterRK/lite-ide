@@ -84,6 +84,7 @@ cp -a -v $LITEIDE_ROOT/bin/gocode liteide/bin
 cp -a -v $LITEIDE_ROOT/bin/gomodifytags liteide/bin
 cp -a -v $LITEIDE_ROOT/liteide/lib/liteide/libliteapp.* liteide/lib/liteide
 cp -a -v $LITEIDE_ROOT/liteide/lib/liteide/plugins/*.so liteide/lib/liteide/plugins
-rm -f liteide/lib/liteide/plugins/libfakevimedit.so liteide/lib/liteide/plugins/libfilebrowser.so liteide/lib/liteide/plugins/libgolangpackage.so
+rm -f liteide/lib/liteide/plugins/libfakevimedit.so liteide/lib/liteide/plugins/libfilebrowser.so liteide/lib/liteide/plugins/libgolangpackage.so \
+    liteide/lib/liteide/plugins/libgolangplay.so liteide/lib/liteide/plugins/libgolanglint.so liteide/lib/liteide/plugins/librustedit.so
 
 cp -r -v $LITEIDE_ROOT/deploy/* liteide/share/liteide/

@@ -29,6 +29,7 @@
 #include <QProcess>
 #include <QDir>
 #include <QDebug>
+#include <QStandardPaths>
 
 namespace LiteApi {
 
@@ -115,8 +116,46 @@ inline QProcessEnvironment getCurrentEnvironment(LiteApi::IApplication *app)
     return e;
 }
 
-inline void resolveGoToolchainEnvironment(QProcessEnvironment &env, const QString &workingDirectory)
+inline void resolveGoToolchainEnvironment(IApplication *app, QProcessEnvironment &env, const QString &workingDirectory)
 {
+    const QString goroot = env.value("GOROOT");
+#ifdef Q_OS_WIN
+    const QString goExecutable = QStringLiteral("go.exe");
+#else
+    const QString goExecutable = QStringLiteral("go");
+#endif
+    QString go;
+    if (!goroot.isEmpty()) {
+        const auto sdkGo = QDir(goroot).filePath("bin/" + goExecutable);
+        if (QFileInfo(sdkGo).isExecutable()) {
+            go = sdkGo;
+        }
+    }
+
+    // A fixed toolchain uses the same SDK regardless of go.mod and go.work.
+    const QString toolchain = env.value("GOTOOLCHAIN");
+    const bool fixedToolchain = toolchain == "local" || (toolchain.startsWith("go") && !toolchain.contains('+'));
+    if (fixedToolchain && !go.isEmpty()) {
+        auto *manager = getEnvManager(app);
+        auto *current = manager ? manager->currentEnv() : nullptr;
+        if (current) {
+            const auto resolved = current->goEnvMap();
+            if (resolved.value("GOROOT") == goroot && resolved.value("GOTOOLCHAIN") == toolchain) {
+                return;
+            }
+        }
+    }
+
+    if (go.isEmpty()) {
+        const auto paths = env.value("PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts);
+        if (!paths.isEmpty()) {
+            go = QStandardPaths::findExecutable(goExecutable, paths);
+        }
+        if (go.isEmpty()) {
+            return;
+        }
+    }
+
     QProcessEnvironment queryEnv = env;
     // Let GOTOOLCHAIN select the actual toolchain instead of pinning go to a stale GOROOT.
     queryEnv.remove("GOROOT");
@@ -125,18 +164,11 @@ inline void resolveGoToolchainEnvironment(QProcessEnvironment &env, const QStrin
     if (!workingDirectory.isEmpty()) {
         process.setWorkingDirectory(workingDirectory);
     }
-    QString go = QFileInfo(env.value("GOROOT"),"bin/go").filePath();
-#ifdef Q_OS_WIN
-    go += ".exe";
-#endif
-    if (env.value("GOROOT").isEmpty() || !QFileInfo::exists(go)) {
-        go = "go";
-    }
     process.start(go,QStringList() << "env" << "GOROOT");
     if (process.waitForFinished(3000) && process.exitCode() == 0) {
-        QString goroot = QString::fromUtf8(process.readAllStandardOutput()).trimmed();
-        if (!goroot.isEmpty()) {
-            env.insert("GOROOT",goroot);
+        const QString selected = QString::fromUtf8(process.readAllStandardOutput()).trimmed();
+        if (!selected.isEmpty()) {
+            env.insert("GOROOT", selected);
         }
     }
 }
@@ -177,7 +209,10 @@ inline QProcessEnvironment getSysEnvironment(LiteApi::IApplication *app)
             QMapIterator<QString,QString> i(ce->goEnvMap());
             while(i.hasNext()) {
                 i.next();
-                env.insert(i.key(),i.value());
+                // Leave Go free to derive the cache from a project's GOPATH.
+                if (i.key() != "GOMODCACHE") {
+                    env.insert(i.key(),i.value());
+                }
             }
         }
     }
@@ -329,7 +364,7 @@ inline QStringList getGOPATH(LiteApi::IApplication *app, bool includeGoroot)
 inline QString getGOROOT(LiteApi::IApplication *app)
 {
     QProcessEnvironment env = getGoEnvironment(app);
-    resolveGoToolchainEnvironment(env,QString());
+    resolveGoToolchainEnvironment(app,env,QString());
     return env.value("GOROOT");
 }
 
@@ -365,7 +400,7 @@ inline QProcessEnvironment getCustomGoEnvironment(LiteApi::IApplication *app, co
 {
     if (buildFilePath.isEmpty()) {
         QProcessEnvironment env = getGoEnvironment(app);
-        resolveGoToolchainEnvironment(env,QString());
+        resolveGoToolchainEnvironment(app,env,QString());
         return env;
     }
     QString customKey = "litebuild-custom/"+buildFilePath;
@@ -384,7 +419,7 @@ inline QProcessEnvironment getCustomGoEnvironment(LiteApi::IApplication *app, co
         *pCustomBuildPath = customBuildPath;
     }
     QProcessEnvironment env = getGoEnvironment(app, use_custom_gopath ? customKey : QString());
-    resolveGoToolchainEnvironment(env,buildFilePath);
+    resolveGoToolchainEnvironment(app,env,buildFilePath);
     return env;
 }
 

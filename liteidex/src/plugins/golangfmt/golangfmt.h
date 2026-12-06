@@ -48,7 +48,8 @@ public slots:
     void fmtEditor(LiteApi::IEditor*,bool);
     void syncfmtEditor(LiteApi::IEditor *, bool save, bool check = true, int timeout = -1, int fmtStyle = 0);
 private:
-    QString formatCommand(const QProcessEnvironment &env, bool fixImports, QStringList &args) const;
+    QString formatCommand(const QProcessEnvironment &env, const QString &fileName,
+                          bool fixImports, QStringList &args) const;
     LiteApi::IApplication *m_liteApp;
     ProcessEx *m_process;
     QByteArray m_data;

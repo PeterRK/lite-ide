@@ -362,6 +362,18 @@ bool GoExecute::exec(const QString &workPath, const QString &target, const QStri
 #endif
 }
 
+QString FileUtil::lookupGoSdkBin(const QString &bin, const QProcessEnvironment &env)
+{
+    const QString goroot = env.value("GOROOT");
+    if (!goroot.isEmpty()) {
+        const QString tool = findExecute(QDir(goroot).filePath("bin/" + bin));
+        if (!tool.isEmpty()) {
+            return tool;
+        }
+    }
+    return lookPath(bin, env, false);
+}
+
 QString FileUtil::lookupGoBin(const QString &bin, LiteApi::IApplication *app, const QProcessEnvironment env, bool bLiteAppPriority)
 {
     if (bLiteAppPriority) {

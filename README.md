@@ -71,7 +71,15 @@ mkdir -p build/qt6
 ```
 
 The executable is written to `liteidex/liteide/bin/liteide`. For a runnable distribution
-with resources and Go tools, see the [installation guide](liteidex/deploy/welcome/en/install.md).
+with resources and Go tools, see the [installation guide](liteidex/deploy/welcome/en/install.md). Set
+`LITEIDE_LEGACY_GO_TOOLS=0` for a package with gopls, gomodifytags, and the built-in `liteide-go` helper. The release
+workflow accepts the same repository variable and labels the resulting archives `-core`.
+The Go tools build requires Go 1.27.0 or newer and uses the versions in
+[liteidex/go-tools.versions](liteidex/go-tools.versions).
+
+Use **Run Current File** for a standalone Go example and **Build and Run** for a project.
+Files saved in the former Go Playground can be opened from the `goplay` subdirectory of the
+LiteIDE data directory.
 
 ### LiteIDE Command Line
 	liteide [files|folder] [--local-setting] [--user-setting] [--reset-setting]

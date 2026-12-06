@@ -28,38 +28,7 @@
 #include <liteeditorapi/liteeditorapi.h>
 #include <liteenvapi/liteenvapi.h>
 #include "processex/processex.h"
-#include "textoutput/textoutput.h"
 #include "golangfilesearch.h"
-/*
-    a tool for answering questions about Go source code.
-    callees	  	show possible targets of selected function call
-    callers	  	show possible callers of selected function
-    callstack 	show path from callgraph root to selected function
-    definition	show declaration of selected identifier
-    describe  	describe selected syntax: definition, methods, etc
-    freevars  	show free variables of selection
-    implements	show 'implements' relation for selected type or method
-    peers     	show send/receive corresponding to selected channel op
-    referrers 	show all refs to entity denoted by selected identifier
-    what		show basic information about the selected syntax node
-    pointsto
-    whicherrs
-*/
-
-struct SourceQuery
-{
-    QString cmdName;
-    QString workPath;
-    QString filePath;
-    QString fileName;
-    QString action;
-    QString output;
-    QString mode;
-    int     offset;
-    int     offset2;
-    bool    success;
-};
-
 class GoAddTagsDialog;
 class GoRemoveTagsDialog;
 
@@ -68,7 +37,6 @@ class GolangEdit : public QObject
     Q_OBJECT
 public:
     explicit GolangEdit(LiteApi::IApplication *app, QObject *parent = 0);
-    virtual ~GolangEdit();
     QTextCursor textCursorForPos(const QPoint &globalPos);
 public slots:
     void currentEnvChanged(LiteApi::IEnv*);
@@ -96,40 +64,20 @@ public slots:
     void findLinkStarted();
     void findLinkFinish(int, QProcess::ExitStatus);
     void searchTextChanged(const QString &word);
-    void sourceQueryFinished(int code, QProcess::ExitStatus status);
-    void sourcequeryError(QProcess::ProcessError code);
-    //void updateOracleInfo(const QString &action, const QString &text);
-    void dbclickSourceQueryOutput(const QTextCursor &cursor);
-    void runSourceQueryAction(const QString &action, const QString &scope = ".");
-    void runSourceQueryByInfo(const QString &action, const QString &scope = ".");
-    void sourceWhat();
-    void sourceCallees();
-    void sourceCallers();
-    void sourceCallstack();
-    void sourceDefinition();
-    void sourceDescribe();
-    void sourceFreevars();
-    void sourceImplements();
-    void sourceImplementsGopath();
-    void sourcePeers();
-    void sourceReferrers();
-    void sourcePointsto();
-    void sourceWhicherrs();
-    void sourceQueryStateChanged(QProcess::ProcessState state);
-    void stopSourceQueryProcess();
     void goAddTags();
     void goRemoveTags();
     void execGoModifyTags(const QString &args);
     QString getGoModifyTagsInfo() const;
     int byteOffsetToColumn(const QString &fileName, int line, int col);
+private:
+    void updateUsageActions();
+    bool m_hasLegacyUsages = false;
+
 protected:
     LiteApi::IApplication *m_liteApp;
     LiteApi::IEnvManager  *m_envManager;
     LiteApi::ILiteEditor  *m_editor;
     QPlainTextEdit        *m_plainTextEdit;
-    TextOutput            *m_sourceQueryOutput;
-    QAction               *m_sourceQueryOutputAct;
-    QAction               *m_stopSourceQueryAct;
     bool m_enableMouseUnderInfo;
     bool m_enableMouseNavigation;
     bool m_gorootSourceReadOnly;
@@ -148,27 +96,12 @@ protected:
     QAction *m_renameAllSymbolWithGorootAct;
     QAction *m_renameAllSymbolSkipGorootAct;
     QAction *m_viewGodocAct;
-    QAction *m_sourceWhatAct;
-    QAction *m_sourceCalleesAct;
-    QAction *m_sourceCallersAct;
-    QAction *m_sourceCallstackAct;
-    QAction *m_sourceDefinitionAct;
-    QAction *m_sourceDescribeAct;
-    QAction *m_sourceFreevarsAct;
-    QAction *m_sourceImplementsAct;
-    QAction *m_sourceImplementsGopathAct;
-    QAction *m_sourcePeersAct;
-    QAction *m_sourceReferrersAct;
-    QAction *m_sourcePointstoAct;
-    QAction *m_sourceWhicherrs;
     QAction *m_goAddTagsAct;
     QAction *m_goRemoveTagAct;
     Process  *m_findDefProcess;
     Process  *m_findInfoProcess;
     Process  *m_findLinkProcess;
-    Process  *m_sourceQueryProcess;
     //GopherLib m_findInfoGopher;
-    SourceQuery m_sourceQueryInfo;
     QByteArray  m_findDefData;
     QByteArray  m_srcData;
     QTextCursor m_lastCursor;

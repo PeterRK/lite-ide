@@ -52,6 +52,7 @@
 //lite_memory_check_end
 
 int GolangCode::g_gocodeInstCount = 0;
+QString GolangCode::g_startedGocodeCmd;
 
 GolangCode::GolangCode(LiteApi::IApplication *app, QObject *parent) :
     QObject(parent),
@@ -274,7 +275,7 @@ bool GolangCode::findImport(const QString &id)
 
 void GolangCode::updateEditorGOPATH()
 {
-    if (m_gocodeCmd.isEmpty()) {
+    if (!m_gocodeEnabled || m_gocodeCmd.isEmpty()) {
         return;
     }
  #ifdef GOCODE_CHECKGOPATH
@@ -323,8 +324,11 @@ GolangCode::~GolangCode()
 //    delete m_importProcess;
     delete m_gocodeImportProcess;
     g_gocodeInstCount--;
-    if (g_gocodeInstCount == 0 && m_closeOnExit && !m_gocodeCmd.isEmpty()) {
-        ProcessEx::startDetachedExAndHide(m_gocodeCmd,QStringList() << "close");
+    if (g_gocodeInstCount == 0 && !g_startedGocodeCmd.isEmpty()) {
+        if (m_closeOnExit) {
+            ProcessEx::startDetachedExAndHide(g_startedGocodeCmd,QStringList() << "close");
+        }
+        g_startedGocodeCmd.clear();
     }
 }
 
@@ -343,7 +347,7 @@ void GolangCode::gocodeUpdataLibpath(const QProcessEnvironment &env)
 
 void GolangCode::gocodeReset(const QProcessEnvironment &env)
 {
-    if (m_gocodeCmd.isEmpty()) {
+    if (!m_gocodeEnabled || m_gocodeCmd.isEmpty()) {
         return;
     }
     m_gocodeProcess->setProcessEnvironment(env);
@@ -496,25 +500,13 @@ void GolangCode::currentEnvChanged(LiteApi::IEnv*)
 
 void GolangCode::currentEditorChanged(LiteApi::IEditor *editor)
 {
-    if (!editor) {
-        this->setCompleter(0);
+    if (!editor || editor->mimeType() != "text/x-gosrc") {
+        setCompleter(nullptr);
         return;
     }
 
-    if (editor->mimeType() == "text/x-gosrc") {
-        LiteApi::ICompleter *completer = LiteApi::findExtensionObject<LiteApi::ICompleter*>(editor,"LiteApi.ICompleter");
-        this->setCompleter(completer);
-    } else if (editor->mimeType() == "browser/goplay") {
-        LiteApi::IEditor* pedit = LiteApi::findExtensionObject<LiteApi::IEditor*>(m_liteApp->extension(),"LiteApi.Goplay.IEditor");
-        if (pedit && pedit->mimeType() == "text/x-gosrc") {
-            editor = pedit;
-            LiteApi::ICompleter *completer = LiteApi::findExtensionObject<LiteApi::ICompleter*>(editor,"LiteApi.ICompleter");
-            this->setCompleter(completer);
-        }
-    } else {
-        this->setCompleter(0);
-        return;
-    }
+    auto *completer = LiteApi::findExtensionObject<LiteApi::ICompleter*>(editor,"LiteApi.ICompleter");
+    setCompleter(completer);
 
     m_editor = LiteApi::getTextEditor(editor);
     if (!m_editor) {
@@ -557,7 +549,16 @@ void GolangCode::setGocodeEnabled(bool enabled)
         return;
     }
     m_gocodeEnabled = enabled;
+    if (enabled) {
+        currentEditorChanged(m_liteApp->editorManager()->currentEditor());
+        return;
+    }
     setCompleter(m_completer);
+    m_prefix.clear();
+    m_pkgImportTip->hide();
+    m_gocodeProcess->kill();
+    m_gocodeImportProcess->kill();
+    m_gocodeSetProcess->kill();
 }
 
 void GolangCode::prefixChanged(QTextCursor cur,QString pre,bool force)
@@ -642,6 +643,7 @@ void GolangCode::wordCompleted(QString,QString,QString)
 
 void GolangCode::started()
 {
+    g_startedGocodeCmd = m_gocodeCmd;
     if (m_writeData.isEmpty()) {
         m_gocodeProcess->closeWriteChannel();
         return;
@@ -653,7 +655,7 @@ void GolangCode::started()
 
 void GolangCode::finished(int code,QProcess::ExitStatus)
 {
-    if (code != 0) {
+    if (!m_gocodeEnabled || !m_completer || code != 0) {
         return;
     }
 
@@ -746,13 +748,14 @@ void GolangCode::finished(int code,QProcess::ExitStatus)
 
 void GolangCode::gocodeImportStarted()
 {
+    g_startedGocodeCmd = m_gocodeCmd;
     m_gocodeImportProcess->write("package main\nimport \"\"");
     m_gocodeImportProcess->closeWriteChannel();
 }
 
 void GolangCode::gocodeImportFinished(int code, QProcess::ExitStatus)
 {
-    if (code != 0) {
+    if (!m_gocodeEnabled || code != 0) {
         return;
     }
     QByteArray data = m_gocodeImportProcess->readAllStandardOutput();

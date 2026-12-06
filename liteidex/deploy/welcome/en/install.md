@@ -60,3 +60,10 @@ build_windows_msvc_qt6.cmd
 deploy_windows_qt6.cmd
 liteide\bin\liteide.exe
 ```
+
+### Build without compatibility tools
+
+Set `LITEIDE_LEGACY_GO_TOOLS=0` before running one of the Qt 6 packaging scripts above. The resulting package includes gopls, gomodifytags, and LiteIDE's `liteide-go` helper. If the profile has no saved language-server setting, the package enables gopls on demand. A saved choice takes precedence.
+
+Use the Go SDK for Build and Run, Test Package, Test All Packages, and Test Current File. Both packages include Run in Terminal. When gotools is absent, package documentation uses `go doc`, and Find Usages and Rename Symbol use gopls. The compatibility package provides the legacy search scopes.
+To restore gopls completion, enable gopls in **Editor → Code Assistance**.

@@ -45,6 +45,9 @@
 #include <QTextBlock>
 #include <QTextCodec>
 #include <QProcessEnvironment>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QStandardItemModel>
 #include <QStandardItem>
 #include <QLabel>
@@ -53,6 +56,9 @@
 #include <QTime>
 #include <QRegExp>
 #include <QDebug>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -158,7 +164,6 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     m_buildToolBar->addSeparator();
 
     m_process = new ProcessEx(this);
-    m_debugEnvProcess = new ProcessEx(this);
 
     m_output = new TextOutput(m_liteApp);
     m_output->setFilterTermColor(true);
@@ -304,7 +309,6 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     connect(m_liteApp->editorManager(),SIGNAL(currentEditorChanged(LiteApi::IEditor*)),this,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(m_process,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(extOutput(QByteArray,bool)));
     connect(m_process,SIGNAL(extFinish(bool,int,QString)),this,SLOT(extFinish(bool,int,QString)));
-    connect(m_debugEnvProcess,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(debugEnvOutput(QByteArray,bool)));
     connect(m_output,SIGNAL(dbclickEvent(QTextCursor)),this,SLOT(dbclickBuildOutput(QTextCursor)));
     connect(m_output,SIGNAL(enterText(QString)),this,SLOT(enterTextBuildOutput(QString)));
     connect(m_output,SIGNAL(tabText(QString)),this,SLOT(enterTextBuildOutput(QString)));
@@ -318,7 +322,7 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     m_liteAppInfo.insert("LITEIDE_RES_PATH",m_liteApp->resourcePath());
     m_liteAppInfo.insert("LITEIDE_PLUGIN_PATH",m_liteApp->pluginPath());
     m_liteAppInfo.insert("LITEIDE_TOOL_PATH",m_liteApp->toolPath());
-    m_liteAppInfo.insert("LITEIDE_DEBUG_GCFLAGS","-gcflags=\"-N -l\"");
+    m_liteAppInfo.insert("LITEIDE_DEBUG_GCFLAGS","-gcflags=\"all=-N -l\"");
 
     m_liteApp->extension()->addObject("LiteApi.ILiteBuild",this);
 
@@ -364,6 +368,7 @@ LiteBuild::~LiteBuild()
 
 bool LiteBuild::execGoCommand(const QStringList &args, const QString &workDir, bool waitFinish)
 {
+    cancelPendingGoBuild();
     m_process->stopAndWait(100,2000);
     m_process->setWorkingDirectory(workDir);
     QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
@@ -624,15 +629,19 @@ void LiteBuild::fmctxGoTool()
 
 void LiteBuild::fmctxGofmt()
 {
-    QString args = "gofmt -l -w .";
-    QString cmd = LiteApi::getGotools(m_liteApp);
-    m_outputRegex = "(\\w?:?[\\w\\d_@\\-\\\\/\\.]+):(\\d+):";
-    m_process->setUserData(ID_REGEXP,m_outputRegex);
-    if (!cmd.isEmpty()) {
-        m_liteApp->editorManager()->saveAllEditors();
-        this->stopAction();
-        this->execCommand(cmd,args,m_fmctxInfo.filePath(),true,true,true,false);
+    const QString directory = m_fmctxInfo.filePath();
+    const auto env = LiteApi::getCustomGoEnvironment(m_liteApp, directory);
+    const QString gofmt = FileUtil::lookupGoSdkBin("gofmt", env);
+    if (gofmt.isEmpty()) {
+        m_liteApp->appendLog("LiteBuild", "Cannot find gofmt in the Go SDK or PATH", true);
+        return;
     }
+
+    m_outputRegex = "(\\w?:?[\\w\\d_@\\-\\\\/\\.]+):(\\d+):";
+    m_process->setUserData(ID_REGEXP, m_outputRegex);
+    m_liteApp->editorManager()->saveAllEditors();
+    stopAction();
+    execCommand(gofmt, "-l -w .", directory, true, true, true, false);
 }
 
 void LiteBuild::fmctxGodoc()
@@ -707,15 +716,6 @@ void LiteBuild::currentEnvChanged(LiteApi::IEnv*)
     m_process->setEnvironment(env.toStringList());
 
     m_output->updateExistsTextColor();
-
-    m_debugEnvProcess->setEnvironment(env.toStringList());
-    if (!m_debugEnvProcess->isStop()) {
-        m_debugEnvProcess->stop(100);
-    }
-    QString gotools = LiteApi::getGotools(m_liteApp);
-    if (!gotools.isEmpty()) {
-        m_debugEnvProcess->start(gotools,QStringList() << "debugflags");
-    }
 
     bool b = m_liteApp->settings()->value(LITEBUILD_ENVCHECK,true).toBool();
     if (!b) {
@@ -1378,6 +1378,10 @@ void LiteBuild::extOutput(const QByteArray &data, bool bError)
     if (data.isEmpty()) {
         return;
     }
+    if (m_pendingGoBuild && !bError) {
+        m_pendingGoBuild->packageInfo.append(data);
+        return;
+    }
     //m_liteApp->outputManager()->setCurrentOutput(m_output);
     if (m_bFirstRunOutput && m_process->userData(ID_ACTIVATEOUTPUT_CHECK).toBool()) {
         m_outputAct->setChecked(true);
@@ -1446,6 +1450,38 @@ void LiteBuild::extOutput(const QByteArray &data, bool bError)
     }
 }
 
+static bool containsTestFile(const QJsonObject &package, const QString &filePath)
+{
+    const QDir directory(package.value("Dir").toString());
+    const QFileInfo selected(filePath);
+    for (const auto *key : {"TestGoFiles", "XTestGoFiles"}) {
+        const QJsonArray files = package.value(key).toArray();
+        for (const auto &file : files) {
+            if (QFileInfo(directory, file.toString()) == selected) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static QString goModuleDirectory(const QString &path)
+{
+    QDir directory(path);
+    do {
+        if (QFileInfo(directory, "go.mod").isFile()) {
+            return directory.absolutePath();
+        }
+    } while (directory.cdUp());
+    return {};
+}
+
+static QStringList goRunPackageListArguments(const QStringList &patterns)
+{
+    return QStringList{"list", "-e", "-find", "-f",
+                       "{{if eq .Name \"main\"}}{{.ImportPath}}{{end}}"} + patterns;
+}
+
 void LiteBuild::extFinish(bool error,int exitCode, QString msg)
 {
     m_output->setReadOnly(true);
@@ -1454,6 +1490,54 @@ void LiteBuild::extFinish(bool error,int exitCode, QString msg)
         m_outputAct->setChecked(true);
     }
 
+
+    if (m_pendingGoBuild) {
+        auto pending = std::move(*m_pendingGoBuild);
+        m_pendingGoBuild.reset();
+        if (pending.cancelled) {
+            m_process->setUserData(ID_TASKLIST, QStringList());
+            return;
+        }
+        if (!error && exitCode == 0) {
+            const QString go = m_process->program();
+            const QString codec = m_process->userData(ID_CODEC).toString();
+            if (pending.check == GoBuildCheck::TestFile) {
+                const auto package = QJsonDocument::fromJson(pending.packageInfo);
+                if (package.isObject() && containsTestFile(package.object(), pending.path)) {
+                    m_process->setProcessEnvironment(pending.environment);
+                    startBuildProcess(go, pending.arguments.join(' '), pending.arguments, codec);
+                    return;
+                }
+                msg = package.isObject() ? tr("the current test file is excluded by the Go build configuration")
+                                         : ProcessEx::processErrorText(QProcess::ReadError);
+            } else {
+                const auto packages = QString::fromUtf8(pending.packageInfo).trimmed().split('\n', Qt::SkipEmptyParts);
+                if (packages.isEmpty() && pending.check == GoBuildCheck::CurrentOrRootPackage) {
+                    const auto listArguments = goRunPackageListArguments({QDir(pending.path).filePath("...")});
+                    pending.check = GoBuildCheck::ModulePackages;
+                    pending.packageInfo.clear();
+                    m_process->setProcessEnvironment(pending.environment);
+                    m_pendingGoBuild = std::move(pending);
+                    startBuildProcess(go, listArguments.join(' '), listArguments, codec);
+                    return;
+                }
+                if (!packages.isEmpty()
+                    && (pending.check == GoBuildCheck::CurrentOrRootPackage || packages.size() == 1)) {
+                    pending.arguments.append(packages.constFirst().trimmed());
+                    m_process->setProcessEnvironment(pending.environment);
+                    startBuildProcess(go, pending.arguments.join(' '), pending.arguments, codec);
+                    return;
+                }
+                if (packages.isEmpty()) {
+                    msg = tr("no runnable Go package was found in this module");
+                } else {
+                    msg = tr("multiple runnable Go packages were found. Open a Go file in the package to run");
+                    m_output->appendTag(packages.join('\n') + '\n');
+                }
+            }
+            error = true;
+        }
+    }
 
     bool isCommand = m_process->userData(ID_INPUTTYPE).toInt() == INPUT_COMMAND;
 
@@ -1484,17 +1568,16 @@ void LiteBuild::extFinish(bool error,int exitCode, QString msg)
     }
 }
 
-void LiteBuild::debugEnvOutput(const QByteArray &output, bool bError)
+void LiteBuild::cancelPendingGoBuild()
 {
-    if (bError) {
-        return;
+    if (m_pendingGoBuild) {
+        m_pendingGoBuild->cancelled = true;
     }
-    QString flags = QString::fromUtf8(output).trimmed();
-    m_liteAppInfo.insert("LITEIDE_DEBUG_GCFLAGS",flags);
 }
 
 void LiteBuild::stopAction()
 {
+    cancelPendingGoBuild();
     if (!m_process->isStop()) {
 #ifdef Q_OS_WIN
         m_process->stop(100);
@@ -1556,14 +1639,7 @@ void LiteBuild::execBuildAction(LiteApi::IBuild* build,LiteApi::BuildAction* ba)
     if (!m_process->isStop()) {
         if (ba->isKillOld()) {
             m_output->append(tr("Killing current process...")+"\n");
-#ifdef Q_OS_WIN
-            m_process->stop(100);
-#else
-            SendProcessCtrlC(m_process);
-            if (!m_process->waitForFinished(200)) {
-                m_process->stop(100);
-            }
-#endif
+            stopAction();
             if (!m_process->isStop()  && !m_process->waitForFinished(2000)) {
                 m_output->append(tr("Failed to terminate the existing process!")+"\n",Qt::red);
                 return;
@@ -1609,6 +1685,7 @@ void LiteBuild::buildTask(IBuild *build, bool killOld, const QStringList &taskLi
         if (!killOld) {
             return;
         }
+        cancelPendingGoBuild();
         m_process->stopAndWait(100,2000);
     }
 
@@ -1639,6 +1716,57 @@ void LiteBuild::buildTask(IBuild *build, bool killOld, const QStringList &taskLi
     QString id = task.takeFirst();
     m_process->setUserData(ID_TASKLIST,task);
     execAction(mime,id);
+}
+
+static QStringList goFileTestListArguments(const QStringList &testArguments)
+{
+    // go list shares the build context with go test, but does not accept test binary flags.
+    static const QStringList valueFlags = {"-C", "-buildmode", "-compiler", "-installsuffix",
+                                           "-mod", "-modfile", "-overlay", "-pkgdir", "-tags"};
+    static const QStringList booleanFlags = {"-buildvcs", "-race", "-msan", "-asan", "-cover"};
+    QStringList listArguments = {"list", "-find", "-json=Dir,TestGoFiles,XTestGoFiles"};
+    for (int i = 0; i < testArguments.size(); ++i) {
+        const QString &argument = testArguments.at(i);
+        if (argument == "-args" || argument == "--args" || argument == "--") {
+            break;
+        }
+        const int equals = argument.indexOf('=');
+        QString name = equals < 0 ? argument : argument.left(equals);
+        if (name.startsWith("--")) {
+            name.remove(0, 1);
+        }
+        if (valueFlags.contains(name)) {
+            QStringList flag{argument};
+            if (equals < 0 && i + 1 < testArguments.size()) {
+                flag.append(testArguments.at(++i));
+            }
+            if (name == "-C") {
+                listArguments = QStringList{"list"} + flag + listArguments.mid(1);
+            } else {
+                listArguments.append(flag);
+            }
+        } else if (booleanFlags.contains(name)) {
+            listArguments.append(argument);
+        }
+    }
+    listArguments.append(".");
+    return listArguments;
+}
+
+static QString goTestFilePattern(const QString &helper, const QString &filePath, QString &error)
+{
+    QProcess parser;
+    parser.start(helper, {QStringLiteral("test-pattern"), filePath});
+    // The helper only parses the local file and never invokes the Go toolchain.
+    if (!parser.waitForFinished(1000) || parser.exitStatus() != QProcess::NormalExit) {
+        error = parser.errorString();
+        return {};
+    }
+    if (parser.exitCode() != 0) {
+        error = QString::fromUtf8(parser.readAllStandardError()).trimmed();
+        return {};
+    }
+    return QString::fromUtf8(parser.readAllStandardOutput()).trimmed();
 }
 
 void LiteBuild::execAction(const QString &mime, const QString &id)
@@ -1700,6 +1828,64 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
 //            cmd = findCmd;
 //        }
 //    }
+    QStringList commandArguments;
+    QStringList fileTestListArguments;
+#ifdef Q_OS_WIN
+    bool openConsole = false;
+#endif
+    const bool isFileTest = ba->func() == "go-test-file";
+    const bool isTerminalRun = ba->func() == "go-run-terminal";
+    QString helper;
+    if ((isFileTest || isTerminalRun)
+        && !m_liteApp->settings()->contains("litebuild-config/" + build->id() + "#GoTools")) {
+        helper = FileUtil::findExecute(m_liteApp->applicationPath() + "/liteide-go");
+    }
+    if (!helper.isEmpty() && isFileTest) {
+        cmd = FileUtil::lookupGoBin(envToValue("$(GO)", env, sysenv), m_liteApp, sysenv, false);
+        if (cmd.isEmpty()) {
+            appendOutput(tr("Could not find the Go executable.") + '\n', Qt::red, true, true);
+            return;
+        }
+        QString error;
+        const QString pattern = goTestFilePattern(helper, editorPath, error);
+        if (pattern.isEmpty()) {
+            appendOutput(error + '\n', Qt::red, true, true);
+            return;
+        }
+        m_workDir = QFileInfo(editorPath).absolutePath();
+        commandArguments = QProcess::splitCommand(envToValue("$(TESTARGS)", env, sysenv));
+        fileTestListArguments = goFileTestListArguments(commandArguments);
+        int end = commandArguments.size();
+        for (int i = 0; i < commandArguments.size(); ++i) {
+            const QString &arg = commandArguments.at(i);
+            if (arg == "-args" || arg == "--args" || arg == "--") {
+                end = i;
+                break;
+            }
+        }
+        commandArguments.insert(end, "-run=" + pattern);
+        commandArguments.prepend(QStringLiteral("test"));
+        args = commandArguments.join(' ');
+    } else if (!helper.isEmpty() && isTerminalRun) {
+        const auto terminalOptions = QProcess::splitCommand(envToValue("$(LITEIDE_EXECOPT)", env, sysenv));
+        const auto targetArguments = QProcess::splitCommand(envToValue("$(TARGETNAME) $(TARGETARGS)", env, sysenv));
+        commandArguments = terminalOptions;
+        commandArguments.append(helper);
+#ifdef Q_OS_WIN
+        // Start the bundled console program directly for the default cmd.exe launcher.
+        // This keeps target arguments out of shell parsing.
+        if (QFileInfo(cmd).completeBaseName().compare("cmd", Qt::CaseInsensitive) == 0
+            && terminalOptions == QStringList{QStringLiteral("/C")}) {
+            cmd = helper;
+            commandArguments.clear();
+            openConsole = true;
+        }
+#endif
+        commandArguments.append(QStringLiteral("run-terminal"));
+        commandArguments.append(targetArguments);
+        args = commandArguments.join(' ');
+    }
+
     QString shell;
     if (ba->cmd() == "$(GO)") {
         shell = FileUtil::lookupGoBin(cmd,m_liteApp,sysenv,false);
@@ -1774,26 +1960,65 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
     if (!ba->isOutput()) {
         QProcess process;
         process.setProgram(cmd);
-        process.setArguments(QProcess::splitCommand(args));
+        process.setArguments(commandArguments.isEmpty() ? QProcess::splitCommand(args) : commandArguments);
+#ifdef Q_OS_WIN
+        if (openConsole) {
+            process.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *arguments) {
+                arguments->flags &= ~(DETACHED_PROCESS | CREATE_NO_WINDOW);
+                arguments->flags |= CREATE_NEW_CONSOLE;
+                arguments->startupInfo->dwFlags &= ~STARTF_USESTDHANDLES;
+            });
+        }
+#endif
         process.setWorkingDirectory(m_workDir);
         process.setProcessEnvironment(sysenv);
         const bool b = process.startDetached();
         m_output->appendTag(QString("%1 %2 [%3]\n")
                              .arg(QDir::cleanPath(cmd)).arg(args).arg(m_workDir));
         m_output->appendTag(b?tr("Started process successfully"):tr("Failed to start process")+"\n");
+    } else if (!fileTestListArguments.isEmpty()) {
+        m_pendingGoBuild = PendingGoBuild{GoBuildCheck::TestFile, editorPath, commandArguments, sysenv, {}};
+        startBuildProcess(cmd, fileTestListArguments.join(' '), fileTestListArguments, codec);
     } else {
-        m_process->setUserData(ID_CMD,cmd);
-        m_process->setUserData(ID_ARGS,args);
-        m_process->setUserData(ID_CODEC,codec);
-        m_process->setUserData(ID_INPUTTYPE,INPUT_ACTION);
+        if (ba->func() == "go-build-for-run"
+            && envToValue("$(BUILDARGS)", env, sysenv).trimmed().isEmpty()
+            && sysenv.value("GO111MODULE") != "off") {
+            const QString module = goModuleDirectory(m_workDir);
+            if (!module.isEmpty()) {
+                QStringList patterns{"."};
+                if (module != QDir(m_workDir).absolutePath()) {
+                    patterns.append(module);
+                }
+                const auto listArguments = goRunPackageListArguments(patterns);
+                m_pendingGoBuild = PendingGoBuild{GoBuildCheck::CurrentOrRootPackage, module,
+                                                 QProcess::splitCommand(args), sysenv, {}};
+                startBuildProcess(cmd, listArguments.join(' '), listArguments, codec);
+                return;
+            }
+        }
+        startBuildProcess(cmd, args, commandArguments, codec);
+    }
+}
 
-        m_process->setWorkingDirectory(m_workDir);        
-        m_output->appendTag(QString("%1 %2 [%3]\n")
-                            .arg(QDir::cleanPath(cmd))
-                            .arg(args)
-                            .arg(m_workDir));
-        m_bFirstRunOutput = true;
+void LiteBuild::startBuildProcess(const QString &cmd, const QString &args,
+                                  const QStringList &commandArguments, const QString &codec)
+{
+    m_process->setUserData(ID_CMD,cmd);
+    m_process->setUserData(ID_ARGS,args);
+    m_process->setUserData(ID_CODEC,codec);
+    m_process->setUserData(ID_INPUTTYPE,INPUT_ACTION);
+
+    m_process->setWorkingDirectory(m_workDir);
+    m_output->appendTag(QString("%1 %2 [%3]\n")
+                        .arg(QDir::cleanPath(cmd)).arg(args).arg(m_workDir));
+    m_bFirstRunOutput = true;
+    if (commandArguments.isEmpty()) {
         m_process->startEx(cmd,args);
+    } else {
+#ifdef Q_OS_WIN
+        m_process->setNativeArguments({});
+#endif
+        m_process->start(cmd, commandArguments);
     }
 }
 

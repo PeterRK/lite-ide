@@ -239,7 +239,7 @@ void Env::reload()
     m_query->start(go, {QStringLiteral("env"), QStringLiteral("-json"), QStringLiteral("GOROOT"),
                         QStringLiteral("GOPATH"), QStringLiteral("GOEXE"), QStringLiteral("GOOS"),
                         QStringLiteral("GOARCH"), QStringLiteral("GOBIN"), QStringLiteral("GOVERSION"),
-                        QStringLiteral("GO111MODULE"), QStringLiteral("GOTOOLCHAIN")});
+                        QStringLiteral("GO111MODULE"), QStringLiteral("GOTOOLCHAIN"), QStringLiteral("GOMODCACHE")});
 }
 
 void Env::finished(int code, QProcess::ExitStatus status)

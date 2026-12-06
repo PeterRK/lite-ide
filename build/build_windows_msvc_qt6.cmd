@@ -32,14 +32,28 @@ copy "%LITEIDE_ROOT%\LGPL_EXCEPTION.TXT" liteide\
 copy "%LITEIDE_ROOT%\..\README.md" liteide\
 copy "%LITEIDE_ROOT%\..\CONTRIBUTORS" liteide\
 xcopy "%LITEIDE_ROOT%\liteide\bin\*" liteide\bin /y
-copy "%LITEIDE_ROOT%\bin\gocode.exe" liteide\bin\
-copy "%LITEIDE_ROOT%\bin\gotools.exe" liteide\bin\
-copy "%LITEIDE_ROOT%\bin\gomodifytags.exe" liteide\bin\
-copy "%LITEIDE_ROOT%\bin\gopls.exe" liteide\bin\
+if not "%LITEIDE_LEGACY_GO_TOOLS%"=="0" (
+    copy "%LITEIDE_ROOT%\bin\gocode.exe" liteide\bin\ || goto tools_fail
+    copy "%LITEIDE_ROOT%\bin\gotools.exe" liteide\bin\ || goto tools_fail
+)
+copy "%LITEIDE_ROOT%\bin\gomodifytags.exe" liteide\bin\ || goto tools_fail
+copy "%LITEIDE_ROOT%\bin\gopls.exe" liteide\bin\ || goto tools_fail
+copy "%LITEIDE_ROOT%\bin\liteide-go.exe" liteide\bin\ || goto tools_fail
 xcopy "%LITEIDE_ROOT%\liteide\lib\liteide\plugins\*.dll" liteide\lib\liteide\plugins /y
-for %%F in (fakevimedit.dll fakevimeditd.dll filebrowser.dll filebrowserd.dll golangpackage.dll golangpackaged.dll) do if exist "liteide\lib\liteide\plugins\%%F" del "liteide\lib\liteide\plugins\%%F"
+for %%P in (fakevimedit filebrowser golangpackage golangplay golanglint rustedit) do (
+    if exist "liteide\lib\liteide\plugins\%%P.dll" del "liteide\lib\liteide\plugins\%%P.dll"
+    if exist "liteide\lib\liteide\plugins\%%Pd.dll" del "liteide\lib\liteide\plugins\%%Pd.dll"
+)
 xcopy "%LITEIDE_ROOT%\deploy" liteide\share\liteide /e /y /i
 xcopy "%LITEIDE_ROOT%\os_deploy\windows" liteide\share\liteide /e /y /i
+if "%LITEIDE_LEGACY_GO_TOOLS%"=="0" (
+    for %%F in (gocode.exe gotools.exe) do if exist "liteide\bin\%%F" del "liteide\bin\%%F"
+    if not exist liteide\share\liteide\liteapp\config mkdir liteide\share\liteide\liteapp\config
+    >liteide\share\liteide\liteapp\config\go-tools.ini (
+        echo [gopls]
+        echo usefeatures=true
+    )
+)
 exit /b 0
 
 :qmake_missing

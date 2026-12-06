@@ -4,11 +4,18 @@
 
 GoplsClient::GoplsClient(QObject *parent) :
     QObject(parent), m_process(new QProcess(this)), m_nextId(1),
-    m_initializeId(0), m_stopping(false)
+    m_stopping(false)
 {
     connect(m_process,SIGNAL(readyReadStandardOutput()),this,SLOT(readOutput()));
     connect(m_process,SIGNAL(readyReadStandardError()),this,SLOT(readError()));
     connect(m_process,SIGNAL(finished(int,QProcess::ExitStatus)),this,SLOT(processFinished(int,QProcess::ExitStatus)));
+    m_initializeTimeout.setSingleShot(true);
+    m_initializeTimeout.setInterval(10000);
+    connect(&m_initializeTimeout, &QTimer::timeout, this, [this] {
+        m_stopping = true;
+        m_process->kill();
+        emit logMessage("Timed out waiting for gopls to initialize", true);
+    });
 }
 
 GoplsClient::~GoplsClient()
@@ -32,12 +39,14 @@ bool GoplsClient::start(const QString &program, const QString &workingDirectory,
         emit logMessage(QString("Failed to start gopls: %1").arg(m_process->errorString()),true);
         return false;
     }
-    m_initializeId = request("initialize",initializeParams);
+    request("initialize",initializeParams);
+    m_initializeTimeout.start();
     return true;
 }
 
 void GoplsClient::stop()
 {
+    m_initializeTimeout.stop();
     if (!isRunning()) {
         return;
     }
@@ -154,7 +163,18 @@ void GoplsClient::dispatch(const QJsonObject &message)
     }
     int id = message.value("id").toInt();
     QString method = m_requests.take(id);
-    if (id == m_initializeId && !message.contains("error")) {
+    if (method == "initialize") {
+        m_initializeTimeout.stop();
+        if (m_stopping) {
+            return;
+        }
+        if (message.contains("error")) {
+            const auto error = message.value("error").toObject();
+            m_stopping = true;
+            m_process->kill();
+            emit logMessage(QString("gopls initialization failed: %1").arg(error.value("message").toString()),true);
+            return;
+        }
         notify("initialized",QJsonObject());
         emit initialized();
     }
@@ -171,6 +191,7 @@ void GoplsClient::readError()
 
 void GoplsClient::processFinished(int, QProcess::ExitStatus)
 {
+    m_initializeTimeout.stop();
     m_requests.clear();
     if (!m_stopping) {
         emit logMessage("gopls stopped unexpectedly",true);

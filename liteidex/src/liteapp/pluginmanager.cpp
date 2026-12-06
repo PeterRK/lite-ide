@@ -69,7 +69,10 @@ void PluginManager::loadPlugins(const QString &dir)
         const QString iid = loader.metaData().value(QStringLiteral("IID")).toString();
         if (iid == QStringLiteral("liteidex.FakeVimEditPlugin") ||
             iid == QStringLiteral("liteidex.FileBrowserPlugin") ||
-            iid == QStringLiteral("liteidex.GolangPackagePlugin")) {
+            iid == QStringLiteral("liteidex.GolangPackagePlugin") ||
+            iid == QStringLiteral("liteidex.GolangPlayPlugin") ||
+            iid == QStringLiteral("liteidex.GolangLintPlugin") ||
+            iid == QStringLiteral("liteidex.RustEditPlugin")) {
             continue;
         }
         if (IPluginFactory *factory = qobject_cast<IPluginFactory*>(loader.instance())) {

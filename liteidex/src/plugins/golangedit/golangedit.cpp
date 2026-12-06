@@ -86,7 +86,6 @@ static QString getGocode(LiteApi::IApplication *app)
 GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
     QObject(parent), m_liteApp(app), m_gorootSourceReadOnly(false), m_useGoModule(false)
 {
-    m_sourceQueryOutput = 0;
     LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(this,"GolangEdit");
 
     m_viewGodocAct = new QAction(tr("View import package use godoc"),this);
@@ -133,9 +132,6 @@ GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
     m_findDefProcess = new Process(this);
     m_findInfoProcess = new Process(this);
     m_findLinkProcess = new Process(this);
-#if 0 // Source Query is superseded by gopls.
-    m_sourceQueryProcess = new Process(this);
-#endif
     m_enableMouseUnderInfo = true;
     m_enableMouseNavigation = true;
     m_useGocodeInfo = true;
@@ -171,75 +167,6 @@ GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
 
     connect(m_liteApp->optionManager(),SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
 
-#if 0 // Source Query is superseded by gopls.
-    connect(m_sourceQueryProcess,SIGNAL(finished(int,QProcess::ExitStatus)),this,SLOT(sourceQueryFinished(int,QProcess::ExitStatus)));
-    connect(m_sourceQueryProcess,SIGNAL(errorOccurred(QProcess::ProcessError)),this,SLOT(sourcequeryError(QProcess::ProcessError)));
-
-    m_sourceQueryOutput = new TextOutput(m_liteApp,true);
-    m_sourceQueryOutput->setLineWrap(false);
-
-    m_stopSourceQueryAct = new QAction(tr("Stop"),this);
-    m_stopSourceQueryAct->setIcon(QIcon("icon:litebuild/images/stopaction.png"));
-
-    connect(m_sourceQueryOutput,SIGNAL(dbclickEvent(QTextCursor)),this,SLOT(dbclickSourceQueryOutput(QTextCursor)));
-
-    m_sourceQueryOutputAct = m_liteApp->toolWindowManager()->addToolWindow(Qt::BottomDockWidgetArea,m_sourceQueryOutput,"GoSourceQuery",tr("Go Source Query"),true,
-                                                                           QList<QAction*>() << m_stopSourceQueryAct);
-    connect(m_sourceQueryProcess,SIGNAL(stateChanged(QProcess::ProcessState)),this,SLOT(sourceQueryStateChanged(QProcess::ProcessState)));
-    connect(m_stopSourceQueryAct,SIGNAL(triggered()),this,SLOT(stopSourceQueryProcess()));
-
-    m_sourceWhatAct = new QAction(tr("SourceQuery What"),this);
-    actionContext->regAction(m_sourceWhatAct,"SourceQueryWhat","Ctrl+Shift+H");
-    connect(m_sourceWhatAct,SIGNAL(triggered()),this,SLOT(sourceWhat()));
-
-    m_sourceCalleesAct = new QAction(tr("Callees"),this);
-    actionContext->regAction(m_sourceCalleesAct,"SourceQueryCallees","");
-    connect(m_sourceCalleesAct,SIGNAL(triggered()),this,SLOT(sourceCallees()));
-
-    m_sourceCallersAct = new QAction(tr("Callers"),this);
-    actionContext->regAction(m_sourceCallersAct,"SourceQueryCallers","");
-    connect(m_sourceCallersAct,SIGNAL(triggered()),this,SLOT(sourceCallers()));
-
-    m_sourceCallstackAct = new QAction(tr("Callstack"),this);
-    actionContext->regAction(m_sourceCallstackAct,"SourceQueryCallstack","");
-    connect(m_sourceCallstackAct,SIGNAL(triggered()),this,SLOT(sourceCallstack()));
-
-    m_sourceDefinitionAct = new QAction(tr("Definition"),this);
-    actionContext->regAction(m_sourceDefinitionAct,"SourceQueryDefinition","");
-    connect(m_sourceDefinitionAct,SIGNAL(triggered()),this,SLOT(sourceDefinition()));
-
-    m_sourceDescribeAct = new QAction(tr("Describe"),this);
-    actionContext->regAction(m_sourceDescribeAct,"SourceQueryDescribe","");
-    connect(m_sourceDescribeAct,SIGNAL(triggered()),this,SLOT(sourceDescribe()));
-
-    m_sourceFreevarsAct = new QAction(tr("Freevars"),this);
-    actionContext->regAction(m_sourceFreevarsAct,"SourceQueryFreevars","");
-    connect(m_sourceFreevarsAct,SIGNAL(triggered()),this,SLOT(sourceFreevars()));
-
-    m_sourceImplementsAct = new QAction(tr("Implements"),this);
-    actionContext->regAction(m_sourceImplementsAct,"SourceQueryImplements","");
-    connect(m_sourceImplementsAct,SIGNAL(triggered()),this,SLOT(sourceImplements()));
-
-    m_sourceImplementsGopathAct = new QAction(tr("Implements(GOPATH)"),this);
-    actionContext->regAction(m_sourceImplementsGopathAct,"SourceQueryImplementsGopath","");
-    connect(m_sourceImplementsGopathAct,SIGNAL(triggered()),this,SLOT(sourceImplementsGopath()));
-
-    m_sourcePeersAct = new QAction(tr("Peers"),this);
-    actionContext->regAction(m_sourcePeersAct,"SourceQueryPeers","");
-    connect(m_sourcePeersAct,SIGNAL(triggered()),this,SLOT(sourcePeers()));
-
-    m_sourceReferrersAct = new QAction(tr("Referrers"),this);
-    actionContext->regAction(m_sourceReferrersAct,"SourceQueryReferrers","");
-    connect(m_sourceReferrersAct,SIGNAL(triggered()),this,SLOT(sourceReferrers()));
-
-    m_sourcePointstoAct = new QAction(tr("Pointsto"),this);
-    actionContext->regAction(m_sourcePointstoAct,"SourceQueryPointsto","");
-    connect(m_sourcePointstoAct,SIGNAL(triggered()),this,SLOT(sourcePointsto()));
-
-    m_sourceWhicherrs = new QAction(tr("Whicherrs"),this);
-    actionContext->regAction(m_sourceWhicherrs,"SourceQueryWhicherrs","");
-    connect(m_sourceWhicherrs,SIGNAL(triggered()),this,SLOT(sourceWhicherrs()));
-#endif
 
     m_goAddTagsAct = new QAction(tr("Add Tags To Struct Field"),this);
     actionContext->regAction(m_goAddTagsAct,"GoAddTags","");
@@ -254,14 +181,15 @@ GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
 
     this->applyOption(OPTION_GOLANGEDIT);
 
-    currentEnvChanged(NULL);
-}
-
-GolangEdit::~GolangEdit()
-{
-    if (m_sourceQueryOutput) {
-        delete m_sourceQueryOutput;
-    }
+    connect(m_liteApp, &LiteApi::IApplication::loaded, this, [this] {
+        for (const auto *name : {"LiteApi.GoplsReferencesAction", "LiteApi.GoplsRenameAction"}) {
+            if (auto *action = LiteApi::findExtensionObject<QAction*>(m_liteApp, name)) {
+                connect(action, &QAction::changed, this, &GolangEdit::updateUsageActions);
+            }
+        }
+        updateUsageActions();
+    });
+    currentEnvChanged(nullptr);
 }
 
 //bool GolangEdit::eventFilter(QObject *obj, QEvent *event)
@@ -304,6 +232,8 @@ QTextCursor GolangEdit::textCursorForPos(const QPoint &globalPos)
 
 void GolangEdit::currentEnvChanged(LiteApi::IEnv *)
 {
+    m_hasLegacyUsages = !FileUtil::findExecute(LiteApi::getGotools(m_liteApp)).isEmpty();
+    updateUsageActions();
     QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
     if (!env.contains("GO111MODULE")) {
         return;
@@ -327,7 +257,23 @@ void GolangEdit::currentEnvChanged(LiteApi::IEnv *)
         m_renameAllSymbolWithGorootAct->setText(QString(tr("%1 (Module) and GOROOT")).arg(tr("Rename Symbol Under Cursor")));
         m_renameAllSymbolSkipGorootAct->setText(QString("%1 (Module)").arg(tr("Rename Symbol Under Cursor")));
     }
-    m_renameAllSymbolWithGorootAct->setVisible(!m_useGoModule);
+    m_renameAllSymbolWithGorootAct->setVisible(m_hasLegacyUsages && !m_useGoModule);
+}
+
+void GolangEdit::updateUsageActions()
+{
+    for (auto *action : {m_findAllUseWithGorootAct, m_findAllUseSkipGorootAct,
+                         m_findAllUseSkipTestsAct, m_renameAllSymbolSkipGorootAct}) {
+        action->setVisible(m_hasLegacyUsages);
+        action->setEnabled(m_hasLegacyUsages);
+    }
+    m_renameAllSymbolWithGorootAct->setVisible(m_hasLegacyUsages && !m_useGoModule);
+    m_renameAllSymbolWithGorootAct->setEnabled(m_hasLegacyUsages);
+
+    const auto *references = LiteApi::findExtensionObject<QAction*>(m_liteApp, "LiteApi.GoplsReferencesAction");
+    const auto *rename = LiteApi::findExtensionObject<QAction*>(m_liteApp, "LiteApi.GoplsRenameAction");
+    m_findUseAct->setEnabled(m_hasLegacyUsages || (references && references->isEnabled()));
+    m_renameSymbolAct->setEnabled(m_hasLegacyUsages || (rename && rename->isEnabled()));
 }
 
 void GolangEdit::applyOption(const QString &option)
@@ -580,7 +526,7 @@ void GolangEdit::editorViewGodoc()
     QString pkgPath = pkg;
     QString addin;
     //check mod and vendor pkg
-    QString gotools = LiteApi::getGotools(m_liteApp);
+    const QString gotools = FileUtil::findExecute(LiteApi::getGotools(m_liteApp));
     if (!gotools.isEmpty()) {
         QProcess process(this);
         QFileInfo info(m_editor->filePath());
@@ -672,6 +618,12 @@ void GolangEdit::editorJumpToDecl()
 
 void GolangEdit::editorFindUsages()
 {
+    if (!m_hasLegacyUsages) {
+        if (auto *action = LiteApi::findExtensionObject<QAction*>(m_liteApp, "LiteApi.GoplsReferencesAction")) {
+            action->trigger();
+        }
+        return;
+    }
     QTextCursor cursor = m_plainTextEdit->textCursor();
     m_fileSearch->findUsages(m_editor,cursor,false,false,false,false);
 }
@@ -696,6 +648,12 @@ void GolangEdit::editorFindUsagesSkipTests()
 
 void GolangEdit::editorRenameSymbol()
 {
+    if (!m_hasLegacyUsages) {
+        if (auto *action = LiteApi::findExtensionObject<QAction*>(m_liteApp, "LiteApi.GoplsRenameAction")) {
+            action->trigger();
+        }
+        return;
+    }
     QTextCursor cursor = m_plainTextEdit->textCursor();
     m_fileSearch->findUsages(m_editor,cursor,false,false,false,true);
 }
@@ -1044,354 +1002,6 @@ void GolangEdit::findLinkFinish(int code,QProcess::ExitStatus)
 void GolangEdit::searchTextChanged(const QString &/*word*/)
 {
 
-}
-
-void GolangEdit::sourceQueryFinished(int code, QProcess::ExitStatus /*status*/)
-{
-    m_sourceQueryOutputAct->setChecked(true);
-   // m_oracleOutput->clear();
-    m_sourceQueryOutput->updateExistsTextColor(true);
-    if (code != 0) {
-        QByteArray data = m_sourceQueryProcess->readAllStandardError();
-        m_sourceQueryOutput->append(data,Qt::red);
-        return;
-    }
-    QByteArray data = m_sourceQueryProcess->readAllStandardOutput();
-    if (data.isEmpty()) {
-        data = m_sourceQueryProcess->readAllStandardError();
-    }
-    if (data.isEmpty()) {
-        m_sourceQueryOutput->append(QString("oracle \"%1\" output is nothing.").arg(m_sourceQueryInfo.action));
-        return;
-    }
-    m_sourceQueryInfo.output = QString::fromUtf8(data);
-    m_sourceQueryInfo.success = true;
-   // m_oracleOutput->append(m_oracleInfo.output);
-    //remove referrers action
-    foreach (QString line, QString::fromUtf8(data).split("\n")) {
-        //-: modes: [callees callers callstack definition describe implements pointsto referrers]
-        if (line.startsWith("-: modes:")) {
-            QString mode = line.mid(9);
-           // mode.remove(QRegExp("\\s?\\breferrers\\b"));
-            if (mode.contains("implements")) {
-                mode.replace("implements","implements implements_GOPATH");
-            }
-            m_sourceQueryInfo.mode = mode;
-        }
-        m_sourceQueryOutput->append(line+"\n");
-    }
-    if (!m_sourceQueryInfo.mode.isEmpty()) {
-        m_sourceQueryOutput->appendTag(m_sourceQueryInfo.mode+"\n");
-    }
-}
-
-void GolangEdit::sourcequeryError(QProcess::ProcessError code)
-{
-    QString data = ProcessEx::processErrorText(code);
-    m_sourceQueryOutput->append(data,Qt::red);
-}
-
-//void GolangEdit::updateOracleInfo(const QString &action, const QString &text)
-//{
-//    //if (action == "what") {
-//        QRegExp reg("((?:[a-zA-Z]:)?[\\w\\d_\\-\\\\/\\.]+):(\\d+)[\\.:]?(\\d+)?\\-?(\\d+)?\\.?(\\d+)?\\b");
-//        foreach (QString line, text.split("\n")) {
-//            if (reg.indexIn(line) >= 0) {
-//                //qDebug() << reg.capturedTexts();
-//                QString text = line.mid(reg.capturedTexts().at(0).length());
-//                QString html = QString("<a href=\"file://%1\">%2</a> %3").arg(reg.capturedTexts().at(0)).arg(reg.capturedTexts().at(0)).arg(text);
-//                m_oracleOutput->appendHtml(html);
-//            }
-//        }
-//    //}
-//    m_oracleOutput->append(text);
-//}
-
-void GolangEdit::dbclickSourceQueryOutput(const QTextCursor &cursor)
-{
-    QTextCursor cur = cursor;
-    cur.select(QTextCursor::LineUnderCursor);
-    QString text = cur.selectedText();
-    if (text.isEmpty()) {
-        return;
-    }
-
-    bool hasGotoLine = false;
-    QRegExp reg("((?:[a-zA-Z]:)?[\\w\\d_@\\s\\-\\\\/\\.]+):(\\d+)[\\.:]?(\\d+)?\\-?(\\d+)?\\.?(\\d+)?\\b");
-    if (reg.indexIn(text) >= 0) {
-        hasGotoLine = true;
-    }
-
-    if (!hasGotoLine) {
-        QTextCursor cur = cursor;
-        cur.select(QTextCursor::WordUnderCursor);
-        QString text = cur.selectedText();
-        QStringList actions;
-        actions << "callees" << "callers" << "callstack" << "definition" << "describe" << "freevars" << "implements" << "implements_GOPATH" << "peers" << "referrers" << "pointsto" << "whicherrs";
-        if (actions.contains(text)) {
-            if (text.endsWith("_GOPATH")) {
-                runSourceQueryByInfo(text.replace("_GOPATH",""),"...");
-            } else {
-                runSourceQueryByInfo(text);
-            }
-        }
-        return;
-    }
-
-    QStringList capList = reg.capturedTexts();
-    if (capList.count() < 5) {
-        return;
-    }
-    QString fileName = capList[1];
-    QString fileLine = capList[2];
-    QString fileCol = capList[3];
-
-    bool ok = false;
-    int line = fileLine.toInt(&ok);
-    if (!ok)
-        return;
-    int col = fileCol.toInt(&ok);
-    if (!ok) {
-        col = 1;
-    }
-
-    QDir dir(m_sourceQueryInfo.workPath);
-    if (!QFileInfo(fileName).isAbsolute()) {
-        fileName = dir.filePath(fileName);
-    }
-
-    col = byteOffsetToColumn(fileName,line,col);
-    if (LiteApi::gotoLine(m_liteApp,fileName,line-1,col-1,true,true)) {
-        m_sourceQueryOutput->setTextCursor(cur);
-    }
-}
-
-void GolangEdit::runSourceQueryAction(const QString &action, const QString &scope)
-{
-    QTextCursor cursor = m_plainTextEdit->textCursor();
-    if (!m_sourceQueryProcess->isStop()) {
-        m_sourceQueryProcess->stopAndWait(100,200);
-    }
-    int offset = -1;
-    int offset2 = -1;
-    if (cursor.hasSelection()) {
-        offset = m_editor->utf8Position(true,cursor.selectionStart());
-        offset2 = m_editor->utf8Position(true,cursor.selectionEnd());
-    } else {
-        bool moveLeft = false;
-        int selectStart = 0;
-        QString text = LiteApi::wordUnderCursor(cursor,&moveLeft,&selectStart);
-        if (text.isEmpty() || text.contains(" ")) {
-            return;
-        }
-        m_liteApp->editorManager()->saveAllEditors(false);
-        offset = m_editor->utf8Position(true,selectStart);
-    }
-
-    QString cmd;
-    QString cmdName;
-
-#if 0 // guru is obsolete; keep the implementation for reference.
-    QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
-    QString guruFilePath = FileUtil::lookupGoBin("guru",m_liteApp,env,true);
-
-    if (!guruFilePath.isEmpty()) {
-        cmd = guruFilePath;
-        cmdName = "guru";
-    } else {
-        m_liteApp->appendLog("GolangEdit","guru was not found on system PATH (hint: is guru installed? \"go install golang.org/x/tools/cmd/guru@latest\")",true);
-        return;
-    }
-#else
-    cmd = LiteApi::getGotools(m_liteApp);
-    cmdName = "oracle";
-#endif
-
-    m_sourceQueryOutputAct->setChecked(true);
-
-    m_sourceQueryOutput->clear();
-    m_sourceQueryOutput->append(QString("\nwait for source query, command \"%1\" action \"%2\" scope \"%3\"\n\n").arg(cmdName).arg(action).arg(scope));
-
-    QFileInfo info(m_editor->filePath());
-
-    m_sourceQueryInfo.cmdName = cmdName;
-    m_sourceQueryInfo.action = action;
-    m_sourceQueryInfo.workPath = info.path();
-    m_sourceQueryInfo.filePath = info.filePath();
-    m_sourceQueryInfo.fileName = info.fileName();
-    m_sourceQueryInfo.output.clear();
-    m_sourceQueryInfo.success = false;
-    m_sourceQueryInfo.mode.clear();
-    m_sourceQueryInfo.offset = offset;
-    m_sourceQueryInfo.offset2 = offset2;
-
-
-    m_sourceQueryProcess->setEnvironment(LiteApi::getCustomGoEnvironment(m_liteApp,m_editor).toStringList());
-    m_sourceQueryProcess->setWorkingDirectory(info.path());
-
-    QString fileName = info.fileName();
-    QStringList args;
-#if 0 // guru is obsolete; keep the implementation for reference.
-    if (!guruFilePath.isEmpty()) {
-        args << "-scope" << scope;
-        args << action;
-        if (offset2 -= 1) {
-            args << QString("\"%1:#%2\"").arg(fileName).arg(offset);
-        } else {
-            args << QString("\"%1:#%2,#%3\"").arg(fileName).arg(offset).arg(offset2);
-        }
-    } else {
-#endif
-        args << "oracle";
-        if (offset2 -= 1) {
-            args << QString("-pos \"%1:#%2\"").arg(fileName).arg(offset);
-        } else {
-            args << QString("-pos \"%1:#%2,#%3\"").arg(fileName).arg(offset).arg(offset2);
-        }
-        args << action;
-        args << scope;
-#if 0
-    }
-#endif
-    m_sourceQueryProcess->startEx(cmd,args);
-}
-
-void GolangEdit::runSourceQueryByInfo(const QString &action, const QString &scope)
-{
-    if (!m_sourceQueryProcess->isStop()) {
-        m_sourceQueryProcess->stopAndWait(100,200);
-    }
-
-    QString cmd;
-    QString cmdName;
-
-#if 0 // guru is obsolete; keep the implementation for reference.
-    QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
-    QString guruFilePath = FileUtil::lookupGoBin("guru",m_liteApp,env,true);
-
-    if (!guruFilePath.isEmpty()) {
-        cmd = guruFilePath;
-        cmdName = "guru";
-    } else {
-        cmd = LiteApi::getGotools(m_liteApp);
-        cmdName = "oracle";
-    }
-#else
-    cmd = LiteApi::getGotools(m_liteApp);
-    cmdName = "oracle";
-#endif
-
-    m_sourceQueryInfo.cmdName = cmdName;
-    int offset = m_sourceQueryInfo.offset;
-    int offset2 = m_sourceQueryInfo.offset2;
-
-    m_sourceQueryOutput->append(QString("\nwait for source query, command \"%1\" action \"%2\" scope \"%3\" \n\n").arg(cmdName).arg(action).arg(scope));
-
-    m_sourceQueryProcess->setEnvironment(LiteApi::getCustomGoEnvironment(m_liteApp,m_editor).toStringList());
-    m_sourceQueryProcess->setWorkingDirectory(m_sourceQueryInfo.workPath);
-
-    QString fileName = m_sourceQueryInfo.fileName;
-    QStringList args;
-#if 0 // guru is obsolete; keep the implementation for reference.
-    if (!guruFilePath.isEmpty()) {
-        args << "-scope" << scope;
-        args << action;
-        if (offset2 -= 1) {
-            args << QString("\"%1:#%2\"").arg(fileName).arg(offset);
-        } else {
-            args << QString("\"%1:#%2,#%3\"").arg(fileName).arg(offset).arg(offset2);
-        }
-    } else {
-#endif
-        args << "oracle";
-        if (offset2 -= 1) {
-            args << QString("-pos \"%1:#%2\"").arg(fileName).arg(offset);
-        } else {
-            args << QString("-pos \"%1:#%2,#%3\"").arg(fileName).arg(offset).arg(offset2);
-        }
-        args << action;
-        args << scope;
-#if 0
-    }
-#endif
-    m_sourceQueryProcess->startEx(cmd,args);
-}
-
-void GolangEdit::sourceWhat()
-{
-    runSourceQueryAction("what");
-}
-
-void GolangEdit::sourceCallees()
-{
-    runSourceQueryAction("callees");
-}
-
-void GolangEdit::sourceCallers()
-{
-    runSourceQueryAction("callers");
-}
-
-void GolangEdit::sourceCallstack()
-{
-    runSourceQueryAction("callstack");
-}
-
-void GolangEdit::sourceDefinition()
-{
-    runSourceQueryAction("definition");
-}
-
-void GolangEdit::sourceDescribe()
-{
-    runSourceQueryAction("describe");
-}
-
-void GolangEdit::sourceFreevars()
-{
-    runSourceQueryAction("freevars");
-}
-
-void GolangEdit::sourceImplements()
-{
-    runSourceQueryAction("implements");
-}
-
-void GolangEdit::sourceImplementsGopath()
-{
-    runSourceQueryAction("implements","...");
-}
-
-void GolangEdit::sourcePeers()
-{
-    runSourceQueryAction("peers");
-}
-
-void GolangEdit::sourceReferrers()
-{
-    runSourceQueryAction("referrers");
-}
-
-void GolangEdit::sourcePointsto()
-{
-    runSourceQueryAction("pointsto");
-}
-
-void GolangEdit::sourceWhicherrs()
-{
-    runSourceQueryAction("whicherrs");
-}
-
-void GolangEdit::sourceQueryStateChanged(QProcess::ProcessState state)
-{
-    m_stopSourceQueryAct->setEnabled(state == QProcess::Running);
-}
-
-void GolangEdit::stopSourceQueryProcess()
-{
-    if (m_sourceQueryProcess->isRunning()) {
-        m_sourceQueryProcess->stop(200);
-    }
 }
 
 QString GolangEdit::getGoModifyTagsInfo() const

@@ -12,24 +12,16 @@ license=('LGPL')
 arch=('x86_64')
 url='https://github.com/PeterRK/lite-ide'
 makedepends=('go' 'gendesk' 'git')
-depends=('go-tools' 'qt6-base' 'qt6-5compat' 'qt6-svg')
+depends=('qt6-base' 'qt6-5compat' 'qt6-svg')
 optdepends=('go: go compiler'
-            'gcc-go: go compiler')
+            'gcc-go: go compiler'
+            'go-tools: goimports for import organisation')
 options=('!strip' '!emptydirs')
 source=("$pkgname-x$pkgver::git+${url}.git#tag=x$pkgver")
 md5sums=('SKIP')
 
 prepare() {
   gendesk -f -n --name LiteIDE --pkgname "$pkgname" --pkgdesc "$pkgdesc"
-  chmod +x "liteide-x$pkgver/build/"*_*.sh
-
-  # Fix for FS#4662 until fixed by upstream
-  cd "liteide-x$pkgver/liteidex/os_deploy/linux/liteenv"
-  sed -i 's|^GOROOT|#GOROOT|g' linux32.env
-  sed -i 's|^GOROOT|#GOROOT|g' linux64.env
-
-  # Fix the libpng warning: iCCP: known incorrect sRGB profile
-  find "$srcdir" -type f -iname "*.png" -exec mogrify -strip '{}' \;
 }
 
 build() {
@@ -37,10 +29,9 @@ build() {
 
   mkdir -p go
   export GOPATH="$(pwd)/go"
-  export QTDIR=/usr
+  export QMAKE=qmake6
 
-  ./build_linux.sh
-
+  ./build_linux_qt6.sh
 }
 
 package() {
@@ -53,18 +44,21 @@ package() {
     "$pkgdir/usr/share/doc/$pkgname"
 
   msg2 'Packaging executables...'
-  for binary in gomodifytags gotools gocode gopls liteide; do # goimports
+  for binary in liteide gopls gomodifytags; do
     install -Dm755 "bin/$binary" "$pkgdir/usr/bin/$binary"
+  done
+  for binary in liteide-go gocode gotools; do
+    if [[ -f "bin/$binary" ]]; then
+      install -Dm755 "bin/$binary" "$pkgdir/usr/bin/$binary"
+    fi
   done
   ln -s /usr/bin/liteide "$pkgdir/usr/bin/golangide"
 
-  cd "$srcdir/liteide-x$pkgver/liteidex"
-
   msg2 'Packaging resources...'
-  cp -r deploy/* os_deploy/* "$pkgdir/usr/share/liteide"
+  cp -r share/liteide/. "$pkgdir/usr/share/liteide/"
 
   msg2 'Packaging libraries and plugins...'
-  cp -r liteide/lib/liteide/* "$pkgdir/usr/lib/liteide"
+  cp -a lib/liteide/. "$pkgdir/usr/lib/liteide/"
   chmod -x "$pkgdir/usr/lib/liteide/plugins/"*
 
   msg2 'Packaging license and license exception...'
@@ -84,10 +78,6 @@ package() {
 
   msg2 'Cleaning up...'
   rm -rf "$pkgdir/usr/share/$pkgname/doc"
-
-  # Fix for FS#38781
-  mv "$pkgdir/usr/share/liteide/linux/liteenv" \
-    "$pkgdir/usr/share/liteide/liteenv"
 }
 
 # vim: ts=2 sw=2 et:

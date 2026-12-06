@@ -38,6 +38,7 @@ struct FileUtil
     static QStringList removeWorkDir(const QString &workDir, const QStringList &filters);
     static QMap<QString,QStringList> readFileContext(QIODevice *dev);
     static QString findExecute(const QString &target);
+    static QString lookupGoSdkBin(const QString &bin, const QProcessEnvironment &env);
     static QString canExec(QString file, QStringList exts = QStringList());
     static QString lookPath(const QString &fileName,const QProcessEnvironment &env, bool bLocalPriority);
     static QString lookPathInDir(const QString &fileName,const QString &dir);

@@ -29,7 +29,6 @@
 
 #include <QMenu>
 #include <QAction>
-#include <QToolButton>
 #include <QFileInfo>
 #include <QDir>
 #include <QDebug>
@@ -50,64 +49,26 @@ GolangFmtPlugin::GolangFmtPlugin()
 
 bool GolangFmtPlugin::load(LiteApi::IApplication *app)
 {
-    m_liteApp = app;
-
     app->optionManager()->addFactory(new GolangFmtOptionFactory(app,this));
 
     m_fmt = new GolangFmt(app,this);
     m_gofmtAct = new QAction(QIcon("icon:golangfmt/images/gofmt.png"),tr("Format Code"),this);
     m_goimportsAct = new QAction(QIcon("icon:golangfmt/images/gofmt.png"),tr("Format Code (Adjusts Imports)"),this);
 
-    LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(this,"GoFmt");
+    LiteApi::IActionContext *actionContext = app->actionManager()->getActionContext(this,"GoFmt");
 
     actionContext->regAction(m_gofmtAct,"Gofmt","Ctrl+I");
     actionContext->regAction(m_goimportsAct,"GoImports","Ctrl+Alt+I");
-
-    m_goplayAct = new QAction(QIcon("icon:golangfmt/images/gofmt.png"),tr("Format Code"),this);
-    actionContext->regAction(m_goplayAct,"Goplayfmt","Ctrl+I");
-
     connect(m_gofmtAct,SIGNAL(triggered()),m_fmt,SLOT(gofmt()));
     connect(m_goimportsAct,SIGNAL(triggered()),m_fmt,SLOT(goimports()));
-    connect(m_goplayAct,SIGNAL(triggered()),this,SLOT(goplayFmt()));
 
     connect(app->editorManager(),SIGNAL(editorCreated(LiteApi::IEditor*)),this,SLOT(editorCreated(LiteApi::IEditor*)));
-    connect(app,SIGNAL(loaded()),this,SLOT(appLoaded()));
 
     return true;
 }
 
 QStringList GolangFmtPlugin::dependPluginList() const{
     return QStringList() << "plugin/liteenv";
-}
-
-void GolangFmtPlugin::goplayFmt()
-{
-    m_fmt->syncfmtEditor(m_playEditor,false,false,2000);
-    /*
-    QPlainTextEdit* ed=LiteApi::getPlainTextEdit(m_playEditor);
-    ed->document()->setModified(false);
-    m_fmt->fmtEditor(m_playEditor,false);
-    */
-}
-
-void GolangFmtPlugin::appLoaded()
-{
-    m_playEditor = LiteApi::findExtensionObject<LiteApi::IEditor*>(m_liteApp->extension(),"LiteApi.Goplay.IEditor");
-    if (m_playEditor) {
-        if (m_playEditor->mimeType() != "text/x-gosrc") {
-            return;
-        }
-        m_playEditor->widget()->addAction(m_goplayAct);
-        QMenu *menu = LiteApi::getContextMenu(m_playEditor);
-        if (menu) {
-            menu->addSeparator();
-            menu->addAction(m_goplayAct);            
-        }
-        LiteApi::ILiteEditor *ed = LiteApi::getLiteEditor(m_playEditor);
-        if (ed) {
-            ed->setEnableAutoIndentAction(false);
-        }
-    }
 }
 
 void GolangFmtPlugin::editorCreated(LiteApi::IEditor *editor)

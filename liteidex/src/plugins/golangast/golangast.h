@@ -24,52 +24,15 @@
 #ifndef GOLANGAST_H
 #define GOLANGAST_H
 
-#include "liteapi/liteapi.h"
 #include "golangastapi/golangastapi.h"
-#include "symboltreeview/symboltreeview.h"
-#include <QProcess>
-#include <QStandardItemModel>
-#include <QSortFilterProxyModel>
-
-class QStackedWidget;
-class AstWidget;
-class QLabel;
 
 class GolangAst : public LiteApi::IGolangAst
 {
     Q_OBJECT
 public:
-    explicit GolangAst(LiteApi::IApplication *app, QObject *parent = 0);
-    ~GolangAst();
-    virtual QIcon iconFromTag(const QString &tag, bool pub) const;
-    virtual QIcon iconFromTagEnum(LiteApi::ASTTAG_ENUM tag, bool pub) const;
-public slots:
-    void astFileEnable(bool);
-    void editorAboutToClose(LiteApi::IEditor *editor);
-    void editorChanged(LiteApi::IEditor*);
-    void editorSaved(LiteApi::IEditor*);
-    void finishedProcessFile(int,QProcess::ExitStatus);
-    void updateAstNowFile();
-    void syncOutline(bool b);
-    void editorPositionChanged();
-private:
-    void requestLegacyOutline();
-    void documentSymbolsReady(int id, const QJsonArray &symbols, bool success);
-    LiteApi::IGoDocumentSymbols *m_documentSymbols = nullptr;
-    int m_documentSymbolsRequest = 0;
-    LiteApi::IApplication *m_liteApp;
-    QTimer  *m_timerFile;
-    QProcess *m_processFile;
-    QString m_requestedFile;
-    QStackedWidget *m_stackedWidget;
-    QLabel    *m_blankWidget;
-    LiteApi::IEditor *m_currentEditor;
-    QPlainTextEdit   *m_currentPlainTextEditor;
-    QMap<LiteApi::IEditor*,AstWidget*> m_editorAstWidgetMap;
-    QAction *m_syncOutlineAct;
-    bool    m_isSyncOutline;
-    QByteArray m_astviewSep;
-    QAction *m_outlineToolAct;
+    explicit GolangAst(LiteApi::IApplication *app, QObject *parent = nullptr);
+    QIcon iconFromTag(const QString &tag, bool pub) const override;
+    QIcon iconFromTagEnum(LiteApi::ASTTAG_ENUM tag, bool pub) const override;
 };
 
 #endif // GOLANGAST_H

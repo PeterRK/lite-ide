@@ -180,6 +180,15 @@ LiteApp::LiteApp()
         m_settings = new QSettings(QSettings::IniFormat,QSettings::UserScope,"liteide","liteide",this);
     }
 
+    const QString useGopls = QStringLiteral("gopls/usefeatures");
+    const QString goToolDefaultsPath = m_resourcePath + "/liteapp/config/go-tools.ini";
+    if (!m_settings->contains(useGopls) && QFileInfo::exists(goToolDefaultsPath)) {
+        const QSettings defaults(goToolDefaultsPath, QSettings::IniFormat);
+        if (defaults.contains(useGopls)) {
+            m_settings->setValue(useGopls, defaults.value(useGopls).toBool());
+        }
+    }
+
     QStringList searchPathList;
     if (m_settings->value(LITEIDE_CUSTOMEICON,false).toBool()) {
         QString iconPath = m_settings->value(LITEIDE_CUSTOMEICONPATH,"default").toString();

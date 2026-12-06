@@ -92,6 +92,7 @@ protected:
     QStringList parserCgoInEditor(int nmax = 1024);
     void updateEditorGOPATH();
     static  int g_gocodeInstCount;
+    static QString g_startedGocodeCmd;
     LiteApi::IApplication *m_liteApp;
     LiteApi::ITextEditor  *m_editor;
     LiteApi::ICompleter   *m_completer;

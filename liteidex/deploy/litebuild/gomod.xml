@@ -24,11 +24,11 @@
 		<custom id="DebugTestBuildArgs" name="DEBUGTESTBUILDARGS" value="$(LITEIDE_DEBUG_GCFLAGS) -c -o $(DEBUGTESTNAME)"/>
 		<action id="BuildAndRun" img="buildrun.png" key="Ctrl+R;Ctrl+F7" task="BuildForRun;Run" killold="true"/>
 		<action id="Build" img="build.png" key="Ctrl+B;F7" cmd="$(GO)" args="build $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
-		<action id="BuildForRun" hidden="true" cmd="$(GO)" args="build -o $(TARGETNAME) $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="BuildForRun" hidden="true" func="go-build-for-run" cmd="$(GO)" args="build -o $(TARGETNAME) $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="Test" img="test.png" key = "Ctrl+T" cmd="$(GO)" args="test $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
 		<action id="RunOptions" folder="true" img="run.png"/>
 		<action id="Run" menu="RunOptions" img="run.png" key="Ctrl+Alt+R;Ctrl+F5" cmd="$(TARGETNAME)" args="$(TARGETARGS)" output="true" codec="utf-8" readline="true"/>
-		<action id="RunTerm" menu="RunOptions" img="runterm.png" key="Ctrl+Shift+F5" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) &quot;$(GOTOOLS)&quot; runcmd $(TARGETNAME) $(TARGETARGS)" output="false" readline="true"/>
+		<action id="RunTerm" menu="RunOptions" img="runterm.png" key="Ctrl+Shift+F5" func="go-run-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) &quot;$(GOTOOLS)&quot; runcmd $(TARGETNAME) $(TARGETARGS)" output="false" readline="true"/>
 		<action id="RunTerm" menu="RunOptions" os="macosx" img="runterm.png" key="Ctrl+Shift+F5" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME)" output="false" readline="true"/>
 		<action id="BuildOptions" folder="true" img="build.png"/>
 		<action id="BuildAll" menu="BuildOptions" img="buildall.png" key="" cmd="$(GO)" args="build -v ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>

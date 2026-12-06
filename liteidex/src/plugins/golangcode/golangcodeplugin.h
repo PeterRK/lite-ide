@@ -28,7 +28,6 @@
 #include "liteapi/liteapi.h"
 #include <QtPlugin>
 
-class GolangCode;
 class GolangCodePlugin : public LiteApi::IPlugin
 {
     Q_OBJECT
@@ -37,12 +36,7 @@ public:
     virtual bool load(LiteApi::IApplication *app);
     virtual QStringList dependPluginList() const;
 protected slots:
-    void appLoaded();
     void editorCreated(LiteApi::IEditor*);
-    void currentEditorChanged(LiteApi::IEditor*);
-protected:
-    LiteApi::IApplication *m_liteApp;
-    GolangCode *m_code;
 };
 
 class PluginFactory : public LiteApi::PluginFactoryT<GolangCodePlugin>

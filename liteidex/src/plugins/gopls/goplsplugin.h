@@ -62,6 +62,7 @@ private:
     void clearDiagnostics();
     QString workspaceRoot() const;
     QString workspaceKey() const;
+    bool isDependencySource(LiteApi::IEditor *editor) const;
     void setLegacyCompletionEnabled(bool enabled);
     bool isGoEditor(LiteApi::IEditor *editor) const;
     QString documentUri(LiteApi::IEditor *editor) const;
@@ -129,6 +130,9 @@ private:
     bool m_environmentReady = false;
     QProcessEnvironment m_environment;
     QString m_workspaceKey;
+    QString m_workspaceDirectory;
+    QStringList m_dependencySourceDirs;
+    QStringList m_previousDependencySourceDirs;
     QString m_restartReason;
     QSet<QString> m_metadataWarnings;
     QStringList m_standaloneTags;

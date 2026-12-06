@@ -143,11 +143,6 @@ void WelcomeBrowser::openUrl(const QUrl &url)
             doc->openUrl(url.path());
             doc->activeBrowser();
         }
-    } else if (url.scheme() == "goplay") {
-        LiteApi::IEditor *browser = LiteApi::findExtensionObject<LiteApi::IEditor*>(m_liteApp,"LiteApi.Goplay");
-        if (browser) {
-            m_liteApp->editorManager()->activeBrowser(browser);
-        }
     } else {
         QStringList typeList = m_liteApp->recentManager()->recentTypeList();
         if (typeList.contains(url.scheme())) {

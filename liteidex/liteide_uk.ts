@@ -1678,33 +1678,6 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
-    <name>FindApiEdit</name>
-    <message>
-        <location filename="src/plugins/golangdoc/findapiwidget.h" line="73"/>
-        <source>Search</source>
-        <translation type="unfinished">Пошук</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangdoc/findapiwidget.h" line="74"/>
-        <source>Stop Search</source>
-        <translation>Зупинити пошук</translation>
-    </message>
-</context>
-<context>
-    <name>FindApiWidget</name>
-    <message>
-        <location filename="src/plugins/golangdoc/findapiwidget.cpp" line="285"/>
-        <source>Search</source>
-        <translation type="unfinished">Шукати</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangdoc/findapiwidget.cpp" line="306"/>
-        <location filename="src/plugins/golangdoc/findapiwidget.cpp" line="338"/>
-        <source>Find</source>
-        <translation>Знайти</translation>
-    </message>
-</context>
-<context>
     <name>FindDocWidget</name>
     <message>
         <location filename="src/plugins/golangdoc/finddocwidget.cpp" line="97"/>
@@ -2162,12 +2135,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation type="unfinished">Документація Golang</translation>
     </message>
     <message>
-        <location filename="src/plugins/golangdoc/golangdoc.cpp" line="96"/>
-        <source>Go Api Index</source>
-        <oldsource>Golang Api Index</oldsource>
-        <translation type="unfinished">Індекс Golang API</translation>
-    </message>
-    <message>
         <location filename="src/plugins/golangdoc/golangdoc.cpp" line="111"/>
         <source>Find Package:</source>
         <translation type="unfinished">Знайти пакет:</translation>
@@ -2542,6 +2509,16 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="src/plugins/gopls/goplsoption.ui" line="12"/>
         <source>Use gopls for code completion, mouse information and navigation</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="src/plugins/gopls/goplsoption.ui" line="22"/>
+        <source>gopls is unavailable. Check the LiteIDE installation and PATH, then try again.</source>
+        <translation>gopls недоступний. Перевірте встановлення LiteIDE та змінну PATH, після чого спробуйте ще раз.</translation>
+    </message>
+    <message>
+        <location filename="src/plugins/gopls/goplsoption.ui" line="28"/>
+        <source>Retry gopls</source>
+        <translation>Повторити запуск gopls</translation>
     </message>
 </context>
 <context>
@@ -4740,14 +4717,6 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
-    <name>OpenEditorsWidget</name>
-    <message>
-        <location filename="src/liteapp/openeditorswidget.cpp" line="43"/>
-        <source>Open Documents</source>
-        <translation>Відкриті документи</translation>
-    </message>
-</context>
-<context>
     <name>OptionsBrowser</name>
     <message>
         <location filename="src/liteapp/optionsbrowser.cpp" line="57"/>
@@ -5120,77 +5089,62 @@ Do you want to replace it?</source>
 <context>
     <name>QJsonParseError</name>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="59"/>
         <source>no error occurred</source>
         <translation>помилки відсутні</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="60"/>
         <source>unterminated object</source>
         <translation>незавершений об&apos;єкт</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="61"/>
         <source>missing name separator</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="62"/>
         <source>unterminated array</source>
         <translation>незавершений масив</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="63"/>
         <source>missing value separator</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="64"/>
         <source>illegal value</source>
         <translation>недопустиме значення</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="65"/>
         <source>invalid termination by number</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="66"/>
         <source>illegal number</source>
         <translation>недопустиме число</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="67"/>
         <source>invalid escape sequence</source>
         <translation>недопустима управляюча послідовність</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="68"/>
         <source>invalid UTF8 string</source>
         <translation>недопустимий рядок UTF8</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="69"/>
         <source>unterminated string</source>
         <translation>незавершений рядок</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="70"/>
         <source>object is missing after a comma</source>
         <translation>відсутній об&apos;єкт після коми</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="71"/>
         <source>too deeply nested document</source>
         <translation>документ має надмірну вкладеність</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="72"/>
         <source>too large document</source>
         <translation>занадто великий документ</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="73"/>
         <source>garbage at the end of the document</source>
         <translation>мотлох в кінці документу</translation>
     </message>

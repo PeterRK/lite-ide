@@ -53,6 +53,9 @@ protected:
     QColor m_clrError;
     QColor m_clrText;
     QElapsedTimer m_existsTimer;
+
+private:
+    void updateTextColors(bool dim);
 };
 
 #endif // TEXTOUTPUT_H

@@ -97,19 +97,18 @@ void QuickOpenFiles::updateModel()
     m_proxyModel->setFilterCaseSensitivity(m_matchCase);
 
     m_editors.clear();
-    QStringList names;
-    foreach(LiteApi::IEditor *editor, m_liteApp->editorManager()->editorList()) {
-        if (editor->filePath().isEmpty()) {
-            continue;
+    QList<QPair<QString, QString>> documents;
+    for (auto *editor : m_liteApp->editorManager()->editorList()) {
+        const QString path = editor->filePath();
+        if (!path.isEmpty()) {
+            documents.append({editor->name(), path});
+            m_editors.append(path);
         }
-        names.push_back(editor->name()+";"+editor->filePath());
-        m_editors.push_back(editor->filePath());
     }
-    std::sort(names.begin(), names.end());
-    foreach (QString text, names) {
-        QStringList ar = text.split(";");
-        m_model->appendRow(QList<QStandardItem*>() << new QStandardItem("*") << new QStandardItem(ar[0]) << new QStandardItem(ar[1]));
-        m_filesModel->appendRow(QList<QStandardItem*>() << new QStandardItem("*") << new QStandardItem(ar[0]) << new QStandardItem(ar[1]));
+    std::sort(documents.begin(), documents.end());
+    for (const auto &[name, path] : documents) {
+        m_model->appendRow({new QStandardItem("*"), new QStandardItem(name), new QStandardItem(path)});
+        m_filesModel->appendRow({new QStandardItem("*"), new QStandardItem(name), new QStandardItem(path)});
     }
 }
 
@@ -149,13 +148,21 @@ void QuickOpenFiles::startFindThread()
 
 void QuickOpenFiles::findResult(const QStringList &fileList)
 {
-    foreach (QString filePath, fileList) {
-        m_filesModel->appendRow(QList<QStandardItem*>() << new QStandardItem("f") << new QStandardItem(QFileInfo(filePath).fileName()) << new QStandardItem(filePath));
+    for (const QString &filePath : fileList) {
+        if (m_directFile.isValid() && m_directFile.data().toString() == filePath) {
+            // Keep the existing row as a project result when the scan reaches it.
+            m_directFile = QModelIndex();
+            continue;
+        }
+        m_filesModel->appendRow({new QStandardItem("f"), new QStandardItem(QFileInfo(filePath).fileName()), new QStandardItem(filePath)});
     }
 }
 
 QModelIndex QuickOpenFiles::filterChanged(const QString &text)
 {
+    if (m_directFile.isValid()) {
+        m_filesModel->removeRow(m_directFile.row());
+    }
     m_proxyModel->setFilterFixedString(text);
     if (text.size() >= 3) {
         if (!m_scanStarted) {
@@ -182,7 +189,9 @@ QModelIndex QuickOpenFiles::filterChanged(const QString &text)
         return m_proxyModel->index(0,0);
     QFileInfo file(text);
     if (text.size() >= 3 && file.isFile()) {
-        m_filesModel->appendRow(QList<QStandardItem*>() << new QStandardItem("f") << new QStandardItem(file.fileName()) << new QStandardItem(file.filePath()));
+        auto *path = new QStandardItem(file.filePath());
+        m_filesModel->appendRow({new QStandardItem("f"), new QStandardItem(file.fileName()), path});
+        m_directFile = path->index();
         return m_proxyModel->index(0,0);
     }
     return QModelIndex();

@@ -26,6 +26,7 @@
 #include <QRegExp>
 #include <QScopedValueRollback>
 #include <QSet>
+#include <QSettings>
 #include <QTimer>
 #include <QUrl>
 #include <algorithm>
@@ -105,6 +106,8 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     m_liteApp = app;
     m_useFeatures = app->settings()->value(GOPLS_USE_FEATURES, false).toBool();
     m_showDiagnostics = app->settings()->value(GOPLS_SHOW_DIAGNOSTICS,false).toBool();
+    const QSettings package(app->resourcePath() + "/liteapp/config/go-tools.ini", QSettings::IniFormat);
+    m_coreGoTools = package.value("package/profile").toString() == QStringLiteral("core");
     app->optionManager()->addFactory(new GoplsOptionFactory(app,this));
     m_client = new GoplsClient(this);
     m_searchResults = new GoplsSearchResults(this);
@@ -155,6 +158,13 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     connect(app->editorManager(),SIGNAL(currentEditorChanged(LiteApi::IEditor*)),this,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(app->editorManager(),SIGNAL(editorAboutToClose(LiteApi::IEditor*)),this,SLOT(editorAboutToClose(LiteApi::IEditor*)));
     connect(app->editorManager(),SIGNAL(editorSaved(LiteApi::IEditor*)),this,SLOT(editorSaved(LiteApi::IEditor*)));
+    connect(app->editorManager(), &LiteApi::IEditorManager::editorLinkActivated, this,
+            [this](const QString &fileName, int line, int column, bool &handled) {
+        if (!handled && m_ready && isGoEditor(m_liteApp->editorManager()->currentEditor())) {
+            handled = true;
+            navigateToDefinition(fileName, line, column);
+        }
+    }, Qt::DirectConnection);
     LiteApi::IEnvManager *envManager = LiteApi::getEnvManager(app);
     m_environmentReady = !envManager;
     if (envManager) {
@@ -333,12 +343,14 @@ void GoplsPlugin::startForCurrentEditor()
     QString program = FileUtil::lookupGoBin("gopls",m_liteApp,environment,true);
     if (program.isEmpty()) {
         setLegacyCompletionEnabled(true);
-        clientLog("gopls was not found on system PATH (hint: go install golang.org/x/tools/gopls@latest)",true);
+        setStartFailed(true);
+        clientLog("gopls was not found in the LiteIDE installation or on PATH",true);
         return;
     } else if (!m_loggedProgram) {
         clientLog(QString("Found gopls at %1").arg(program),false);
         m_loggedProgram = true;
     }
+    setStartFailed(false);
     setLegacyCompletionEnabled(false);
 
     if (key != m_workspaceKey) {
@@ -356,6 +368,27 @@ void GoplsPlugin::startForCurrentEditor()
                                 [this, program, browsingDependency](const QProcessEnvironment &resolved) {
         startClient(program, resolved, browsingDependency);
     });
+}
+
+bool GoplsPlugin::canRetryStart() const
+{
+    return m_appLoaded && m_useFeatures && m_startFailed &&
+           isGoEditor(m_liteApp->editorManager()->currentEditor());
+}
+
+void GoplsPlugin::retryStart()
+{
+    if (canRetryStart()) {
+        startForCurrentEditor();
+    }
+}
+
+void GoplsPlugin::setStartFailed(bool failed)
+{
+    if (m_startFailed != failed) {
+        m_startFailed = failed;
+        emit startFailureChanged();
+    }
 }
 
 void GoplsPlugin::resolveWorkspaceEnvironment(const QString &directory, QProcessEnvironment environment,
@@ -455,12 +488,21 @@ void GoplsPlugin::startClient(const QString &program, const QProcessEnvironment 
         m_previousDependencySourceDirs.removeDuplicates();
     }
     m_dependencySourceDirs = dependencySourceDirs;
-    if (!m_client->start(program, root, m_environment, params)) {
+    auto serverEnvironment = environment;
+    if (m_coreGoTools && !serverEnvironment.contains("GOGC") && !serverEnvironment.contains("GOMEMLIMIT")) {
+        const QString bundledGopls = FileUtil::findExecute(QDir(m_liteApp->applicationPath()).filePath("gopls"));
+        if (program == bundledGopls) {
+            // Keep the language server's heap smaller for the core package.
+            serverEnvironment.insert("GOGC", "60");
+        }
+    }
+    if (!m_client->start(program, root, serverEnvironment, params)) {
         m_workspaceDirectory.clear();
         m_dependencySourceDirs.clear();
         m_previousDependencySourceDirs.clear();
         m_dependencyDefinitionFiles.clear();
         setLegacyCompletionEnabled(true);
+        setStartFailed(true);
     }
 }
 
@@ -519,6 +561,7 @@ void GoplsPlugin::clientStopped()
     m_hintPositions.clear();
     m_locationRequests.clear();
     m_locationSearchText.clear();
+    m_pendingDefinition = 0;
     m_editRequests.clear();
     m_editRequestEditors.clear();
     m_completionAdditionalEdits.clear();
@@ -529,7 +572,9 @@ void GoplsPlugin::clientStopped()
     m_navigationHoverText.clear();
     m_metadataWarnings.clear();
     if (!m_restartClient && m_appLoaded) {
-        setLegacyCompletionEnabled(!m_useFeatures || isGoEditor(m_liteApp->editorManager()->currentEditor()));
+        const bool goEditor = isGoEditor(m_liteApp->editorManager()->currentEditor());
+        setLegacyCompletionEnabled(!m_useFeatures || goEditor);
+        setStartFailed(m_useFeatures && goEditor);
     }
     emit documentSymbolsAvailabilityChanged();
     if (m_restartClient) {
@@ -564,6 +609,7 @@ void GoplsPlugin::applyOption(const QString &option)
     }
     m_useFeatures = enabled;
     if (!enabled) {
+        setStartFailed(false);
         m_restartClient = false;
         m_restartReason.clear();
         cancelWorkspaceEnvironmentQuery();
@@ -825,6 +871,7 @@ void GoplsPlugin::editorCreated(LiteApi::IEditor *editor)
 
 void GoplsPlugin::currentEditorChanged(LiteApi::IEditor *editor)
 {
+    cancelPendingDefinition();
     if (m_completer) {
         disconnect(m_completer,0,this,0);
         m_completer->setSearchSeparator(true);
@@ -972,11 +1019,13 @@ void GoplsPlugin::editorSaved(LiteApi::IEditor *editor)
 void GoplsPlugin::editorAboutToClose(LiteApi::IEditor *editor)
 {
     m_dependencyDefinitionFiles.remove(editor);
+    m_navigationHoverText.remove(editor);
     if (m_openDocuments.remove(editor)) {
         m_client->notify("textDocument/didClose",QJsonObject{{"textDocument",QJsonObject{{"uri",documentUri(editor)}}}});
     }
     m_documentVersions.remove(editor);
     if (editor == m_liteApp->editorManager()->currentEditor()) {
+        cancelPendingDefinition();
         m_completer = 0;
     }
     int requestId = m_pendingCompletions.take(editor);
@@ -1174,11 +1223,21 @@ void GoplsPlugin::handleEditResponse(int id, const QString &method, const QJsonV
 void GoplsPlugin::handleLocationResponse(int id, const QJsonValue &result, const QJsonObject &error)
 {
     QString requestMethod = m_locationRequests.take(id);
+    if (requestMethod.isEmpty()) {
+        return;
+    }
+    if (id == m_pendingDefinition) {
+        m_pendingDefinition = 0;
+    }
     QString searchText = m_locationSearchText.take(id);
-    LiteApi::IEditor *navigationEditor = m_navigationEditors.take(id);
+    const bool isEditorLink = m_navigationEditors.contains(id);
+    const auto navigationEditor = m_navigationEditors.take(id);
     QPoint navigationPosition = m_navigationPositions.take(id);
     int navigationStart = m_navigationStarts.take(id);
     int navigationEnd = m_navigationEnds.take(id);
+    if (isEditorLink && (!navigationEditor || navigationEditor != m_liteApp->editorManager()->currentEditor())) {
+        return;
+    }
     QJsonArray locations = result.isArray() ? result.toArray() : QJsonArray{result};
     if (!error.isEmpty()) {
         clientLog(error.value("message").toString(),true);
@@ -1223,9 +1282,7 @@ void GoplsPlugin::handleLocationResponse(int id, const QJsonValue &result, const
                 }
                 return;
             }
-            const QString filePath = QUrl(uri).toLocalFile();
-            const QScopedValueRollback<QString> navigationFile(m_definitionNavigationFile, filePath);
-            LiteApi::gotoLine(m_liteApp,filePath,start.value("line").toInt(),start.value("character").toInt(),true,true);
+            navigateToDefinition(QUrl(uri).toLocalFile(), start.value("line").toInt(), start.value("character").toInt());
         }
         else if (navigationEditor) {
             LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(navigationEditor);
@@ -1243,6 +1300,12 @@ void GoplsPlugin::handleLocationResponse(int id, const QJsonValue &result, const
                                            searchText,locations,false,!references);
         }
     }
+}
+
+void GoplsPlugin::navigateToDefinition(const QString &fileName, int line, int column)
+{
+    const QScopedValueRollback<QString> navigationFile(m_definitionNavigationFile, fileName);
+    LiteApi::gotoLine(m_liteApp, fileName, line, column, true, true);
 }
 
 void GoplsPlugin::handleHintResponse(int id, const QString &method, const QJsonValue &result, const QJsonObject &error)
@@ -1368,9 +1431,12 @@ void GoplsPlugin::requestLocations(const QString &method)
     if (method == "textDocument/references") {
         m_liteApp->editorManager()->saveAllEditors(false);
     }
+    const bool definition = method == "textDocument/definition";
+    if (definition) {
+        cancelPendingDefinition();
+    }
     changeDocument(editor);
     QTextCursor cursor = textEditor->textCursor();
-    QString searchText = LiteApi::wordUnderCursor(cursor);
     QJsonObject params{{"textDocument",QJsonObject{{"uri",documentUri(editor)}}},
                        {"position",QJsonObject{{"line",cursor.blockNumber()},{"character",cursor.positionInBlock()}}}};
     if (method == "textDocument/references") {
@@ -1378,7 +1444,19 @@ void GoplsPlugin::requestLocations(const QString &method)
     }
     int id = m_client->request(method,params);
     m_locationRequests.insert(id,method);
-    m_locationSearchText.insert(id,searchText);
+    if (definition) {
+        m_pendingDefinition = id;
+    } else {
+        m_locationSearchText.insert(id,LiteApi::wordUnderCursor(cursor));
+    }
+}
+
+void GoplsPlugin::cancelPendingDefinition()
+{
+    if (const int id = std::exchange(m_pendingDefinition, 0)) {
+        m_locationRequests.remove(id);
+        m_client->notify("$/cancelRequest", QJsonObject{{"id", id}});
+    }
 }
 
 void GoplsPlugin::goToDefinition() { requestLocations("textDocument/definition"); }
@@ -1678,6 +1756,7 @@ void GoplsPlugin::workspaceChanged()
         return;
     }
     cancelWorkspaceEnvironmentQuery();
+    cancelPendingDefinition();
     m_ready = false;
     m_client->setProperty("liteideGoplsActive", false);
     if (m_client->isRunning()) {

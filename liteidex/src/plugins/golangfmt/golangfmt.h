@@ -25,6 +25,7 @@
 #define GOLANGFMT_H
 
 #include <QObject>
+#include <QList>
 #include <QPointer>
 #include <QTextCursor>
 #include <QTimer>
@@ -62,10 +63,14 @@ private:
     void syncfmtEditor(LiteApi::IEditor *editor, int timeout = -1, int fmtStyle = 0);
     QString formatCommand(const QProcessEnvironment &env, const QString &fileName,
                           bool fixImports, QStringList &args) const;
-    void startFormatter(const FormatRequest &request);
+    static bool isCurrentFormat(const FormatRequest &request);
+    void startNextFormat();
+    bool startFormatter(const FormatRequest &request);
     LiteApi::IApplication *m_liteApp;
     ProcessEx *m_process;
+    QList<FormatRequest> m_formatQueue;
     std::optional<FormatRequest> m_pendingFormat;
+    QPointer<LiteApi::IEditor> m_formatEditor;
     QTimer m_toolchainQueryTimeout;
     QByteArray m_data;
     QByteArray m_errData;

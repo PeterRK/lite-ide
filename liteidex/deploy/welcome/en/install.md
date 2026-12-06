@@ -65,7 +65,9 @@ liteide\bin\liteide.exe
 
 Set `LITEIDE_LEGACY_GO_TOOLS=0` before running one of the Qt 6 packaging scripts above. The resulting package includes gopls and LiteIDE's `liteide-go` helper. If the profile has no saved language-server setting, the package enables gopls on demand. A saved choice takes precedence.
 
+The bundled gopls uses `GOGC=60` to reduce memory use. An explicit `GOGC` or `GOMEMLIMIT` in the Go environment takes precedence.
+
 The compatibility package includes gocode, gotools, and gomodifytags. To edit struct tags in the slim package, install `gomodifytags` separately and make it available on LiteIDE's PATH.
 
 Use the Go SDK for Build and Run, Test Package, Test All Packages, and Test Current File. Both packages include Run in Terminal. When gotools is absent, package documentation uses `go doc`, and Find Usages and Rename Symbol use gopls. The compatibility package provides the legacy search scopes.
-To restore gopls completion, enable gopls in **Editor → Code Assistance**.
+In LiteIDE's options, open **Editor → Code Assistance** to enable gopls. If it fails to start, check the installation and PATH, then select **Retry gopls**.

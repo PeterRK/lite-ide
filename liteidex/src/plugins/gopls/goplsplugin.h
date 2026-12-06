@@ -4,6 +4,7 @@
 #include "golangastapi/golangastapi.h"
 #include "liteenvapi/liteenvapi.h"
 #include <QHash>
+#include <QPointer>
 #include <QSet>
 #include <QStringList>
 #include <QTextCursor>
@@ -27,6 +28,11 @@ public:
     virtual QStringList dependPluginList() const;
     bool documentSymbolsAvailable() const override;
     int requestDocumentSymbols(LiteApi::IEditor *editor) override;
+    bool canRetryStart() const;
+    void retryStart();
+
+signals:
+    void startFailureChanged();
 
 protected:
     bool eventFilter(QObject *object, QEvent *event);
@@ -58,6 +64,7 @@ private slots:
 
 private:
     void startForCurrentEditor();
+    void setStartFailed(bool failed);
     void startClient(const QString &program, const QProcessEnvironment &environment, bool browsingDependency);
     void resolveWorkspaceEnvironment(const QString &directory, QProcessEnvironment environment,
                                      std::function<void(const QProcessEnvironment &)> resolved);
@@ -88,6 +95,8 @@ private:
     void handleHintResponse(int id, const QString &method, const QJsonValue &result, const QJsonObject &error);
     void handleCompletionResponse(int id, const QJsonValue &result, const QJsonObject &error);
     void requestLocations(const QString &method);
+    void cancelPendingDefinition();
+    void navigateToDefinition(const QString &fileName, int line, int column);
     void addEditorActions(LiteApi::IEditor *editor);
     void requestSignatureHelp(LiteApi::IEditor *editor);
     void requestHover(LiteApi::IEditor *editor, const QTextCursor &cursor,
@@ -109,7 +118,8 @@ private:
     QHash<LiteApi::IEditor*,int> m_pendingCompletions;
     QHash<int,QString> m_locationRequests;
     QHash<int,QString> m_locationSearchText;
-    QHash<int,LiteApi::IEditor*> m_navigationEditors;
+    int m_pendingDefinition = 0;
+    QHash<int,QPointer<LiteApi::IEditor>> m_navigationEditors;
     QHash<int,QPoint> m_navigationPositions;
     QHash<int,int> m_navigationStarts;
     QHash<int,int> m_navigationEnds;
@@ -132,6 +142,8 @@ private:
     bool m_loggedProgram;
     bool m_useFeatures;
     bool m_showDiagnostics;
+    bool m_coreGoTools = false;
+    bool m_startFailed = false;
     bool m_environmentReady = false;
     QProcess *m_workspaceEnvironmentQuery = nullptr;
     QProcessEnvironment m_environment;

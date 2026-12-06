@@ -27,6 +27,7 @@
 #include "quickopenapi/quickopenapi.h"
 #include "fileutil/findfilesthread.h"
 #include <QPointer>
+#include <QPersistentModelIndex>
 
 class QStandardItemModel;
 class QSortFilterProxyModel;
@@ -53,6 +54,7 @@ private:
 protected:
     LiteApi::IApplication *m_liteApp;
     QPointer<FindFilesThread> m_thread;
+    QPersistentModelIndex m_directFile;
     bool m_scanStarted = false;
     QStandardItemModel *m_model;
     QStandardItemModel *m_filesModel;

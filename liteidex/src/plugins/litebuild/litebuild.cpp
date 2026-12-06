@@ -862,6 +862,14 @@ LiteApi::TargetInfo LiteBuild::getTargetInfo()
     return info;
 }
 
+struct GoBuildArguments
+{
+    QStringList packageFlags;
+    bool hasOperands = false;
+};
+
+static std::optional<GoBuildArguments> parseGoBuildArguments(const QStringList &arguments);
+
 QMap<QString,QString> LiteBuild::buildEnvMap(LiteApi::IBuild *build, const QString &buildFilePath) const
 {
     QMap<QString,QString> env = liteideEnvMap();
@@ -909,6 +917,14 @@ QMap<QString,QString> LiteBuild::buildEnvMap(LiteApi::IBuild *build, const QStri
             }
         }
         if (hasShared && !sharedValue.isEmpty()) {
+            if (name == "BUILDARGS" && (build->mimeType() == "text/x-gosrc" || build->mimeType() == "text/x-gomod")) {
+                const auto arguments = parseGoBuildArguments(QProcess::splitCommand(value));
+                if (arguments && arguments->hasOperands) {
+                    // The Go command reads flags before the package or file operands.
+                    env.insert(name, sharedValue + ' ' + value);
+                    continue;
+                }
+            }
             value += " "+sharedValue;
         }
         env.insert(name,value);
@@ -1485,10 +1501,53 @@ static QString goModuleDirectory(const QString &path)
     return {};
 }
 
-static QStringList goRunPackageListArguments(const QStringList &patterns)
+static const QStringList goPackageValueFlags = {"-buildmode", "-compiler", "-installsuffix", "-mod",
+                                               "-modfile", "-overlay", "-pkgdir", "-tags"};
+static const QStringList goPackageSwitchFlags = {"-buildvcs", "-race", "-msan", "-asan", "-cover"};
+
+static std::optional<GoBuildArguments> parseGoBuildArguments(const QStringList &arguments)
+{
+    static const QStringList buildValueFlags = {"-asmflags", "-covermode", "-coverpkg", "-gccgoflags",
+                                                "-gcflags", "-ldflags", "-p", "-pgo", "-toolexec"};
+    static const QStringList buildSwitchFlags = {"-a", "-json", "-trimpath", "-v", "-work", "-x"};
+    GoBuildArguments parsed;
+    for (int i = 0; i < arguments.size(); ++i) {
+        const QString &argument = arguments.at(i);
+        if (!argument.startsWith('-') || argument == "-" || argument == "--") {
+            parsed.hasOperands = true;
+            return parsed;
+        }
+        const int equals = argument.indexOf('=');
+        QString name = argument.left(equals);
+        if (name.startsWith("--")) {
+            name.remove(0, 1);
+        }
+        const bool packageFlag = goPackageValueFlags.contains(name) || goPackageSwitchFlags.contains(name)
+                                 || name == "-linkshared" || name == "-modcacherw";
+        const bool takesValue = goPackageValueFlags.contains(name) || buildValueFlags.contains(name);
+        if (!packageFlag && !takesValue && !buildSwitchFlags.contains(name)) {
+            // Leave unsupported flags to the original build command.
+            return std::nullopt;
+        }
+        if (packageFlag) {
+            parsed.packageFlags.append(argument);
+        }
+        if (takesValue && equals < 0) {
+            if (++i == arguments.size()) {
+                return std::nullopt;
+            }
+            if (packageFlag) {
+                parsed.packageFlags.append(arguments.at(i));
+            }
+        }
+    }
+    return parsed;
+}
+
+static QStringList goRunPackageListArguments(const QStringList &patterns, const QStringList &flags)
 {
     return QStringList{"list", "-e", "-find", "-f",
-                       "{{if eq .Name \"main\"}}{{.ImportPath}}{{end}}"} + patterns;
+                       "{{if eq .Name \"main\"}}{{.ImportPath}}{{end}}"} + flags + patterns;
 }
 
 void LiteBuild::extFinish(bool error,int exitCode, QString msg)
@@ -1536,7 +1595,8 @@ void LiteBuild::extFinish(bool error,int exitCode, QString msg)
             } else {
                 const auto packages = QString::fromUtf8(pending.packageInfo).trimmed().split('\n', Qt::SkipEmptyParts);
                 if (packages.isEmpty() && pending.check == GoBuildCheck::CurrentOrRootPackage) {
-                    const auto listArguments = goRunPackageListArguments({QDir(pending.path).filePath("...")});
+                    const auto listArguments = goRunPackageListArguments({QDir(pending.path).filePath("...")},
+                                                                        pending.listFlags);
                     pending.check = GoBuildCheck::ModulePackages;
                     pending.packageInfo.clear();
                     m_process->setProcessEnvironment(pending.environment);
@@ -1776,9 +1836,6 @@ void LiteBuild::buildTask(IBuild *build, bool killOld, const QStringList &taskLi
 static QStringList goFileTestListArguments(const QStringList &testArguments)
 {
     // go list shares the build context with go test, but does not accept test binary flags.
-    static const QStringList valueFlags = {"-C", "-buildmode", "-compiler", "-installsuffix",
-                                           "-mod", "-modfile", "-overlay", "-pkgdir", "-tags"};
-    static const QStringList booleanFlags = {"-buildvcs", "-race", "-msan", "-asan", "-cover"};
     QStringList listArguments = {"list", "-find", "-json=Dir,TestGoFiles,XTestGoFiles"};
     for (int i = 0; i < testArguments.size(); ++i) {
         const QString &argument = testArguments.at(i);
@@ -1790,7 +1847,7 @@ static QStringList goFileTestListArguments(const QStringList &testArguments)
         if (name.startsWith("--")) {
             name.remove(0, 1);
         }
-        if (valueFlags.contains(name)) {
+        if (name == "-C" || goPackageValueFlags.contains(name)) {
             QStringList flag{argument};
             if (equals < 0 && i + 1 < testArguments.size()) {
                 flag.append(testArguments.at(++i));
@@ -1800,7 +1857,7 @@ static QStringList goFileTestListArguments(const QStringList &testArguments)
             } else {
                 listArguments.append(flag);
             }
-        } else if (booleanFlags.contains(name)) {
+        } else if (goPackageSwitchFlags.contains(name)) {
             listArguments.append(argument);
         }
     }
@@ -2066,21 +2123,21 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
                              .arg(QDir::cleanPath(cmd)).arg(args).arg(m_workDir));
         m_output->appendTag(b?tr("Started process successfully"):tr("Failed to start process")+"\n");
     } else if (!fileTestListArguments.isEmpty()) {
-        m_pendingGoBuild = PendingGoBuild{GoBuildCheck::TestFile, editorPath, commandArguments, sysenv, {}};
+        m_pendingGoBuild = PendingGoBuild{GoBuildCheck::TestFile, editorPath, commandArguments, sysenv, {}, {}};
         startBuildProcess(cmd, fileTestListArguments.join(' '), fileTestListArguments, codec);
     } else {
-        if (ba->func() == "go-build-for-run"
-            && envToValue("$(BUILDARGS)", env, sysenv).trimmed().isEmpty()
-            && sysenv.value("GO111MODULE") != "off") {
-            const QString module = goModuleDirectory(m_workDir);
+        if (ba->func() == "go-build-for-run" && sysenv.value("GO111MODULE") != "off") {
+            const auto buildArgs = QProcess::splitCommand(envToValue("$(BUILDARGS)", env, sysenv));
+            const auto parsed = parseGoBuildArguments(buildArgs);
+            const QString module = parsed && !parsed->hasOperands ? goModuleDirectory(m_workDir) : QString();
             if (!module.isEmpty()) {
                 QStringList patterns{"."};
                 if (module != QDir(m_workDir).absolutePath()) {
                     patterns.append(module);
                 }
-                const auto listArguments = goRunPackageListArguments(patterns);
+                const auto listArguments = goRunPackageListArguments(patterns, parsed->packageFlags);
                 m_pendingGoBuild = PendingGoBuild{GoBuildCheck::CurrentOrRootPackage, module,
-                                                 QProcess::splitCommand(args), sysenv, {}};
+                                                 QProcess::splitCommand(args), sysenv, {}, parsed->packageFlags};
                 startBuildProcess(cmd, listArguments.join(' '), listArguments, codec);
                 return;
             }

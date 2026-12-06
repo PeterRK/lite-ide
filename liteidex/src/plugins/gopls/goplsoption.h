@@ -4,12 +4,13 @@
 #include "liteapi/liteapi.h"
 
 namespace Ui { class GoplsOption; }
+class GoplsPlugin;
 
 class GoplsOption : public LiteApi::IOption
 {
     Q_OBJECT
 public:
-    explicit GoplsOption(LiteApi::IApplication *app, QObject *parent = 0);
+    explicit GoplsOption(LiteApi::IApplication *app, GoplsPlugin *plugin, QObject *parent);
     ~GoplsOption();
     QWidget *widget();
     QString name() const;
@@ -17,7 +18,10 @@ public:
     void load();
     void save();
 private:
+    void updateRecovery();
+
     LiteApi::IApplication *m_liteApp;
+    GoplsPlugin *m_plugin;
     QWidget *m_widget;
     Ui::GoplsOption *ui;
 };

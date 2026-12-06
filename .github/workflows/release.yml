@@ -237,6 +237,7 @@ jobs:
           Remove-Item package -Recurse -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory package | Out-Null
           Copy-Item liteidex/liteide/* package -Recurse
+          Remove-Item package/bin/liteshell.dll, package/lib/liteide/plugins/liteshell.dll, package/lib/liteide/plugins/liteshelld.dll -Force -ErrorAction SilentlyContinue
           Copy-Item liteidex/bin/liteide-go.exe, liteidex/bin/gopls.exe package/bin/
           if ($env:LITEIDE_LEGACY_GO_TOOLS -ne '0') {
             Copy-Item liteidex/bin/gocode.exe, liteidex/bin/gotools.exe, liteidex/bin/gomodifytags.exe package/bin/
@@ -277,7 +278,6 @@ jobs:
           esac
 
       - name: Smoke-test the archived IDE
-        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           mkdir -p build-release/smoke-ide
@@ -290,21 +290,22 @@ jobs:
             esac
           )
           plugin_dir=build-release/smoke-ide/plugin
-          smoke=(build/smoke-ide/run.py "$PACKAGE_ARCHIVE" --profile "$PACKAGE_PROFILE")
+          smoke=(build/smoke-ide/run.py --profile "$PACKAGE_PROFILE")
           case "$RUNNER_OS" in
             Linux)
-              command=(python3 "${smoke[@]}" "$plugin_dir/libliteide_smoke.so")
+              command=(python3 "${smoke[@]}")
               if command -v xvfb-run >/dev/null; then
-                xvfb-run -a "${command[@]}"
-              else
-                "${command[@]}"
+                command=(xvfb-run -a "${command[@]}")
               fi
+              for archive in "$PACKAGE_ARCHIVE" "$PACKAGE_APPIMAGE"; do
+                "${command[@]}" "$archive" "$plugin_dir/libliteide_smoke.so"
+              done
               ;;
             macOS)
-              python3 "${smoke[@]}" "$plugin_dir/libliteide_smoke.dylib"
+              python3 "${smoke[@]}" "$PACKAGE_ARCHIVE" "$plugin_dir/libliteide_smoke.dylib"
               ;;
             Windows)
-              python "${smoke[@]}" "$plugin_dir/liteide_smoke.dll"
+              python "${smoke[@]}" "$PACKAGE_ARCHIVE" "$plugin_dir/liteide_smoke.dll"
               ;;
           esac
 

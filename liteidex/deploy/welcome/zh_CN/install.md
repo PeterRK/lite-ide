@@ -66,7 +66,9 @@ liteide\bin\liteide.exe
 
 执行上述 Qt 6 打包脚本前，将环境变量 `LITEIDE_LEGACY_GO_TOOLS` 设为 `0`。精简包包含 gopls 和本项目的 `liteide-go` 工具。配置中没有语言服务开关时，精简包默认按需启用 gopls。已保存的选择优先。
 
+随包的 gopls 使用 `GOGC=60` 降低内存占用。Go 环境中显式设置的 `GOGC` 或 `GOMEMLIMIT` 优先。
+
 兼容包附带 gocode、gotools 和 gomodifytags。如需在精简包中编辑结构体标签，可单独安装 `gomodifytags` 并将其加入 LiteIDE 的 PATH。
 
 一键编译运行、测试当前包、测试全部包和测试当前文件使用 Go SDK。两种包都提供外部终端运行。缺少 gotools 时，包文档使用 `go doc`，查找用法和重命名使用 gopls。兼容包提供旧版查找范围。
-如需恢复 gopls 补全，可在**编辑器 → 代码辅助**中启用 gopls。
+在「选项 → 编辑器 → 代码辅助」中可启用 gopls。启动失败时可检查安装和 PATH，再点击「重试 gopls」。

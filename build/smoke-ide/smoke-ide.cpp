@@ -9,13 +9,16 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QLabel>
 #include <QPlainTextEdit>
 #include <QProcess>
+#include <QPushButton>
 #include <QSettings>
 #include <QTextBlock>
 #include <QTextLayout>
 #include <QTimer>
 #include <functional>
+#include <memory>
 
 static bool waitFor(const std::function<bool()> &ready)
 {
@@ -77,10 +80,24 @@ public:
     }
 
 private:
-    static QAction *action(LiteApi::IApplication *app, const QString &name)
+    static QAction *action(LiteApi::IApplication *app, const QString &name, LiteApi::IEditor *editor = nullptr)
     {
-        const auto *info = app->actionManager()->actionInfo(name);
+        auto *actions = app->actionManager();
+        const auto *info = editor ? actions->getActionContext(editor, QStringLiteral("Editor"))->actionInfo(name)
+                                  : actions->actionInfo(name);
         return info ? info->action : nullptr;
+    }
+
+    static bool completionVisible(LiteApi::ICompleter *completer, const QString &symbol)
+    {
+        const auto *popup = completer->popup();
+        const auto *model = popup && popup->isVisible() ? popup->model() : nullptr;
+        for (int row = 0; model && row < model->rowCount(); ++row) {
+            if (model->index(row, 0).data().toString().contains(symbol)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static QByteArray verifyBuildAndRun(LiteApi::IApplication *app, const QDir &project, const QByteArray &expected)
@@ -89,10 +106,204 @@ private:
         if (!build || !build->isEnabled()) {
             return "Build and Run action unavailable";
         }
+        const QString result = project.filePath(QStringLiteral("run result \U0001F680.txt"));
+        if (QFileInfo::exists(result) && !QFile::remove(result)) {
+            return "Could not reset the Build and Run test result";
+        }
         build->trigger();
-        const QString result = project.filePath(QStringLiteral("run result.txt"));
         if (!waitFor([&] { return fileContents(result) == expected; })) {
             return "Build and Run did not execute the multi-file project";
+        }
+        return {};
+    }
+
+    static QByteArray verifyTaggedCommand(LiteApi::IApplication *app, const QDir &project)
+    {
+        const QString modulePath = project.filePath(QStringLiteral("../Tagged command/go.mod"));
+        auto *module = app->fileManager()->openEditor(modulePath);
+        if (!module) {
+            return "Could not open the module for the tagged command";
+        }
+        const QDir root = QFileInfo(module->filePath()).absoluteDir();
+        const QString settingsKey = QStringLiteral("litebuild-custom/") + root.absolutePath();
+        app->settings()->setValue(settingsKey + QStringLiteral("#BuildFlags"), QStringLiteral("-tags liteide_smoke"));
+        const QByteArray discoveryError = verifyBuildAndRun(app, root, "tagged command");
+        if (!discoveryError.isEmpty()) {
+            return discoveryError;
+        }
+        app->settings()->setValue(settingsKey + QStringLiteral("#BuildArgs"), QStringLiteral("./cmd/app"));
+        return verifyBuildAndRun(app, root, "tagged command");
+    }
+
+    static QByteArray verifyAsyncSaveAll(LiteApi::IApplication *app, LiteApi::IEditor *editor, const QDir &project)
+    {
+        const QString valuePath = project.filePath(QStringLiteral("value.go"));
+        auto *secondary = app->fileManager()->openEditor(valuePath);
+        auto *mainText = LiteApi::getPlainTextEdit(editor);
+        auto *valueText = LiteApi::getPlainTextEdit(secondary);
+        auto *saveAll = action(app, QStringLiteral("SaveAllFiles"));
+        if (!mainText || !valueText || !saveAll || !saveAll->isEnabled()) {
+            return "Could not open both Go documents for asynchronous Save All";
+        }
+        mainText->setPlainText(mainText->toPlainText().replace(QStringLiteral("func main() {"),
+                                                             QStringLiteral("func main(){")));
+        valueText->setPlainText(QStringLiteral("package main\nfunc value()string{return \"core \"}\n"));
+        mainText->document()->setModified(true);
+        valueText->document()->setModified(true);
+        app->settings()->setValue(QStringLiteral("golangfmt/syncfmt"), false);
+        app->optionManager()->emitApplyOption(QStringLiteral("option/golangfmt"));
+        saveAll->trigger();
+        if (!waitFor([&] {
+            return fileContents(editor->filePath()).contains("func main() {") &&
+                   fileContents(valuePath).contains("func value() string { return \"core \" }");
+        })) {
+            return "Asynchronous Save All dropped a Go formatting request";
+        }
+        app->editorManager()->setCurrentEditor(editor);
+        return {};
+    }
+
+    static QByteArray verifyBuildErrorNavigation(LiteApi::IApplication *app, const QDir &project)
+    {
+        const auto fileName = QStringLiteral("\u5931\u8d25 \u6587\u4ef6.go");
+        const auto path = project.filePath(fileName);
+        {
+            QFile file(path);
+            const QByteArray source("package main\n\nfunc broken() {\n\t_ = missingName\n}\n");
+            if (!file.open(QIODevice::WriteOnly) || file.write(source) != source.size()) {
+                return "Could not create the Go compiler error fixture";
+            }
+        }
+        action(app, QStringLiteral("BuildAndRun"))->trigger();
+        QPlainTextEdit *output = nullptr;
+        QTextCursor diagnostic;
+        if (!waitFor([&] {
+            for (auto *widget : app->mainWindow()->findChildren<QPlainTextEdit *>()) {
+                if (!widget->isReadOnly()) {
+                    continue;
+                }
+                diagnostic = widget->document()->find(fileName + QStringLiteral(":4:"));
+                if (!diagnostic.isNull()) {
+                    output = widget;
+                    return true;
+                }
+            }
+            return false;
+        })) {
+            return "Go Build and Run did not show the expected compiler error";
+        }
+        if (!QMetaObject::invokeMethod(output, "dbclickEvent", Q_ARG(QTextCursor, diagnostic))) {
+            return "Could not open the compiler diagnostic from build output";
+        }
+        auto *current = app->editorManager()->currentEditor();
+        const auto *text = current ? LiteApi::getPlainTextEdit(current) : nullptr;
+        if (!text || QFileInfo(current->filePath()) != QFileInfo(path) || text->textCursor().blockNumber() != 3) {
+            return "Build output did not navigate to the Go error in the Unicode filename";
+        }
+        return {};
+    }
+
+    static QByteArray verifyGoplsRecovery(LiteApi::IApplication *app, const QString &mainPath,
+                                          QAction *definition, const QString &symbol)
+    {
+        const auto type = QStringLiteral("option/gopls");
+        std::unique_ptr<LiteApi::IOption> option;
+        for (auto *factory : app->optionManager()->factoryList()) {
+            if (factory->mimeTypes().contains(type)) {
+                option.reset(factory->create(type));
+                break;
+            }
+        }
+        auto *widget = option ? option->widget() : nullptr;
+        auto *retry = widget ? widget->findChild<QPushButton *>(QStringLiteral("retryButton")) : nullptr;
+        auto *hint = widget ? widget->findChild<QLabel *>(QStringLiteral("recoveryLabel")) : nullptr;
+        if (!retry || !hint) {
+            return "Code Assistance has no gopls recovery controls";
+        }
+        option->load();
+        if (!retry->isHidden() || !hint->isHidden()) {
+            return "Code Assistance showed recovery before gopls failed";
+        }
+
+#ifdef Q_OS_WIN
+        const auto toolName = QStringLiteral("gopls.exe");
+#else
+        const auto toolName = QStringLiteral("gopls");
+#endif
+        // The runner enables this test only in a temporary extraction.
+        const QString program = QDir(app->applicationPath()).filePath(toolName);
+        const QString saved = program + QStringLiteral(".smoke-backup");
+        if (!QFile::rename(program, saved)) {
+            return "Could not stage the bundled gopls for the recovery test";
+        }
+        QByteArray failure;
+        {
+            QFile broken(program);
+            const QByteArray invalidBinary("invalid gopls test binary");
+            if (!broken.open(QIODevice::WriteOnly) || broken.write(invalidBinary) != invalidBinary.size()) {
+                failure = "Could not create the invalid gopls test binary";
+            }
+        }
+        if (failure.isEmpty() && !QFile::setPermissions(program, QFile::permissions(saved))) {
+            failure = "Could not set the invalid gopls test binary permissions";
+        }
+
+        LiteApi::IEditor *editor = nullptr;
+        QPlainTextEdit *text = nullptr;
+        const QDir project = QFileInfo(mainPath).absoluteDir();
+        if (failure.isEmpty()) {
+            editor = app->fileManager()->openEditor(mainPath);
+            text = editor ? LiteApi::getPlainTextEdit(editor) : nullptr;
+            if (!text || !waitFor([&] { return !retry->isHidden() && !hint->isHidden() && !definition->isEnabled(); })) {
+                failure = "Code Assistance did not offer recovery after gopls failed to start";
+            } else {
+                auto cursor = text->document()->find(QStringLiteral("func main() {"));
+                if (!cursor.isNull()) {
+                    cursor.insertText(QStringLiteral("func main( ){"));
+                }
+                if (cursor.isNull() || !app->editorManager()->saveEditor(editor) ||
+                    !fileContents(mainPath).contains("func main() {")) {
+                    failure = "Go formatting on save failed while gopls was unavailable";
+                } else {
+                    failure = verifyBuildAndRun(app, project, "core Go workflow");
+                }
+            }
+        }
+
+        if ((QFileInfo::exists(program) && !QFile::remove(program)) || !QFile::rename(saved, program)) {
+            return "Could not restore the bundled gopls after the recovery test";
+        }
+        if (!failure.isEmpty()) {
+            return failure;
+        }
+        retry->click();
+        if (!waitFor([&] { return definition->isEnabled() && retry->isHidden() && hint->isHidden(); })) {
+            return "Retry gopls did not restore the language service";
+        }
+        auto *complete = action(app, QStringLiteral("CodeComplete"), editor);
+        auto *completer = LiteApi::findExtensionObject<LiteApi::ICompleter *>(editor, "LiteApi.ICompleter");
+        auto cursor = text->document()->find(symbol);
+        if (!complete || !completer || !completer->externalMode() || cursor.isNull()) {
+            return "Go completion is unavailable after Retry gopls";
+        }
+        cursor.setPosition(cursor.selectionStart() + 3);
+        text->setTextCursor(cursor);
+        text->setFocus();
+        complete->trigger();
+        if (completer->completionPrefix() != QStringLiteral("library.") + symbol.left(3)) {
+            return "Go completion did not recognize the qualified prefix after Retry gopls";
+        }
+        if (!waitFor([&] { return completionVisible(completer, symbol); })) {
+            return "gopls omitted the cross-module completion after Retry gopls";
+        }
+        completer->hidePopup();
+        definition->trigger();
+        const QString dependency = QFileInfo(project.filePath(QStringLiteral("../replacement/library.go"))).canonicalFilePath();
+        if (dependency.isEmpty() || !waitFor([&] {
+            const auto *current = app->editorManager()->currentEditor();
+            return current && QFileInfo(current->filePath()).canonicalFilePath() == dependency;
+        })) {
+            return "Cross-module definition navigation failed after Retry gopls";
         }
         return {};
     }
@@ -130,11 +341,19 @@ private:
             connect(server, &QProcess::stateChanged, &monitor, [&](QProcess::ProcessState state) {
                 started |= state != QProcess::NotRunning;
             });
+            const QByteArray formatError = verifyAsyncSaveAll(app, editor, project);
+            if (!formatError.isEmpty()) {
+                return formatError;
+            }
             const QByteArray error = verifyBuildAndRun(app, project, "core old dependency");
             if (started || definition->isEnabled()) {
                 return "gopls started with the language service disabled";
             }
-            return error;
+            if (!error.isEmpty()) {
+                return error;
+            }
+            const QByteArray navigationError = verifyBuildErrorNavigation(app, project);
+            return navigationError.isEmpty() ? verifyTaggedCommand(app, project) : navigationError;
         }
         if (!waitFor([&] { return definition->isEnabled(); })) {
             return "gopls did not initialize";
@@ -143,9 +362,10 @@ private:
         if (!pid) {
             return "Could not identify the gopls process";
         }
-        auto *complete = action(app, QStringLiteral("CodeComplete"));
+        auto *complete = action(app, QStringLiteral("CodeComplete"), editor);
         auto *completer = LiteApi::findExtensionObject<LiteApi::ICompleter *>(editor, "LiteApi.ICompleter");
-        auto cursor = text->document()->find(QStringLiteral("CrossModuleMarker"));
+        const auto symbol = QStringLiteral("D\u00e9finition\u4e2d\u6587");
+        auto cursor = text->document()->find(symbol);
         if (!complete || !completer || !completer->externalMode() || cursor.isNull()) {
             return "Go completion action or target unavailable";
         }
@@ -172,19 +392,13 @@ private:
             return "Refreshing the Go environment took completion control away from the active gopls";
         }
         const int symbolStart = cursor.selectionStart();
-        cursor.setPosition(symbolStart + 5);
+        cursor.setPosition(symbolStart + 3);
         text->setTextCursor(cursor);
         complete->trigger();
-        if (!waitFor([&] {
-            const auto *popup = completer->popup();
-            const auto *model = popup && popup->isVisible() ? popup->model() : nullptr;
-            for (int row = 0; model && row < model->rowCount(); ++row) {
-                if (model->index(row, 0).data().toString().contains(QStringLiteral("CrossModuleMarker"))) {
-                    return true;
-                }
-            }
-            return false;
-        })) {
+        if (completer->completionPrefix() != QStringLiteral("library.") + symbol.left(3)) {
+            return "Go completion did not recognize the qualified Unicode prefix";
+        }
+        if (!waitFor([&] { return completionVisible(completer, symbol); })) {
             return "gopls completion omitted the cross-module symbol";
         }
         completer->hidePopup();
@@ -217,8 +431,19 @@ private:
             return "Following a definition into a local Go replacement restarted gopls";
         }
         auto *dependency = app->editorManager()->currentEditor();
-
-        app->editorManager()->setCurrentEditor(editor);
+        auto *dependencyText = LiteApi::getPlainTextEdit(dependency);
+        const auto declaration = dependencyText ? dependencyText->document()->find(symbol) : QTextCursor();
+        if (declaration.isNull() || dependencyText->textCursor().position() != declaration.selectionStart()) {
+            return "Go definition did not place the cursor at the declaration after Unicode text";
+        }
+        auto *back = action(app, QStringLiteral("Backward"));
+        if (!back || !back->isEnabled()) {
+            return "Navigate Backward unavailable after following a definition";
+        }
+        back->trigger();
+        if (editors->currentEditor() != editor || text->textCursor().position() != symbolStart + 1) {
+            return "Navigate Backward did not restore the source position after Unicode text";
+        }
         const QByteArray error = verifyBuildAndRun(app, project, "core Go workflow");
         if (!error.isEmpty()) {
             return error;
@@ -239,6 +464,9 @@ private:
             return server->state() == QProcess::NotRunning && !definition->isEnabled();
         })) {
             return "gopls stayed active after closing all Go editors";
+        }
+        if (qEnvironmentVariableIntValue("LITEIDE_SMOKE_GOPLS_RECOVERY") == 1) {
+            return verifyGoplsRecovery(app, mainPath, definition, symbol);
         }
         if (!app->fileManager()->openEditor(mainPath) || !waitFor([&] {
             return server->state() == QProcess::Running && definition->isEnabled();

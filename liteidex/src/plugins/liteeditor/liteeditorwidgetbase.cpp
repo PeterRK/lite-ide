@@ -1461,29 +1461,15 @@ void LiteEditorWidgetBase::gotoLine(int blockNumber, int column, bool center, in
     const QTextBlock &block = document()->findBlockByNumber(blockNumber);
     if (block.isValid()) {
         QTextCursor cursor(block);
-        int length = block.text().length();
-        if (column <= length) {
-            cursor.movePosition(QTextCursor::Right,QTextCursor::MoveAnchor,column);
-            if ( (selection > 0) && ( (column+selection) <= length) ) {
-                cursor.movePosition(QTextCursor::Right,QTextCursor::KeepAnchor,selection);
+        const int length = block.length() - 1;
+        if (column >= 0 && column <= length) {
+            // Protocol columns and saved cursor offsets count UTF-16 code units.
+            const int position = block.position() + column;
+            cursor.setPosition(position);
+            if (selection > 0 && selection <= length - column) {
+                cursor.setPosition(position + selection, QTextCursor::KeepAnchor);
             }
         }
-//        if (column) {
-//            if (column <= length) {
-//                cursor.movePosition(QTextCursor::Right, QTextCursor::MoveAnchor, column > length ? length : column);
-//                if (selection && ( (column+selection) <= length ) ) {
-//                    cursor.movePosition(QTextCursor::Right,QTextCursor::KeepAnchor, selection);
-//                }
-//            } else {
-//                cursor.movePosition(QTextCursor::Right, QTextCursor::MoveAnchor, length);
-//            }
-//        } else {
-//            int pos = cursor.position();
-//            while (document()->characterAt(pos).category() == QChar::Separator_Space) {
-//                ++pos;
-//            }
-//            cursor.setPosition(pos);
-//        }
         setTextCursor(cursor);
         if (center) {
             centerCursor();
@@ -3348,7 +3334,15 @@ bool LiteEditorWidgetBase::openLink(const LiteApi::Link &link)
             }
         }
     }
-    LiteApi::gotoLine(m_liteApp,link.targetFileName,link.targetLine,link.targetColumn,true,true);
+    auto *editors = m_liteApp->editorManager();
+    const QString fileName = link.targetFileName;
+    bool handled = false;
+    if (LiteApi::getPlainTextEdit(editors->currentEditor()) == this) {
+        emit editors->editorLinkActivated(fileName, link.targetLine, link.targetColumn, handled);
+    }
+    if (!handled) {
+        LiteApi::gotoLine(m_liteApp, fileName, link.targetLine, link.targetColumn, true, true);
+    }
     return true;
 }
 

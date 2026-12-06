@@ -28,6 +28,7 @@
 #include <QApplication>
 #include <QModelIndex>
 #include <QAbstractItemModel>
+#include <QRegularExpression>
 #include <QScrollBar>
 #include <QTextDocument>
 #include <QTextCursor>
@@ -119,22 +120,9 @@ QString LiteEditorWidget::importUnderCursor(QTextCursor tc) const
 
 QString LiteEditorWidget::textUnderCursor(QTextCursor tc) const
 {
-    QString text = tc.block().text().left(tc.positionInBlock());
-    if (text.isEmpty()) {
-        return QString();
-    }
-    //int index = text.lastIndexOf(QRegExp("\\b[a-zA-Z_][a-zA-Z0-9_\.]+"));
-    static QRegExp reg("[a-zA-Z0-9_\\.]+[a-zA-Z0-9_\\.\\:]*$");
-    int index = reg.indexIn(text);
-    if (index < 0) {
-        return QString();
-    }
-    return text.right(reg.matchedLength());
-    //int index = text.lastIndexOf(QRegExp("[\w]+$"));
-    //     qDebug() << ">" << text << index;
-    //     int left = text.lastIndexOf(QRegExp("[ |\t|\"|\(|\)|\'|<|>]"));
-    //     text = text.right(text.length()-left+1);
-    //return "";
+    const QString text = tc.block().text().left(tc.positionInBlock());
+    static const QRegularExpression prefix(R"([\p{L}\p{Nd}_.][\p{L}\p{Nd}_.:]*\z)");
+    return prefix.match(text).captured();
 }
 
 void LiteEditorWidget::focusInEvent(QFocusEvent *e)

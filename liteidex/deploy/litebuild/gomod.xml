@@ -3,7 +3,7 @@
 	<mime-type type="text/x-gomod" id="go tool" work="$(BUILD_DIR_PATH)" lock="file" ver="2">
 		<config id="Go" name="GO" value="go"/>
 		<config id="GoTools" name="GOTOOLS" value="$(LITEIDE_TOOL_PATH)/gotools"/>
-		<config id="ErrRegex" name="ERRREGEX" value="((?:[a-zA-Z]:)?[\w\d_@\-\\\/\.]+):(\d+)\b"/>
+		<config id="ErrRegex" name="ERRREGEX" value="^[ \t]*((?:[a-zA-Z]:)?[^: \t\r\n][^:\r\n]*):(\d+)\b"/>
 		<custom id="TargetBaseName" name="TARGETBASENAME" value="$(BUILD_DIR_NAME)"/>
 		<custom id="TargetName" name = "TARGETNAME" value="$(TARGETBASENAME)$(GOEXE)" readonly="true" escaped="true"/>
 		<custom id="TargetArgs" name="TARGETARGS" value=""/>

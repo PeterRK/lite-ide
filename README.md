@@ -9,7 +9,8 @@ LiteIDE X
 
 _LiteIDE is a simple, open source, cross-platform Go IDE._
 
-This fork focuses on Go syntax highlighting, formatting, cross-module navigation, and one-click build and run. The core edition removes FakeVim, including its modal editing commands and startup mappings.
+This fork focuses on Go syntax highlighting, formatting, completion, cross-module navigation, and one-click build and run.
+FakeVim was removed along with its modal editing commands and startup mappings.
 
 * Version: X38.4
 * Author: [visualfc](mailto:visualfc@gmail.com)
@@ -34,25 +35,14 @@ This fork focuses on Go syntax highlighting, formatting, cross-module navigation
     * Display save revision
     * Reload file by internal diff way
 
-* Golang support
-    * Support Go1.18~Go1.21 generics
-    * Support Go1.18 go.work
-    * Support Go1.11 Go modules
-    * Support Go1.5 Go vendor
-    * Support Go1 GOPATH
-    * Golang build environment management
-    * Compile and test using standard Golang tools
-    * Optional GOPATH overrides
-    * Custom project build configuration
-    * Go file outline
-    * Go package documentation
-    * Source code navigation and information tips
-    * Source code find usages
-    * Source code refactoring and revert
-    * Integrated  [gocode](https://github.com/visualfc/gocode) clone of [nsf/gocode](https://github.com/nsf/gocode)
-    * Optional Go struct tag editing with [gomodifytags](https://github.com/fatih/gomodifytags)
-    * Support source query tools guru
-    * Debug with GDB and [Delve](https://github.com/derekparker/delve)
+* Go support
+    * Go modules, workspaces, generics, vendoring, and legacy GOPATH projects
+    * Go environment overrides and per-project build settings
+    * Format on save, build and run projects, and run tests using the Go SDK
+    * On-demand gopls for completion, cross-module definition lookup, find usages, and rename
+    * Current-file symbol navigation and Go package documentation
+    * Optional struct tag editing with [gomodifytags](https://github.com/fatih/gomodifytags)
+    * Debugging with a separately installed [Delve](https://github.com/go-delve/delve)
 
 ### Building with Qt 6
 
@@ -88,13 +78,11 @@ LiteIDE data directory.
 	--user-setting    force use user setting
 	--reset-setting   reset current setting ( clear setting file)	
 	
-### Update liteide tools for support new Golang Version	
+### Go language service
 
-	go install github.com/visualfc/gotools@latest
-	go install github.com/visualfc/gocode@latest
-	
-	Windows/Linux: copy GOPATH/bin gotools and gocode to liteide/bin
-	MacOS: copy GOPATH/bin gotools and gocode to LiteIDE.app/Contents/MacOS
+The core package includes gopls and respects the saved language service preference.
+Use **Editor → Code Assistance** in LiteIDE's options to enable gopls or retry a failed startup.
+The compatibility package also includes gocode, gotools, and gomodifytags.
 
 ### Documents
 * How to Install

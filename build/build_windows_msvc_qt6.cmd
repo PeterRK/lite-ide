@@ -32,6 +32,7 @@ copy "%LITEIDE_ROOT%\LGPL_EXCEPTION.TXT" liteide\
 copy "%LITEIDE_ROOT%\..\README.md" liteide\
 copy "%LITEIDE_ROOT%\..\CONTRIBUTORS" liteide\
 xcopy "%LITEIDE_ROOT%\liteide\bin\*" liteide\bin /y
+if exist "liteide\bin\liteshell.dll" del "liteide\bin\liteshell.dll"
 if not "%LITEIDE_LEGACY_GO_TOOLS%"=="0" (
     copy "%LITEIDE_ROOT%\bin\gocode.exe" liteide\bin\ || goto tools_fail
     copy "%LITEIDE_ROOT%\bin\gotools.exe" liteide\bin\ || goto tools_fail
@@ -40,7 +41,7 @@ if not "%LITEIDE_LEGACY_GO_TOOLS%"=="0" (
 copy "%LITEIDE_ROOT%\bin\gopls.exe" liteide\bin\ || goto tools_fail
 copy "%LITEIDE_ROOT%\bin\liteide-go.exe" liteide\bin\ || goto tools_fail
 xcopy "%LITEIDE_ROOT%\liteide\lib\liteide\plugins\*.dll" liteide\lib\liteide\plugins /y
-for %%P in (fakevimedit filebrowser golangpackage golangtool golangplay golanglint rustedit) do (
+for %%P in (fakevimedit filebrowser golangpackage golangtool golangplay golanglint liteshell rustedit) do (
     if exist "liteide\lib\liteide\plugins\%%P.dll" del "liteide\lib\liteide\plugins\%%P.dll"
     if exist "liteide\lib\liteide\plugins\%%Pd.dll" del "liteide\lib\liteide\plugins\%%Pd.dll"
 )

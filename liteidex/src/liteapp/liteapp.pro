@@ -16,7 +16,6 @@ include (../utils/colorstyle/colorstyle.pri)
 include (../utils/tabwidget/tabwidget.pri)
 include (../3rdparty/elidedlabel/elidedlabel.pri)
 include (../3rdparty/qtc_editutil/qtc_editutil.pri)
-include (../3rdparty/qtc_itemview/qtc_itemview.pri)
 
 isEmpty(PRECOMPILED_HEADER):PRECOMPILED_HEADER = $$IDE_SOURCE_TREE/src/pch/liteide_gui_pch.h
 

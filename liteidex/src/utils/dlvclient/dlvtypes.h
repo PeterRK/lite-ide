@@ -28,7 +28,6 @@
 #include <QDateTime>
 #include <QSharedPointer>
 #include "varianthelper.h"
-#include "qjsonrpc/src/json/qjsonobject.h"
 
 #include <QDebug>
 

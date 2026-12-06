@@ -17,6 +17,17 @@
         <property name="text"><string>Show diagnostics from gopls</string></property>
        </widget>
       </item>
+      <item>
+       <widget class="QLabel" name="recoveryLabel">
+        <property name="text"><string>gopls is unavailable. Check the LiteIDE installation and PATH, then try again.</string></property>
+        <property name="wordWrap"><bool>true</bool></property>
+       </widget>
+      </item>
+      <item alignment="Qt::AlignLeft">
+       <widget class="QPushButton" name="retryButton">
+        <property name="text"><string>Retry gopls</string></property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>

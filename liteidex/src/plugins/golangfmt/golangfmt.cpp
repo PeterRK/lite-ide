@@ -211,42 +211,75 @@ void GolangFmt::fmtEditor(LiteApi::IEditor *editor, bool save)
     if (info.suffix() != "go") {
         return;
     }
-    if (m_pendingFormat || !m_process->isStop()) {
-        return;
-    }
     QPlainTextEdit *edit = LiteApi::getPlainTextEdit(editor);
     if (!edit) {
         return;
     }
-    FormatRequest request{editor, editor->filePath(), edit->toPlainText(),
-                          LiteApi::getProjectGoEnvironment(m_liteApp, info.absolutePath()), save, m_fixImports};
-    const QString go = LiteApi::goToolchainQueryExecutable(m_liteApp, request.environment);
-    if (go.isEmpty()) {
-        startFormatter(request);
-        return;
+    FormatRequest request{editor, editor->filePath(), edit->toPlainText(), {}, save, m_fixImports};
+    for (auto &queued : m_formatQueue) {
+        if (queued.editor == editor) {
+            queued = std::move(request);
+            return;
+        }
     }
-
-    auto queryEnvironment = request.environment;
-    queryEnvironment.remove("GOROOT");
-    m_pendingFormat = std::move(request);
-    m_data.clear();
-    m_errData.clear();
-    m_process->setProcessEnvironment(queryEnvironment);
-    m_process->setWorkingDirectory(info.absolutePath());
-    m_toolchainQueryTimeout.start();
-    m_process->start(go, {QStringLiteral("env"), QStringLiteral("GOROOT")});
+    const bool queueWasEmpty = m_formatQueue.isEmpty();
+    m_formatQueue.append(std::move(request));
+    if (queueWasEmpty) {
+        // The save action still needs to write the source snapshot to disk.
+        QMetaObject::invokeMethod(this, &GolangFmt::startNextFormat, Qt::QueuedConnection);
+    }
 }
 
-void GolangFmt::startFormatter(const FormatRequest &request)
+bool GolangFmt::isCurrentFormat(const FormatRequest &request)
+{
+    const auto *editor = LiteApi::getPlainTextEdit(request.editor);
+    return editor && !editor->document()->isModified() && request.editor->filePath() == request.filePath &&
+           editor->toPlainText() == request.text;
+}
+
+void GolangFmt::startNextFormat()
+{
+    if (m_pendingFormat || !m_process->isStop()) {
+        return;
+    }
+    while (!m_formatQueue.isEmpty()) {
+        auto request = m_formatQueue.takeFirst();
+        if (!isCurrentFormat(request)) {
+            continue;
+        }
+        const QString directory = QFileInfo(request.filePath).absolutePath();
+        request.environment = LiteApi::getProjectGoEnvironment(m_liteApp, directory);
+        const QString go = LiteApi::goToolchainQueryExecutable(m_liteApp, request.environment);
+        if (go.isEmpty()) {
+            if (startFormatter(request)) {
+                return;
+            }
+            continue;
+        }
+        auto queryEnvironment = request.environment;
+        queryEnvironment.remove("GOROOT");
+        m_pendingFormat = std::move(request);
+        m_data.clear();
+        m_errData.clear();
+        m_process->setProcessEnvironment(queryEnvironment);
+        m_process->setWorkingDirectory(directory);
+        m_toolchainQueryTimeout.start();
+        m_process->start(go, {QStringLiteral("env"), QStringLiteral("GOROOT")});
+        return;
+    }
+}
+
+bool GolangFmt::startFormatter(const FormatRequest &request)
 {
     QStringList args;
     const QString cmd = formatCommand(request.environment, request.filePath, request.fixImports, args);
     if (cmd.isEmpty()) {
-        return;
+        return false;
     }
 
     m_data.clear();
     m_errData.clear();
+    m_formatEditor = request.editor;
     m_process->setUserData(0, request.filePath);
     m_process->setUserData(1, request.text);
     m_process->setUserData(2, request.save);
@@ -254,6 +287,7 @@ void GolangFmt::startFormatter(const FormatRequest &request)
     m_process->setProcessEnvironment(request.environment);
     m_process->setWorkingDirectory(QFileInfo(request.filePath).absolutePath());
     m_process->start(cmd, args);
+    return true;
 }
 
 void GolangFmt::editorAboutToSave(LiteApi::IEditor* editor)
@@ -318,22 +352,20 @@ void GolangFmt::fmtFinish(bool error,int code,QString)
         QMetaObject::invokeMethod(this, [this] {
             auto request = std::move(*m_pendingFormat);
             m_pendingFormat.reset();
-            const auto *editor = LiteApi::getPlainTextEdit(request.editor);
-            if (editor && !editor->document()->isModified() && request.editor->filePath() == request.filePath &&
-                editor->toPlainText() == request.text) {
-                startFormatter(request);
+            if (!isCurrentFormat(request) || !startFormatter(request)) {
+                startNextFormat();
             }
         }, Qt::QueuedConnection);
         return;
     }
 
-    QString fileName = m_process->userData(0).toString();
-    if (fileName.isEmpty()) {
-        return;
+    if (!m_formatQueue.isEmpty()) {
+        QMetaObject::invokeMethod(this, &GolangFmt::startNextFormat, Qt::QueuedConnection);
     }
+    QString fileName = m_process->userData(0).toString();
     bool save = m_process->userData(2).toBool();
-    LiteApi::IEditor *editor = m_liteApp->editorManager()->findEditor(fileName,true);
-    if (!editor) {
+    const auto editor = std::exchange(m_formatEditor, {});
+    if (!editor || editor->filePath() != fileName) {
         return;
     }
     LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(editor);

@@ -35,6 +35,7 @@
 
 #ifdef WIN32
 #include <windows.h>
+#include <objbase.h>
 #include <shlobj.h>
 #include <shellapi.h>
 #endif
@@ -454,57 +455,29 @@ bool FileUtil::CopyDirectory(const QString &src, const QString &dest)
 }
 
 #ifdef Q_OS_WIN
-bool openBrowser(LPCTSTR lpszFileName)
+static bool shellOpenFolder(const QString &path)
 {
-    HINSTANCE hl= LoadLibrary(TEXT("liteshell.dll"));
-    typedef BOOL (*BrowseToFileProc)(const wchar_t* filename);
-    if(!hl)
-        return false;
-    bool b = false;
-    BrowseToFileProc proc = (BrowseToFileProc)GetProcAddress(hl,"BrowseToFile");
-    if (proc) {
-        b = proc(lpszFileName);
-    }
-    FreeLibrary(hl);
-    return b;
-}
-bool shellOpenFolder(LPCTSTR filename)
-{
-    HINSTANCE hl= LoadLibrary(TEXT("Shell32.dll"));
-    if (!hl) {
+    const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    if (FAILED(initialized)) {
         return false;
     }
-    typedef LPITEMIDLIST(*ILCreateFromPathProc)(LPCTSTR);
-    typedef void (*ILFreeProc)(LPITEMIDLIST);
-    typedef void (*SHOpenFolderAndSelectItemsProc)(LPCITEMIDLIST pidlFolder, UINT cidl, LPCITEMIDLIST *apidl, DWORD dwFlags);
-    ILCreateFromPathProc fnILCreateFromPath =0;
-    ILFreeProc fnILFree = 0;
-    SHOpenFolderAndSelectItemsProc fnSHOpenFolderAndSelectItems = 0;
-    fnILCreateFromPath = (ILCreateFromPathProc)GetProcAddress(hl,"ILCreateFromPath");
-    fnILFree = (ILFreeProc)GetProcAddress(hl,"ILFree");
-    fnSHOpenFolderAndSelectItems = (SHOpenFolderAndSelectItemsProc)GetProcAddress(hl,"SHOpenFolderAndSelectItems");
-    bool b = false;
-    if(fnILCreateFromPath && fnILFree && fnSHOpenFolderAndSelectItems){
-        ITEMIDLIST *pidl=0;
-        pidl = fnILCreateFromPath(filename);
-        if (pidl) {
-            fnSHOpenFolderAndSelectItems(pidl,0,0,0);
-            fnILFree(pidl);
-            b = true;
-        }
+
+    const auto nativePath = QDir::toNativeSeparators(path).toStdWString();
+    bool opened = false;
+    if (auto *item = ILCreateFromPathW(nativePath.c_str())) {
+        opened = SUCCEEDED(SHOpenFolderAndSelectItems(item, 0, nullptr, 0));
+        CoTaskMemFree(item);
     }
-    FreeLibrary(hl);
-    return b;
+
+    CoUninitialize();
+    return opened;
 }
 #endif
 
 void FileUtil::openInExplorer(const QString &path)
 {
 #ifdef Q_OS_WIN
-    if (openBrowser((LPCTSTR)QDir::toNativeSeparators(path).utf16())) {
-        return;
-    }
-    if (shellOpenFolder((LPCTSTR)QDir::toNativeSeparators(path).utf16())) {
+    if (shellOpenFolder(path)) {
         return;
     }
     const QString explorer = FileUtil::lookPath("explorer.exe",QProcessEnvironment::systemEnvironment(),false);

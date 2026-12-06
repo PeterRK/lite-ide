@@ -11,6 +11,23 @@ import sys
 import tempfile
 
 
+def check_tools(executable, profile):
+    suffix = ".exe" if sys.platform == "win32" else ""
+    required = ["liteide-go", "gopls"]
+    legacy = ["gocode", "gotools", "gomodifytags"]
+    if profile == "compatibility":
+        required.extend(legacy)
+    else:
+        for name in legacy:
+            tool = executable.with_name(name + suffix)
+            if tool.exists() or tool.is_symlink():
+                raise SystemExit(f"Core archive includes a compatibility tool: {tool.name}")
+    for name in required:
+        tool = executable.with_name(name + suffix)
+        if not tool.is_file() or not os.access(tool, os.X_OK):
+            raise SystemExit(f"Archive is missing an executable Go tool: {tool.name}")
+
+
 def check_plugins(plugins, resources, profile):
     retired = (
         "fakevimedit", "filebrowser", "golangpackage", "golangtool",
@@ -38,10 +55,27 @@ def check_plugins(plugins, resources, profile):
 
 
 def unpack(archive, directory):
+    if archive.suffix.lower() == ".appimage":
+        if not sys.platform.startswith("linux"):
+            raise SystemExit("AppImage smoke tests require Linux")
+        with archive.open("rb") as image:
+            header = image.read(11)
+        if header[:4] != b"\x7fELF" or header[8:11] != b"AI\x02":
+            raise SystemExit("Expected a Type 2 AppImage with an ELF runtime")
+        # Inspect the archive and stage the smoke-test plugin outside the read-only image.
+        subprocess.run([str(archive), "--appimage-extract"], cwd=directory, check=True, timeout=120)
+        appdir = directory / "squashfs-root"
+        launcher = appdir / "AppRun"
+        if not launcher.is_file() or not os.access(launcher, os.X_OK):
+            raise SystemExit("AppImage is missing an executable AppRun launcher")
+        root = appdir / "usr"
+        return root / "bin" / "liteide", root / "lib" / "liteide" / "plugins", root / "share" / "liteide", launcher
+
     if sys.platform == "darwin":
         subprocess.run(["ditto", "-x", "-k", str(archive), str(directory)], check=True)
         contents = directory / "package" / "LiteIDE.app" / "Contents"
-        return contents / "MacOS" / "LiteIDE", contents / "PlugIns", contents / "Resources"
+        executable = contents / "MacOS" / "LiteIDE"
+        return executable, contents / "PlugIns", contents / "Resources", executable
 
     shutil.unpack_archive(str(archive), str(directory))
     if sys.platform == "win32":
@@ -50,7 +84,7 @@ def unpack(archive, directory):
     else:
         [root] = directory.iterdir()
         executable = root / "bin" / "liteide"
-    return executable, root / "lib" / "liteide" / "plugins", root / "share" / "liteide"
+    return executable, root / "lib" / "liteide" / "plugins", root / "share" / "liteide", executable
 
 
 def create_fixture(directory):
@@ -61,7 +95,8 @@ def create_fixture(directory):
         library.mkdir()
         (library / "go.mod").write_text("module smoke.test/library\n\ngo 1.23\n", encoding="utf-8")
         (library / "library.go").write_text(
-            f'package library\nfunc CrossModuleMarker() string {{ return "{marker}" }}\n', encoding="utf-8"
+            f'package library\nvar _ = "😀e\u0301"; func Définition中文() string {{ return "{marker}" }}\n',
+            encoding="utf-8",
         )
     (project / "go.mod").write_text(
         "module smoke.test/project\n\ngo 1.23\n\n"
@@ -70,7 +105,7 @@ def create_fixture(directory):
     )
     (project / "main.go").write_text(
         'package main\nimport "os"\nimport "smoke.test/library"\nfunc main(){\n'
-        'if err := os.WriteFile("run result.txt", []byte(value()+library.CrossModuleMarker()), 0600);'
+        'if err := os.WriteFile("run result 🚀.txt", []byte(value()+library.Définition中文()), 0600);'
         ' err != nil { panic(err) }\n}\n',
         encoding="utf-8",
     )
@@ -78,6 +113,17 @@ def create_fixture(directory):
         'package main\nfunc value() string { return "core " }\n', encoding="utf-8"
     )
     (project / "notes.txt").write_text("Keep a text editor open without gopls.\n", encoding="utf-8")
+
+    tagged = directory / "Tagged command"
+    command = tagged / "cmd" / "app"
+    command.mkdir(parents=True)
+    (tagged / "go.mod").write_text("module smoke.test/tagged\n\ngo 1.23\n", encoding="utf-8")
+    (command / "main.go").write_text(
+        '//go:build liteide_smoke\n\npackage main\nimport "os"\n'
+        'func main() { if err := os.WriteFile("run result 🚀.txt", []byte("tagged command"), 0600);'
+        ' err != nil { panic(err) } }\n',
+        encoding="utf-8",
+    )
     return project
 
 
@@ -108,9 +154,9 @@ def check_terminal_helper(executable, project):
         raise SystemExit(f"Packaged terminal helper changed the working directory, arguments, or standard input: {probe}")
 
 
-def run_ide(executable, project, report, env, label, expect_gopls):
+def run_ide(launcher, settings_scope, project, report, env, label, expect_gopls):
     result = subprocess.run(
-        [str(executable), "--local-setting", str(project / "main.go")],
+        [str(launcher), settings_scope, str(project / "main.go")],
         env=env | {
             "LITEIDE_SMOKE_RESULT": str(report),
             "LITEIDE_SMOKE_GOPLS": str(expect_gopls).lower(),
@@ -132,7 +178,9 @@ def run_ide(executable, project, report, env, label, expect_gopls):
 def run(archive, plugin, profile, directory):
     installation = directory / "LiteIDE installation"
     installation.mkdir()
-    executable, plugins, resources = unpack(archive, installation)
+    executable, plugins, resources, launcher = unpack(archive, installation)
+    is_appimage = launcher != executable
+    check_tools(executable, profile)
     check_plugins(plugins, resources, profile)
     shutil.copy2(plugin, plugins / plugin.name)
 
@@ -143,7 +191,6 @@ def run(archive, plugin, profile, directory):
         raise SystemExit(f"Archive must include the {profile} Go package profile")
     if profile == "compatibility" and package.has_option("gopls", "usefeatures"):
         raise SystemExit("Compatibility archive unexpectedly includes a gopls default")
-    config.mkdir(exist_ok=True)
     settings = (
         "[%General]\nLanguage=en_US\nWelcomePageVisible=false\n"
         "[LiteApp]\nAutoLoadLastSession=false\nStartupReloadFiles=false\n"
@@ -172,18 +219,46 @@ def run(archive, plugin, profile, directory):
         env["XDG_DATA_HOME"] = str(directory / "ide-data")
         if not env.get("DISPLAY"):
             env.setdefault("QT_QPA_PLATFORM", "offscreen")
-    for label, expect_gopls in (("fresh installation", default_gopls), ("existing preference", not default_gopls)):
+    cases = [("fresh installation", default_gopls), ("existing preference", not default_gopls)]
+    if is_appimage:
+        cases.append(("AppImage runtime", default_gopls))
+    for label, expect_gopls in cases:
         case = directory / label
         case.mkdir()
         project = create_fixture(case)
         case_settings = settings
         if label == "existing preference":
             case_settings += f"[gopls]\nusefeatures={str(expect_gopls).lower()}\n"
-        (config / "liteide.ini").write_text(case_settings, encoding="utf-8")
-        run_ide(executable, project, case / "smoke result.txt", env, label, expect_gopls)
+        case_env = env.copy()
+        case_env["LITEIDE_SMOKE_GOPLS_RECOVERY"] = "1" if default_gopls and label == "fresh installation" else ""
+        case_launcher = launcher
+        settings_scope = "--local-setting"
+        settings_dir = config
+        if label == "AppImage runtime":
+            # The runtime launches an independent read-only image. Its settings
+            # and smoke-test plugin live in the temporary test directories.
+            for name in ("APPDIR", "APPIMAGE", "OWD"):
+                case_env.pop(name, None)
+            user_config = case / "config"
+            case_env.update(
+                APPIMAGE_EXTRACT_AND_RUN="1",
+                LITEIDE_PLUGIN_PATH=str(plugins),
+                TMPDIR=str(case),
+                XDG_CONFIG_HOME=str(user_config),
+            )
+            case_launcher = archive
+            settings_scope = "--user-setting"
+            settings_dir = user_config / "liteide"
+            settings_dir.mkdir(parents=True)
+        elif is_appimage:
+            case_env.update(APPDIR=str(launcher.parent), APPIMAGE=str(archive), OWD=str(project))
+        (settings_dir / "liteide.ini").write_text(case_settings, encoding="utf-8")
+        run_ide(case_launcher, settings_scope, project, case / "smoke result.txt", case_env, label, expect_gopls)
         if label == "fresh installation":
             check_terminal_helper(executable, project)
     print("Packaged LiteIDE passed Go editing, Build and Run, language service preferences, and the terminal helper")
+    if default_gopls:
+        print("Core package passed gopls recovery, including cross-module completion and navigation")
 
 
 if __name__ == "__main__":

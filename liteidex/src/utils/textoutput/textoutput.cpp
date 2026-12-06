@@ -41,13 +41,20 @@
 #endif
 //lite_memory_check_end
 
-static void fadeText(QTextCursor& cur) {
-    QTextCharFormat f(cur.charFormat());
-    QColor color(f.foreground().color());
-    color.setAlpha(160);
-    f.setForeground(color);
-    cur.setCharFormat(f);
-}
+namespace {
+
+enum OutputFormatProperty {
+    OutputColorRole = QTextFormat::UserProperty,
+    OutputDimmed
+};
+
+enum OutputColor {
+    OutputText = 1,
+    OutputTag,
+    OutputError
+};
+
+} // namespace
 
 TextOutput::TextOutput(LiteApi::IApplication *app, bool readOnly, QWidget *parent) :
     TerminalEdit(parent),
@@ -70,7 +77,10 @@ TextOutput::TextOutput(LiteApi::IApplication *app, bool readOnly, QWidget *paren
 
 void TextOutput::append(const QString &text)
 {
-    append(text, m_clrText);
+    QTextCharFormat format = m_fmt;
+    format.setProperty(OutputColorRole, OutputText);
+    format.setForeground(m_clrText);
+    appendAndReset(text, format);
 }
 
 void TextOutput::append(const QString &text,const QBrush &foreground)
@@ -84,11 +94,8 @@ void TextOutput::appendTag(const QString &text, bool error, bool time)
 {
     QTextCharFormat f = m_fmt;
     f.setFontWeight(QFont::Bold);
-    if (error) {
-        f.setForeground(m_clrError);
-    } else {
-        f.setForeground(m_clrTag);
-    }    
+    f.setProperty(OutputColorRole, error ? OutputError : OutputTag);
+    f.setForeground(error ? m_clrError : m_clrTag);
     if (time) {
         appendAndReset(QTime::currentTime().toString("hh:mm:ss: ")+text, f);
     } else {
@@ -104,15 +111,70 @@ void TextOutput::appendAndReset(const QString &text, QTextCharFormat& f)
 
 void TextOutput::updateExistsTextColor(bool force)
 {
-    if (!m_existsTimer.hasExpired(2500) && !force) return;
-
-    QTextDocument* doc = document();
-    for (QTextBlock it = doc->begin(); it != doc->end(); it = it.next())
-    {
-        QTextCursor cur(it);
-        cur.select(QTextCursor::BlockUnderCursor);
-        fadeText(cur);
+    if (force || m_existsTimer.hasExpired(2500)) {
+        updateTextColors(true);
     }
+}
+
+void TextOutput::updateTextColors(bool dim)
+{
+    struct FormatChange {
+        int position;
+        int length;
+        QTextCharFormat format;
+    };
+    QList<FormatChange> changes;
+    for (QTextBlock block = document()->begin(); block.isValid(); block = block.next()) {
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+            const auto fragment = it.fragment();
+            QTextCharFormat format = fragment.charFormat();
+            const QBrush oldForeground = format.foreground();
+            QColor foreground;
+            if (dim) {
+                if (oldForeground.style() != Qt::SolidPattern || oldForeground.color().alpha() <= 160) {
+                    continue;
+                }
+                foreground = oldForeground.color();
+                format.setProperty(OutputDimmed, true);
+            } else {
+                switch (format.intProperty(OutputColorRole)) {
+                case OutputText:
+                    foreground = m_clrText;
+                    break;
+                case OutputTag:
+                    foreground = m_clrTag;
+                    break;
+                case OutputError:
+                    foreground = m_clrError;
+                    break;
+                default:
+                    continue;
+                }
+            }
+
+            if (format.boolProperty(OutputDimmed)) {
+                foreground.setAlpha(qMin(foreground.alpha(), 160));
+            }
+            if (oldForeground != QBrush(foreground)) {
+                format.setForeground(foreground);
+                changes.append({fragment.position(), fragment.length(), format});
+            }
+        }
+    }
+
+    if (changes.isEmpty()) {
+        return;
+    }
+
+    // Formatting changes can split text fragments, so apply them after traversal.
+    QTextCursor cursor(document());
+    cursor.beginEditBlock();
+    for (const auto &change : changes) {
+        cursor.setPosition(change.position);
+        cursor.setPosition(change.position + change.length, QTextCursor::KeepAnchor);
+        cursor.setCharFormat(change.format);
+    }
+    cursor.endEditBlock();
 }
 
 void TextOutput::setMaxLine(int max)
@@ -169,10 +231,10 @@ void TextOutput::loadColorStyleScheme()
     this->setPalette(p);
     this->setStyleSheet(sheet);
 
+    const QColor previousText = m_clrText;
+    const QColor previousTag = m_clrTag;
+    const QColor previousError = m_clrError;
     m_clrText = p.text().color();
-
-    m_fmt.setForeground(p.text().color());
-    m_fmt.setBackground(p.base().color());
 
     if (useColorShceme && keyword && keyword->foregound().isValid()) {
         m_clrTag = keyword->foregound();
@@ -185,10 +247,9 @@ void TextOutput::loadColorStyleScheme()
         m_clrError = Qt::red;
     }
 
-    QTextCursor cur(document());
-    cur.select(QTextCursor::Document);
-    cur.setCharFormat(m_fmt);
-    fadeText(cur);
+    if (m_clrText != previousText || m_clrTag != previousTag || m_clrError != previousError) {
+        updateTextColors(false);
+    }
 }
 
 void TextOutput::applyOption(QString opt)

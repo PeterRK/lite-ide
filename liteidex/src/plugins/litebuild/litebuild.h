@@ -117,6 +117,7 @@ private:
         QStringList arguments;
         QProcessEnvironment environment;
         QByteArray packageInfo;
+        QStringList listFlags;
         bool cancelled = false;
     };
     struct BuildActionRequest {

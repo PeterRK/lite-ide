@@ -1607,33 +1607,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
     </message>
 </context>
 <context>
-    <name>FindApiEdit</name>
-    <message>
-        <location filename="src/plugins/golangdoc/findapiwidget.h" line="73"/>
-        <source>Search</source>
-        <translation>Ara</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangdoc/findapiwidget.h" line="74"/>
-        <source>Stop Search</source>
-        <translation>Aramayı Durdur</translation>
-    </message>
-</context>
-<context>
-    <name>FindApiWidget</name>
-    <message>
-        <location filename="src/plugins/golangdoc/findapiwidget.cpp" line="284"/>
-        <source>Search</source>
-        <translation>Ara</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangdoc/findapiwidget.cpp" line="305"/>
-        <location filename="src/plugins/golangdoc/findapiwidget.cpp" line="337"/>
-        <source>Find</source>
-        <translation>Bul</translation>
-    </message>
-</context>
-<context>
     <name>FindDocWidget</name>
     <message>
         <location filename="src/plugins/golangdoc/finddocwidget.cpp" line="96"/>
@@ -2105,12 +2078,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <source>Go Doc Search</source>
         <oldsource>Golang Doc Search</oldsource>
         <translation>Golang Doc Arama</translation>
-    </message>
-    <message>
-        <location filename="src/plugins/golangdoc/golangdoc.cpp" line="96"/>
-        <source>Go Api Index</source>
-        <oldsource>Golang Api Index</oldsource>
-        <translation>API indeksine git</translation>
     </message>
     <message>
         <location filename="src/plugins/golangdoc/golangdoc.cpp" line="111"/>
@@ -4562,14 +4529,6 @@ Değiştirmek istiyor musun?</translation>
     </message>
 </context>
 <context>
-    <name>OpenEditorsWidget</name>
-    <message>
-        <location filename="src/liteapp/openeditorswidget.cpp" line="43"/>
-        <source>Open Documents</source>
-        <translation>Dökümanları Aç</translation>
-    </message>
-</context>
-<context>
     <name>OptionsBrowser</name>
     <message>
         <location filename="src/liteapp/optionsbrowser.cpp" line="57"/>
@@ -4941,77 +4900,62 @@ Değiştirmek istiyor musun?</translation>
 <context>
     <name>QJsonParseError</name>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="59"/>
         <source>no error occurred</source>
         <translation>hata oluşmadı</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="60"/>
         <source>unterminated object</source>
         <translation>sonlandırılmamış nesne</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="61"/>
         <source>missing name separator</source>
         <translation>isim ayırıcısı eksik</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="62"/>
         <source>unterminated array</source>
         <translation>sonlandırılmamış dizi</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="63"/>
         <source>missing value separator</source>
         <translation>değer ayırıcısı eksik</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="64"/>
         <source>illegal value</source>
         <translation>geçersiz değer</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="65"/>
         <source>invalid termination by number</source>
         <translation>geçersiz sonlandırma numarası</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="66"/>
         <source>illegal number</source>
         <translation>geçersiz numara</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="67"/>
         <source>invalid escape sequence</source>
         <translation>geçersiz kaçış dizisi</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="68"/>
         <source>invalid UTF8 string</source>
         <translation>geçersiz UTF-8 karakteri</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="69"/>
         <source>unterminated string</source>
         <translation>sonlandırılmamış dize</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="70"/>
         <source>object is missing after a comma</source>
         <translation>virgülden sonra nesne eksik</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="71"/>
         <source>too deeply nested document</source>
         <translation>çok derin iç içe geçmiş belge</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="72"/>
         <source>too large document</source>
         <translation>çok büyük belge</translation>
     </message>
     <message>
-        <location filename="src/3rdparty/qjsonrpc/src/json/qjsonparser.cpp" line="73"/>
         <source>garbage at the end of the document</source>
         <translation>belgenin sonunda çöp</translation>
     </message>
@@ -5616,6 +5560,19 @@ Değiştirmek istiyor musun?</translation>
         <source>Welcome</source>
         <oldsource>Home</oldsource>
         <translation>Hoşgeldiniz</translation>
+    </message>
+</context>
+<context>
+    <name>GoplsOption</name>
+    <message>
+        <location filename="src/plugins/gopls/goplsoption.ui" line="22"/>
+        <source>gopls is unavailable. Check the LiteIDE installation and PATH, then try again.</source>
+        <translation>gopls kullanılamıyor. LiteIDE kurulumunu ve PATH değişkenini denetleyip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location filename="src/plugins/gopls/goplsoption.ui" line="28"/>
+        <source>Retry gopls</source>
+        <translation>gopls’yi yeniden başlat</translation>
     </message>
 </context>
 </TS>

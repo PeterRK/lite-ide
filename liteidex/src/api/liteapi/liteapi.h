@@ -504,6 +504,7 @@ signals:
     void editorSaved(LiteApi::IEditor *editor);
     void editorModifyChanged(LiteApi::IEditor *editor, bool b);
     void colorStyleSchemeChanged();
+    void editorLinkActivated(const QString &fileName, int line, int column, bool &handled);
 };
 
 class IBrowserEditor : public IEditor

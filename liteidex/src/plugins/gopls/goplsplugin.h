@@ -9,6 +9,7 @@
 #include <QTextCursor>
 #include <QPoint>
 #include <QtPlugin>
+#include <functional>
 
 class GoplsClient;
 class GoplsSearchResults;
@@ -39,7 +40,6 @@ private slots:
     void currentEditorChanged(LiteApi::IEditor *editor);
     void editorAboutToClose(LiteApi::IEditor *editor);
     void editorSaved(LiteApi::IEditor *editor);
-    void editorContentsChanged();
     void completionRequested(QTextCursor cursor, QString prefix, bool force);
     void clientResponse(int id, const QString &method, const QJsonValue &result, const QJsonObject &error);
     void goToDefinition();
@@ -58,6 +58,10 @@ private slots:
 
 private:
     void startForCurrentEditor();
+    void startClient(const QString &program, const QProcessEnvironment &environment, bool browsingDependency);
+    void resolveWorkspaceEnvironment(const QString &directory, QProcessEnvironment environment,
+                                     std::function<void(const QProcessEnvironment &)> resolved);
+    void cancelWorkspaceEnvironmentQuery();
     void setServerActionsEnabled(bool enabled);
     void clearDiagnostics();
     QString workspaceRoot() const;
@@ -69,6 +73,7 @@ private:
     void openDocument(LiteApi::IEditor *editor);
     void reloadDocument(LiteApi::IEditor *editor);
     void changeDocument(LiteApi::IEditor *editor);
+    void editorContentsChanged(LiteApi::IEditor *editor);
     void configureCompleter(LiteApi::IEditor *editor, bool enabled);
     QJsonObject goplsSettings() const;
     QStringList parseCustomBuildTags(const QString &source) const;
@@ -128,9 +133,12 @@ private:
     bool m_useFeatures;
     bool m_showDiagnostics;
     bool m_environmentReady = false;
+    QProcess *m_workspaceEnvironmentQuery = nullptr;
     QProcessEnvironment m_environment;
     QString m_workspaceKey;
     QString m_workspaceDirectory;
+    QString m_definitionNavigationFile;
+    QHash<LiteApi::IEditor*,QString> m_dependencyDefinitionFiles;
     QStringList m_dependencySourceDirs;
     QStringList m_previousDependencySourceDirs;
     QString m_restartReason;

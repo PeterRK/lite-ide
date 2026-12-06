@@ -25,7 +25,10 @@
 #define GOLANGFMT_H
 
 #include <QObject>
+#include <QPointer>
 #include <QTextCursor>
+#include <QTimer>
+#include <optional>
 
 #include "liteapi/liteapi.h"
 #include "liteenvapi/liteenvapi.h"
@@ -46,12 +49,24 @@ public slots:
     void editorAboutToSave(LiteApi::IEditor*);
     void applyOption(QString);
     void fmtEditor(LiteApi::IEditor*,bool);
-    void syncfmtEditor(LiteApi::IEditor *, bool save, bool check = true, int timeout = -1, int fmtStyle = 0);
 private:
+    struct FormatRequest {
+        QPointer<LiteApi::IEditor> editor;
+        QString filePath;
+        QString text;
+        QProcessEnvironment environment;
+        bool save;
+        bool fixImports;
+    };
+
+    void syncfmtEditor(LiteApi::IEditor *editor, int timeout = -1, int fmtStyle = 0);
     QString formatCommand(const QProcessEnvironment &env, const QString &fileName,
                           bool fixImports, QStringList &args) const;
+    void startFormatter(const FormatRequest &request);
     LiteApi::IApplication *m_liteApp;
     ProcessEx *m_process;
+    std::optional<FormatRequest> m_pendingFormat;
+    QTimer m_toolchainQueryTimeout;
     QByteArray m_data;
     QByteArray m_errData;
     bool m_fixImports;

@@ -17,11 +17,8 @@
 #include <QtCore/QVariant>
 #include <QtTest/QtTest>
 
-#if QT_VERSION >= 0x050000
+#include <QJsonArray>
 #include <QJsonDocument>
-#else
-#include "json/qjsondocument.h"
-#endif
 
 #include "qjsonrpcmessage.h"
 
@@ -51,23 +48,33 @@ void TestQJsonRpcMessage::debugStreams_data()
     QTest::addColumn<QJsonRpcMessage>("message");
     QTest::addColumn<QString>("expectedOutput");
 
+    const auto jsonDebugText = [](const QJsonValue &value) {
+        QString text;
+        QDebug(&text).nospace() << value;
+        return text;
+    };
+    const QString emptyParams = jsonDebugText(QJsonArray{});
     QTest::newRow("invalid-message") << QJsonRpcMessage() <<
         "QJsonRpcMessage(type=QJsonRpcMessage::Invalid, id=0)";
     QJsonRpcMessage request = QJsonRpcMessage::createRequest("service.method");
     QTest::newRow("request-message") << request <<
-        "QJsonRpcMessage(type=QJsonRpcMessage::Request, id=1, method=\"service.method\", params=QJsonValue(undefined) )";
+        QStringLiteral("QJsonRpcMessage(type=QJsonRpcMessage::Request, id=%1, method=\"service.method\", params=%2)")
+            .arg(request.id()).arg(emptyParams);
 
     QJsonRpcMessage response = request.createResponse(QLatin1String("response"));
     QTest::newRow("response-message") << response <<
-        "QJsonRpcMessage(type=QJsonRpcMessage::Response, id=1, result=QJsonValue(string, \"response\") )";
+        QStringLiteral("QJsonRpcMessage(type=QJsonRpcMessage::Response, id=%1, result=%2)")
+            .arg(request.id()).arg(jsonDebugText(QStringLiteral("response")));
 
     QJsonRpcMessage error = request.createErrorResponse(QJsonRpc::MethodNotFound);
     QTest::newRow("error-message") << error <<
-        "QJsonRpcMessage(type=QJsonRpcMessage::Error, id=1, code=-32601, message=\"\", data=QJsonValue(null) )";
+        QStringLiteral("QJsonRpcMessage(type=QJsonRpcMessage::Error, id=%1, code=-32601, message=\"\", data=%2)")
+            .arg(request.id()).arg(jsonDebugText(QJsonValue::Null));
 
     QJsonRpcMessage notification = QJsonRpcMessage::createNotification("service.notification");
     QTest::newRow("notification-message") << notification <<
-        "QJsonRpcMessage(type=QJsonRpcMessage::Notification, method=\"service.notification\", params=QJsonValue(undefined) )";
+        QStringLiteral("QJsonRpcMessage(type=QJsonRpcMessage::Notification, method=\"service.notification\", params=%1)")
+            .arg(emptyParams);
 }
 
 void TestQJsonRpcMessage::debugStreams()

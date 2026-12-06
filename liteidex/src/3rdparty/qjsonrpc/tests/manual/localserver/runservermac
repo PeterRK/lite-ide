@@ -1,2 +1,2 @@
 #!/bin/bash
-DYLD_FRAMEWORK_PATH=../../../qjson/lib:../../../lib ./server
+DYLD_FRAMEWORK_PATH=../../../lib ./server

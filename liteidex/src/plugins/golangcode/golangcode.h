@@ -90,6 +90,7 @@ public slots:
     void globalGOPATHChanged();
 protected:
     QStringList parserCgoInEditor(int nmax = 1024);
+    void resolveGocode();
     void updateEditorGOPATH();
     static  int g_gocodeInstCount;
     static QString g_startedGocodeCmd;
@@ -102,7 +103,6 @@ protected:
     QStringList m_importList;
     QStringList m_allImportList;
     QMultiMap<QString,QString> m_extraPkgListMap;
-    QString     m_gobinCmd;
     QString     m_preWord;
     QString     m_prefix;
     QString     m_lastPrefix;
@@ -119,6 +119,7 @@ protected:
     bool        m_closeOnExit;
     bool        m_allImportHint;
     bool        m_gocodeEnabled;
+    bool        m_gocodeResolved = false;
 };
 
 #endif // GOLANGCODE_H

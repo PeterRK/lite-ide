@@ -35,18 +35,15 @@ mkdir -p liteide/bin liteide/share/liteide liteide/lib/liteide/plugins
 cp -a "$LITEIDE_ROOT/LICENSE.LGPL" "$LITEIDE_ROOT/LGPL_EXCEPTION.TXT" liteide/
 cp -a "$LITEIDE_ROOT/../README.md" "$LITEIDE_ROOT/../CONTRIBUTORS" liteide/
 cp -a "$LITEIDE_ROOT/liteide/bin/liteide" liteide/bin/
-cp "$LITEIDE_ROOT/bin/liteide-go" "$LITEIDE_ROOT/bin/gomodifytags" "$LITEIDE_ROOT/bin/gopls" liteide/bin/
+cp "$LITEIDE_ROOT/bin/liteide-go" "$LITEIDE_ROOT/bin/gopls" liteide/bin/
 if [ "${LITEIDE_LEGACY_GO_TOOLS:-1}" != 0 ]; then
-    cp "$LITEIDE_ROOT/bin/gocode" "$LITEIDE_ROOT/bin/gotools" liteide/bin/
+    cp "$LITEIDE_ROOT/bin/gocode" "$LITEIDE_ROOT/bin/gotools" "$LITEIDE_ROOT/bin/gomodifytags" liteide/bin/
 fi
 cp -a "$LITEIDE_ROOT/liteide/lib/liteide/"libliteapp.so* liteide/lib/liteide/
 cp -a "$LITEIDE_ROOT/liteide/lib/liteide/plugins/"*.so liteide/lib/liteide/plugins/
 rm -f liteide/lib/liteide/plugins/libfakevimedit.so liteide/lib/liteide/plugins/libfilebrowser.so \
-    liteide/lib/liteide/plugins/libgolangpackage.so liteide/lib/liteide/plugins/libgolangplay.so \
+    liteide/lib/liteide/plugins/libgolangpackage.so liteide/lib/liteide/plugins/libgolangtool.so liteide/lib/liteide/plugins/libgolangplay.so \
     liteide/lib/liteide/plugins/libgolanglint.so liteide/lib/liteide/plugins/librustedit.so
 cp -R "$LITEIDE_ROOT/deploy/." liteide/share/liteide/
 cp -R "$LITEIDE_ROOT/os_deploy/linux/." liteide/share/liteide/
-if [ "${LITEIDE_LEGACY_GO_TOOLS:-1}" = 0 ]; then
-    mkdir -p liteide/share/liteide/liteapp/config
-    printf '[gopls]\nusefeatures=true\n' > liteide/share/liteide/liteapp/config/go-tools.ini
-fi
+sh "$(dirname "$0")/configure-go-tools-package.sh" liteide/lib/liteide/plugins liteide/share/liteide

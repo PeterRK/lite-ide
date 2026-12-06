@@ -35,7 +35,7 @@ public:
     PluginManager(QObject *parent = 0);
     virtual ~PluginManager();
     QList<IPluginFactory*> factoryList();
-    void loadPlugins(const QString &dir);
+    void loadPlugins(const QString &dir, bool coreGoTools);
     bool isLoaded() const;
 protected:
     bool            m_bLoaded;

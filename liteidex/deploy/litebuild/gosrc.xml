@@ -35,7 +35,7 @@
 		<action id="RunOptions" folder="true" img="run.png"/>
 		<action id="Run" menu="RunOptions" img="run.png" key="Ctrl+Alt+R;Ctrl+F5" cmd="$(TARGETNAME)" args="$(TARGETARGS)" output="true" codec="utf-8" readline="true" work="$(TARGTWORKDIR)"/>
 		<action id="RunTerm" menu="RunOptions" img="runterm.png" key="Ctrl+Shift+F5" func="go-run-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) &quot;$(GOTOOLS)&quot; runcmd $(TARGETNAME) $(TARGETARGS)" output="false" readline="true" work="$(TARGTWORKDIR)"/>
-		<action id="RunTerm" menu="RunOptions" os="macosx" img="runterm.png" key="Ctrl+Shift+F5" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME)" output="false" readline="true" work="$(TARGTWORKDIR)"/>
+		<action id="RunTerm" menu="RunOptions" os="macosx" img="runterm.png" key="Ctrl+Shift+F5" func="go-open-mac-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME)" output="false" readline="true" work="$(TARGTWORKDIR)"/>
 		<action id="FileRun" menu="RunOptions" img="filerun.png" key="Shift+Alt+R;Alt+F6" cmd="$(GO)" args="run $(EDITOR_FILE_NAME)" save="editor" output="true" codec="utf-8" readline="true" work="$(EDITOR_DIR_PATH)"/>
 		<action id="BuildOptions" folder="true" img="build.png"/>
 		<action id="BuildAll" menu="BuildOptions" img="buildall.png" key="" cmd="$(GO)" args="build -v ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>

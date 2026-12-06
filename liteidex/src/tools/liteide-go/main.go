@@ -38,9 +38,11 @@ func run(args []string) error {
 			}
 		case "run-terminal":
 			return runInTerminal(args[1], args[2:])
+		case "open-mac-terminal":
+			return openMacTerminal("/usr/bin/open", args[1], args[2:])
 		}
 	}
-	return errors.New("usage: liteide-go test-pattern <file> | run-terminal <program> [arguments...]")
+	return errors.New("usage: liteide-go test-pattern <file> | run-terminal <program> [arguments...] | open-mac-terminal <program> [arguments...]")
 }
 
 func printTestPattern(fileName string) error {
@@ -111,4 +113,52 @@ func runInTerminal(program string, args []string) error {
 	fmt.Fprintln(os.Stdout, "Press Enter to close")
 	_, _ = bufio.NewReader(os.Stdin).ReadString('\n')
 	return err
+}
+
+func openMacTerminal(launcher, program string, args []string) error {
+	workDir, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	helper, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	tempDir, err := filepath.Abs(os.TempDir())
+	if err != nil {
+		return err
+	}
+	script, err := os.CreateTemp(tempDir, "liteide-run-*.command")
+	if err != nil {
+		return err
+	}
+	path := script.Name()
+	opened := false
+	defer func() {
+		if !opened {
+			os.Remove(path)
+		}
+	}()
+
+	command := append([]string{helper, "run-terminal", program}, args...)
+	for i, arg := range command {
+		command[i] = quoteShellArgument(arg)
+	}
+	_, writeErr := fmt.Fprintf(script, "#!/bin/sh\n/bin/rm -f %s\ncd %s || exit 1\nexec %s\n",
+		quoteShellArgument(path), quoteShellArgument(workDir), strings.Join(command, " "))
+	if err := errors.Join(writeErr, script.Close()); err != nil {
+		return err
+	}
+	if err := os.Chmod(path, 0700); err != nil {
+		return err
+	}
+	if output, err := exec.Command(launcher, "-a", "Terminal", path).CombinedOutput(); err != nil {
+		return fmt.Errorf("open Terminal: %w %s", err, strings.TrimSpace(string(output)))
+	}
+	opened = true
+	return nil
+}
+
+func quoteShellArgument(arg string) string {
+	return "'" + strings.ReplaceAll(arg, "'", "'\\''") + "'"
 }

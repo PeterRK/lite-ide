@@ -51,7 +51,7 @@ QList<IPluginFactory*> PluginManager::factoryList()
     return m_factoryList;
 }
 
-void PluginManager::loadPlugins(const QString &dir)
+void PluginManager::loadPlugins(const QString &dir, bool coreGoTools)
 {
     if (m_bLoaded) {
         return;
@@ -65,14 +65,15 @@ void PluginManager::loadPlugins(const QString &dir)
     QMap<QString,IPluginFactory*> idPlguinMap;
     foreach (QFileInfo info, pluginsDir.entryInfoList()) {
         QPluginLoader loader(info.filePath());
-        // An in-place upgrade may leave binaries from retired plugins.
+        // An in-place upgrade may leave plugin binaries from the previous package.
         const QString iid = loader.metaData().value(QStringLiteral("IID")).toString();
         if (iid == QStringLiteral("liteidex.FakeVimEditPlugin") ||
             iid == QStringLiteral("liteidex.FileBrowserPlugin") ||
             iid == QStringLiteral("liteidex.GolangPackagePlugin") ||
             iid == QStringLiteral("liteidex.GolangPlayPlugin") ||
             iid == QStringLiteral("liteidex.GolangLintPlugin") ||
-            iid == QStringLiteral("liteidex.RustEditPlugin")) {
+            iid == QStringLiteral("liteidex.RustEditPlugin") ||
+            (coreGoTools && iid == QStringLiteral("liteidex.GoPresentPlugin"))) {
             continue;
         }
         if (IPluginFactory *factory = qobject_cast<IPluginFactory*>(loader.instance())) {

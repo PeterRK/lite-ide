@@ -18,5 +18,5 @@ exit /b 0
 :install_tool
 if "%~1"=="legacy" if "%LITEIDE_LEGACY_GO_TOOLS%"=="0" exit /b 0
 echo install %~2 ...
-go install -v "%~2"
+go install -v -trimpath -ldflags="-s -w" "%~2"
 exit /b %ERRORLEVEL%

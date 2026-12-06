@@ -491,6 +491,20 @@ void LiteDebug::debugLog(LiteApi::DEBUG_LOG_TYPE type, const QString &log)
     }
 }
 
+bool LiteDebug::checkDebuggerTool() const
+{
+    const QString type = m_debugger->mimeType();
+    if (type != QStringLiteral("debugger/delve") && type != QStringLiteral("debugger/delve1")) {
+        return true;
+    }
+    const auto environment = LiteApi::getGoEnvironment(m_liteApp);
+    if (!FileUtil::lookupGoBin("dlv", m_liteApp, environment, true).isEmpty()) {
+        return true;
+    }
+    m_liteApp->appendLog("LiteDebug", "dlv was not found in the configured Go environment", true);
+    return false;
+}
+
 void LiteDebug::startDebug()
 {
     if (!m_debugger) {
@@ -509,7 +523,9 @@ void LiteDebug::startDebug()
     }
     foreach (LiteApi::BuildAction *act, build->actionList()) {
         if (act && act->isDebug() && act->id().toLower() == "debug") {
-            m_liteBuild->execBuildAction(build,act);
+            if (checkDebuggerTool()) {
+                m_liteBuild->execBuildAction(build,act);
+            }
             return;
         }
     }
@@ -522,7 +538,7 @@ void LiteDebug::startDebugTest()
     }
     auto *build = m_liteBuild->buildManager()->currentBuild();
     auto *action = build ? build->findAction(QStringLiteral("DebugTest")) : nullptr;
-    if (action && action->isDebug()) {
+    if (action && action->isDebug() && checkDebuggerTool()) {
         m_liteBuild->execBuildAction(build, action);
     }
 }

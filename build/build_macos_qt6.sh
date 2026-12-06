@@ -28,22 +28,23 @@ mkdir -p liteide
 cp -R "$LITEIDE_ROOT/liteide/bin/LiteIDE.app" liteide/
 plugins_dir=liteide/LiteIDE.app/Contents/PlugIns
 rm -f "$plugins_dir"/*.a
-for plugin in fakevimedit filebrowser golangpackage golangplay golanglint rustedit; do
+for plugin in fakevimedit filebrowser golangpackage golangtool golangplay golanglint rustedit; do
     rm -f "$plugins_dir/lib$plugin.dylib" "$plugins_dir/lib${plugin}_debug.dylib"
 done
 cp -R "$LITEIDE_ROOT/src/liteide/Info.plist" liteide/LiteIDE.app/Contents/
 cp "$LITEIDE_ROOT/LICENSE.LGPL" "$LITEIDE_ROOT/LGPL_EXCEPTION.TXT" liteide/
 cp "$LITEIDE_ROOT/../README.md" "$LITEIDE_ROOT/../CONTRIBUTORS" liteide/
-cp "$LITEIDE_ROOT/bin/liteide-go" "$LITEIDE_ROOT/bin/gomodifytags" "$LITEIDE_ROOT/bin/gopls" liteide/LiteIDE.app/Contents/MacOS/
+cp "$LITEIDE_ROOT/bin/liteide-go" "$LITEIDE_ROOT/bin/gopls" liteide/LiteIDE.app/Contents/MacOS/
 if [ "${LITEIDE_LEGACY_GO_TOOLS:-1}" != 0 ]; then
-    cp "$LITEIDE_ROOT/bin/gocode" "$LITEIDE_ROOT/bin/gotools" liteide/LiteIDE.app/Contents/MacOS/
+    cp "$LITEIDE_ROOT/bin/gocode" "$LITEIDE_ROOT/bin/gotools" "$LITEIDE_ROOT/bin/gomodifytags" liteide/LiteIDE.app/Contents/MacOS/
 fi
 cp -R "$LITEIDE_ROOT/deploy/." liteide/LiteIDE.app/Contents/Resources/
 if [ "${LITEIDE_LEGACY_GO_TOOLS:-1}" = 0 ]; then
-    rm -f liteide/LiteIDE.app/Contents/MacOS/gocode liteide/LiteIDE.app/Contents/MacOS/gotools
-    mkdir -p liteide/LiteIDE.app/Contents/Resources/liteapp/config
-    printf '[gopls]\nusefeatures=true\n' > liteide/LiteIDE.app/Contents/Resources/liteapp/config/go-tools.ini
+    for tool in gocode gotools gomodifytags; do
+        rm -f "liteide/LiteIDE.app/Contents/MacOS/$tool"
+    done
 fi
+sh "$(dirname "$0")/configure-go-tools-package.sh" "$plugins_dir" liteide/LiteIDE.app/Contents/Resources
 # Hardened Runtime is required on Apple Silicon so CoreText/ImageIO can decode
 # Apple Color Emoji (otherwise the editor crashes at 0xbad4007 while painting).
 codesign --force --deep --options runtime --entitlements "$LITEIDE_ROOT/src/liteide/LiteIDE.entitlements" --sign - liteide/LiteIDE.app

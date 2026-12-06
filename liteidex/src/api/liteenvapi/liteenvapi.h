@@ -116,7 +116,7 @@ inline QProcessEnvironment getCurrentEnvironment(LiteApi::IApplication *app)
     return e;
 }
 
-inline void resolveGoToolchainEnvironment(IApplication *app, QProcessEnvironment &env, const QString &workingDirectory)
+inline QString goToolchainQueryExecutable(IApplication *app, const QProcessEnvironment &env)
 {
     const QString goroot = env.value("GOROOT");
 #ifdef Q_OS_WIN
@@ -141,7 +141,7 @@ inline void resolveGoToolchainEnvironment(IApplication *app, QProcessEnvironment
         if (current) {
             const auto resolved = current->goEnvMap();
             if (resolved.value("GOROOT") == goroot && resolved.value("GOTOOLCHAIN") == toolchain) {
-                return;
+                return {};
             }
         }
     }
@@ -151,11 +151,17 @@ inline void resolveGoToolchainEnvironment(IApplication *app, QProcessEnvironment
         if (!paths.isEmpty()) {
             go = QStandardPaths::findExecutable(goExecutable, paths);
         }
-        if (go.isEmpty()) {
-            return;
-        }
     }
+    return go;
+}
 
+inline void resolveGoToolchainEnvironment(IApplication *app, QProcessEnvironment &env,
+                                          const QString &workingDirectory, int timeout = 3000)
+{
+    const QString go = goToolchainQueryExecutable(app,env);
+    if (go.isEmpty()) {
+        return;
+    }
     QProcessEnvironment queryEnv = env;
     // Let GOTOOLCHAIN select the actual toolchain instead of pinning go to a stale GOROOT.
     queryEnv.remove("GOROOT");
@@ -165,7 +171,14 @@ inline void resolveGoToolchainEnvironment(IApplication *app, QProcessEnvironment
         process.setWorkingDirectory(workingDirectory);
     }
     process.start(go,QStringList() << "env" << "GOROOT");
-    if (process.waitForFinished(3000) && process.exitCode() == 0) {
+    if (!process.waitForFinished(timeout)) {
+        if (process.state() != QProcess::NotRunning) {
+            process.kill();
+            process.waitForFinished(100);
+        }
+        return;
+    }
+    if (process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0) {
         const QString selected = QString::fromUtf8(process.readAllStandardOutput()).trimmed();
         if (!selected.isEmpty()) {
             env.insert("GOROOT", selected);
@@ -396,12 +409,10 @@ inline QString lookupParentHasCustom(LiteApi::IApplication *app, const QString &
     return lookupParentHasCustom(app,parent,srcRoot,pCustomParent);
 }
 
-inline QProcessEnvironment getCustomGoEnvironment(LiteApi::IApplication *app, const QString &buildFilePath, QString *pCustomBuildPath = 0)
+inline QProcessEnvironment getProjectGoEnvironment(LiteApi::IApplication *app, const QString &buildFilePath, QString *pCustomBuildPath = 0)
 {
     if (buildFilePath.isEmpty()) {
-        QProcessEnvironment env = getGoEnvironment(app);
-        resolveGoToolchainEnvironment(app,env,QString());
-        return env;
+        return getGoEnvironment(app);
     }
     QString customKey = "litebuild-custom/"+buildFilePath;
     QString customBuildPath = buildFilePath;
@@ -418,7 +429,12 @@ inline QProcessEnvironment getCustomGoEnvironment(LiteApi::IApplication *app, co
     if (use_custom_gopath && pCustomBuildPath) {
         *pCustomBuildPath = customBuildPath;
     }
-    QProcessEnvironment env = getGoEnvironment(app, use_custom_gopath ? customKey : QString());
+    return getGoEnvironment(app, use_custom_gopath ? customKey : QString());
+}
+
+inline QProcessEnvironment getCustomGoEnvironment(LiteApi::IApplication *app, const QString &buildFilePath, QString *pCustomBuildPath = 0)
+{
+    QProcessEnvironment env = getProjectGoEnvironment(app,buildFilePath,pCustomBuildPath);
     resolveGoToolchainEnvironment(app,env,buildFilePath);
     return env;
 }

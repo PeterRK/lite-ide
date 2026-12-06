@@ -147,45 +147,22 @@ GolangDoc::GolangDoc(LiteApi::IApplication *app, QObject *parent) :
 
 GolangDoc::~GolangDoc()
 {
-    m_liteApp->settings()->setValue("golangdoc/goroot",m_goroot);
     if (m_docBrowser) {
         delete m_docBrowser;
     }
 }
 
-
 void GolangDoc::currentEnvChanged(LiteApi::IEnv*)
 {
-    loadEnv();
-//    if (!m_bApiLoaded) {
-//        return;
-//    }
-    //loadApi();
-}
-
-void GolangDoc::loadEnv()
-{    
-    QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);//m_envManager->currentEnvironment();
-//    if (!LiteApi::hasGoEnv(env)) {
-//        return;
-//    }
-//    m_godocCmd = FileUtil::lookupGoBin("godoc",m_liteApp,env,false);
-
-//    m_findProcess->setEnvironment(env.toStringList());
-//    m_godocProcess->setEnvironment(env.toStringList());
-
-//    if (!m_godocCmd.isEmpty()) {
-//        m_liteApp->appendLog("GolangDoc",QString("Found godoc at %1").arg(m_godocCmd),false);
-//    } else {
-//        m_liteApp->appendLog("GolangDoc",QString("Could not find godoc, (hint: is godoc installed?)"),true);
-//    }
-
+    m_goroot.clear();
     m_pathFileMap.clear();
-    loadGoroot();
 }
 
 void GolangDoc::loadGoroot()
 {
+    if (!m_goroot.isEmpty()) {
+        return;
+    }
     m_goroot = LiteApi::getGOROOT(m_liteApp);
     if (m_goroot.isEmpty()) {
         return;
@@ -353,16 +330,16 @@ void GolangDoc::updateHtmlDoc(const QUrl &url, const QByteArray &ba, const QStri
     if (m_lastUrl.scheme() == "pdoc") {
         m_targetList.clear();
         QString pkgname = m_lastUrl.path();
-        QString goroot = LiteApi::getGOROOT(m_liteApp);
-        QFileInfo i1(QFileInfo(goroot,"src/cmd").filePath(),pkgname);
+        loadGoroot();
+        QFileInfo i1(QFileInfo(m_goroot,"src/cmd").filePath(),pkgname);
         if (i1.exists()) {
             m_targetList.append(i1.filePath());
         }
-        QFileInfo i2(QFileInfo(goroot,"src/pkg").filePath(),pkgname);
+        QFileInfo i2(QFileInfo(m_goroot,"src/pkg").filePath(),pkgname);
         if (i2.exists()) {
             m_targetList.append(i2.filePath());
         } else {
-            QFileInfo i3(QFileInfo(goroot,"src").filePath(),pkgname);
+            QFileInfo i3(QFileInfo(m_goroot,"src").filePath(),pkgname);
             m_targetList.append(i3.filePath());
         }
         foreach(QString path,LiteApi::getGOPATH(m_liteApp,false)) {
@@ -457,6 +434,7 @@ void GolangDoc::openUrlPdoc(const QUrl &url)
     if (url.scheme() != "pdoc") {
         return;
     }
+    loadGoroot();
 //    if (m_godocCmd.isEmpty()) {
 //        QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
 //        m_godocCmd = FileUtil::lookupGoBin("godoc",m_liteApp,env,false);
@@ -534,7 +512,7 @@ void GolangDoc::openSdkDoc(const QUrl &url)
     }
     m_godocProcess->stopAndWait(100, 2000);
     m_godocData.clear();
-    m_godocProcess->setWorkingDirectory(directory.isEmpty() ? m_goroot : directory);
+    m_godocProcess->setWorkingDirectory(directory.isEmpty() ? env.value("GOROOT") : directory);
     m_godocProcess->setProcessEnvironment(env);
     m_godocProcess->start(go, args);
 }
@@ -594,9 +572,6 @@ void GolangDoc::openUrlFile(const QUrl &url)
 
 QUrl GolangDoc::parserUrl(const QUrl &_url)
 {
-    if (m_goroot.isEmpty()) {
-        loadGoroot();
-    }
     QUrl url = _url;
     if (url.path().isEmpty() && !url.fragment().isEmpty()) {
         return url;
@@ -622,6 +597,7 @@ QUrl GolangDoc::parserUrl(const QUrl &_url)
         return url;
     }
     if (url.isRelative() && !url.path().isEmpty()) {
+        loadGoroot();
         if (m_pathFileMap.contains(url.path())) {
             url.setScheme("file");
             url.setPath(m_pathFileMap.value(url.path()));

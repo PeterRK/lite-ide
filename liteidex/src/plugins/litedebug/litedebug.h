@@ -89,6 +89,7 @@ protected slots:
     void debugCmdInput();
 protected:
     bool execGocommand(const QStringList &args, const QString &work, bool showLog);
+    bool checkDebuggerTool() const;
     void clearLastLine();
     bool m_bLastDebugCmdInput;
     LiteApi::IApplication *m_liteApp;

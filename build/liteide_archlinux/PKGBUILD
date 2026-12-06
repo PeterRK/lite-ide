@@ -44,10 +44,10 @@ package() {
     "$pkgdir/usr/share/doc/$pkgname"
 
   msg2 'Packaging executables...'
-  for binary in liteide gopls gomodifytags; do
+  for binary in liteide gopls; do
     install -Dm755 "bin/$binary" "$pkgdir/usr/bin/$binary"
   done
-  for binary in liteide-go gocode gotools; do
+  for binary in liteide-go gocode gotools gomodifytags; do
     if [[ -f "bin/$binary" ]]; then
       install -Dm755 "bin/$binary" "$pkgdir/usr/bin/$binary"
     fi

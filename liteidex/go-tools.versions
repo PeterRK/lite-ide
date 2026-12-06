@@ -1,4 +1,4 @@
 core golang.org/x/tools/gopls@v0.24.0
-core github.com/fatih/gomodifytags@v1.16.0
+legacy github.com/fatih/gomodifytags@v1.16.0
 legacy github.com/visualfc/gocode@v1.5.2
 legacy github.com/visualfc/gotools@v1.6.3

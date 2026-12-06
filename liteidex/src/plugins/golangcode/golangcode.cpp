@@ -475,34 +475,36 @@ void GolangCode::loadPkgList()
 //}
 
 void GolangCode::currentEnvChanged(LiteApi::IEnv*)
-{    
-    QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
-//    if (!LiteApi::hasGoEnv(env)) {
-//        return;
-//    }
-    m_liteApp->appendLog("GolangCode","go environment changed");
-    m_gobinCmd = FileUtil::lookupGoBin("go",m_liteApp,env,false);
+{
+    m_gocodeResolved = false;
+    m_gocodeCmd.clear();
+    if (m_gocodeEnabled) {
+        currentEditorChanged(m_liteApp->editorManager()->currentEditor());
+    }
+}
 
+void GolangCode::resolveGocode()
+{
+    const QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
+    m_gocodeResolved = true;
     m_gocodeCmd = FileUtil::lookupGoBin("gocode",m_liteApp,env,true);
     if (m_gocodeCmd.isEmpty()) {
         m_liteApp->appendLog("GolangCode", "gocode was not found; legacy completion is unavailable");
-    } else {
-         m_liteApp->appendLog("GolangCode",QString("Found gocode at %1").arg(m_gocodeCmd));
+        return;
     }
-    m_gocodeProcess->setProcessEnvironment(env);
-//    m_importProcess->setProcessEnvironment(env);
-    m_gocodeSetProcess->setProcessEnvironment(env);
-
+    m_liteApp->appendLog("GolangCode",QString("Found gocode at %1").arg(m_gocodeCmd));
     gocodeReset(env);
-
-    currentEditorChanged(m_liteApp->editorManager()->currentEditor());
 }
 
 void GolangCode::currentEditorChanged(LiteApi::IEditor *editor)
 {
     if (!editor || editor->mimeType() != "text/x-gosrc") {
+        m_editor = nullptr;
         setCompleter(nullptr);
         return;
+    }
+    if (m_gocodeEnabled && !m_gocodeResolved && !editor->filePath().isEmpty()) {
+        resolveGocode();
     }
 
     auto *completer = LiteApi::findExtensionObject<LiteApi::ICompleter*>(editor,"LiteApi.ICompleter");
@@ -529,17 +531,19 @@ void GolangCode::setCompleter(LiteApi::ICompleter *completer)
         disconnect(m_completer,0,this,0);
     }
     m_completer = completer;
-    if (m_completer) {
-        m_completer->setImportList(m_allImportList);
-        if (m_gocodeEnabled && !m_gocodeCmd.isEmpty()) {
-            m_completer->setSearchSeparator(false);
-            m_completer->setExternalMode(true);
-            connect(m_completer,SIGNAL(prefixChanged(QTextCursor,QString,bool)),this,SLOT(prefixChanged(QTextCursor,QString,bool)));
-            connect(m_completer,SIGNAL(wordCompleted(QString,QString,QString)),this,SLOT(wordCompleted(QString,QString,QString)));
-        } else {
-            m_completer->setSearchSeparator(true);
-            m_completer->setExternalMode(false);
-        }
+    if (!m_completer) {
+        return;
+    }
+    m_completer->setImportList(m_allImportList);
+    if (!m_gocodeEnabled) {
+        return;
+    }
+    const bool available = !m_gocodeCmd.isEmpty();
+    m_completer->setSearchSeparator(!available);
+    m_completer->setExternalMode(available);
+    if (available) {
+        connect(m_completer,SIGNAL(prefixChanged(QTextCursor,QString,bool)),this,SLOT(prefixChanged(QTextCursor,QString,bool)));
+        connect(m_completer,SIGNAL(wordCompleted(QString,QString,QString)),this,SLOT(wordCompleted(QString,QString,QString)));
     }
 }
 
@@ -552,6 +556,10 @@ void GolangCode::setGocodeEnabled(bool enabled)
     if (enabled) {
         currentEditorChanged(m_liteApp->editorManager()->currentEditor());
         return;
+    }
+    if (m_completer && !m_gocodeCmd.isEmpty()) {
+        m_completer->setSearchSeparator(true);
+        m_completer->setExternalMode(false);
     }
     setCompleter(m_completer);
     m_prefix.clear();

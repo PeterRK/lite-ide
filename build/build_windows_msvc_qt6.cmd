@@ -35,23 +35,33 @@ xcopy "%LITEIDE_ROOT%\liteide\bin\*" liteide\bin /y
 if not "%LITEIDE_LEGACY_GO_TOOLS%"=="0" (
     copy "%LITEIDE_ROOT%\bin\gocode.exe" liteide\bin\ || goto tools_fail
     copy "%LITEIDE_ROOT%\bin\gotools.exe" liteide\bin\ || goto tools_fail
+    copy "%LITEIDE_ROOT%\bin\gomodifytags.exe" liteide\bin\ || goto tools_fail
 )
-copy "%LITEIDE_ROOT%\bin\gomodifytags.exe" liteide\bin\ || goto tools_fail
 copy "%LITEIDE_ROOT%\bin\gopls.exe" liteide\bin\ || goto tools_fail
 copy "%LITEIDE_ROOT%\bin\liteide-go.exe" liteide\bin\ || goto tools_fail
 xcopy "%LITEIDE_ROOT%\liteide\lib\liteide\plugins\*.dll" liteide\lib\liteide\plugins /y
-for %%P in (fakevimedit filebrowser golangpackage golangplay golanglint rustedit) do (
+for %%P in (fakevimedit filebrowser golangpackage golangtool golangplay golanglint rustedit) do (
     if exist "liteide\lib\liteide\plugins\%%P.dll" del "liteide\lib\liteide\plugins\%%P.dll"
     if exist "liteide\lib\liteide\plugins\%%Pd.dll" del "liteide\lib\liteide\plugins\%%Pd.dll"
 )
 xcopy "%LITEIDE_ROOT%\deploy" liteide\share\liteide /e /y /i
 xcopy "%LITEIDE_ROOT%\os_deploy\windows" liteide\share\liteide /e /y /i
+if not exist liteide\share\liteide\liteapp\config mkdir liteide\share\liteide\liteapp\config
 if "%LITEIDE_LEGACY_GO_TOOLS%"=="0" (
-    for %%F in (gocode.exe gotools.exe) do if exist "liteide\bin\%%F" del "liteide\bin\%%F"
-    if not exist liteide\share\liteide\liteapp\config mkdir liteide\share\liteide\liteapp\config
+    for %%F in (gocode.exe gotools.exe gomodifytags.exe) do if exist "liteide\bin\%%F" del "liteide\bin\%%F"
+    for %%F in (golangpresent.dll golangpresentd.dll) do if exist "liteide\lib\liteide\plugins\%%F" del "liteide\lib\liteide\plugins\%%F"
+    if exist "liteide\share\liteide\packages\gopresent" rmdir /s /q "liteide\share\liteide\packages\gopresent"
+    for %%T in (default gray) do if exist "liteide\share\liteide\liteapp\qrc\%%T\golangpresent" rmdir /s /q "liteide\share\liteide\liteapp\qrc\%%T\golangpresent"
     >liteide\share\liteide\liteapp\config\go-tools.ini (
+        echo [package]
+        echo profile=core
         echo [gopls]
         echo usefeatures=true
+    )
+) else (
+    >liteide\share\liteide\liteapp\config\go-tools.ini (
+        echo [package]
+        echo profile=compatibility
     )
 )
 exit /b 0

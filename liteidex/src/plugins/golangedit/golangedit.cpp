@@ -235,6 +235,11 @@ void GolangEdit::currentEnvChanged(LiteApi::IEnv *)
     m_hasLegacyUsages = !FileUtil::findExecute(LiteApi::getGotools(m_liteApp)).isEmpty();
     updateUsageActions();
     QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
+    const bool hasTagTool = !FileUtil::lookupGoBin("gomodifytags", m_liteApp, env, true).isEmpty();
+    for (auto *action : {m_goAddTagsAct, m_goRemoveTagAct}) {
+        action->setVisible(hasTagTool);
+        action->setEnabled(hasTagTool);
+    }
     if (!env.contains("GO111MODULE")) {
         return;
     }
@@ -1038,24 +1043,26 @@ void GolangEdit::execGoModifyTags(const QString &args)
     }
     QFileInfo info(m_editor->filePath());
     Process process(this);
-    process.setEnvironment(env.toStringList());
+    process.setProcessEnvironment(env);
     process.setWorkingDirectory(info.path());
-    QString cmdArgs;
+    QStringList commandArguments{"-file", info.fileName()};
     QTextCursor cursor = m_plainTextEdit->textCursor();
     if (cursor.hasSelection()) {
         int start = cursor.selectionStart();
         int end = cursor.selectionEnd();
         int line1 = cursor.document()->findBlock(start).blockNumber()+1;
         int line2 = cursor.document()->findBlock(end).blockNumber()+1;
+        commandArguments << "-line";
         if (line1 == line2) {
-            cmdArgs = QString("-file %1 -line %2 %3").arg(info.fileName()).arg(line1).arg(args);
+            commandArguments << QString::number(line1);
         } else {
-            cmdArgs = QString("-file %1 -line %2,%3 %4").arg(info.fileName()).arg(line1).arg(line2).arg(args);
+            commandArguments << QString("%1,%2").arg(line1).arg(line2);
         }
     } else {
-        cmdArgs = QString("-file %1 -offset %2 %3").arg(info.fileName()).arg(m_editor->utf8Position(true)).arg(args);
+        commandArguments << "-offset" << QString::number(m_editor->utf8Position(true));
     }
-    process.startEx(cmd,cmdArgs.split(" "));
+    commandArguments.append(QProcess::splitCommand(args));
+    process.start(cmd, commandArguments);
     if (!process.waitForStarted(30000)) {
         m_liteApp->appendLog("GolangEdit","wait for gomodifytags started timeout",true);
         return;

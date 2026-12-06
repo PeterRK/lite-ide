@@ -65,8 +65,6 @@ public slots:
     virtual void openUrl(const QUrl &url, const QVariant &addin = QVariant());
     virtual void activeBrowser();
 public slots:
-    void loadEnv();
-    void loadGoroot();
     void currentEnvChanged(LiteApi::IEnv*);
     void listCmd();
     void listPkg();
@@ -78,6 +76,7 @@ public slots:
     void highlighted(const QUrl &url);
     void documentLoaded();
 protected:
+    void loadGoroot();
     QUrl parserUrl(const QUrl &url);
     void openUrlList(const QUrl &url);
     void openUrlFind(const QUrl &url);

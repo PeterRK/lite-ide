@@ -309,6 +309,9 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     connect(m_liteApp->editorManager(),SIGNAL(currentEditorChanged(LiteApi::IEditor*)),this,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(m_process,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(extOutput(QByteArray,bool)));
     connect(m_process,SIGNAL(extFinish(bool,int,QString)),this,SLOT(extFinish(bool,int,QString)));
+    m_goToolchainTimeout.setSingleShot(true);
+    m_goToolchainTimeout.setInterval(3000);
+    connect(&m_goToolchainTimeout, &QTimer::timeout, m_process, &QProcess::kill);
     connect(m_output,SIGNAL(dbclickEvent(QTextCursor)),this,SLOT(dbclickBuildOutput(QTextCursor)));
     connect(m_output,SIGNAL(enterText(QString)),this,SLOT(enterTextBuildOutput(QString)));
     connect(m_output,SIGNAL(tabText(QString)),this,SLOT(enterTextBuildOutput(QString)));
@@ -368,7 +371,7 @@ LiteBuild::~LiteBuild()
 
 bool LiteBuild::execGoCommand(const QStringList &args, const QString &workDir, bool waitFinish)
 {
-    cancelPendingGoBuild();
+    cancelPendingBuild();
     m_process->stopAndWait(100,2000);
     m_process->setWorkingDirectory(workDir);
     QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
@@ -420,7 +423,7 @@ QString LiteBuild::buildPathEnvValue(IBuild *build, const QString &buildFilePath
 
 }
 
-QString LiteBuild::envToValue(const QString &value,QMap<QString,QString> &liteEnv,const QProcessEnvironment &env)
+QString LiteBuild::envToValue(const QString &value,const QMap<QString,QString> &liteEnv,const QProcessEnvironment &env)
 {
     QString v = value;
     QMapIterator<QString,QString> i(liteEnv);
@@ -1378,6 +1381,12 @@ void LiteBuild::extOutput(const QByteArray &data, bool bError)
     if (data.isEmpty()) {
         return;
     }
+    if (m_pendingGoToolchain) {
+        if (!bError) {
+            m_pendingGoToolchain->output.append(data);
+        }
+        return;
+    }
     if (m_pendingGoBuild && !bError) {
         m_pendingGoBuild->packageInfo.append(data);
         return;
@@ -1490,6 +1499,20 @@ void LiteBuild::extFinish(bool error,int exitCode, QString msg)
         m_outputAct->setChecked(true);
     }
 
+    if (m_pendingGoToolchain) {
+        m_goToolchainTimeout.stop();
+        const QString goroot = QString::fromUtf8(m_pendingGoToolchain->output).trimmed();
+        if (!error && exitCode == 0 && !goroot.isEmpty()) {
+            m_pendingGoToolchain->action.environment.insert("GOROOT", goroot);
+        }
+        if (error && m_process->error() == QProcess::FailedToStart) {
+            // Wait for QProcess to finish cleaning up before starting the build.
+            QMetaObject::invokeMethod(this, &LiteBuild::finishGoToolchainQuery, Qt::QueuedConnection);
+        } else {
+            finishGoToolchainQuery();
+        }
+        return;
+    }
 
     if (m_pendingGoBuild) {
         auto pending = std::move(*m_pendingGoBuild);
@@ -1568,8 +1591,34 @@ void LiteBuild::extFinish(bool error,int exitCode, QString msg)
     }
 }
 
-void LiteBuild::cancelPendingGoBuild()
+void LiteBuild::finishGoToolchainQuery()
 {
+    if (!m_pendingGoToolchain || !m_process->isStop()) {
+        return;
+    }
+    auto pending = std::move(*m_pendingGoToolchain);
+    m_pendingGoToolchain.reset();
+    if (pending.cancelled) {
+        m_process->setUserData(ID_TASKLIST, QStringList());
+        return;
+    }
+    launchBuildAction(pending.action);
+}
+
+void LiteBuild::discardStoppedGoToolchainQuery()
+{
+    if (m_pendingGoToolchain && m_process->isStop()) {
+        m_pendingGoToolchain.reset();
+        m_goToolchainTimeout.stop();
+        m_process->setUserData(ID_TASKLIST, QStringList());
+    }
+}
+
+void LiteBuild::cancelPendingBuild()
+{
+    if (m_pendingGoToolchain) {
+        m_pendingGoToolchain->cancelled = true;
+    }
     if (m_pendingGoBuild) {
         m_pendingGoBuild->cancelled = true;
     }
@@ -1577,7 +1626,11 @@ void LiteBuild::cancelPendingGoBuild()
 
 void LiteBuild::stopAction()
 {
-    cancelPendingGoBuild();
+    cancelPendingBuild();
+    if (m_pendingGoToolchain) {
+        m_process->kill();
+        return;
+    }
     if (!m_process->isStop()) {
 #ifdef Q_OS_WIN
         m_process->stop(100);
@@ -1602,7 +1655,7 @@ void LiteBuild::execCommand(const QString &cmd1, const QString &args, const QStr
         m_output->append(tr("A process is currently running.  Stop the current action first.")+"\n",Qt::red);
         return;
     }
-    //QProcessEnvironment sysenv = LiteApi::getGoEnvironment(m_liteApp);
+    discardStoppedGoToolchainQuery();
     QProcessEnvironment sysenv = LiteApi::getCustomGoEnvironment(m_liteApp,workDir);
     QString cmd = cmd1.trimmed();
     m_output->setReadOnly(false);
@@ -1650,6 +1703,7 @@ void LiteBuild::execBuildAction(LiteApi::IBuild* build,LiteApi::BuildAction* ba)
         }
     }
 
+    discardStoppedGoToolchainQuery();
     QString mime = build->mimeType();
     QString id = ba->id();
     QString editor;
@@ -1685,10 +1739,11 @@ void LiteBuild::buildTask(IBuild *build, bool killOld, const QStringList &taskLi
         if (!killOld) {
             return;
         }
-        cancelPendingGoBuild();
+        cancelPendingBuild();
         m_process->stopAndWait(100,2000);
     }
 
+    discardStoppedGoToolchainQuery();
     QString mime = build->mimeType();
     QString editor;
     LiteApi::IEditor *ed = m_liteApp->editorManager()->currentEditor();
@@ -1785,7 +1840,6 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
         return;
     }
 
-    QString codec = ba->codec();
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
     if (ba->save() == "project") {
         if (editor && editor->isModified()) {
@@ -1808,10 +1862,38 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
         buildFilePath = m_buildRootPath;
     }
 
-    QMap<QString,QString> env = buildEnvMap(build,buildFilePath);
+    BuildActionRequest request{mime, id, editorPath, buildEnvMap(build,buildFilePath),
+                               LiteApi::getProjectGoEnvironment(m_liteApp,buildFilePath)};
+    const QString go = LiteApi::goToolchainQueryExecutable(m_liteApp,request.environment);
+    if (go.isEmpty()) {
+        launchBuildAction(request);
+        return;
+    }
 
-    //QProcessEnvironment sysenv = LiteApi::getGoEnvironment(m_liteApp);
-    QProcessEnvironment sysenv = LiteApi::getCustomGoEnvironment(m_liteApp,buildFilePath);
+    auto queryEnvironment = request.environment;
+    queryEnvironment.remove("GOROOT");
+    m_pendingGoToolchain = PendingGoToolchainQuery{std::move(request), {}};
+    m_process->setWorkingDirectory(buildFilePath);
+    m_process->setProcessEnvironment(queryEnvironment);
+#ifdef Q_OS_WIN
+    m_process->setNativeArguments({});
+#endif
+    m_goToolchainTimeout.start();
+    m_process->start(go, {QStringLiteral("env"), QStringLiteral("GOROOT")});
+}
+
+void LiteBuild::launchBuildAction(const BuildActionRequest &request)
+{
+    LiteApi::IBuild *build = m_buildManager->findBuild(request.mime);
+    LiteApi::BuildAction *ba = build ? build->findAction(request.id) : nullptr;
+    if (!ba) {
+        m_process->setUserData(ID_TASKLIST, QStringList());
+        return;
+    }
+    const QString codec = ba->codec();
+    const auto &env = request.variables;
+    const auto &sysenv = request.environment;
+    const auto &editorPath = request.editorPath;
 
     QString cmd = this->envToValue(ba->cmd(),env,sysenv);
     QString args = this->envToValue(ba->args(),env,sysenv);
@@ -1835,8 +1917,10 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
 #endif
     const bool isFileTest = ba->func() == "go-test-file";
     const bool isTerminalRun = ba->func() == "go-run-terminal";
+    const bool isMacTerminalRun = ba->func() == "go-open-mac-terminal" && cmd == "/usr/bin/open"
+        && QProcess::splitCommand(envToValue("$(LITEIDE_EXECOPT)", env, sysenv)) == QStringList{"-a", "Terminal"};
     QString helper;
-    if ((isFileTest || isTerminalRun)
+    if ((isFileTest || isTerminalRun || isMacTerminalRun)
         && !m_liteApp->settings()->contains("litebuild-config/" + build->id() + "#GoTools")) {
         helper = FileUtil::findExecute(m_liteApp->applicationPath() + "/liteide-go");
     }
@@ -1883,6 +1967,11 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
 #endif
         commandArguments.append(QStringLiteral("run-terminal"));
         commandArguments.append(targetArguments);
+        args = commandArguments.join(' ');
+    } else if (!helper.isEmpty() && isMacTerminalRun) {
+        cmd = helper;
+        commandArguments = QProcess::splitCommand(envToValue("$(TARGETNAME) $(TARGETARGS)", env, sysenv));
+        commandArguments.prepend(QStringLiteral("open-mac-terminal"));
         args = commandArguments.join(' ');
     }
 

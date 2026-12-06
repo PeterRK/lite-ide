@@ -28,6 +28,7 @@
 #include "liteenvapi/liteenvapi.h"
 #include "litebuildapi/litebuildapi.h"
 #include <QTextCursor>
+#include <QTimer>
 #include <optional>
 
 #define LITEBUILD_TAG "lightbuild/navtag"
@@ -60,7 +61,7 @@ public:
     virtual bool execGoCommand(const QStringList &args, const QString &workDir, bool waitFinish);
     QMap<QString,QString> buildEnvMap(LiteApi::IBuild *build, const QString &buildTag) const;
 public:
-    QString envToValue(const QString &value,QMap<QString,QString> &liteEnv,const QProcessEnvironment &env);
+    QString envToValue(const QString &value,const QMap<QString,QString> &liteEnv,const QProcessEnvironment &env);
     void setCurrentBuild(LiteApi::IBuild *build);
     void updateBuildConfig(LiteApi::IBuild *);
     void updateBuildConfigHelp(LiteApi::IBuild *build, const QString &buildRootPath, QStandardItemModel *liteideModel, QStandardItemModel *configModel, QStandardItemModel *customModel, QStandardItemModel *actionModel);
@@ -118,10 +119,27 @@ private:
         QByteArray packageInfo;
         bool cancelled = false;
     };
-    void cancelPendingGoBuild();
+    struct BuildActionRequest {
+        QString mime;
+        QString id;
+        QString editorPath;
+        QMap<QString,QString> variables;
+        QProcessEnvironment environment;
+    };
+    struct PendingGoToolchainQuery {
+        BuildActionRequest action;
+        QByteArray output;
+        bool cancelled = false;
+    };
+    void launchBuildAction(const BuildActionRequest &request);
+    void finishGoToolchainQuery();
+    void discardStoppedGoToolchainQuery();
+    void cancelPendingBuild();
     void startBuildProcess(const QString &cmd, const QString &args,
                            const QStringList &commandArguments, const QString &codec);
     std::optional<PendingGoBuild> m_pendingGoBuild;
+    std::optional<PendingGoToolchainQuery> m_pendingGoToolchain;
+    QTimer m_goToolchainTimeout;
 
 protected:
     QMenu *m_nullMenu;

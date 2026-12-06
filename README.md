@@ -50,7 +50,7 @@ This fork focuses on Go syntax highlighting, formatting, cross-module navigation
     * Source code find usages
     * Source code refactoring and revert
     * Integrated  [gocode](https://github.com/visualfc/gocode) clone of [nsf/gocode](https://github.com/nsf/gocode)
-    * Integrated [gomodifytags](https://github.com/fatih/gomodifytags)
+    * Optional Go struct tag editing with [gomodifytags](https://github.com/fatih/gomodifytags)
     * Support source query tools guru
     * Debug with GDB and [Delve](https://github.com/derekparker/delve)
 
@@ -72,7 +72,7 @@ mkdir -p build/qt6
 
 The executable is written to `liteidex/liteide/bin/liteide`. For a runnable distribution
 with resources and Go tools, see the [installation guide](liteidex/deploy/welcome/en/install.md). Set
-`LITEIDE_LEGACY_GO_TOOLS=0` for a package with gopls, gomodifytags, and the built-in `liteide-go` helper. The release
+`LITEIDE_LEGACY_GO_TOOLS=0` for a package with gopls and the built-in `liteide-go` helper. The release
 workflow accepts the same repository variable and labels the resulting archives `-core`.
 The Go tools build requires Go 1.27.0 or newer and uses the versions in
 [liteidex/go-tools.versions](liteidex/go-tools.versions).

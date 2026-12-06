@@ -35,6 +35,7 @@
 #include <QFileInfo>
 #include <QTextCodec>
 #include <QRegExp>
+#include <QUrl>
 #include <QDebug>
 #include <algorithm>
 //lite_memory_check_begin
@@ -1337,66 +1338,48 @@ static void buildListId(QStandardItem *item, const QVariant &var, const QString 
 
 void DlvRpcDebugger::headlessReadStdOutput()
 {
-    QString data = QString::fromUtf8(m_headlessProcess->readAllStandardOutput());
-    //API server listening at: 127.0.0.1:54151
-    if (!m_headlessInitAddress) {
-        QString tmp = data.trimmed();
-        QString addr;
-        if (tmp.startsWith("API")) {
-            int pos = tmp.lastIndexOf(" ");
-            if (pos != -1) {
-                addr = tmp.mid(pos+1);
-                if (addr.indexOf(":") > 0) {
-                    m_headlessInitAddress = true;
-                }
-            }
+    static const QByteArray prefix = QByteArrayLiteral("API server listening at: ");
+    while (!m_headlessInitAddress && m_headlessProcess->canReadLine()) {
+        const QByteArray line = m_headlessProcess->readLine();
+        emit debugLog(LiteApi::DebugApplationLog, QString::fromUtf8(line));
+        if (!line.startsWith(prefix)) {
+            continue;
         }
-        if (m_headlessInitAddress) {
-             m_dlvClient->Connect(addr);
-//             b = m_dlvInfo->Connect(addr);
-//             if (b) {
-//                 QMapIterator<QString,int> i(m_initBks);
-
-//                 while (i.hasNext()) {
-//                     i.next();
-//                     QString fileName = i.key();
-//                     QList<int> lines = m_initBks.values(fileName);
-//                     foreach(int line, lines) {
-//                         //insertBreakPointHelper(fileName,line,true);
-//                         Breakpoint bp;
-//                         bp.File = fileName;
-//                         bp.Line = line;
-//                         BreakpointPointer p = m_dlvClient->CreateBreakpoint(bp);
-//                         qDebug() << p;
-//                     }
-//                 }
-//                 m_dlvClient->CreateBreakpointByFuncName("main.main");
-//                 DebuggerState state = m_dlvClient->Continue();
-//                 updateState(state,m_dlvClient->LastJsonData());
-//                 //command_helper("break main.main",true);
-//                 //command_helper("continue",true);
-
-//                 emit debugLoaded();
-//                 return;
-//             }
-            QStringList argsList;
-            argsList << "connect" << addr;
+        const QString addr = QString::fromUtf8(line.mid(prefix.size()).trimmed());
+        const QUrl endpoint = QUrl::fromUserInput(addr);
+        if (endpoint.host().isEmpty() || endpoint.port() <= 0) {
+            continue;
+        }
+        if (!m_dlvClient->Connect(addr)) {
+            emit debugLog(LiteApi::DebugErrorLog, QString("Could not connect to Delve at %1").arg(addr));
+            m_headlessProcess->kill();
+            return;
+        }
+        m_headlessInitAddress = true;
+        const QStringList argsList{QStringLiteral("connect"), addr};
 #ifdef Q_OS_WIN
-            m_process->setNativeArguments(argsList.join(" "));
-            m_process->start("\""+m_dlvFilePath+"\"");
+        m_process->setNativeArguments(argsList.join(" "));
+        m_process->start("\""+m_dlvFilePath+"\"");
 #else
-            m_process->start(m_dlvFilePath,argsList);
+        m_process->start(m_dlvFilePath,argsList);
 #endif
-            QString log = QString("%1 %2 [%3]").arg(m_dlvFilePath).arg(argsList.join(" ")).arg(m_process->workingDirectory());
-            emit debugLog(LiteApi::DebugRuntimeLog,log);
+        const QString log = QString("%1 %2 [%3]").arg(m_dlvFilePath, argsList.join(" "), m_process->workingDirectory());
+        emit debugLog(LiteApi::DebugRuntimeLog,log);
+    }
+    if (m_headlessInitAddress) {
+        const QByteArray data = m_headlessProcess->readAllStandardOutput();
+        if (!data.isEmpty()) {
+            emit debugLog(LiteApi::DebugApplationLog, QString::fromUtf8(data));
         }
     }
-
-    emit debugLog(LiteApi::DebugApplationLog,data);
 }
 
 void DlvRpcDebugger::headlessFinished(int code)
 {
+    const QByteArray remaining = m_headlessProcess->readAllStandardOutput();
+    if (!remaining.isEmpty()) {
+        emit debugLog(LiteApi::DebugApplationLog, QString::fromUtf8(remaining));
+    }
     emit debugStoped();
     emit debugLog(LiteApi::DebugRuntimeLog,QString("Dlv server exited with code %1").arg(code));
     cleanup();

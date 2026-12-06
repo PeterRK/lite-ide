@@ -115,12 +115,12 @@ void ProcessEx::slotError(QProcess::ProcessError error)
 
     // Always suppress
     case QProcess::FailedToStart:
-    case QProcess::Crashed:
         m_suppressFinish = true;
         emit extFinish(true,-1,this->processErrorText(error));
         break;
 
-    // Never suppress
+    // The finished signal also reports a crash, once the process can be reused.
+    case QProcess::Crashed:
     case QProcess::Timedout:
     case QProcess::WriteError:
     case QProcess::ReadError:
@@ -130,7 +130,12 @@ void ProcessEx::slotError(QProcess::ProcessError error)
 
 void ProcessEx::slotFinished(int code,QProcess::ExitStatus status)
 {
-    if (!m_suppressFinish) {
+    if (m_suppressFinish) {
+        return;
+    }
+    if (status == QProcess::CrashExit) {
+        emit extFinish(true,-1,this->processErrorText(QProcess::Crashed));
+    } else {
         emit extFinish(false,code,this->exitStatusText(code,status));
     }
 }

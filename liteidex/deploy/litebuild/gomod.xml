@@ -29,7 +29,7 @@
 		<action id="RunOptions" folder="true" img="run.png"/>
 		<action id="Run" menu="RunOptions" img="run.png" key="Ctrl+Alt+R;Ctrl+F5" cmd="$(TARGETNAME)" args="$(TARGETARGS)" output="true" codec="utf-8" readline="true"/>
 		<action id="RunTerm" menu="RunOptions" img="runterm.png" key="Ctrl+Shift+F5" func="go-run-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) &quot;$(GOTOOLS)&quot; runcmd $(TARGETNAME) $(TARGETARGS)" output="false" readline="true"/>
-		<action id="RunTerm" menu="RunOptions" os="macosx" img="runterm.png" key="Ctrl+Shift+F5" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME)" output="false" readline="true"/>
+		<action id="RunTerm" menu="RunOptions" os="macosx" img="runterm.png" key="Ctrl+Shift+F5" func="go-open-mac-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME)" output="false" readline="true"/>
 		<action id="BuildOptions" folder="true" img="build.png"/>
 		<action id="BuildAll" menu="BuildOptions" img="buildall.png" key="" cmd="$(GO)" args="build -v ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="ForceBuild" menu="BuildOptions" img="rebuild.png" key="Ctrl+Alt+B" cmd="$(GO)" args="build $(FORCEBUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>

@@ -63,7 +63,9 @@ liteide\bin\liteide.exe
 
 ### Build without compatibility tools
 
-Set `LITEIDE_LEGACY_GO_TOOLS=0` before running one of the Qt 6 packaging scripts above. The resulting package includes gopls, gomodifytags, and LiteIDE's `liteide-go` helper. If the profile has no saved language-server setting, the package enables gopls on demand. A saved choice takes precedence.
+Set `LITEIDE_LEGACY_GO_TOOLS=0` before running one of the Qt 6 packaging scripts above. The resulting package includes gopls and LiteIDE's `liteide-go` helper. If the profile has no saved language-server setting, the package enables gopls on demand. A saved choice takes precedence.
+
+The compatibility package includes gocode, gotools, and gomodifytags. To edit struct tags in the slim package, install `gomodifytags` separately and make it available on LiteIDE's PATH.
 
 Use the Go SDK for Build and Run, Test Package, Test All Packages, and Test Current File. Both packages include Run in Terminal. When gotools is absent, package documentation uses `go doc`, and Find Usages and Rename Symbol use gopls. The compatibility package provides the legacy search scopes.
 To restore gopls completion, enable gopls in **Editor → Code Assistance**.

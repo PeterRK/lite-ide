@@ -36,7 +36,7 @@ while read -r profile module; do
         continue
     fi
     echo "install $module ..."
-    go install -v "$module"
+    go install -v -trimpath -ldflags="-s -w" "$module"
     if [ "$install_dir" != "$output" ]; then
         tool=${module##*/}
         cp "$install_dir/${tool%@*}$exe" "$output/"

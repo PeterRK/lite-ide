@@ -701,7 +701,9 @@ void LiteApp::sendBroadcast(const QString &module, const QString &id, const QVar
 
 void LiteApp::loadPlugins()
 {
-    pluginManager()->loadPlugins(m_pluginPath);
+    const QSettings goTools(m_resourcePath + "/liteapp/config/go-tools.ini", QSettings::IniFormat);
+    const bool coreGoTools = goTools.value("package/profile").toString() == QStringLiteral("core");
+    pluginManager()->loadPlugins(m_pluginPath, coreGoTools);
 }
 
 void LiteApp::loadMimeType()

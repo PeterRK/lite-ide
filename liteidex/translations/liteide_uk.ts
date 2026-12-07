@@ -776,14 +776,6 @@ LiteIDE - це проста кросплатформена IDE з відкрит
     </message>
 </context>
 <context>
-    <name>DocumentBrowserFactory</name>
-    <message>
-        <location filename="../src/utils/documentbrowser/documentbrowserfactory.cpp" line="67"/>
-        <source>DocumentBrowser</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>EditorManager</name>
     <message>
         <location filename="../src/liteapp/editormanager.cpp" line="140"/>
@@ -1227,6 +1219,12 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="291"/>
         <source>File is readonly</source>
         <translation>Файл тільки для читання</translation>
+    </message>
+    <message>
+        <source>Could not replace matches in these files:
+%1</source>
+        <translation>Не вдалося замінити збіги в таких файлах:
+%1</translation>
     </message>
 </context>
 <context>

@@ -155,6 +155,14 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     m_buildToolBar->addSeparator();
 
     m_process = new ProcessEx(this);
+    m_terminateTimer.setSingleShot(true);
+    m_killTimer.setSingleShot(true);
+    connect(&m_terminateTimer, &QTimer::timeout, this, [this] {
+        if (m_process->isStop()) return;
+        m_killTimer.start(100);
+        m_process->terminate();
+    });
+    connect(&m_killTimer, &QTimer::timeout, m_process, &QProcess::kill);
 
     m_output = new TextOutput(m_liteApp);
     m_output->setFilterTermColor(true);
@@ -313,7 +321,9 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
 LiteBuild::~LiteBuild()
 {
     qDeleteAll(m_buildBarInfoMap);
-    stopAction();
+    cancelPendingBuild();
+    disconnect(m_process, nullptr, this, nullptr);
+    if (!m_process->isStop()) m_process->kill();
     delete m_output;
     if (!m_nullMenu->parent()) {
         delete m_nullMenu;
@@ -505,8 +515,9 @@ void LiteBuild::fmctxExecuteFile()
 {
     QString cmd = FileUtil::lookPathInDir(m_fmctxInfo.fileName(),m_fmctxInfo.path());
     if (!cmd.isEmpty()) {
-        this->stopAction();
-        this->execCommand(cmd,QString(),m_fmctxInfo.path(),true,true,false);
+        runAfterStop([this, cmd, directory = m_fmctxInfo.path()] {
+            execCommand(cmd, {}, directory, true, true, false);
+        });
     }
 }
 
@@ -565,8 +576,9 @@ void LiteBuild::fmctxGoTool()
 
     if (!cmd.isEmpty()) {
         m_liteApp->editorManager()->saveAllEditors();
-        this->stopAction();
-        this->execCommand(cmd,args,m_fmctxInfo.filePath(),true,true,true,false);
+        runAfterStop([this, cmd, args, directory = m_fmctxInfo.filePath()] {
+            execCommand(cmd, args, directory, true, true, true, false);
+        });
     }
 }
 
@@ -581,8 +593,9 @@ void LiteBuild::fmctxGofmt()
     }
 
     m_liteApp->editorManager()->saveAllEditors();
-    stopAction();
-    execCommand(gofmt, "-l -w .", directory, true, true, true, false);
+    runAfterStop([this, gofmt, directory] {
+        execCommand(gofmt, "-l -w .", directory, true, true, true, false);
+    });
 }
 
 void LiteBuild::fmctxGodoc()
@@ -1174,6 +1187,16 @@ void LiteBuild::extFinish(bool error,int exitCode, QString msg)
         m_outputAct->setChecked(true);
     }
 
+    m_terminateTimer.stop();
+    m_killTimer.stop();
+    if (m_afterStop) {
+        auto action = std::move(m_afterStop);
+        m_afterStop = {};
+        m_pendingGoBuild.reset();
+        action();
+        return;
+    }
+
     if (finishPackageDiscovery(error, exitCode, msg)) return;
 
     bool isCommand = m_process->userData(ID_INPUTTYPE).toInt() == INPUT_COMMAND;
@@ -1264,6 +1287,7 @@ bool LiteBuild::buildRunning() const
 void LiteBuild::cancelPendingBuild()
 {
     m_goToolchainQuery.cancel();
+    m_afterStop = {};
     m_task = {};
     if (m_pendingGoBuild) {
         m_pendingGoBuild->cancelled = true;
@@ -1272,17 +1296,25 @@ void LiteBuild::cancelPendingBuild()
 
 void LiteBuild::stopAction()
 {
+    runAfterStop({});
+}
+
+void LiteBuild::runAfterStop(std::function<void()> action)
+{
     cancelPendingBuild();
-    if (!m_process->isStop()) {
-#ifdef Q_OS_WIN
-        m_process->stop(100);
-#else
-        SendProcessCtrlC(m_process);
-        if (!m_process->waitForFinished(200)) {
-            m_process->stop(100);
-        }
-#endif
+    if (m_process->isStop()) {
+        if (action) action();
+        return;
     }
+    m_afterStop = std::move(action);
+    if (m_terminateTimer.isActive() || m_killTimer.isActive()) return;
+#ifdef Q_OS_WIN
+    m_killTimer.start(100);
+    m_process->terminate();
+#else
+    m_terminateTimer.start(200);
+    SendProcessCtrlC(m_process);
+#endif
 }
 
 void LiteBuild::execCommand(const QString &cmd1, const QString &args, const QString &workDir, bool updateExistsTextColor, bool activateOutputCheck, bool navigate, bool command)
@@ -1325,94 +1357,56 @@ void LiteBuild::execCommand(const QString &cmd1, const QString &args, const QStr
     m_process->startEx(cmd,args);
 }
 
-void LiteBuild::execBuildAction(LiteApi::IBuild* build,LiteApi::BuildAction* ba)
-{  
-    if (m_bOutputAutoClear) {
-        m_output->clear();
-    } else {
-        m_output->updateExistsTextColor(true);
-    }
-    m_outputAct->setChecked(true);
-    if (buildRunning()) {
-        if (ba->isKillOld()) {
-            m_output->append(tr("Killing current process...")+"\n");
-            stopAction();
-            if (!m_process->isStop()  && !m_process->waitForFinished(2000)) {
-                m_output->append(tr("Failed to terminate the existing process!")+"\n",Qt::red);
-                return;
-            }
-        } else {
-            m_output->append(tr("A process is currently running.  Stop the current action first.")+"\n",Qt::red);
-            return;
-        }
-    }
-
-    QString mime = build->mimeType();
-    QString id = ba->id();
-    QString editor;
-    LiteApi::IEditor *ed = m_liteApp->editorManager()->currentEditor();
-    if (ed) {
-        editor = ed->filePath();
-    }
-
-    m_output->updateExistsTextColor();
-    m_task = {mime, editor, {}};
-    m_process->setUserData(ID_ACTIVATEOUTPUT_CHECK,true);
-    if (ba->task().isEmpty()) {
-        execAction(mime,id);
-    } else {
-        QStringList task = ba->task();
-        QString id = task.takeFirst();
-        m_task.remaining = task;
-        execAction(mime,id);
-    }
+void LiteBuild::execBuildAction(LiteApi::IBuild *build, LiteApi::BuildAction *action)
+{
+    submitBuildTask(build, action->task().isEmpty() ? QStringList{action->id()} : action->task(),
+                    action->isKillOld());
 }
 
 void LiteBuild::buildTask(IBuild *build, bool killOld, const QStringList &taskList)
 {
-    if (m_bOutputAutoClear) {
-        m_output->clear();
-    } else {
-        m_output->updateExistsTextColor(true);
-    }
-    m_outputAct->setChecked(true);
-
-    if (buildRunning()) {
-        if (!killOld) {
-            return;
-        }
-        cancelPendingBuild();
-        m_process->stopAndWait(100,2000);
-        if (!m_process->isStop()) return;
-    }
-
-    QString mime = build->mimeType();
-    QString editor;
-    LiteApi::IEditor *ed = m_liteApp->editorManager()->currentEditor();
-    if (ed) {
-        editor = ed->filePath();
-    }
-
-    m_output->updateExistsTextColor();
-    m_task = {mime, editor, {}};
-    m_process->setUserData(ID_ACTIVATEOUTPUT_CHECK,true);
-
     QStringList task;
-    foreach (QString id, taskList) {
-        LiteApi::BuildAction *ba = build->findAction(id);
-        if (!ba) {
-            continue;
-        }
-        if (!ba->task().isEmpty()) {
-            task.append(ba->task());
-        } else if (!ba->cmd().isEmpty()) {
-            task.push_back(ba->id());
+    for (const QString &id : taskList) {
+        auto *action = build->findAction(id);
+        if (!action) continue;
+        if (!action->task().isEmpty()) {
+            task.append(action->task());
+        } else if (!action->cmd().isEmpty()) {
+            task.append(action->id());
         }
     }
-    if (task.isEmpty()) return;
-    QString id = task.takeFirst();
-    m_task.remaining = task;
-    execAction(mime,id);
+    submitBuildTask(build, std::move(task), killOld);
+}
+
+void LiteBuild::submitBuildTask(LiteApi::IBuild *build, QStringList actions, bool killOld)
+{
+    if (actions.isEmpty()) return;
+    if (buildRunning() && !killOld) {
+        m_outputAct->setChecked(true);
+        m_output->append(tr("A process is currently running.  Stop the current action first.") + "\n", Qt::red);
+        return;
+    }
+
+    const auto *editor = m_liteApp->editorManager()->currentEditor();
+    const QString editorPath = editor ? editor->filePath() : QString();
+    const QString directory = !editorPath.isEmpty() && !m_bLockBuildRoot ? QFileInfo(editorPath).path()
+                                                                        : m_buildRootPath;
+    BuildTask task{build->mimeType(), editorPath, std::move(actions), directory, buildEnvMap(build, directory)};
+    auto launch = [this, task = std::move(task)]() mutable {
+        if (m_bOutputAutoClear) m_output->clear();
+        m_output->updateExistsTextColor(true);
+        m_outputAct->setChecked(true);
+        m_task = std::move(task);
+        m_process->setUserData(ID_ACTIVATEOUTPUT_CHECK, true);
+        const QString id = m_task.remaining.takeFirst();
+        execAction(m_task.mime, id);
+    };
+    if (buildRunning()) {
+        m_output->append(tr("Killing current process...") + "\n");
+        runAfterStop(std::move(launch));
+    } else {
+        launch();
+    }
 }
 
 static QStringList goFileTestListArguments(const QStringList &testArguments)
@@ -1479,30 +1473,19 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
         return;
     }
 
-    LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
-    if (ba->save() == "project") {
-        if (editor && editor->isModified()) {
-            m_liteApp->editorManager()->saveEditor();
-        }
-        m_liteApp->projectManager()->saveProject();
-    } else if(ba->save() == "editor") {
-        if (editor && editor->isModified()) {
-            m_liteApp->editorManager()->saveEditor();
-        }
+    const QString editorPath = m_task.editorPath;
+    LiteApi::IEditor *editor = editorPath.isEmpty() ? nullptr
+                                                   : m_liteApp->editorManager()->findEditor(editorPath, true);
+    if (ba->save() == "project" || ba->save() == "editor") {
+        if (editor && editor->isModified()) m_liteApp->editorManager()->saveEditor(editor);
+        if (ba->save() == "project") m_liteApp->projectManager()->saveProject();
     } else if (ba->save() == "all") {
         m_liteApp->editorManager()->saveAllEditors();
     }
 
-    QString editorPath = m_task.editorPath;
-    QString buildFilePath;
-    if (!editorPath.isEmpty() && !m_bLockBuildRoot) {
-        buildFilePath = QFileInfo(editorPath).path();
-    } else {
-        buildFilePath = m_buildRootPath;
-    }
-
-    BuildActionRequest request{mime, id, editorPath, buildEnvMap(build,buildFilePath),
-                               LiteApi::getProjectGoEnvironment(m_liteApp,buildFilePath)};
+    const QString buildFilePath = m_task.directory;
+    BuildActionRequest request{mime, id, editorPath, m_task.variables,
+                               LiteApi::getProjectGoEnvironment(m_liteApp, buildFilePath)};
     const auto launch = [this, request](const QProcessEnvironment &environment) mutable {
         request.environment = environment;
         launchBuildAction(request);

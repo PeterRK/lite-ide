@@ -731,14 +731,6 @@ LiteIDE sade, açık kaynaklı ve platform bağımsız bir geliştirme ortamıd�
     </message>
 </context>
 <context>
-    <name>DocumentBrowserFactory</name>
-    <message>
-        <location filename="../src/utils/documentbrowser/documentbrowserfactory.cpp" line="67"/>
-        <source>DocumentBrowser</source>
-        <translation>Belge Tarayıcı</translation>
-    </message>
-</context>
-<context>
     <name>EditorManager</name>
     <message>
         <location filename="../src/liteapp/editormanager.cpp" line="138"/>
@@ -1167,6 +1159,12 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="283"/>
         <source>File is readonly</source>
         <translation>Dosya saltokunur</translation>
+    </message>
+    <message>
+        <source>Could not replace matches in these files:
+%1</source>
+        <translation>Şu dosyalardaki eşleşmeler değiştirilemedi:
+%1</translation>
     </message>
 </context>
 <context>

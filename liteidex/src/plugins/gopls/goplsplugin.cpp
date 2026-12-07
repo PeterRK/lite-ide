@@ -555,7 +555,6 @@ void GoplsPlugin::clientStopped()
     emit documentSymbolsAvailabilityChanged();
     if (m_restartClient) {
         m_restartClient = false;
-        // The process can emit stopped() from inside stop().
         QMetaObject::invokeMethod(this, &GoplsPlugin::startForCurrentEditor, Qt::QueuedConnection);
     } else {
         m_workspaceDirectory.clear();
@@ -585,6 +584,10 @@ void GoplsPlugin::applyOption(const QString &option)
     }
     m_useFeatures = enabled;
     if (!enabled) {
+        m_ready = false;
+        setServerActionsEnabled(false);
+        clearDiagnostics();
+        m_client->setProperty("liteideGoplsActive", false);
         setStartFailed(false);
         m_restartClient = false;
         m_restartReason.clear();
@@ -847,6 +850,10 @@ void GoplsPlugin::currentEditorChanged(LiteApi::IEditor *editor)
     }
     if (!m_client->isRunning()) {
         startForCurrentEditor();
+        return;
+    }
+    if (m_client->isStopping()) {
+        m_restartClient = true;
         return;
     }
     if (!isDependencySource(editor) && workspaceKey() != m_workspaceKey) {

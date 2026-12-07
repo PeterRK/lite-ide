@@ -23,7 +23,6 @@
 
 #include "documentbrowser.h"
 #include "extension/extension.h"
-#include "cmark/libcmark.h"
 
 #include <QTextBrowser>
 #include <QVBoxLayout>
@@ -35,9 +34,7 @@
 #include <QToolButton>
 #include <QCheckBox>
 #include <QAction>
-#include <QFile>
 #include <QFileInfo>
-#include <QTextCodec>
 #include <QDir>
 #include <QDebug>
 //lite_memory_check_begin
@@ -145,33 +142,6 @@ LiteApi::IExtension *DocumentBrowser::extension()
     return m_extension;
 }
 
-bool DocumentBrowser::open(const QString &fileName,const QString &mimeType)
-{
-    QFile file(fileName);
-    if (!file.open(QIODevice::ReadOnly)) {
-        return false;
-    }    
-    m_mimeType = mimeType;
-    QFileInfo info(fileName);
-    QString htmlType = m_liteApp->mimeTypeManager()->findMimeTypeByFile(fileName);
-    m_name = info.fileName();
-    m_fileName = QDir::toNativeSeparators(fileName);
-
-    m_htmlWidget->setSearchPaths(QStringList()<<info.absolutePath());
-
-    QByteArray ba = file.readAll();
-
-    if (htmlType == "text/html") {
-        QTextCodec *codec = QTextCodec::codecForHtml(ba,QTextCodec::codecForName("utf-8"));
-        setUrlHtml(QUrl::fromLocalFile(fileName),codec->toUnicode(ba));
-    } else if (htmlType == "text/x-markdown") {
-        QByteArray out = md2html(ba);
-        setUrlHtml(QUrl::fromLocalFile(fileName),QString::fromUtf8(out));
-    }
-    file.close();
-    return true;
-}
-
 QWidget *DocumentBrowser::widget()
 {
     return m_widget;
@@ -182,14 +152,9 @@ QString DocumentBrowser::name() const
     return m_name;
 }
 
-QString DocumentBrowser::filePath() const
-{
-    return m_fileName;
-}
-
 QString DocumentBrowser::mimeType() const
 {
-    return m_mimeType;
+    return {};
 }
 
 void DocumentBrowser::onActive()

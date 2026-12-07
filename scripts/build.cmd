@@ -8,6 +8,7 @@ set "BUILD_ROOT=%REPO%\build\package"
 if defined QTDIR set "PATH=%QTDIR%\bin;%PATH%"
 
 if "%~1"=="--compile" goto compile_only
+if "%~1"=="--stage" goto stage_only
 if "%~1"=="--deploy-qt" goto deploy_only
 call :compile "%REPO%\build\obj" "%LITEIDE_ROOT%" || exit /b 1
 
@@ -15,36 +16,76 @@ cd /d "%LITEIDE_ROOT%"
 call "%~dp0make_tools.cmd" "%REPO%\build\tools"
 if ERRORLEVEL 1 goto tools_fail
 
-if not exist "%BUILD_ROOT%" mkdir "%BUILD_ROOT%" || exit /b 1
-cd /d "%BUILD_ROOT%" || exit /b 1
-if exist liteide rmdir /q /s liteide
-mkdir liteide\bin
-mkdir liteide\lib\liteide\plugins
-mkdir liteide\share\liteide
-
-copy "%LITEIDE_ROOT%\LICENSE.LGPL" liteide\
-copy "%LITEIDE_ROOT%\LGPL_EXCEPTION.TXT" liteide\
-copy "%LITEIDE_ROOT%\..\README.md" liteide\
-copy "%LITEIDE_ROOT%\..\README.zh-CN.md" liteide\
-copy "%LITEIDE_ROOT%\..\CONTRIBUTORS" liteide\
-for %%F in (liteide.exe liteapp.dll liteide_ctrlc_stub.exe) do (
-    copy "%REPO%\build\ide\bin\%%F" liteide\bin\ || goto build_fail
-)
-copy "%REPO%\build\tools\gopls.exe" liteide\bin\ || goto tools_fail
-copy "%REPO%\build\tools\liteide-go.exe" liteide\bin\ || goto tools_fail
-xcopy "%REPO%\build\ide\lib\liteide\plugins\*.dll" liteide\lib\liteide\plugins /y
-for %%P in (liteenv golangast bookmarks liteide_smoke golangcode golangpresent gdbdebugger makefileproject profileproject qsqleditor fakevimedit filebrowser golangpackage golangtool golangplay golanglint liteshell rustedit) do (
-    if exist "liteide\lib\liteide\plugins\%%P.dll" del "liteide\lib\liteide\plugins\%%P.dll"
-    if exist "liteide\lib\liteide\plugins\%%Pd.dll" del "liteide\lib\liteide\plugins\%%Pd.dll"
-)
-xcopy "%LITEIDE_ROOT%\resources" liteide\share\liteide /e /y /i
-copy /y "%REPO%\packaging\windows\qt.conf" liteide\share\liteide\ || exit /b 1
-go run "%REPO%\tools\exportqrc\main.go" -root "%LITEIDE_ROOT%" -out "liteide\share\liteide\liteapp\qrc"
-if ERRORLEVEL 1 goto tools_fail
-for %%F in (liteide\share\liteide\liteapp\mimetype\qsqleditor.xml liteide\share\liteide\packages\go\godoc\finddoc.html) do if exist "%%F" del "%%F"
-for %%T in (default gray) do if exist "liteide\share\liteide\liteapp\qrc\%%T\bookmarks" rmdir /s /q "liteide\share\liteide\liteapp\qrc\%%T\bookmarks"
+if exist "%BUILD_ROOT%\liteide" rmdir /q /s "%BUILD_ROOT%\liteide"
+call :stage "%BUILD_ROOT%\liteide" || exit /b 1
 call :deploy_qt "%BUILD_ROOT%\liteide"
 exit /b %ERRORLEVEL%
+
+:stage_only
+if "%~2"=="" (
+    echo Specify a new package directory
+    exit /b 1
+)
+call :stage "%~f2"
+exit /b %ERRORLEVEL%
+
+:stage
+setlocal
+set "PACKAGE=%~f1"
+set "PLUGINS=%PACKAGE%\lib\liteide\plugins"
+set "RESOURCES=%PACKAGE%\share\liteide"
+if exist "%PACKAGE%" (
+    echo Package directory already exists: "%PACKAGE%"
+    exit /b 1
+)
+mkdir "%PACKAGE%" || exit /b 1
+mkdir "%PACKAGE%\bin" || goto stage_fail
+mkdir "%PLUGINS%" || goto stage_fail
+mkdir "%RESOURCES%" || goto stage_fail
+for %%F in (LICENSE.LGPL README.md README.zh-CN.md CONTRIBUTORS) do (
+    copy /y "%REPO%\%%F" "%PACKAGE%\" || goto stage_fail
+)
+copy /y "%LITEIDE_ROOT%\LGPL_EXCEPTION.TXT" "%PACKAGE%\" || goto stage_fail
+for %%F in (liteide.exe liteapp.dll liteide_ctrlc_stub.exe) do (
+    copy /y "%REPO%\build\ide\bin\%%F" "%PACKAGE%\bin\" || goto stage_fail
+)
+for %%F in (liteide-go.exe gopls.exe) do (
+    copy /y "%REPO%\build\tools\%%F" "%PACKAGE%\bin\" || goto stage_fail
+)
+if not exist "%LITEIDE_ROOT%\src\plugins\components.list" goto stage_fail
+for /f "usebackq tokens=1" %%P in ("%LITEIDE_ROOT%\src\plugins\components.list") do (
+    copy /y "%REPO%\build\ide\lib\liteide\plugins\%%P.dll" "%PLUGINS%\" || goto stage_fail
+)
+if not exist "%PLUGINS%\*.dll" goto stage_fail
+xcopy "%LITEIDE_ROOT%\resources\*" "%RESOURCES%\" /e /y /i || goto stage_fail
+copy /y "%REPO%\packaging\windows\qt.conf" "%RESOURCES%\" || goto stage_fail
+pushd "%LITEIDE_ROOT%" || goto stage_fail
+go run "%REPO%\tools\exportqrc\main.go" -root . -out "%RESOURCES%\liteapp\qrc"
+set "EXPORT_EXIT=%ERRORLEVEL%"
+popd
+if not "%EXPORT_EXIT%"=="0" goto stage_fail
+if not exist "%REPO%\scripts\retired-resources.list" goto stage_fail
+for /f "usebackq delims=" %%F in ("%REPO%\scripts\retired-resources.list") do (
+    call :remove_resource "%%F" || goto stage_fail
+)
+endlocal
+exit /b 0
+
+:remove_resource
+set "RELATIVE=%~1"
+set "ITEM=%RESOURCES%\%RELATIVE:/=\%"
+if exist "%ITEM%\" (
+    rmdir /s /q "%ITEM%" || exit /b 1
+) else if exist "%ITEM%" (
+    del /f /q "%ITEM%" || exit /b 1
+)
+exit /b 0
+
+:stage_fail
+echo Could not assemble the LiteIDE package: "%PACKAGE%"
+rmdir /q /s "%PACKAGE%"
+endlocal
+exit /b 1
 
 :compile_only
 if "%~2"=="" (

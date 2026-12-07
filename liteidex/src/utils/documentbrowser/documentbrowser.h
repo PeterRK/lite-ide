@@ -49,9 +49,7 @@ public:
 public:
     virtual LiteApi::IExtension *extension();
     virtual QWidget *widget();
-    virtual bool open(const QString &filePath,const QString &mimeType);
     virtual QString name() const;
-    virtual QString filePath() const;
     virtual QString mimeType() const;
     virtual void onActive();
     void setName(const QString &t);
@@ -98,8 +96,6 @@ protected:
     QAction      *m_resetFontSize;
     QComboBox    *m_urlComboBox;
     QString     m_name;
-    QString     m_fileName;
-    QString     m_mimeType;
     QUrl        m_url;
     QStack<HistoryEntry> m_backwardStack;
     QStack<HistoryEntry> m_forwardStack;

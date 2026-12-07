@@ -778,14 +778,6 @@ LiteIDE ist eine einfache, quelloffene, plattformunabhängige IDE.</translation>
     </message>
 </context>
 <context>
-    <name>DocumentBrowserFactory</name>
-    <message>
-        <location filename="../src/utils/documentbrowser/documentbrowserfactory.cpp" line="67"/>
-        <source>DocumentBrowser</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>EditorManager</name>
     <message>
         <location filename="../src/liteapp/editormanager.cpp" line="140"/>
@@ -1211,6 +1203,12 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="291"/>
         <source>File is readonly</source>
         <translation>Datei ist nur lesbar</translation>
+    </message>
+    <message>
+        <source>Could not replace matches in these files:
+%1</source>
+        <translation>Die Treffer in diesen Dateien konnten nicht ersetzt werden:
+%1</translation>
     </message>
 </context>
 <context>

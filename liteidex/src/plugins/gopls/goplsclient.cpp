@@ -16,11 +16,22 @@ GoplsClient::GoplsClient(QObject *parent) :
         m_process->kill();
         emit logMessage("Timed out waiting for gopls to initialize", true);
     });
+    m_stopTimeout.setSingleShot(true);
+    m_killTimeout.setSingleShot(true);
+    connect(&m_stopTimeout, &QTimer::timeout, this, [this] {
+        if (!isRunning()) return;
+        m_killTimeout.start(500);
+        m_process->terminate();
+    });
+    connect(&m_killTimeout, &QTimer::timeout, m_process, &QProcess::kill);
 }
 
 GoplsClient::~GoplsClient()
 {
     stop();
+    if (isRunning() && !m_process->waitForFinished(100)) {
+        m_process->kill();
+    }
 }
 
 bool GoplsClient::start(const QString &program, const QString &workingDirectory,
@@ -46,26 +57,34 @@ bool GoplsClient::start(const QString &program, const QString &workingDirectory,
 
 void GoplsClient::stop()
 {
-    m_initializeTimeout.stop();
-    if (!isRunning()) {
+    if (!isRunning() || m_stopping) {
         return;
     }
+    const bool initializing = m_initializeTimeout.isActive();
+    m_initializeTimeout.stop();
     m_stopping = true;
-    request("shutdown",QJsonValue());
+    m_stopTimeout.start(500);
+    if (initializing) {
+        m_process->closeWriteChannel();
+    } else {
+        request("shutdown", QJsonValue());
+    }
+}
+
+void GoplsClient::exitServer()
+{
     notify("exit");
     m_process->closeWriteChannel();
-    if (!m_process->waitForFinished(500)) {
-        m_process->terminate();
-        if (!m_process->waitForFinished(500)) {
-            m_process->kill();
-            m_process->waitForFinished(500);
-        }
-    }
 }
 
 bool GoplsClient::isRunning() const
 {
     return m_process->state() != QProcess::NotRunning;
+}
+
+bool GoplsClient::isStopping() const
+{
+    return m_stopping && isRunning();
 }
 
 int GoplsClient::request(const QString &method, const QJsonValue &params)
@@ -153,6 +172,13 @@ void GoplsClient::readOutput()
 
 void GoplsClient::dispatch(const QJsonObject &message)
 {
+    if (m_stopping) {
+        if (message.contains("id") && !message.contains("method")
+            && m_requests.take(message.value("id").toInt()) == "shutdown") {
+            exitServer();
+        }
+        return;
+    }
     if (message.contains("method")) {
         if (message.contains("id")) {
             emit serverRequest(message.value("id").toInt(),message.value("method").toString(),message.value("params"));
@@ -165,9 +191,6 @@ void GoplsClient::dispatch(const QJsonObject &message)
     QString method = m_requests.take(id);
     if (method == "initialize") {
         m_initializeTimeout.stop();
-        if (m_stopping) {
-            return;
-        }
         if (message.contains("error")) {
             const auto error = message.value("error").toObject();
             m_stopping = true;
@@ -192,6 +215,8 @@ void GoplsClient::readError()
 void GoplsClient::processFinished(int, QProcess::ExitStatus)
 {
     m_initializeTimeout.stop();
+    m_stopTimeout.stop();
+    m_killTimeout.stop();
     m_requests.clear();
     if (!m_stopping) {
         emit logMessage("gopls stopped unexpectedly",true);

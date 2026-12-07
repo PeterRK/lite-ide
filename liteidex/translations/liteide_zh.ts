@@ -775,14 +775,6 @@ LiteIDE is a simple, open source, cross-platform IDE.</oldsource>
     </message>
 </context>
 <context>
-    <name>DocumentBrowserFactory</name>
-    <message>
-        <location filename="../src/utils/documentbrowser/documentbrowserfactory.cpp" line="67"/>
-        <source>DocumentBrowser</source>
-        <translation>文档浏览器</translation>
-    </message>
-</context>
-<context>
     <name>EditorManager</name>
     <message>
         <location filename="../src/liteapp/editormanager.cpp" line="140"/>
@@ -1223,6 +1215,12 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="291"/>
         <source>File is readonly</source>
         <translation>文件只读</translation>
+    </message>
+    <message>
+        <source>Could not replace matches in these files:
+%1</source>
+        <translation>无法替换以下文件中的匹配项：
+%1</translation>
     </message>
 </context>
 <context>

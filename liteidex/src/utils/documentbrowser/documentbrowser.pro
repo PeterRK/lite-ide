@@ -1,14 +1,11 @@
 TARGET = documentbrowser
 TEMPLATE = lib
 CONFIG += staticlib
-QT += core5compat
 
 include (../../liteideutils.pri)
 include (../../api/docbrowserapi/docbrowserapi.pri)
 include (../extension/extension.pri)
 
-SOURCES += documentbrowser.cpp \
-    documentbrowserfactory.cpp
+SOURCES += documentbrowser.cpp
 
-HEADERS += documentbrowser.h \
-    documentbrowserfactory.h
+HEADERS += documentbrowser.h

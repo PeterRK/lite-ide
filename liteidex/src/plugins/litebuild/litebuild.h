@@ -29,6 +29,8 @@
 #include "liteenvapi/gotoolchainquery.h"
 #include "litebuildapi/litebuildapi.h"
 #include <QTextCursor>
+#include <QTimer>
+#include <functional>
 #include <QRegularExpression>
 #include <memory>
 #include <optional>
@@ -118,6 +120,8 @@ private:
         QString mime;
         QString editorPath;
         QStringList remaining;
+        QString directory;
+        QMap<QString,QString> variables;
     };
 
     struct OutputStream {
@@ -131,12 +135,17 @@ private:
     void finishBuildOutput();
     void launchBuildAction(const BuildActionRequest &request);
     void cancelPendingBuild();
+    void runAfterStop(std::function<void()> action);
+    void submitBuildTask(LiteApi::IBuild *build, QStringList actions, bool killOld);
     bool buildRunning() const;
     bool finishPackageDiscovery(bool &error, int exitCode, QString &message);
     void startBuildProcess(const QString &cmd, const QString &args,
                            const QStringList &commandArguments, const QString &codec);
     std::optional<PendingGoBuild> m_pendingGoBuild;
     BuildTask m_task;
+    std::function<void()> m_afterStop;
+    QTimer m_terminateTimer;
+    QTimer m_killTimer;
     LiteApi::GoToolchainQuery m_goToolchainQuery;
     OutputStream m_stdout;
     OutputStream m_stderr;

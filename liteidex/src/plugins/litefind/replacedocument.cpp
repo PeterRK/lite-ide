@@ -22,126 +22,120 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "replacedocument.h"
-#include <QTextBlock>
-#include <QTextCursor>
-#include <QTextDocument>
-#include <QMutableListIterator>
-#include <QRegularExpression>
-#include <QDebug>
-//lite_memory_check_begin
-#if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
-     #define _CRTDBG_MAP_ALLOC
-     #include <stdlib.h>
-     #include <crtdbg.h>
-     #define DEBUG_NEW new( _NORMAL_BLOCK, __FILE__, __LINE__ )
-     #define new DEBUG_NEW
-#endif
-//lite_memory_check_end
+#include "fileutil/atomicfile.h"
 
-ReplaceDocument::ReplaceDocument(LiteApi::IApplication *app, QObject *parent) :
-    QObject(parent), m_liteApp(app), m_document(0)
-{
-}
+#include <QFile>
+#include <QPlainTextEdit>
+#include <QStringConverter>
+#include <algorithm>
+#include <optional>
 
-ReplaceDocument::~ReplaceDocument()
+bool Find::replaceInDocument(LiteApi::IApplication *app, const QString &fileName, const QString &text,
+                             QList<SearchResultItem> &items)
 {
-    if (m_document) {
-        delete m_document;
+    LiteApi::IEditor *editor = app->editorManager()->findEditor(fileName, true);
+    QPlainTextEdit *edit = LiteApi::getPlainTextEdit(editor);
+    QString source;
+    std::optional<QStringConverter::Encoding> bom;
+    if (edit) {
+        if (editor->isReadOnly()) return false;
+        source = edit->document()->toRawText().replace(QChar::ParagraphSeparator, QLatin1Char('\n'));
+    } else {
+        QFile file(fileName);
+        if (!file.open(QIODevice::ReadOnly)) return false;
+        const QByteArray data = file.readAll();
+        if (file.error() != QFileDevice::NoError) return false;
+        bom = QStringConverter::encodingForData(data);
+        QStringDecoder decoder(bom.value_or(QStringConverter::Utf8), QStringConverter::Flag::Stateless);
+        source = decoder(data);
+        if (decoder.hasError()) return false;
     }
-}
 
-QList<Find::SearchResultItem> ReplaceDocument::replace(const QString &fileName, const QString &text, const QList<Find::SearchResultItem> &items)
-{
-    QTextCursor cursor;
-    bool crlf = false;
-    QTextDocument *doc = fileDocument(fileName,cursor,crlf);
-    if (!doc) {
-        return QList<Find::SearchResultItem>();
-    }
-    cursor.movePosition(QTextCursor::Start);
-    cursor.beginEditBlock();
-    QList<Find::SearchResultItem> update_items;
-    QTextBlock block = cursor.block();
-    int offset = 0;
-    foreach(Find::SearchResultItem item, items) {
-        if (!block.isValid()) {
-            break;
+    // Search offsets are UTF-16 code units on the original line. Validate the
+    // complete line before applying its results to a possibly changed document.
+    std::sort(items.begin(), items.end(), [](const auto &left, const auto &right) {
+        if (left.lineNumber != right.lineNumber) return left.lineNumber < right.lineNumber;
+        return left.textMarkPos < right.textMarkPos;
+    });
+    struct Change {
+        qsizetype start;
+        qsizetype length;
+    };
+    QList<Change> changes;
+    qsizetype lineStart = 0;
+    int lineNumber = 1;
+    for (qsizetype first = 0; first < items.size();) {
+        auto lineEnd = source.indexOf(QLatin1Char('\n'), lineStart);
+        while (lineNumber < items[first].lineNumber && lineEnd >= 0) {
+            lineStart = lineEnd + 1;
+            lineEnd = source.indexOf(QLatin1Char('\n'), lineStart);
+            ++lineNumber;
         }
-        while (block.blockNumber() < item.lineNumber-1 ) {
-            block = block.next();
-            offset = 0;
-            if (!block.isValid()) {
-                break;
+        if (lineNumber != items[first].lineNumber) return false;
+        if (lineEnd < 0) {
+            lineEnd = source.size();
+        } else if (lineEnd > lineStart && source.at(lineEnd - 1) == QLatin1Char('\r')) {
+            --lineEnd;
+        }
+        const QStringView line = QStringView(source).mid(lineStart, lineEnd - lineStart);
+
+        qsizetype last = first;
+        qsizetype previousEnd = 0;
+        QString updatedLine;
+        while (last < items.size() && items[last].lineNumber == lineNumber) {
+            auto &item = items[last++];
+            const auto start = item.textMarkPos;
+            const auto length = item.textMarkLength;
+            if (item.text != line || start < previousEnd || length < 0 || length > line.size() - start) {
+                return false;
             }
+            changes.append({lineStart + start, length});
+            updatedLine += line.mid(previousEnd, start - previousEnd);
+            item.textMarkPos = updatedLine.size();
+            item.textMarkLength = text.size();
+            updatedLine += text;
+            previousEnd = start + length;
         }
-        cursor.setPosition(block.position());
-        cursor.movePosition(QTextCursor::Right,QTextCursor::MoveAnchor,offset+item.textMarkPos);
-        cursor.movePosition(QTextCursor::Right,QTextCursor::KeepAnchor,item.textMarkLength);
-        cursor.removeSelectedText();
-        cursor.insertText(text);
-        int newoffset = text.length()-item.textMarkLength;
-        item.textMarkPos = offset+item.textMarkPos;
-        item.textMarkLength = text.length();
-        //item.text = block.text();
-        offset += newoffset;
-        update_items.push_back(item);
+        updatedLine += line.mid(previousEnd);
+        while (first < last) items[first++].text = updatedLine;
+    }
 
-        //update update_items same line number text
-        int lineNumber = block.blockNumber()+1;
-        QMutableListIterator<Find::SearchResultItem> i(update_items);
-        i.toBack();
-        while (i.hasPrevious()) {
-            Find::SearchResultItem &item = i.previous();
-            if (item.lineNumber == lineNumber) {
-                item.text = block.text();
-            } else if (item.lineNumber < lineNumber) {
-                break;
-            }
+    if (edit) {
+        // Keep existing unsaved changes in the editor. Save only a previously
+        // clean editor that this replacement has modified.
+        const bool wasModified = editor->isModified();
+        QTextCursor cursor(edit->document());
+        cursor.beginEditBlock();
+        for (auto it = changes.crbegin(); it != changes.crend(); ++it) {
+            cursor.setPosition(it->start);
+            cursor.setPosition(it->start + it->length, QTextCursor::KeepAnchor);
+            cursor.insertText(text);
         }
+        cursor.endEditBlock();
+        if (!wasModified && editor->isModified()) {
+            app->editorManager()->saveEditor(editor, false);
+            return !editor->isModified();
+        }
+        return true;
     }
-    cursor.endEditBlock();
-    if (m_document) {
-        QFile f(fileName);
-        if (!f.open(QFile::WriteOnly)) {
-            return QList<Find::SearchResultItem>();
-        }
-        QString text = m_document->toPlainText();
-        if (crlf) {
-            text.replace(QLatin1Char('\n'), QLatin1String("\r\n"));
-        }
-        f.write(text.toUtf8());
-    }
-    return update_items;
-}
 
-QTextDocument *ReplaceDocument::fileDocument(const QString &fileName, QTextCursor &cursor, bool &crlf)
-{
-    LiteApi::IEditor *editor = m_liteApp->editorManager()->findEditor(fileName,true);
-    if (editor) {
-        QPlainTextEdit *ed = LiteApi::getPlainTextEdit(editor);
-        if (ed) {
-            cursor = ed->textCursor();
-            return ed->document();
-        }
+    QString updated;
+    qsizetype next = 0;
+    for (const auto &change : changes) {
+        updated += QStringView(source).mid(next, change.start - next);
+        updated += text;
+        next = change.start + change.length;
     }
-    QFile file(fileName);
-    if (file.open(QFile::ReadOnly)) {
-        QByteArray data = file.readAll();
-        QString text = QString::fromUtf8(data);
-        int lf = text.indexOf('\n');
-        if (lf <= 0) {
-            crlf = false;
-        } else {
-            lf = text.indexOf(QRegularExpression("[^\r]\n"), lf - 1);
-            if (lf >= 0) {
-                crlf = false;
-            } else {
-                crlf = true;
-            }
-        }
-        m_document = new QTextDocument(text);
-        cursor = QTextCursor(m_document);
-        return m_document;
+    updated += QStringView(source).mid(next);
+    QByteArray data;
+    if (bom) {
+        QStringEncoder encoder(*bom, QStringConverter::Flag::WriteBom);
+        data = encoder(updated);
+        if (encoder.hasError()) return false;
+    } else {
+        data = updated.toUtf8();
     }
-    return 0;
+    const QString error = FileUtil::writeFileAtomically(fileName, data);
+    if (!error.isEmpty()) app->appendLog("Find", QString("Cannot save %1: %2").arg(fileName, error), true);
+    return error.isEmpty();
 }

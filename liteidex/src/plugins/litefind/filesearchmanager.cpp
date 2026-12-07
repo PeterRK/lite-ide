@@ -290,16 +290,22 @@ void FileSearchManager::doReplace(const QString &text, const QList<Find::SearchR
         }
     }
 
-    //revert mode
     m_searchResultWidget->clear();
+    QStringList failed;
     it.toFront();
-    while(it.hasNext()) {
+    while (it.hasNext()) {
         it.next();
-        ReplaceDocument doc(m_liteApp);
-        QList<Find::SearchResultItem> items = doc.replace(it.key(),text,it.value());
-        m_searchResultWidget->addResults(items,Find::AddOrdered,true);
+        auto replaced = it.value();
+        if (Find::replaceInDocument(m_liteApp, it.key(), text, replaced)) {
+            m_searchResultWidget->addResults(replaced, Find::AddOrdered, true);
+        } else {
+            failed.append(it.key());
+        }
     }
-    m_liteApp->editorManager()->saveAllEditors(false);
+    if (!failed.isEmpty()) {
+        QMessageBox::warning(m_liteApp->mainWindow(), tr("LiteIDE X"),
+                             tr("Could not replace matches in these files:\n%1").arg(failed.join(QLatin1Char('\n'))));
+    }
     LiteApi::IEditor *edit = m_liteApp->editorManager()->currentEditor();
     if (edit) {
         QPlainTextEdit *ed = LiteApi::getPlainTextEdit(edit);

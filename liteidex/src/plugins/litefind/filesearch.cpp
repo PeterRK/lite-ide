@@ -27,6 +27,7 @@
 #include <QFile>
 #include <QTableWidget>
 #include <QTextStream>
+#include <QStringConverter>
 #include <QTextDocument>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -97,7 +98,7 @@ void FindThread::findFile(const QRegularExpression &reg, const QString &fileName
     }
     //skip binary data
     QByteArray head = file.read(32);
-    if (HasBinaryData(head,32)) {
+    if (!QStringConverter::encodingForData(head) && HasBinaryData(head,32)) {
         return;
     }
     file.seek(0);

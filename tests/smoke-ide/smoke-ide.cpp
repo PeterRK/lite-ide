@@ -20,6 +20,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMouseEvent>
 #include <QMenu>
 #include <QPlainTextEdit>
@@ -27,6 +28,7 @@
 #include <QPluginLoader>
 #include <QPushButton>
 #include <QSettings>
+#include <QStringConverter>
 #include <QTabBar>
 #include <QTemporaryDir>
 #include <QTextBlock>
@@ -638,11 +640,11 @@ private:
             results.append(result);
         });
         connect(search, &LiteApi::IFileSearch::findFinished, &observer, [&](bool) { finished = true; });
-        const auto run = [&](const QString &pattern, bool useRegex) {
+        const auto run = [&](const QString &pattern, bool useRegex, const QString &filter = QStringLiteral("matches.txt")) {
             finished = false;
             results.clear();
             regex->setChecked(useRegex);
-            search->setSearchInfo(pattern, QStringLiteral("matches.txt"), project.absolutePath());
+            manager->showFileSearch(pattern, filter, project.absolutePath());
             search->start();
             return waitFor([&] { return finished; });
         };
@@ -654,6 +656,85 @@ private:
             return "Regular expression search did not continue past empty matches or match Unicode words";
         }
         regex->setChecked(false);
+
+        const QString target = project.filePath(QStringLiteral("replace-utf16.txt"));
+        const QString unrelated = project.filePath(QStringLiteral("untouched.txt"));
+        const auto write = [](const QString &path, const QByteArray &data) {
+            QFile file(path);
+            return file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.flush();
+        };
+        const auto utf16 = [](const QString &text) {
+            QStringEncoder encode(QStringConverter::Utf16LE, QStringConverter::Flag::WriteBom);
+            return QByteArray(encode(text));
+        };
+        const QString fixture = QStringLiteral("\U0001f600 token token\r\nsecond\nlast\r\n");
+        if (!write(target, utf16(fixture)) || !write(unrelated, "original\n")) {
+            return "Could not prepare the file replacement fixtures";
+        }
+        auto *unrelatedEditor = app->fileManager()->openEditor(unrelated);
+        auto *unrelatedView = LiteApi::getPlainTextEdit(unrelatedEditor);
+        if (!unrelatedView) return "Could not open the unrelated editor";
+        if (!run(QStringLiteral("token"), false, QStringLiteral("replace-utf16.txt")) || results.size() != 2) {
+            return "File search did not find both matches in the UTF-16 file";
+        }
+        unrelatedView->insertPlainText(QStringLiteral("unsaved "));
+        QWidget *resultWidget = nullptr;
+        for (auto *widget : app->mainWindow()->findChildren<QWidget *>()) {
+            if (widget->inherits("Find::Internal::SearchResultWidget")) {
+                resultWidget = widget;
+                break;
+            }
+        }
+        if (!resultWidget || !QMetaObject::invokeMethod(resultWidget, "showReplaceMode")) {
+            return "Could not enter file replacement mode";
+        }
+        auto *replacement = resultWidget->findChild<QLineEdit *>();
+        if (!replacement) return "File replacement input is missing";
+        replacement->setText(QStringLiteral("changed"));
+        if (!QMetaObject::invokeMethod(resultWidget, "handleReplaceButton")) {
+            return "Could not submit the file replacement";
+        }
+        QString expected = fixture;
+        expected.replace(QStringLiteral("token"), QStringLiteral("changed"));
+        const auto actual = fileContents(target);
+        if (actual != utf16(expected)) {
+            return "File replacement did not preserve UTF-16, the BOM, and mixed line endings: " + actual.toHex();
+        }
+        if (fileContents(unrelated) != "original\n" || !unrelatedEditor->isModified()) {
+            return "File replacement saved an unrelated editor";
+        }
+        unrelatedView->document()->setModified(false);
+        app->editorManager()->closeEditor(unrelatedEditor);
+        return {};
+    }
+
+    static QByteArray verifyLegacyEncodingSave(LiteApi::IApplication *app, const QDir &project)
+    {
+        const QString path = project.filePath(QStringLiteral("latin1.html"));
+        const QByteArray original = fileContents(path);
+        auto *editor = app->fileManager()->openEditor(path);
+        auto *view = LiteApi::getPlainTextEdit(editor);
+        if (!view || view->toPlainText() != QString::fromLatin1(original).replace("\r\n", "\n") || editor->isReadOnly()) {
+            return "Could not open the editable Latin-1 fixture";
+        }
+        view->moveCursor(QTextCursor::End);
+        const auto unencodable = QString::fromUtf8(u8"中");
+        view->insertPlainText(unencodable);
+        if (editor->save() || fileContents(path) != original || !editor->isModified() ||
+            !view->toPlainText().endsWith(unencodable)) {
+            return "Saving unencodable text changed the Latin-1 file or cleared the editor changes";
+        }
+        const auto copyPath = project.filePath(QStringLiteral("latin1 copy.html"));
+        if (editor->saveAs(copyPath) || QFileInfo::exists(copyPath) || editor->filePath() != path) {
+            return "Saving unencodable text as a new file created or renamed it";
+        }
+        view->undo();
+        view->moveCursor(QTextCursor::End);
+        view->insertPlainText(QString::fromLatin1("\xe9\n"));
+        if (!editor->save() || fileContents(path) != original + "\xe9\r\n" || editor->isModified()) {
+            return "Saving representable text did not preserve Latin-1 or CRLF";
+        }
+        app->editorManager()->closeEditor(editor);
         return {};
     }
 
@@ -684,6 +765,26 @@ private:
         if (snapshot() == unmarked) return "Editor search did not paint matches after zero-width results";
 
         textEditor->setFindOption(nullptr);
+        view->setPlainText(QStringLiteral("regular line\n").repeated(5000) + QStringLiteral("late marker\n"));
+        auto *strip = view->childAt(view->viewport()->geometry().topRight() + QPoint(3, 4));
+        if (!strip || strip == view->viewport()) return "Could not locate the editor search strip";
+        option.useRegexp = false;
+        option.findText = QStringLiteral("regular");
+        textEditor->setFindOption(&option);
+        option.findText = QStringLiteral("late marker");
+        textEditor->setFindOption(&option);
+        if (!waitFor([strip] {
+            const auto image = strip->grab().toImage();
+            for (int y = 0; y < image.height(); ++y) {
+                if (image.pixelColor(image.width() / 2, y) == QColor(Qt::darkYellow))
+                    return y > image.height() / 2;
+            }
+            return false;
+        })) {
+            return "Large-file search left stale marks or missed the match in the last batch";
+        }
+        textEditor->setFindOption(nullptr);
+        view->document()->setModified(false);
         app->editorManager()->closeEditor(editor);
         return {};
     }
@@ -834,6 +935,8 @@ private:
                 }
                 app->editorManager()->closeEditor(encoded);
             }
+            const auto encodingSaveError = verifyLegacyEncodingSave(app, project);
+            if (!encodingSaveError.isEmpty()) return encodingSaveError;
             const auto searchError = verifyFileSearch(app, project);
             if (!searchError.isEmpty()) return searchError;
             const auto editorSearchError = verifyEditorSearch(app, project);
@@ -862,6 +965,18 @@ private:
             if (!error.isEmpty()) {
                 return error;
             }
+            {
+                QFile pause(project.filePath(QStringLiteral("pause next run")));
+                if (!pause.open(QIODevice::WriteOnly)) return "Could not prepare the active build fixture";
+            }
+            run->trigger();
+            if (!waitFor([&] {
+                return QFileInfo::exists(project.filePath(QStringLiteral("run paused"))) && !buildFinished(app);
+            })) {
+                return "Build and Run did not start the process to be stopped";
+            }
+            const auto restartError = verifyBuildAndRun(app, project, "core old dependency");
+            if (!restartError.isEmpty()) return "Could not replace an active run: " + restartError;
             app->settings()->setValue(QStringLiteral("litebuild-config/go tool#GoTools"), QStringLiteral("removed-tool"));
             if (!app->fileManager()->openEditor(project.filePath(QStringLiteral("selected_test.go")))) {
                 return "Could not open the selected Go test file";

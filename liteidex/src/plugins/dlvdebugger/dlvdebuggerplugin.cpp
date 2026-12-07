@@ -22,11 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "dlvdebuggerplugin.h"
-#include "dlvdebugger.h"
-
-#ifdef USE_DLVCLIENT
 #include "dlvrpcdebugger.h"
-#endif
 
 #include "dlvdebuggeroptionfactory.h"
 #include "litedebugapi/litedebugapi.h"
@@ -51,11 +47,7 @@ bool DlvDebuggerPlugin::load(LiteApi::IApplication *app)
     if (!manager) {
         return false;
     }
-#ifdef USE_DLVCLIENT
-    DlvRpcDebugger *debug = new DlvRpcDebugger(app);
-#else
-    DlvDebugger *debug = new DlvDebugger(app);
-#endif
+    auto *debug = new DlvRpcDebugger(app);
     manager->addDebugger(debug);
     manager->setCurrentDebugger(debug);
     app->optionManager()->addFactory(new DlvDebuggerOptionFactory(app,this));

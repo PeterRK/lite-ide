@@ -86,16 +86,8 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          rm -rf package
-          mkdir -p package
-          cp -R build/ide/bin/LiteIDE.app package/
-          rm -f package/LiteIDE.app/Contents/PlugIns/*.a
-          cp build/tools/liteide-go build/tools/gopls package/LiteIDE.app/Contents/MacOS/
-          cp -R liteidex/resources/. package/LiteIDE.app/Contents/Resources/
-          go run tools/exportqrc/main.go -root liteidex -out package/LiteIDE.app/Contents/Resources/liteapp/qrc
-          sh scripts/clean-retired-plugins.sh package/LiteIDE.app/Contents/PlugIns package/LiteIDE.app/Contents/Resources
+          sh scripts/build.sh --stage package
           macdeployqt package/LiteIDE.app -always-overwrite
-          cp LICENSE.LGPL liteidex/LGPL_EXCEPTION.TXT package/
           # Qt frameworks can contain multiple architectures even in a native build.
           mkdir arm64-package
           ditto --arch arm64 package arm64-package/package
@@ -106,16 +98,7 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          mkdir -p AppDir/usr/bin AppDir/usr/lib/liteide/plugins AppDir/usr/share/liteide
-          cp build/ide/bin/liteide AppDir/usr/bin/
-          cp build/tools/liteide-go build/tools/gopls AppDir/usr/bin/
-          cp -a build/ide/lib/liteide/libliteapp.so* AppDir/usr/lib/liteide/
-          cp build/ide/lib/liteide/plugins/*.so AppDir/usr/lib/liteide/plugins/
-          cp -R liteidex/resources/. AppDir/usr/share/liteide/
-          cp packaging/linux/qt.conf AppDir/usr/share/liteide/
-          go run tools/exportqrc/main.go -root liteidex -out AppDir/usr/share/liteide/liteapp/qrc
-          sh scripts/clean-retired-plugins.sh AppDir/usr/lib/liteide/plugins AppDir/usr/share/liteide
-          cp LICENSE.LGPL liteidex/LGPL_EXCEPTION.TXT AppDir/usr/
+          sh scripts/build.sh --stage AppDir/usr
           cp packaging/linux/liteide.desktop AppDir/
           cp packaging/linux/liteide.png AppDir/
 
@@ -141,22 +124,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Remove-Item package -Recurse -Force -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory -Force -Path package/bin, package/lib/liteide/plugins | Out-Null
-          Copy-Item build/ide/bin/liteide.exe, build/ide/bin/liteapp.dll, build/ide/bin/liteide_ctrlc_stub.exe package/bin/
-          Copy-Item build/ide/lib/liteide/plugins/*.dll package/lib/liteide/plugins/
-          foreach ($name in 'liteenv', 'golangast', 'bookmarks', 'liteshell', 'liteide_smoke', 'golangcode', 'golangpresent', 'gdbdebugger', 'makefileproject', 'profileproject', 'qsqleditor') {
-            Remove-Item "package/lib/liteide/plugins/$name.dll", "package/lib/liteide/plugins/${name}d.dll" -Force -ErrorAction SilentlyContinue
-          }
-          Copy-Item build/tools/liteide-go.exe, build/tools/gopls.exe package/bin/
-          New-Item -ItemType Directory package/share/liteide -Force | Out-Null
-          Copy-Item liteidex/resources/* package/share/liteide -Recurse
-          Copy-Item packaging/windows/qt.conf package/share/liteide/
-          Remove-Item package/share/liteide/liteapp/qrc/default/bookmarks, package/share/liteide/liteapp/qrc/gray/bookmarks -Recurse -Force -ErrorAction SilentlyContinue
-          Remove-Item package/share/liteide/liteapp/mimetype/qsqleditor.xml, package/share/liteide/packages/go/godoc/finddoc.html -Force -ErrorAction SilentlyContinue
-          go run tools/exportqrc/main.go -root liteidex -out package/share/liteide/liteapp/qrc
+          & .\scripts\build.cmd --stage package
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item LICENSE.LGPL, liteidex/LGPL_EXCEPTION.TXT package
           & .\scripts\build.cmd --deploy-qt package
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path package/* -DestinationPath $env:PACKAGE_ARCHIVE

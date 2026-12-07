@@ -775,14 +775,6 @@ LiteIDE is a simple, open source, cross-platform IDE.</oldsource>
     </message>
 </context>
 <context>
-    <name>DocumentBrowserFactory</name>
-    <message>
-        <location filename="../src/utils/documentbrowser/documentbrowserfactory.cpp" line="67"/>
-        <source>DocumentBrowser</source>
-        <translation>Navigateur de document</translation>
-    </message>
-</context>
-<context>
     <name>EditorManager</name>
     <message>
         <location filename="../src/liteapp/editormanager.cpp" line="140"/>
@@ -1226,6 +1218,12 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="291"/>
         <source>File is readonly</source>
         <translation>Le fichier est en lecture seule</translation>
+    </message>
+    <message>
+        <source>Could not replace matches in these files:
+%1</source>
+        <translation>Impossible de remplacer les correspondances dans ces fichiers :
+%1</translation>
     </message>
 </context>
 <context>

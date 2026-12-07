@@ -23,30 +23,26 @@ def check_tools(executable):
 
 
 def check_plugins(plugins, resources):
-    retired = (
-        "liteide_smoke", "golangcode", "golangpresent", "bookmarks", "fakevimedit", "filebrowser", "golangpackage", "golangtool",
-        "golangplay", "golanglint", "golangast", "rustedit", "liteenv", "gdbdebugger", "makefileproject", "profileproject", "qsqleditor",
-    )
-    names = {name + suffix for name in retired for suffix in ("", "d", "_debug")}
-    found = []
-    for plugin in plugins.iterdir():
-        name = plugin.name.lower().split(".", 1)[0]
-        if name.startswith("lib"):
-            name = name[3:]
-        if name in names:
-            found.append(plugin.name)
-    if found:
-        raise SystemExit("Retired LiteIDE plugins in the archive: " + ", ".join(sorted(found)))
-    if any((resources / "liteapp" / "qrc" / theme / "bookmarks").exists() for theme in ("default", "gray")):
-        raise SystemExit("Archive includes retired bookmark icons")
-    for retired_file in ("liteapp/mimetype/qsqleditor.xml", "packages/go/godoc/finddoc.html", "liteapp/config/go-tools.ini",
-                         "liteapp/template/goslide", "liteapp/template/goarticle"):
-        if (resources / retired_file).exists():
-            raise SystemExit(f"Archive includes retired resource: {retired_file}")
-    present_assets = resources / "packages" / "gopresent"
-    present_icons = (resources / "liteapp" / "qrc" / theme / "golangpresent" for theme in ("default", "gray"))
-    if present_assets.exists() or any(path.exists() for path in present_icons):
-        raise SystemExit("Archive includes retired presentation resources")
+    repo = Path(__file__).resolve().parents[2]
+    manifest = repo / "liteidex" / "src" / "plugins" / "components.list"
+    prefix = "" if sys.platform == "win32" else "lib"
+    suffix = {"win32": ".dll", "darwin": ".dylib"}.get(sys.platform, ".so")
+    components = manifest.read_text(encoding="utf-8").split()
+    if not components:
+        raise SystemExit("The LiteIDE component list is empty")
+    expected = {prefix + name + suffix for name in components}
+    packaged = {plugin.name for plugin in plugins.iterdir() if plugin.is_file() and plugin.suffix.lower() == suffix}
+    if expected - packaged:
+        raise SystemExit("Missing LiteIDE components in the archive: " + ", ".join(sorted(expected - packaged)))
+    if packaged - expected:
+        raise SystemExit("Unexpected LiteIDE components in the archive: " + ", ".join(sorted(packaged - expected)))
+    retired = repo / "scripts" / "retired-resources.list"
+    for name in retired.read_text(encoding="utf-8").splitlines():
+        if not name:
+            continue
+        path = resources / name
+        if path.exists() or path.is_symlink():
+            raise SystemExit(f"Archive includes retired resource: {name}")
 
 
 def unpack(archive, directory):
@@ -118,7 +114,9 @@ def create_fixture(directory):
         encoding="utf-8",
     )
     (project / "main.go").write_text(
-        'package main\nimport "os"\nimport "smoke.test/library"\nfunc main(){\n'
+        'package main\nimport ("os"; "time")\nimport "smoke.test/library"\nfunc main(){\n'
+        'if os.Remove("pause next run") == nil {'
+        ' if err := os.WriteFile("run paused", nil, 0600); err != nil { panic(err) }; time.Sleep(30*time.Second) };'
         'if err := os.WriteFile("run result 🚀.txt", []byte(value()+library.Définition中文()), 0600);'
         ' err != nil { panic(err) }\n}\n',
         encoding="utf-8",
@@ -135,6 +133,9 @@ def create_fixture(directory):
         ("gb18030.txt", "gb18030", b""),
     ):
         (project / filename).write_bytes(bom + encoding_text.encode(encoding))
+    (project / "latin1.html").write_bytes(
+        b'<meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">\r\n<p>caf\xe9</p>\r\n'
+    )
 
     (project / "selected_test.go").write_text(
         'package main\nimport "testing"\nfunc TestSelected(t *testing.T) { recordTest("selected") }\n',
@@ -216,7 +217,7 @@ def run_ide(launcher, settings_scope, project, report, env, label, expect_gopls,
                     project_arg = Path(buffer.value)
             if project_arg == project:
                 print("Skipping Windows 8.3 path smoke test: no distinct short name available", flush=True)
-                return
+                return False
         print(f"Opening the Windows Go fixture via its {'short' if use_short_path else 'long'} path", flush=True)
     result = subprocess.run(
         [str(launcher), settings_scope, str(project_arg / "main.go")],
@@ -236,6 +237,7 @@ def run_ide(launcher, settings_scope, project, report, env, label, expect_gopls,
         if result.stdout:
             print(result.stdout, file=sys.stderr)
         raise SystemExit(f"LiteIDE smoke test failed for {label} (exit {result.returncode}): {status}")
+    return True
 
 
 def run(archive, plugin, directory, *, verify_release=False):
@@ -295,6 +297,10 @@ def run(archive, plugin, directory, *, verify_release=False):
             )
         env.pop("QT_PLUGIN_PATH", None)
     elif sys.platform.startswith("linux"):
+        if verify_release:
+            # The CI Qt SDK takes precedence over the archive's ELF RUNPATH.
+            for name in ("LD_LIBRARY_PATH", "QT_PLUGIN_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH"):
+                env.pop(name, None)
         env["XDG_DATA_HOME"] = str(directory / "ide-data")
         if not env.get("DISPLAY"):
             env.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -335,8 +341,13 @@ def run(archive, plugin, directory, *, verify_release=False):
         elif is_appimage:
             case_env.update(APPDIR=str(launcher.parent), APPIMAGE=str(archive), OWD=str(project))
         (settings_dir / "liteide.ini").write_text(case_settings, encoding="utf-8")
-        run_ide(case_launcher, settings_scope, project, case / "smoke result.txt", case_env, label, expect_gopls,
-                use_short_path=label == "Windows 8.3 path")
+        short_path_case = label == "Windows 8.3 path"
+        ran = run_ide(case_launcher, settings_scope, project, case / "smoke result.txt", case_env, label, expect_gopls,
+                      use_short_path=short_path_case)
+        if verify_release and short_path_case and (summary_path := os.environ.get("GITHUB_STEP_SUMMARY")):
+            outcome = "passed" if ran else "skipped (no distinct short name available)"
+            with Path(summary_path).open("a", encoding="utf-8") as summary:
+                print(f"- Windows 8.3 path smoke test {outcome}.", file=summary)
         if label == "fresh installation":
             check_terminal_helper(executable, project)
     if verify_release:

@@ -27,6 +27,7 @@
 #include <QPlainTextEdit>
 #include <QTextBlock>
 #include <QRegularExpression>
+#include <QTimer>
 #include "liteeditorapi/liteeditorapi.h"
 #include "qtc_texteditor/autocompleter.h"
 #include "qtc_texteditor/basetextblockselection.h"
@@ -316,8 +317,8 @@ protected slots:
     void stopUplinkTimer();
 private:
     // Update selections or find marks.
-    void updateFindOrSelectionMark(LiteApi::EditorNaviagteType type);
-    bool checkFindOrSelectionMark(LiteApi::EditorNaviagteType type) const;
+    void scheduleSearchMarks();
+    void updateSearchMarks();
     bool checkFindOrSelectionMarkBlock(const QTextBlock &block,
                          LiteApi::EditorNaviagteType type, QTextCursor &cur) const;
 protected:
@@ -336,6 +337,9 @@ protected:
     QColor  m_visualizeWhitespaceForeground;
     QRegularExpression m_selectionExpression;
     QRegularExpression m_findExpression;
+    QTimer m_searchMarkTimer;
+    QTextBlock m_nextSearchMarkBlock;
+    bool m_searchMarkBatchActive = false;
     bool m_findWholeWords = false;
     LiteApi::Link       m_currentLink;
     QString m_mimeType;

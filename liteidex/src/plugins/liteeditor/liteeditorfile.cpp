@@ -25,6 +25,7 @@
 #include <QRegularExpression>
 #include "liteeditor_global.h"
 #include "editorutil/checkdata.h"
+#include "fileutil/atomicfile.h"
 #include <QFile>
 #include <QTextDocument>
 #include <QTextCodec>
@@ -87,10 +88,6 @@ bool LiteEditorFile::isBinary() const
 
 bool LiteEditorFile::saveText(const QString &fileName, const QString &text)
 {
-    QFile file(fileName);
-    if (!file.open(QFile::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
     QString saveText = text;
     if (m_lineTerminatorMode == CRLFLineTerminator) {
         saveText.replace(QLatin1Char('\n'), QLatin1String("\r\n"));
@@ -103,10 +100,17 @@ bool LiteEditorFile::saveText(const QString &fileName, const QString &text)
     } else if (m_codec->name() == "UTF-8") {
         data = saveText.toUtf8();
     } else {
+        if (!m_codec->canEncode(saveText)) {
+            m_liteApp->appendLog("LiteEditor", QString("Cannot save %1. Some characters cannot be encoded as %2.")
+                                                    .arg(fileName, textCodec()), true);
+            return false;
+        }
         data = m_codec->fromUnicode(saveText);
     }
-    if (file.write(data) != data.size() || !file.flush()) {
-        m_liteApp->appendLog("LiteEditor",QString("write file %1 false, %2").arg(fileName).arg(file.errorString()),true);
+
+    const QString error = FileUtil::writeFileAtomically(fileName, data);
+    if (!error.isEmpty()) {
+        m_liteApp->appendLog("LiteEditor", QString("Cannot save %1: %2").arg(fileName, error), true);
         return false;
     }
     m_fileName = fileName;

@@ -27,18 +27,11 @@
 #include <liteapi/liteapi.h>
 #include "qtc_searchresult/searchresultwidget.h"
 
-class ReplaceDocument : public QObject
-{
-    Q_OBJECT
-public:
-    explicit ReplaceDocument(LiteApi::IApplication *app, QObject *parent = 0);
-    ~ReplaceDocument();
-    QList<Find::SearchResultItem> replace(const QString &fileName, const QString &text, const QList<Find::SearchResultItem> &items);
-protected:
-    QTextDocument* fileDocument(const QString &fileName, QTextCursor &cursor, bool &crlf);
-    LiteApi::IApplication *m_liteApp;
-    QTextDocument *m_document;
-    QTextCursor    cursor;
-};
+namespace Find {
 
-#endif // REPLACEDOCUMENT_H
+bool replaceInDocument(LiteApi::IApplication *app, const QString &fileName, const QString &text,
+                       QList<SearchResultItem> &items);
+
+}
+
+#endif

@@ -4,6 +4,7 @@
 #include "assistantconversation.h"
 #include <QJsonArray>
 #include <QPointer>
+#include <QSet>
 #include <QWidget>
 
 class AssistantModelPicker;
@@ -19,6 +20,7 @@ class QLabel;
 class QMessageBox;
 class QPlainTextEdit;
 class QPushButton;
+template<class T> class QFutureWatcher;
 
 class AssistantPanel : public QWidget
 {
@@ -32,6 +34,7 @@ private:
     void updateControls();
     void applyChatFont();
     void resetConnection();
+    void startConnection(const QString &key = {});
     void disconnected(const QString &error);
     void initializeConnection(const QString &version);
     void loadModels(const QString &cursor = {});
@@ -42,8 +45,14 @@ private:
     bool discardDraft();
     void buildSessionList(QVBoxLayout *layout);
     void listSessions(const QString &cursor = {});
-    void resumeSession(const QString &id, const QString &cwd);
-    void restoreTurns(const QJsonArray &turns);
+    void resumeSession(const QString &id, const QString &cwd, bool paginated);
+    void resetHistoryPages();
+    void loadOlderTurns();
+    void prependTurns(const QJsonArray &turns);
+    QJsonArray takeRecentTurns();
+    void restoreTurns(const QJsonArray &turns, bool resuming);
+    void finishSessionResume();
+    void replayNotifications();
     void loadSessionTurns(const QString &cursor = {});
     void showTranscript();
     QString workspace() const;
@@ -52,10 +61,12 @@ private:
     void interrupt();
     void login();
     void notify(const QString &method, const QJsonObject &params);
+    void renderItem(const QJsonObject &item, bool completed, bool historical = false);
     void approval(const QJsonValue &id, const QString &method, const QJsonObject &params);
     void showError(const QString &text);
     bool deepSeek() const;
     AssistantSettings *m_settings;
+    QFutureWatcher<QString> *m_keyLookup = nullptr;
     CodexClient m_client;
     AssistantConversation m_conversation;
     AssistantModelPicker *m_picker;
@@ -67,6 +78,11 @@ private:
     QPushButton *m_more;
     QString m_sessionCursor, m_listWorkspace;
     int m_listGeneration = 0;
+    int m_historyGeneration = 0;
+    bool m_loadingHistory = false;
+    QString m_historyCursor;
+    QJsonArray m_bufferedHistory;
+    QSet<QString> m_loadedHistoryTurns;
     QPushButton *m_connect, *m_login, *m_send, *m_stop, *m_diff;
     QLabel *m_status;
     AssistantTranscript *m_history;

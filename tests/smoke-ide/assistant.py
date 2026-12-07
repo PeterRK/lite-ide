@@ -5,9 +5,11 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 
 def fixture():
@@ -17,6 +19,7 @@ def fixture():
     assert sys.argv[1] == "app-server"
     deep = 'model_provider="liteide_deepseek"' in sys.argv
     login = 'model_provider="openai"' in sys.argv
+    short_history = os.getenv("LITEIDE_ASSISTANT_SHORT_HISTORY") == "1"
     trace = Path(os.environ["LITEIDE_ASSISTANT_TRACE"])
 
     def log(value):
@@ -36,7 +39,11 @@ def fixture():
         log({"startupFailure": True})
         print("test initialization failure", file=sys.stderr)
         sys.exit(42)
-    log({"start": sys.argv[1:], "keyPresent": os.getenv("DEEPSEEK_API_KEY") == "test-session-key"})
+    slow_stop = not (deep or login) and Path.cwd().name == "Go project"
+    if slow_stop:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    log({"start": sys.argv[1:], "cwd": str(Path.cwd()),
+         "keyPresent": os.getenv("DEEPSEEK_API_KEY") == "test-session-key"})
     active_thread = "thread"
     for line in sys.stdin:
         message = json.loads(line)
@@ -102,23 +109,51 @@ def fixture():
                 result = {"data": [{"id": "previous" if older else "unavailable",
                                     "name": "Go 模块依赖检查" if older else "项目构建与测试",
                                     "preview": "Check module dependencies" if older else "Review project build",
-                                    "modelProvider": provider, "cwd": str(Path.cwd()), "updatedAt": 1670000000}],
+                                    "modelProvider": provider, "cwd": str(Path.cwd()), "updatedAt": 1670000000,
+                                    "historyMode": "paginated"}],
                           "nextCursor": None if older else "older"}
         elif method == "thread/resume":
             assert message["params"]["modelProvider"] == "openai"
+            assert message["params"]["excludeTurns"]
             if message["params"]["threadId"] == "unavailable":
                 send({"id": message["id"], "error": {"code": -32000, "message": "history fixture error"}})
                 continue
             active_thread = message["params"]["threadId"]
+            event("item/agentMessage/delta", turnId="resuming-turn", itemId="live", delta="resuming ")
             result = {"thread": {"id": active_thread, "historyMode": "paginated"}, "cwd": str(Path.cwd()),
                       "model": "gpt-test", "modelProvider": "openai", "reasoningEffort": "high",
                       "approvalsReviewer": "user", "approvalPolicy": "untrusted"}
         elif method == "thread/turns/list":
-            assert message["params"]["threadId"] == "previous" and message["params"]["itemsView"] == "full"
-            last = message["params"].get("cursor") == "next"
-            item = {"id": "answer", "type": "agentMessage", "text": "restored answer"} if last else {
-                "id": "question", "type": "userMessage", "content": [{"type": "text", "text": "restored question"}]}
-            result = {"data": [{"status": "completed", "items": [item]}], "nextCursor": None if last else "next"}
+            assert message["params"]["threadId"] == "previous"
+            assert message["params"]["itemsView"] == "full" and message["params"]["sortDirection"] == "desc"
+            assert message["params"]["limit"] == 30
+            cursor = message["params"].get("cursor")
+            if cursor is None:
+                event("item/agentMessage/delta", turnId="previous-turn", itemId="live", delta="stale delta")
+                event("item/completed", turnId="resuming-turn",
+                      item={"id": "live", "type": "agentMessage", "text": "resuming reply"})
+                event("turn/completed", turn={"id": "resuming-turn", "status": "completed"})
+                result = {"data": [
+                    {"id": "resuming-turn", "status": "inProgress",
+                     "items": [{"id": "live", "type": "agentMessage", "text": "resuming "}]},
+                    {"id": "previous-turn", "status": "completed",
+                     "items": [{"id": "question", "type": "userMessage",
+                                "content": [{"type": "text", "text": "restored question"}]},
+                               {"id": "answer", "type": "agentMessage",
+                                "text": "restored answer\n\n" + "History paragraph.\n\n" * (0 if short_history else 40)}]},
+                ], "nextCursor": "older-turns"}
+            else:
+                assert cursor == "older-turns"
+                result = {"data": [
+                    {"id": "previous-turn", "status": "completed",
+                     "items": [{"id": "overlap", "type": "agentMessage", "text": "duplicate page turn"}]},
+                    {"id": "oldest-turn", "status": "completed",
+                     "items": [{"id": "oldest", "type": "agentMessage", "text": "older history\n\n" + "Earlier paragraph.\n\n" * 12}]},
+                ]}
+                send({"id": message["id"], "result": result})
+                event("item/agentMessage/delta", turnId="turn", itemId="continued", delta="reply")
+                complete()
+                continue
         elif method == "thread/start":
             assert Path(message["params"]["cwd"]) == Path.cwd()
             result = {"thread": {"id": "thread"}, "approvalsReviewer": "user", "approvalPolicy": "untrusted"}
@@ -132,8 +167,7 @@ def fixture():
             raise AssertionError(method)
         if method == "turn/start" and message["params"]["input"][0].get("text") == "continue":
             assert message["params"]["threadId"] == "previous"
-            event("item/completed", item={"id": "continued", "type": "agentMessage", "text": "continued reply"})
-            complete()
+            event("item/agentMessage/delta", turnId="turn", itemId="continued", delta="continued ")
             send({"id": message["id"], "result": result})
             continue
         send({"id": message["id"], "result": result})
@@ -158,6 +192,11 @@ def fixture():
                 complete()
         if method == "turn/interrupt":
             complete()
+    if slow_stop:
+        log({"slowStop": str(Path.cwd())})
+        send({"id": "obsolete-approval", "method": "item/commandExecution/requestApproval",
+              "params": {"threadId": active_thread, "command": "obsolete approval"}})
+        time.sleep(1.5)
 
 
 def run(installation, plugin, tmp):
@@ -170,6 +209,9 @@ def run(installation, plugin, tmp):
     exe = tmp / "codex-test"
     shutil.copy2(__file__, exe)
     exe.chmod(0o700)
+    credentials = tmp / "secret-tool"
+    shutil.copy2(__file__, credentials)
+    credentials.chmod(0o700)
     config = root / "share/liteide/liteapp/config/liteide.ini"
     config.parent.mkdir(parents=True, exist_ok=True)
     locale = os.environ.get("LITEIDE_ASSISTANT_LOCALE", "en_US")
@@ -196,13 +238,19 @@ def run(installation, plugin, tmp):
     env.update(QT_QPA_PLATFORM="offscreen", HOME=str(tmp), CODEX_HOME=str(codex), XDG_DATA_HOME=str(tmp / "data"),
                LITEIDE_ASSISTANT_FIXTURE=str(exe), LITEIDE_ASSISTANT_TRACE=str(trace),
                LITEIDE_SMOKE_RESULT=str(report), LITEIDE_SMOKE_WELCOME=str(original), GOPROXY="off")
+    env["PATH"] = str(tmp) + os.pathsep + env["PATH"]
     result = subprocess.run([root / "bin/liteide", "--local-setting", project / "main.go"], env=env, cwd=project,
                             capture_output=True, text=True, timeout=100)
     status = report.read_text() if report.exists() else "no test report"
     assert result.returncode == 0 and status.strip() == "passed", (status, result.stderr[-2400:])
     rows = [json.loads(line) for line in trace.read_text().splitlines()]
     starts = [r for r in rows if "start" in r]
-    assert [r["keyPresent"] for r in starts] == [False, False, False, True, False], starts
+    assert [r["keyPresent"] for r in starts] == [False, False, False, False, True, False], starts
+    assert [Path(r["cwd"]) for r in starts] == [project, other, project, project, project, project], starts
+    assert [r["credentialLookup"] for r in rows if "credentialLookup" in r] == ["started", "finished"] * 2
+    assert [r["params"].get("cursor") for r in rows if r.get("method") == "thread/turns/list"] == [None, "older-turns"]
+    assert any(r.get("slowStop") == str(project) for r in rows)
+    assert not any(r.get("id") == "obsolete-approval" for r in rows)
     threads = [r["params"] for r in rows if r.get("method") == "thread/start"]
     assert [Path(t["cwd"]) for t in threads] == [project, other, project]
     turns = [r["params"] for r in rows if r.get("method") == "turn/start"]
@@ -231,7 +279,16 @@ def run(installation, plugin, tmp):
 
 
 if __name__ == "__main__":
-    if "LITEIDE_ASSISTANT_TRACE" in os.environ:
+    if Path(sys.argv[0]).name == "secret-tool":
+        assert sys.argv[1:] == ["lookup", "application", "LiteIDE", "provider", "DeepSeek"]
+        trace = Path(os.environ["LITEIDE_ASSISTANT_TRACE"])
+        with trace.open("a") as file:
+            print(json.dumps({"credentialLookup": "started"}), file=file)
+        time.sleep(1.1)
+        with trace.open("a") as file:
+            print(json.dumps({"credentialLookup": "finished"}), file=file)
+        print("test-session-key")
+    elif "LITEIDE_ASSISTANT_TRACE" in os.environ:
         fixture()
     else:
         with tempfile.TemporaryDirectory(prefix="liteide-ai-") as directory:

@@ -15,6 +15,11 @@ CodexClient::CodexClient(QObject *parent) : QObject(parent)
 CodexClient::~CodexClient()
 {
     stop();
+    if (m_stopping) {
+        m_stopping->disconnect(this);
+        m_stopping->kill();
+        m_stopping->waitForFinished(500);
+    }
 }
 
 void CodexClient::launch(QProcess *process, const QString &program, QStringList arguments)
@@ -41,10 +46,20 @@ void CodexClient::launch(QProcess *process, const QString &program, QStringList 
 void CodexClient::start(const QString &program, const QStringList &arguments, const QProcessEnvironment &environment, const QString &workspace)
 {
     stop();
+    m_pendingLaunch = Launch{program, arguments, environment, workspace};
+    launchPending();
+}
+
+void CodexClient::launchPending()
+{
+    if (m_stopping || !m_pendingLaunch) return;
+    const auto launchInfo = std::move(*m_pendingLaunch);
+    m_pendingLaunch.reset();
+
     auto *process = new QProcess(this);
     m_process = process;
-    process->setProcessEnvironment(environment);
-    process->setWorkingDirectory(workspace.isEmpty() ? QDir::homePath() : workspace);
+    process->setProcessEnvironment(launchInfo.environment);
+    process->setWorkingDirectory(launchInfo.workspace.isEmpty() ? QDir::homePath() : launchInfo.workspace);
     connect(process, &QProcess::readyReadStandardError, this, [this, process] {
         const auto chunk = process->readAllStandardError();
         if (m_timeout.isActive())
@@ -63,32 +78,48 @@ void CodexClient::start(const QString &program, const QStringList &arguments, co
             emit ready(result.value("userAgent").toString());
         });
     });
-    connect(process, &QProcess::readyReadStandardOutput, this, &CodexClient::readMessages);
+    connect(process, &QProcess::readyReadStandardOutput, this, [this, process] { readMessages(process); });
     connect(process, &QProcess::errorOccurred, this, [this, process] { fail(process->errorString()); });
     connect(process, &QProcess::finished, this, [this](int code) { fail(tr("Codex exited (%1).").arg(code)); });
     m_timeout.start(15000);
-    launch(process, program, arguments);
+    launch(process, launchInfo.program, launchInfo.arguments);
 }
 
 void CodexClient::stop()
 {
     m_timeout.stop();
-    if (m_process) {
-        m_process->disconnect(this);
-        m_process->closeWriteChannel();
-        if (m_process->state() != QProcess::NotRunning && !m_process->waitForFinished(200)) {
-            m_process->terminate();
-            if (!m_process->waitForFinished(300)) {
-                m_process->kill();
-                m_process->waitForFinished(1000);
-            }
-        }
-        m_process->deleteLater();
-        m_process = nullptr;
-    }
+    m_pendingLaunch.reset();
     m_buffer.clear();
     m_startupError.clear();
     m_pending.clear();
+
+    auto *process = std::exchange(m_process, nullptr);
+    if (!process) return;
+    process->disconnect(this);
+    if (process->state() == QProcess::NotRunning) {
+        process->deleteLater();
+        return;
+    }
+
+    m_stopping = process;
+    connect(process, &QProcess::finished, this, [this, process] { finishStopping(process); });
+    connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) finishStopping(process);
+    });
+    process->closeWriteChannel();
+    QTimer::singleShot(200, process, [process] {
+        if (process->state() == QProcess::NotRunning) return;
+        QTimer::singleShot(300, process, [process] { process->kill(); });
+        process->terminate();
+    });
+}
+
+void CodexClient::finishStopping(QProcess *process)
+{
+    if (process != m_stopping) return;
+    m_stopping = nullptr;
+    process->deleteLater();
+    launchPending();
 }
 
 void CodexClient::fail(const QString &reason)
@@ -114,11 +145,13 @@ void CodexClient::send(const QJsonObject &message)
 
 void CodexClient::request(const QString &method, const QJsonObject &params, Reply reply)
 {
+    auto *process = m_process;
+    if (!process) return;
     const int id = ++m_sequence;
     m_pending.insert(id, std::move(reply));
     send({{"id", id}, {"method", method}, {"params", params}});
-    QTimer::singleShot(30000, this, [this, id, method] {
-        if (m_pending.contains(id))
+    QTimer::singleShot(30000, process, [this, process, id, method] {
+        if (process == m_process && m_pending.contains(id))
             fail(tr("Codex timed out during %1.").arg(method));
     });
 }
@@ -128,9 +161,9 @@ void CodexClient::answer(const QJsonValue &id, const QJsonObject &result)
     send({{"id", id}, {"result", result}});
 }
 
-void CodexClient::readMessages()
+void CodexClient::readMessages(QProcess *source)
 {
-    auto *source = m_process;
+    if (source != m_process) return;
     m_buffer += source->readAllStandardOutput();
     qsizetype begin = 0;
     while (source == m_process) {

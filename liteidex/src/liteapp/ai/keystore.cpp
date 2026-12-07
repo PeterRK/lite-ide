@@ -1,5 +1,8 @@
 #include "keystore.h"
 
+#include <QPromise>
+#include <QThreadPool>
+
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
 #include <wincred.h>
@@ -14,7 +17,7 @@ namespace AssistantKeyStore {
 
 #ifdef Q_OS_WIN
 static wchar_t target[] = L"LiteIDE/DeepSeek";
-QString read()
+static QString read()
 {
     PCREDENTIALW data = nullptr;
     if (!CredReadW(target, CRED_TYPE_GENERIC, 0, &data))
@@ -38,7 +41,7 @@ bool save(const QString &key)
 #elif defined(Q_OS_MACOS)
 static const char service[] = "LiteIDE";
 static const char account[] = "DeepSeek";
-QString read()
+static QString read()
 {
     UInt32 length = 0;
     void *bytes = nullptr;
@@ -84,7 +87,7 @@ static bool secretTool(QStringList arguments, const QByteArray &input, QByteArra
     return true;
 }
 
-QString read()
+static QString read()
 {
     QByteArray key;
     secretTool({"lookup"}, {}, &key);
@@ -96,4 +99,16 @@ bool save(const QString &key)
     return secretTool({"store", "--label=LiteIDE DeepSeek API"}, key.toUtf8(), nullptr);
 }
 #endif
+
+QFuture<QString> readAsync()
+{
+    QPromise<QString> promise;
+    auto future = promise.future();
+    QThreadPool::globalInstance()->start([promise = std::move(promise)]() mutable {
+        promise.start();
+        if (!promise.isCanceled()) promise.addResult(read());
+        promise.finish();
+    });
+    return future;
+}
 }

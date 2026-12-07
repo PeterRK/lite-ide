@@ -1,15 +1,21 @@
 #include "assistanttranscript.h"
 
 #include <QAbstractTextDocumentLayout>
+#include <QCoreApplication>
 #include <QEvent>
+#include <QKeyEvent>
 #include <QLabel>
+#include <QScopedValueRollback>
 #include <QTextBlock>
 #include <QScrollBar>
 #include <QTextBrowser>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <QWheelEvent>
 #include <QtMath>
+#include <algorithm>
+#include <utility>
 
 namespace {
 QColor blend(const QColor &background, const QColor &foreground, int percent)
@@ -45,7 +51,8 @@ void styleMarkdown(QTextDocument *document, const QPalette &colors)
 class MessageView : public QTextBrowser
 {
 public:
-    explicit MessageView(QWidget *parent) : QTextBrowser(parent)
+    MessageView(QWidget *parent, QWidget *scrollViewport)
+        : QTextBrowser(parent), m_scrollViewport(scrollViewport)
     {
         setFrameShape(QFrame::NoFrame);
         setOpenLinks(false);
@@ -59,6 +66,21 @@ public:
                 this, [this](const QSizeF &size) { setFixedHeight(qCeil(size.height())); });
     }
 protected:
+    void wheelEvent(QWheelEvent *event) override
+    {
+        if (event->modifiers().testFlag(Qt::ControlModifier)) {
+            QTextBrowser::wheelEvent(event);
+            return;
+        }
+        // Message documents are sized to their contents, so the transcript owns scrolling.
+        const auto global = event->globalPosition();
+        QWheelEvent scroll(m_scrollViewport->mapFromGlobal(global), global, event->pixelDelta(),
+                           event->angleDelta(), event->buttons(), event->modifiers(), event->phase(),
+                           event->inverted(), event->source(), event->pointingDevice());
+        QCoreApplication::sendEvent(m_scrollViewport, &scroll);
+        event->accept();
+    }
+
     void changeEvent(QEvent *event) override
     {
         QTextBrowser::changeEvent(event);
@@ -68,6 +90,8 @@ protected:
     }
     // Rendering a reply must never fetch embedded images or local resources.
     QVariant loadResource(int, const QUrl &) override { return {}; }
+private:
+    QWidget *m_scrollViewport;
 };
 }
 
@@ -83,17 +107,79 @@ AssistantTranscript::AssistantTranscript(QWidget *parent) : QScrollArea(parent),
     m_layout->setContentsMargins(6, 6, 6, 6);
     m_layout->setSpacing(8);
     setWidget(m_page);
+    m_restoreScroll = new QTimer(this);
+    m_restoreScroll->setSingleShot(true);
     auto *scroll = verticalScrollBar();
-    connect(scroll, &QScrollBar::rangeChanged, this, [scroll, lastMax = 0](int, int maximum) mutable {
+    connect(m_restoreScroll, &QTimer::timeout, this, [this, scroll] {
+        if (m_scrollAnchor) {
+            m_layout->activate();
+            scroll->setValue(scroll->value() + m_scrollAnchor->mapTo(viewport(), QPoint()).y() - m_anchorY);
+        }
+        m_prepending = false;
+    });
+    connect(scroll, &QScrollBar::rangeChanged, this, [this, scroll, lastMax = 0](int, int maximum) mutable {
         const bool follow = scroll->value() >= lastMax - 1;
         lastMax = maximum;
-        if (follow) scroll->setValue(maximum);
+        if (m_scrollAnchor) m_restoreScroll->start(0);
+        else if (follow && !m_prepending) scroll->setValue(maximum);
+    });
+    connect(scroll, &QScrollBar::actionTriggered, this, [this, scroll](int action) {
+        if (m_handlingWheel) return;
+        clearScrollAnchor();
+        if (action == QAbstractSlider::SliderSingleStepSub || action == QAbstractSlider::SliderPageStepSub ||
+            action == QAbstractSlider::SliderToMinimum ||
+            (action == QAbstractSlider::SliderMove && scroll->isSliderDown()))
+            QTimer::singleShot(0, this, [this] { requestOlderHistoryAtTop(); });
     });
     m_render = new QTimer(this);
     m_render->setSingleShot(true);
     m_render->setInterval(60);
     connect(m_render, &QTimer::timeout, this, &AssistantTranscript::renderPending);
     syncTheme();
+}
+
+bool AssistantTranscript::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_scrollAnchor && event->type() == QEvent::Move)
+        m_restoreScroll->start(0);
+    return QScrollArea::eventFilter(watched, event);
+}
+
+void AssistantTranscript::clearScrollAnchor()
+{
+    if (m_scrollAnchor) m_scrollAnchor->removeEventFilter(this);
+    m_scrollAnchor.clear();
+}
+
+void AssistantTranscript::wheelEvent(QWheelEvent *event)
+{
+    clearScrollAnchor();
+    // Qt also emits scrollbar actions for wheel events. Use only the wheel delta for those.
+    const QScopedValueRollback wheel(m_handlingWheel, true);
+    QScrollArea::wheelEvent(event);
+    const int dy = event->pixelDelta().isNull() ? event->angleDelta().y() : event->pixelDelta().y();
+    if (dy > 0 && !event->modifiers().testFlag(Qt::ControlModifier) && requestOlderHistoryAtTop())
+        event->accept();
+}
+
+void AssistantTranscript::keyPressEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Up || event->key() == Qt::Key_PageUp || event->key() == Qt::Key_Home) {
+        clearScrollAnchor();
+        if (requestOlderHistoryAtTop()) {
+            event->accept();
+            return;
+        }
+    }
+    QScrollArea::keyPressEvent(event);
+}
+
+bool AssistantTranscript::requestOlderHistoryAtTop()
+{
+    const auto *scroll = verticalScrollBar();
+    if (!m_canLoadOlder || m_prepending || scroll->value() != scroll->minimum()) return false;
+    emit olderHistoryRequested();
+    return true;
 }
 
 void AssistantTranscript::changeEvent(QEvent *event)
@@ -123,6 +209,10 @@ void AssistantTranscript::syncTheme()
 
 void AssistantTranscript::clear()
 {
+    m_restoreScroll->stop();
+    clearScrollAnchor();
+    m_prepending = false;
+    setCanLoadOlderHistory(false);
     finishTurn();
     while (auto *item = m_layout->takeAt(0)) {
         delete item->widget();
@@ -130,9 +220,46 @@ void AssistantTranscript::clear()
     }
 }
 
+void AssistantTranscript::setCanLoadOlderHistory(bool available)
+{
+    m_canLoadOlder = available;
+}
+
+void AssistantTranscript::prependHistory(const std::function<void()> &render)
+{
+    clearScrollAnchor();
+    auto *firstItem = m_layout->itemAt(0);
+    m_scrollAnchor = firstItem ? firstItem->widget() : nullptr;
+    if (m_scrollAnchor) {
+        m_anchorY = m_scrollAnchor->mapTo(viewport(), QPoint()).y();
+        m_scrollAnchor->installEventFilter(this);
+    }
+    m_prepending = true;
+
+    // Use separate item indexes so paging does not replace the views for a live turn.
+    auto *page = new QWidget(m_page);
+    auto *olderLayout = new QVBoxLayout(page);
+    olderLayout->setContentsMargins(0, 0, 0, 0);
+    olderLayout->setSpacing(m_layout->spacing());
+    auto *currentLayout = std::exchange(m_layout, olderLayout);
+    auto replies = std::exchange(m_replies, {});
+    auto activities = std::exchange(m_activities, {});
+    render();
+    finishTurn();
+    m_replies = std::move(replies);
+    m_activities = std::move(activities);
+    m_layout = currentLayout;
+    if (olderLayout->count()) m_layout->insertWidget(0, page);
+    else delete page;
+    if (std::any_of(m_replies.cbegin(), m_replies.cend(), [](const Reply &reply) { return reply.dirty; }))
+        m_render->start();
+
+    m_restoreScroll->start(0);
+}
+
 QTextBrowser *AssistantTranscript::newTextView()
 {
-    auto *view = new MessageView(m_page);
+    auto *view = new MessageView(m_page, viewport());
     connect(view, &QTextBrowser::anchorClicked, this, &AssistantTranscript::linkActivated);
     return view;
 }
@@ -213,14 +340,15 @@ void AssistantTranscript::activity(const QString &id, const QString &title, cons
         toggle->setCheckable(true);
         toggle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
         layout->addWidget(toggle);
-        auto *output = newTextView();
-        output->setObjectName("assistantToolOutput");
-        layout->addWidget(output);
-        output->hide();
-        connect(toggle, &QToolButton::toggled, output, [toggle, output](bool open) {
+        connect(toggle, &QToolButton::toggled, row, [this, toggle, layout, output = static_cast<QTextBrowser *>(nullptr)](bool open) mutable {
             toggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
+            if (open && !output) {
+                output = newTextView();
+                output->setObjectName("assistantToolOutput");
+                layout->addWidget(output);
+            }
             if (open) output->setPlainText(toggle->property("detail").toString());
-            output->setVisible(open);
+            if (output) output->setVisible(open);
         });
         m_layout->addWidget(row);
         m_activities.insert(id, toggle);

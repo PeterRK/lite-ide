@@ -3,6 +3,7 @@
 #include "assistantsettings.h"
 #include "assistantattachments.h"
 #include "assistanttranscript.h"
+#include "keystore.h"
 
 #include <QAbstractItemView>
 #include <QComboBox>
@@ -13,6 +14,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QFutureWatcher>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QMessageBox>
@@ -183,6 +185,7 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
     actions->addStretch();
     buildSessionList(layout);
     m_history = new AssistantTranscript;
+    connect(m_history, &AssistantTranscript::olderHistoryRequested, this, &AssistantPanel::loadOlderTurns);
     connect(m_history, &AssistantTranscript::linkActivated, this, &AssistantPanel::openLink);
     layout->addWidget(m_history, 1);
 
@@ -311,6 +314,7 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
             if (!m_conversation.thread().isEmpty())
                 m_client.request("thread/unsubscribe", {{"threadId", m_conversation.thread()}}, {});
             m_conversation.setThread({});
+            resetHistoryPages();
             m_history->clear();
             m_lastDiff.clear();
             m_fileChanges.clear();
@@ -415,14 +419,21 @@ void AssistantPanel::updateControls()
 
 void AssistantPanel::resetConnection()
 {
+    if (auto *lookup = std::exchange(m_keyLookup, nullptr)) {
+        lookup->disconnect(this);
+        lookup->cancel();
+        lookup->deleteLater();
+    }
     m_client.stop();
     const auto approvals = m_approvals;
     for (auto dialog : approvals) {
-        if (dialog)
-            dialog->reject();
+        if (!dialog) continue;
+        dialog->disconnect(this);
+        dialog->reject();
     }
     m_approvals.clear();
     m_conversation.disconnect();
+    resetHistoryPages();
     ++m_listGeneration;
     m_sessionList->clear();
     m_sessions->hide();
@@ -482,12 +493,42 @@ void AssistantPanel::openConnection()
         updateControls();
         return;
     }
+    m_login->setEnabled(true);
+    m_conversation.beginConnection();
+    m_status->show();
+    m_status->setText(tr("Connecting to Codex…"));
+    updateControls();
+    if (m_providerOverride != "deepseek") {
+        startConnection();
+        return;
+    }
+    const QString key = m_settings->explicitApiKey();
+    if (!key.isEmpty()) {
+        startConnection(key);
+        return;
+    }
+
+    auto *lookup = new QFutureWatcher<QString>(this);
+    m_keyLookup = lookup;
+    connect(lookup, &QFutureWatcher<QString>::finished, this, [this, lookup] {
+        if (lookup != m_keyLookup) return;
+        m_keyLookup = nullptr;
+        const QString key = lookup->result();
+        lookup->deleteLater();
+        startConnection(key);
+    });
+    lookup->setFuture(AssistantKeyStore::readAsync());
+}
+
+void AssistantPanel::startConnection(const QString &key)
+{
     auto env = QProcessEnvironment::systemEnvironment();
     QStringList args{"app-server"};
     if (m_providerOverride == "deepseek") {
-        const QString key = m_settings->apiKey();
         if (key.isEmpty()) {
+            m_conversation.disconnect();
             showError(tr("Enter a DeepSeek API key in AI Assistant settings."));
+            updateControls();
             return;
         }
         env.insert("DEEPSEEK_API_KEY", key);
@@ -501,11 +542,6 @@ void AssistantPanel::openConnection()
     } else if (m_providerOverride == "chatgpt") {
         args << "-c" << "model_provider=\"openai\"";
     }
-    m_login->setEnabled(true);
-    m_conversation.beginConnection();
-    m_status->show();
-    m_status->setText(tr("Connecting to Codex…"));
-    updateControls();
     m_client.start(m_program, args, env, m_workspace);
 }
 
@@ -747,8 +783,7 @@ void AssistantPanel::startTurn(const QString &prompt)
             m_attachments->clear();
             if (m_prompt->toPlainText() == prompt) m_prompt->clear();
             m_conversation.acceptTurn(id);
-            for (const auto &event : m_conversation.takeNotifications())
-                notify(event.method, event.params);
+            replayNotifications();
         }
         updateControls();
     });
@@ -801,6 +836,12 @@ void AssistantPanel::openLink(const QUrl &url)
         m_settings->app->fileManager()->openEditor(file.absoluteFilePath());
 }
 
+void AssistantPanel::replayNotifications()
+{
+    for (const auto &event : m_conversation.takeNotifications())
+        notify(event.method, event.params);
+}
+
 void AssistantPanel::notify(const QString &method, const QJsonObject &params)
 {
     if (method == "account/login/completed") {
@@ -809,7 +850,7 @@ void AssistantPanel::notify(const QString &method, const QJsonObject &params)
         else { resetConnection(); openConnection(); }
         return;
     }
-    if (m_conversation.thread().isEmpty() || params.value("threadId") != m_conversation.thread())
+    if (!m_conversation.matchesThread(params.value("threadId").toString()))
         return;
     if (method != "serverRequest/resolved" && m_conversation.deferNotification(method, params))
         return;
@@ -826,20 +867,46 @@ void AssistantPanel::notify(const QString &method, const QJsonObject &params)
             }
         }
     }
-    const auto item = params.value("item").toObject();
-    const auto type = item.value("type").toString();
-    if (method == "item/agentMessage/delta") {
+    if (method == "turn/completed") {
+        const auto turn = params.value("turn").toObject();
+        if (turn.value("itemsView") == "full") {
+            for (const auto &item : turn.value("items").toArray())
+                renderItem(item.toObject(), true);
+        }
+        const QString error = turn.value("error").toObject().value("message").toString();
+        if (!error.isEmpty()) showError(error);
+        else m_status->hide();
+        m_history->finishTurn();
+        updateControls();
+    } else if (method == "error") {
+        const auto turn = params.value("turnId").toString();
+        if (turn.isEmpty() || m_conversation.acceptsTurnEvent(turn))
+            showError(params.value("error").toObject().value("message").toString());
+    } else if (!m_conversation.acceptsTurnEvent(params.value("turnId").toString())) {
+        return;
+    } else if (method == "item/agentMessage/delta") {
         m_history->assistantMessage(params.value("itemId").toString(), params.value("delta").toString(), false);
-    } else if (method == "item/completed" && type == "agentMessage") {
+    } else if (method == "item/started" || method == "item/completed") {
+        renderItem(params.value("item").toObject(), method == "item/completed");
+    } else if (method == "turn/diff/updated") {
+        m_lastDiff = params.value("diff").toString();
+        updateControls();
+    }
+}
+
+void AssistantPanel::renderItem(const QJsonObject &item, bool completed, bool historical)
+{
+    const auto type = item.value("type").toString();
+    if (type == "agentMessage" && completed) {
         m_history->assistantMessage(item.value("id").toString(), item.value("text").toString(), true);
-    } else if ((method == "item/started" || method == "item/completed") && type == "commandExecution") {
+    } else if (type == "commandExecution") {
         const auto command = item.value("command").toString();
         const auto output = item.value("aggregatedOutput").toString();
         const auto exitCode = item.value("exitCode");
         const QString title = exitCode.isDouble() && exitCode.toInt() != 0
                 ? tr("Exit %1 · %2").arg(exitCode.toInt()).arg(command) : command;
         m_history->activity(item.value("id").toString(), title, command + "\n" + output);
-    } else if ((method == "item/started" || method == "item/completed") && type == "fileChange") {
+    } else if (type == "fileChange") {
         QStringList files, changes;
         for (const auto &change : item.value("changes").toArray()) {
             const auto path = change.toObject().value("path").toString();
@@ -847,23 +914,11 @@ void AssistantPanel::notify(const QString &method, const QJsonObject &params)
             changes << path + "\n" + change.toObject().value("diff").toString();
         }
         const QString id = item.value("id").toString();
-        m_fileChanges.insert(id, changes.join('\n'));
-        if (method == "item/completed")
-            m_history->activity(id, files.join(", "), m_fileChanges.value(id));
-    } else if (method == "turn/diff/updated") {
-        m_lastDiff = params.value("diff").toString();
-        updateControls();
-    } else if (method == "turn/completed") {
-        const auto turn = params.value("turn").toObject();
-        const QString error = turn.value("error").toObject().value("message").toString();
-        if (!error.isEmpty()) showError(error);
-        else {
-            m_status->hide();
-        }
-        m_history->finishTurn();
-        updateControls();
-    } else if (method == "error") {
-        showError(params.value("error").toObject().value("message").toString());
+        const QString detail = changes.join('\n');
+        if (!historical)
+            m_fileChanges.insert(id, detail);
+        if (completed)
+            m_history->activity(id, files.join(", "), detail);
     }
 }
 

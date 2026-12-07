@@ -12,7 +12,7 @@ public:
     LiteApi::IOption *create(const QString &) override;
     static QString findCodex(const QString &path);
     QString program() const;
-    QString apiKey() const;
+    QString explicitApiKey() const;
     QFont chatFont() const;
     void detect(bool changedKey = false);
     LiteApi::IApplication *app;

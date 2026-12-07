@@ -237,12 +237,9 @@ QString AssistantSettings::program() const
     return findCodex(app->settings()->value(pathSetting).toString());
 }
 
-QString AssistantSettings::apiKey() const
+QString AssistantSettings::explicitApiKey() const
 {
-    if (!sessionKey.isEmpty())
-        return sessionKey;
-    auto key = qEnvironmentVariable("DEEPSEEK_API_KEY");
-    return key.isEmpty() ? AssistantKeyStore::read() : key;
+    return sessionKey.isEmpty() ? qEnvironmentVariable("DEEPSEEK_API_KEY") : sessionKey;
 }
 
 void AssistantSettings::detect(bool changedKey)

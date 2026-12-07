@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -24,19 +25,42 @@ public:
     void ready()
     {
         m_notifications.clear();
+        m_snapshotAt.clear();
+        m_resumingThread.clear();
         m_state = Ready;
     }
 
-    void resume() { m_state = Resuming; }
+    void resume(QString id)
+    {
+        m_resumingThread = std::move(id);
+        m_notifications.clear();
+        m_snapshotAt.clear();
+        m_state = Resuming;
+    }
+    void acceptResume()
+    {
+        m_thread = m_resumingThread;
+        m_turn.clear();
+    }
+    bool matchesThread(const QString &id) const
+    {
+        return !id.isEmpty() && id == (m_state == Resuming ? m_resumingThread : m_thread);
+    }
     void setThread(QString id)
     {
         m_thread = std::move(id);
         m_turn.clear();
         m_notifications.clear();
+        m_snapshotAt.clear();
     }
 
     void recordResumedTurn(QString id) { m_turn = std::move(id); }
-    void finishResume() { m_state = m_turn.isEmpty() ? Ready : Running; }
+    void recordResumedMessage(const QString &id) { m_snapshotAt.insert(id, m_notifications.size()); }
+    void finishResume()
+    {
+        m_resumingThread.clear();
+        m_state = m_turn.isEmpty() ? Ready : Running;
+    }
 
     void beginTurn()
     {
@@ -56,11 +80,34 @@ public:
     };
     bool deferNotification(const QString &method, const QJsonObject &params)
     {
-        if (m_state != Starting) return false;
+        if (m_state != Starting && m_state != Resuming) return false;
         m_notifications.append({method, params});
         return true;
     }
-    QList<Notification> takeNotifications() { return std::exchange(m_notifications, {}); }
+    QList<Notification> takeNotifications()
+    {
+        if (m_snapshotAt.isEmpty()) return std::exchange(m_notifications, {});
+
+        // Restored message text can already include deltas received before the
+        // history page. Keep newer deltas and the authoritative completed item.
+        QList<Notification> pending;
+        for (qsizetype i = 0; i < m_notifications.size(); ++i) {
+            auto &event = m_notifications[i];
+            if (event.method == "item/agentMessage/delta" &&
+                i < m_snapshotAt.value(event.params.value("itemId").toString())) {
+                continue;
+            }
+            pending.append(std::move(event));
+        }
+        m_notifications.clear();
+        m_snapshotAt.clear();
+        return pending;
+    }
+
+    bool acceptsTurnEvent(const QString &id) const
+    {
+        return m_state == Running && (id.isEmpty() || id == m_turn);
+    }
 
     bool completeTurn(const QString &id)
     {
@@ -74,5 +121,7 @@ private:
     State m_state = Offline;
     QString m_thread;
     QString m_turn;
+    QString m_resumingThread;
     QList<Notification> m_notifications;
+    QHash<QString, qsizetype> m_snapshotAt;
 };

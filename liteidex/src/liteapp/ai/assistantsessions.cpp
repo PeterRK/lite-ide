@@ -20,6 +20,8 @@
 #include <functional>
 
 namespace {
+constexpr int turnsPerPage = 30;
+
 class ProjectPicker : public QComboBox
 {
 public:
@@ -120,7 +122,8 @@ void AssistantPanel::buildSessionList(QVBoxLayout *layout)
     connect(m_more, &QPushButton::clicked, this, [this] { listSessions(m_sessionCursor); });
     const auto open = [this](QTreeWidgetItem *item) {
         if (m_conversation.state() == AssistantConversation::Ready && item->flags().testFlag(Qt::ItemIsEnabled))
-            resumeSession(item->data(0, Qt::UserRole).toString(), m_listWorkspace);
+            resumeSession(item->data(0, Qt::UserRole).toString(), m_listWorkspace,
+                          item->data(0, Qt::UserRole + 1).toBool());
     };
     connect(m_sessionList, &QTreeWidget::itemClicked, this, open);
     connect(m_sessionList, &QTreeWidget::itemActivated, this, open);
@@ -179,6 +182,7 @@ void AssistantPanel::listSessions(const QString &cursor)
             auto *item = new QTreeWidgetItem(m_sessionList, {title, when});
             item->setToolTip(0, title);
             item->setData(0, Qt::UserRole, id);
+            item->setData(0, Qt::UserRole + 1, thread.value("historyMode") == "paginated");
             if (id == m_conversation.thread()) m_sessionList->setCurrentItem(item);
             if (thread.value("status").toObject().value("type") == "active")
                 item->setDisabled(true);
@@ -193,7 +197,7 @@ void AssistantPanel::listSessions(const QString &cursor)
     });
 }
 
-void AssistantPanel::resumeSession(const QString &id, const QString &cwd)
+void AssistantPanel::resumeSession(const QString &id, const QString &cwd, bool paginated)
 {
     if (id.isEmpty() || cwd.isEmpty()) return;
     if (id == m_conversation.thread()) {
@@ -202,11 +206,12 @@ void AssistantPanel::resumeSession(const QString &id, const QString &cwd)
         return;
     }
     if (!discardDraft()) return;
-    m_conversation.resume();
+    m_conversation.resume(id);
     ++m_listGeneration;
     updateControls();
-    m_client.request("thread/resume", {{"threadId", id}, {"cwd", cwd}, {"modelProvider", m_provider}},
-                     [this, id, cwd](const QJsonObject &result, const QString &error) {
+    QJsonObject params{{"threadId", id}, {"cwd", cwd}, {"modelProvider", m_provider}};
+    if (paginated) params.insert("excludeTurns", true);
+    m_client.request("thread/resume", params, [this, id, cwd, paginated](const QJsonObject &result, const QString &error) {
         const auto thread = result.value("thread").toObject();
         if (!error.isEmpty() || thread.value("id") != id || result.value("modelProvider") != m_provider ||
             QDir(result.value("cwd").toString()) != QDir(cwd)) {
@@ -217,12 +222,13 @@ void AssistantPanel::resumeSession(const QString &id, const QString &cwd)
         }
         if (!m_conversation.thread().isEmpty())
             m_client.request("thread/unsubscribe", {{"threadId", m_conversation.thread()}}, {});
-        m_conversation.setThread(id);
+        m_conversation.acceptResume();
         m_workspace = cwd;
         m_lastDiff.clear();
         m_fileChanges.clear();
         m_prompt->clear();
         m_attachments->clear();
+        resetHistoryPages();
         m_history->clear();
         m_status->hide();
         showTranscript();
@@ -241,37 +247,101 @@ void AssistantPanel::resumeSession(const QString &id, const QString &cwd)
         if (index >= 0) m_model->setCurrentIndex(index);
         m_picker->forgetEffort(model);
         updateModelControls();
-        if (thread.value("historyMode") == "paginated") {
+        if (paginated || thread.value("historyMode") == "paginated") {
             loadSessionTurns();
             return;
         }
-        restoreTurns(thread.value("turns").toArray());
-        m_conversation.finishResume();
-        updateControls();
+        // Older servers can return the entire history in the resume response.
+        m_bufferedHistory = thread.value("turns").toArray();
+        restoreTurns(takeRecentTurns(), true);
+        finishSessionResume();
+    });
+}
+
+void AssistantPanel::resetHistoryPages()
+{
+    ++m_historyGeneration;
+    m_loadingHistory = false;
+    m_historyCursor.clear();
+    m_bufferedHistory = {};
+    m_loadedHistoryTurns.clear();
+    m_history->setCanLoadOlderHistory(false);
+}
+
+QJsonArray AssistantPanel::takeRecentTurns()
+{
+    QJsonArray turns;
+    const auto first = qMax<qsizetype>(0, m_bufferedHistory.size() - turnsPerPage);
+    while (m_bufferedHistory.size() > first) {
+        turns.prepend(m_bufferedHistory.last());
+        m_bufferedHistory.removeLast();
+    }
+    return turns;
+}
+
+void AssistantPanel::loadOlderTurns()
+{
+    if (m_loadingHistory || m_conversation.thread().isEmpty()) return;
+    if (!m_bufferedHistory.isEmpty()) prependTurns(takeRecentTurns());
+    else if (!m_historyCursor.isEmpty()) loadSessionTurns(m_historyCursor);
+}
+
+void AssistantPanel::prependTurns(const QJsonArray &turns)
+{
+    m_history->prependHistory([this, &turns] {
+        restoreTurns(turns, false);
+        m_history->setCanLoadOlderHistory(!m_historyCursor.isEmpty() || !m_bufferedHistory.isEmpty());
     });
 }
 
 void AssistantPanel::loadSessionTurns(const QString &cursor)
 {
-    QJsonObject params{{"threadId", m_conversation.thread()}, {"sortDirection", "asc"}, {"itemsView", "full"}, {"limit", 30}};
+    const int generation = m_historyGeneration;
+    m_loadingHistory = true;
+    m_history->setCanLoadOlderHistory(false);
+    QJsonObject params{{"threadId", m_conversation.thread()}, {"sortDirection", "desc"}, {"itemsView", "full"}, {"limit", turnsPerPage}};
     if (!cursor.isEmpty()) params.insert("cursor", cursor);
-    m_client.request("thread/turns/list", params, [this](const QJsonObject &result, const QString &error) {
-        if (error.isEmpty()) {
-            restoreTurns(result.value("data").toArray());
-            const auto next = result.value("nextCursor").toString();
-            if (!next.isEmpty()) { loadSessionTurns(next); return; }
-        } else {
+    m_client.request("thread/turns/list", params, [this, generation, cursor](const QJsonObject &result, const QString &error) {
+        if (generation != m_historyGeneration) return;
+        m_loadingHistory = false;
+        if (!error.isEmpty()) {
             showError(error);
+            m_history->setCanLoadOlderHistory(!m_historyCursor.isEmpty());
+            if (cursor.isEmpty()) finishSessionResume();
+            return;
         }
-        m_conversation.finishResume();
-        updateControls();
+        const auto next = result.value("nextCursor").toString();
+        m_historyCursor = next == cursor ? QString() : next;
+        QJsonArray chronological;
+        for (const auto &turn : result.value("data").toArray())
+            chronological.prepend(turn);
+        if (cursor.isEmpty()) {
+            restoreTurns(chronological, true);
+            finishSessionResume();
+        } else {
+            prependTurns(chronological);
+        }
     });
 }
 
-void AssistantPanel::restoreTurns(const QJsonArray &turns)
+void AssistantPanel::finishSessionResume()
+{
+    m_conversation.finishResume();
+    replayNotifications();
+    m_history->setCanLoadOlderHistory(!m_historyCursor.isEmpty() || !m_bufferedHistory.isEmpty());
+    updateControls();
+}
+
+void AssistantPanel::restoreTurns(const QJsonArray &turns, bool resuming)
 {
     for (const auto &entry : turns) {
         const auto turn = entry.toObject();
+        const auto id = turn.value("id").toString();
+        if (!id.isEmpty()) {
+            if (m_loadedHistoryTurns.contains(id)) continue;
+            m_loadedHistoryTurns.insert(id);
+        }
+        const bool active = resuming && turn.value("status") == "inProgress";
         for (const auto &value : turn.value("items").toArray()) {
             const auto item = value.toObject();
             if (item.value("type") == "userMessage") {
@@ -286,10 +356,12 @@ void AssistantPanel::restoreTurns(const QJsonArray &turns)
                 }
                 m_history->userMessage(lines.join('\n'), attachments);
             } else {
-                notify("item/completed", {{"threadId", m_conversation.thread()}, {"item", item}});
+                if (active && item.value("type") == "agentMessage" && !item.value("text").toString().isEmpty())
+                    m_conversation.recordResumedMessage(item.value("id").toString());
+                renderItem(item, true, true);
             }
         }
-        if (turn.value("status") == "inProgress") m_conversation.recordResumedTurn(turn.value("id").toString());
+        if (active) m_conversation.recordResumedTurn(id);
         else m_history->finishTurn();
     }
 }

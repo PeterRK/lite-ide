@@ -22,6 +22,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSlider>
 #include <QTabBar>
 #include <QSpinBox>
@@ -30,6 +31,7 @@
 #include <QTimer>
 #include <QTreeWidget>
 #include <QToolButton>
+#include <QWheelEvent>
 #include <functional>
 
 namespace {
@@ -95,7 +97,6 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
             }
         }
         path->setText(qEnvironmentVariable("LITEIDE_ASSISTANT_FIXTURE"));
-        key->setText("test-session-key");
         buttons->button(QDialogButtonBox::Ok)->click();
         settingsOk = true;
     });
@@ -332,8 +333,9 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
         return "source selection not inserted from prompt menu";
     auto *toggle = history->findChild<QToolButton *>("assistantActivity");
     if (!toggle || toggle->isChecked()) return "tool output should be collapsed";
-    auto *output = toggle->parentWidget()->findChild<QTextBrowser *>();
+    if (toggle->parentWidget()->findChild<QTextBrowser *>()) return "collapsed tool output was rendered";
     toggle->click();
+    auto *output = toggle->parentWidget()->findChild<QTextBrowser *>();
     if (!output || !output->isVisible() || !output->toPlainText().contains("tool output")) return "tool output missing";
     if (prompt->font().pointSize() != 14) return "saved assistant font size was not loaded";
     const int chatSize = 9;
@@ -424,12 +426,54 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     if (!waitUntil([&] { return recent->topLevelItemCount() == 2; })) return "older chats missing";
     emit recent->itemActivated(recent->topLevelItem(1), 0);
     if (!waitUntil([&] { return containsReply("restored answer") && provider->isEnabled(); })) return "resume failed";
+    int resumedReplies = 0;
+    for (auto *message : history->findChildren<QTextBrowser *>("assistantReply")) {
+        if (message->toPlainText() == "resuming reply") ++resumedReplies;
+    }
+    if (resumedReplies != 1 || containsReply("stale delta"))
+        return "history and live events produced an incomplete, duplicated, or stale reply";
     auto *question = history->findChild<QTextBrowser *>("assistantUserMessage");
     if (!question || question->toPlainText() != "restored question" ||
         question->document()->defaultFont().pointSize() != chatSize) return "restored message text or font differs";
+    if (button(history, "Show more") || containsReply("older history"))
+        return "resume showed the older-history button or loaded an additional page";
     prompt->setPlainText("continue");
     button(panel, "Send")->click();
+    if (!waitUntil([&] { return containsReply("continued") && button(panel, "Stop")->isEnabled(); }))
+        return "could not continue before loading older history";
+    auto *scroll = history->verticalScrollBar();
+    const bool shortHistory = qEnvironmentVariable("LITEIDE_ASSISTANT_SHORT_HISTORY") == "1";
+    if ((scroll->maximum() == scroll->minimum()) != shortHistory)
+        return "unexpected scroll range in the history fixture";
+    scroll->setValue(scroll->minimum());
+    const auto wheel = [question](int delta) {
+        auto *view = question->viewport();
+        const auto position = view->rect().center();
+        QWheelEvent event(QPointF(position), QPointF(view->mapToGlobal(position)), {}, QPoint(0, delta),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(view, &event);
+    };
+    if (shortHistory) {
+        wheel(-120);
+        QEventLoop loop;
+        QTimer::singleShot(50, &loop, &QEventLoop::quit);
+        loop.exec();
+        if (containsReply("older history")) return "scrolling down loaded older history";
+    }
+    const int anchor = question->mapTo(history->viewport(), QPoint()).y();
+    wheel(120);
     if (!waitUntil([&] { return containsReply("continued reply") && provider->isEnabled(); })) return "could not continue";
+    if (!waitUntil([&] { return containsReply("older history"); }))
+        return "scrolling up did not load the older history";
+    const auto restoredAnchor = [&] { return question->mapTo(history->viewport(), QPoint()).y(); };
+    if (!waitUntil([&] {
+        const int target = scroll->value() + restoredAnchor() - anchor;
+        return qAbs(scroll->value() - qBound(scroll->minimum(), target, scroll->maximum())) <= 3;
+    })) {
+        return QStringLiteral("loading older history moved the message from %1 to %2 (scroll %3 of %4)")
+            .arg(anchor).arg(restoredAnchor()).arg(scroll->value()).arg(scroll->maximum()).toUtf8();
+    }
+    if (containsReply("duplicate page turn")) return "overlapping history was displayed twice";
     const QString first = QFileInfo(app->editorManager()->currentEditor()->filePath()).absolutePath();
     const QString second = QFileInfo(first + "/../Other project").canonicalFilePath();
     app->fileManager()->addFolderList(first);
@@ -454,8 +498,16 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     if (!selectProject(second) || projectPicker->currentData() != first || prompt->toPlainText() != "unsent draft")
         return "cancelling a project switch lost the draft or project";
     prompt->clear();
-    if (!selectProject(second) || !waitUntil([&] { return recent->parentWidget()->isVisible() && add->isEnabled(); }))
+    QElapsedTimer switchTime;
+    switchTime.start();
+    if (!selectProject(second) || !selectProject(first) || !selectProject(second))
         return "could not switch project";
+    if (switchTime.elapsed() >= 400)
+        return "project switching blocked while stopping Codex";
+    if (!waitUntil([&] { return recent->parentWidget()->isVisible() && add->isEnabled(); }))
+        return "the last project switch did not connect";
+    if (qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+        return "approval from the previous connection appeared after switching";
     if (recent->topLevelItemCount() || containsReply("continued reply")) return "history leaked into another project";
     app->fileManager()->openEditor(first + "/main.go");
     prompt->setPlainText("project B");
@@ -463,6 +515,20 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     if (!waitUntil([&] { return containsReply("B reply") && provider->isEnabled(); })) return "wrong project for new chat";
     if (!selectProject(first) || !waitUntil([&] { return recent->isVisible() && recent->topLevelItemCount() > 0; }))
         return "could not return to initial project";
+    QElapsedTimer keyTime;
+    keyTime.start();
+    provider->setCurrentIndex(provider->findData("deepseek"));
+    if (keyTime.elapsed() >= 500) return "reading the stored key blocked the interface";
+    const auto credentialTraceContains = [](const QByteArray &marker) {
+        QFile trace(qEnvironmentVariable("LITEIDE_ASSISTANT_TRACE"));
+        return trace.open(QIODevice::ReadOnly) && trace.readAll().contains(marker);
+    };
+    if (!waitUntil([&] { return credentialTraceContains("\"credentialLookup\": \"started\""); }))
+        return "DeepSeek did not request the stored key";
+    provider->setCurrentIndex(provider->findData("chatgpt"));
+    if (!waitUntil([&] { return credentialTraceContains("\"credentialLookup\": \"finished\"") &&
+                              button(panel, "Sign in with ChatGPT")->isVisible(); }))
+        return "the late credential lookup interfered with the new connection";
     provider->setCurrentIndex(provider->findData("deepseek"));
     if (!waitUntil([&] { return model->findData("deepseek-v4-pro") >= 0; })) return "DeepSeek models missing";
     picker->click();

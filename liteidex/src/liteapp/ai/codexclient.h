@@ -4,6 +4,7 @@
 #include <QProcess>
 #include <QTimer>
 #include <functional>
+#include <optional>
 
 class CodexClient : public QObject
 {
@@ -23,10 +24,21 @@ signals:
     void notification(const QString &method, const QJsonObject &params);
     void serverRequest(const QJsonValue &id, const QString &method, const QJsonObject &params);
 private:
+    struct Launch {
+        QString program;
+        QStringList arguments;
+        QProcessEnvironment environment;
+        QString workspace;
+    };
+
+    void launchPending();
+    void finishStopping(QProcess *process);
     void send(const QJsonObject &message);
-    void readMessages();
+    void readMessages(QProcess *source);
     void fail(const QString &reason);
     QProcess *m_process = nullptr;
+    QProcess *m_stopping = nullptr;
+    std::optional<Launch> m_pendingLaunch;
     QTimer m_timeout;
     QByteArray m_buffer, m_startupError;
     QHash<int, Reply> m_pending;

@@ -205,28 +205,3 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           files: ${{ env.PACKAGE_ARCHIVE }}
-
-  archlinux-pkgbuild:
-    needs: build
-    name: Arch Linux PKGBUILD
-    if: inputs.publish_release && github.ref_type == 'tag'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v6
-
-      - name: Prepare PKGBUILD archive
-        shell: bash
-        run: |
-          version="${GITHUB_REF_NAME#x}"
-          mkdir -p archlinux-pkgbuild
-          sed -e "s/^pkgver=.*/pkgver=${version}/" \
-              packaging/archlinux/PKGBUILD > archlinux-pkgbuild/PKGBUILD
-          cp packaging/archlinux/liteide.md archlinux-pkgbuild/
-          zip -r "liteide-${GITHUB_REF_NAME}-archlinux-pkgbuild.zip" archlinux-pkgbuild
-
-      - name: Upload PKGBUILD asset
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ github.ref_name }}
-          files: liteide-${{ github.ref_name }}-archlinux-pkgbuild.zip

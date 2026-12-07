@@ -1,8 +1,9 @@
 #pragma once
 
+#include <QFuture>
 #include <QString>
 
 namespace AssistantKeyStore {
-QString read();
+QFuture<QString> readAsync();
 bool save(const QString &key);
 }

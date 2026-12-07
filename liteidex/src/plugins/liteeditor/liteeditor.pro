@@ -1,7 +1,7 @@
 TARGET = liteeditor
 TEMPLATE = lib
 
-QT += xml
+QT += xml core5compat
 
 include (../../liteideplugin.pri)
 include (../../api/liteeditorapi/liteeditorapi.pri)

@@ -31,7 +31,6 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QSettings>
-#include <QTextCodec>
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QDateTime>
@@ -320,8 +319,7 @@ bool NewFileDialog::processFile(const QString &infile, const QString &outfile)
     if (!out.open(QIODevice::WriteOnly|QIODevice::Text)) {
         return false;
     }
-    QTextCodec *codec = QTextCodec::codecForName("UTF-8");
-    QString all = codec->toUnicode(in.readAll());
+    QString all = QString::fromUtf8(in.readAll());
 
     QMapIterator<QString,QString> i(m_stringMap);
     while (i.hasNext()) {
@@ -329,7 +327,7 @@ bool NewFileDialog::processFile(const QString &infile, const QString &outfile)
         all.replace(i.key(),i.value());
     }
 
-    out.write(codec->fromUnicode(all));
+    out.write(all.toUtf8());
 
     in.close();
     out.close();

@@ -39,7 +39,7 @@
 
 #include <QtCore/QChar>
 #include <QtCore/QStringList>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QtCore/QSharedPointer>
 
 namespace TextEditor {
@@ -145,7 +145,7 @@ private:
     int m_offset;
     int m_length;
     QStringList m_captures;
-    QRegExp m_expression;
+    QRegularExpression m_expression{QString(), QRegularExpression::UseUnicodePropertiesOption};
 };
 
 class KeywordRule : public Rule

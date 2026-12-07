@@ -25,7 +25,7 @@
 #define TOOLMAINWINDOW_H
 
 #include "liteapi/liteapi.h"
-#include "windowstyle.h"
+class SideWindowStyle;
 
 class ToolMainWindow : public QMainWindow
 {
@@ -33,7 +33,7 @@ class ToolMainWindow : public QMainWindow
 public:
     ToolMainWindow(QWidget *parent = 0);
     ~ToolMainWindow();
-    void setWindowStyle(IWindowStyle *style);
+    void createWorkspace(LiteApi::IApplication *app);
     void createToolWindowMenu();
     QAction *addToolWindow(LiteApi::IApplication *app, Qt::DockWidgetArea area, QWidget *widget, const QString &id, const QString &title,
                            bool split = false,
@@ -44,13 +44,12 @@ public:
     QAction *findToolWindow(QWidget *wiget);
     QByteArray saveState(int version = 0) const;
     bool restoreState(const QByteArray &state, int version = 0);
-    void updateConer();
 public slots:
     void showOrHideToolWindow();
     void hideOutputWindow();
     void hideAllToolWindows();
-protected:
-    IWindowStyle *m_windowStyle;
+private:
+    SideWindowStyle *m_workspace = nullptr;
 };
 
 #endif // TOOLMAINWINDOW_H

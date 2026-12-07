@@ -52,7 +52,7 @@
 #include <QCheckBox>
 #include <QToolButton>
 #include <QTime>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QDebug>
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -99,9 +99,6 @@ enum {
 
 enum {
     ID_CODEC = 2,
-    ID_MIMETYPE = 3,
-    ID_TASKLIST = 4,
-    ID_EDITOR = 5,
     ID_INPUTTYPE = 6, //action - 0, command - 1
     ID_NAVIGATE = 7,
     ID_REGEXP = 8,
@@ -272,9 +269,6 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     connect(m_liteApp->editorManager(),SIGNAL(currentEditorChanged(LiteApi::IEditor*)),this,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(m_process,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(extOutput(QByteArray,bool)));
     connect(m_process,SIGNAL(extFinish(bool,int,QString)),this,SLOT(extFinish(bool,int,QString)));
-    m_goToolchainTimeout.setSingleShot(true);
-    m_goToolchainTimeout.setInterval(3000);
-    connect(&m_goToolchainTimeout, &QTimer::timeout, m_process, &QProcess::kill);
     connect(m_output,SIGNAL(dbclickEvent(QTextCursor)),this,SLOT(dbclickBuildOutput(QTextCursor)));
     connect(m_output,SIGNAL(enterText(QString)),this,SLOT(enterTextBuildOutput(QString)));
     connect(m_output,SIGNAL(tabText(QString)),this,SLOT(enterTextBuildOutput(QString)));
@@ -390,12 +384,11 @@ QString LiteBuild::envToValue(const QString &value,const QMap<QString,QString> &
         i.next();
         v.replace("$("+i.key()+")",i.value());
     }
-    QRegExp rx("\\$\\((\\w+)\\)");
-    int pos = 0;
+    const QRegularExpression rx("\\$\\((\\w+)\\)", QRegularExpression::UseUnicodePropertiesOption);
     QStringList list;
-    while ((pos = rx.indexIn(v, pos)) != -1) {
-         list << rx.cap(1);
-         pos += rx.matchedLength();
+    auto variables = rx.globalMatch(v);
+    while (variables.hasNext()) {
+        list << variables.next().captured(1);
     }
 
     foreach (QString str, list) {
@@ -570,8 +563,6 @@ void LiteBuild::fmctxGoTool()
     QString cmd = FileUtil::lookupGoBin("go",m_liteApp,sysenv,false);
     args = this->envToValue(args,env,sysenv);
 
-    m_outputRegex = "(\\w?:?[\\w\\d_@\\-\\\\/\\.]+):(\\d+):";
-    m_process->setUserData(ID_REGEXP,m_outputRegex);
     if (!cmd.isEmpty()) {
         m_liteApp->editorManager()->saveAllEditors();
         this->stopAction();
@@ -589,8 +580,6 @@ void LiteBuild::fmctxGofmt()
         return;
     }
 
-    m_outputRegex = "(\\w?:?[\\w\\d_@\\-\\\\/\\.]+):(\\d+):";
-    m_process->setUserData(ID_REGEXP, m_outputRegex);
     m_liteApp->editorManager()->saveAllEditors();
     stopAction();
     execCommand(gofmt, "-l -w .", directory, true, true, true, false);
@@ -801,7 +790,6 @@ void LiteBuild::loadBuildType(const QString &mimeType)
     m_buildMimeType = mimeType;
 
     m_buildManager->setCurrentBuild(m_build);
-    m_outputRegex.clear();
 
     QMenu *menu = 0;
     BuildBarInfo *info = m_buildBarInfoMap.value(mimeType);
@@ -963,86 +951,142 @@ void LiteBuild::currentEditorChanged(LiteApi::IEditor *editor)
     loadBuildType(mimeType);
 }
 
+namespace {
+
+struct BuildOutputLocation : QTextBlockUserData {
+    QString file;
+    int line;
+    int column;
+};
+
+const QRegularExpression defaultDiagnosticPattern(
+    QStringLiteral(R"(^[ \t]*((?:[a-zA-Z]:)?[^: \t\r\n][^:\r\n]*):(\d+)\b)"),
+    QRegularExpression::UseUnicodePropertiesOption);
+
+QTextCodec *buildOutputCodec(const QString &name)
+{
+    if (!name.isEmpty()) {
+        if (auto *codec = QTextCodec::codecForName(name.toLatin1())) return codec;
+    }
+    return QTextCodec::codecForLocale();
+}
+
+}
+
+void LiteBuild::beginBuildOutput()
+{
+    const auto *codec = buildOutputCodec(m_process->userData(ID_CODEC).toString());
+    m_stdout = {};
+    m_stdout.decoder.reset(codec->makeDecoder());
+    m_stderr = {};
+    m_stderr.decoder.reset(codec->makeDecoder());
+    const QString pattern = m_process->userData(ID_REGEXP).toString();
+    m_diagnosticPattern = pattern.isEmpty() ? defaultDiagnosticPattern
+        : QRegularExpression(pattern, QRegularExpression::UseUnicodePropertiesOption);
+    m_interactiveOutput = !m_output->isReadOnly();
+    m_lastInteractiveError = false;
+}
+
 void LiteBuild::extOutput(const QByteArray &data, bool bError)
 {
-    if (data.isEmpty()) {
-        return;
-    }
-    if (m_pendingGoToolchain) {
-        if (!bError) {
-            m_pendingGoToolchain->output.append(data);
-        }
-        return;
-    }
+    if (data.isEmpty()) return;
     if (m_pendingGoBuild && !bError) {
         m_pendingGoBuild->packageInfo.append(data);
         return;
     }
-    //m_liteApp->outputManager()->setCurrentOutput(m_output);
+
     if (m_bFirstRunOutput && m_process->userData(ID_ACTIVATEOUTPUT_CHECK).toBool()) {
         m_outputAct->setChecked(true);
     }
     m_bFirstRunOutput = false;
 
-    QString codecName = m_process->userData(ID_CODEC).toString();
-    QTextCodec *codec = QTextCodec::codecForLocale();
-    if (!codecName.isEmpty()) {
-        codec = QTextCodec::codecForName(codecName.toLatin1());
-    }
-    QString msg = codec->toUnicode(data);
-    m_output->append(msg);
-
-    if (!m_process->userData(ID_NAVIGATE).toBool()) {
+    auto &stream = bError ? m_stderr : m_stdout;
+    QString text = stream.decoder->toUnicode(data);
+    if (text.isEmpty()) return;
+    if (stream.endedWithCarriageReturn && text.startsWith('\n')) text.remove(0, 1);
+    if (text.isEmpty()) {
+        stream.endedWithCarriageReturn = false;
         return;
     }
-    if (bError || m_process->userData(ID_TAKEALL).toBool() ) {
-        QString regexp = m_process->userData(ID_REGEXP).toString();
-        if (regexp.isEmpty()) {
-            return;
-        }
-        QRegExp re(regexp);
-        foreach (QString info, msg.split("\n",qtSkipEmptyParts)) {
-            if (re.indexIn(info) >= 0 && re.captureCount() >= 2) {
-                QString fileName = re.cap(1);
-                QString fileLine = re.cap(2);
+    stream.endedWithCarriageReturn = text.endsWith('\r');
+    text.replace("\r\n", "\n");
+    text.replace('\r', '\n');
+    text.replace(QChar::ParagraphSeparator, '\n');
 
-                bool ok = false;
-                int line = fileLine.toInt(&ok);
-                if (ok) {
-                    QDir dir(m_workDir);
-                    QString filePath = dir.filePath(fileName);
-                    if (QFile::exists(filePath)) {
-                        fileName = filePath;
-                    } else {
-                        foreach(QFileInfo info,dir.entryInfoList(QDir::AllDirs | QDir::NoDotAndDotDot)) {
-                            QString filePath = info.absoluteDir().filePath(fileName);
-                            if (QFile::exists(filePath)) {
-                                fileName = filePath;
-                                break;
-                            }
-                        }
-                    }
+    if (m_interactiveOutput) {
+        // Display prompts immediately, including prompts without a line ending.
+        m_lastInteractiveError = bError;
+        appendBuildOutput(text, bError);
+        return;
+    }
 
-                    LiteApi::IEditor *editor = m_liteApp->editorManager()->findEditor(fileName,true);
-                    if (editor) {
-                        LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(editor);
-                        if (liteEditor) {
-                            QString str = m_process->userData(ID_ACTIONID).toString();
-                            if (bError) {
-                                str += " Error";
-                                liteEditor->setNavigateHead(LiteApi::EditorNavigateError,str);
-                                liteEditor->insertNavigateMark(line-1,LiteApi::EditorNavigateError,info, LITEBUILD_TAG);
-                            } else {
-                                str += " Export";
-                                liteEditor->setNavigateHead(LiteApi::EditorNavigateWarning,str);
-                                liteEditor->insertNavigateMark(line-1,LiteApi::EditorNavigateWarning,info, LITEBUILD_TAG);
-                            }
-                        }
-                    }
-                }
+    const qsizetype end = text.lastIndexOf('\n') + 1;
+    if (end) {
+        stream.pending.append(QStringView(text).left(end));
+        appendBuildOutput(stream.pending, bError);
+        stream.pending.clear();
+    }
+    stream.pending.append(QStringView(text).mid(end));
+}
+
+void LiteBuild::appendBuildOutput(const QString &text, bool error)
+{
+    if (text.isEmpty()) return;
+    m_output->append(text);
+    if (!m_diagnosticPattern.isValid() || m_diagnosticPattern.captureCount() < 2) return;
+
+    const bool markErrors = m_process->userData(ID_NAVIGATE).toBool()
+        && (error || m_process->userData(ID_TAKEALL).toBool());
+    const auto type = error ? LiteApi::EditorNavigateError : LiteApi::EditorNavigateWarning;
+    const QDir workDir(m_process->workingDirectory());
+    auto block = m_output->document()->lastBlock().previous();
+
+    // Bound the scan to completed lines, even when Qt trims old output.
+    const qsizetype lines = text.count('\n');
+    for (qsizetype i = 0; i < lines && block.isValid(); ++i, block = block.previous()) {
+        if (block.userData()) continue;
+        const QString message = block.text();
+        const auto match = m_diagnosticPattern.match(message);
+        if (!match.hasMatch()) continue;
+
+        const int line = match.captured(2).toInt();
+        if (line <= 0) continue;
+        const QString path = workDir.absoluteFilePath(QDir::fromNativeSeparators(match.captured(1)));
+        if (!QFileInfo(path).isFile()) continue;
+
+        // Existing custom patterns may capture just the path and line.
+        static const QRegularExpression columnPattern(QStringLiteral(R"(^:(\d+)\b)"));
+        const auto columnMatch = columnPattern.match(QStringView(message).mid(match.capturedEnd(2)));
+        const int column = columnMatch.captured(1).toInt();
+        auto *location = new BuildOutputLocation;
+        location->file = QDir::cleanPath(path);
+        location->line = line - 1;
+        location->column = qMax(0, column - 1);
+        block.setUserData(location);
+
+        if (markErrors) {
+            auto *editor = m_liteApp->editorManager()->findEditor(location->file, true);
+            if (auto *liteEditor = LiteApi::getLiteEditor(editor)) {
+                const QString action = m_process->userData(ID_ACTIONID).toString();
+                liteEditor->setNavigateHead(type, action + (error ? " Error" : " Export"));
+                liteEditor->insertNavigateMark(location->line, type, message, LITEBUILD_TAG);
             }
         }
+    }
+}
 
+void LiteBuild::finishBuildOutput()
+{
+    for (auto *stream : {&m_stdout, &m_stderr}) {
+        if (stream->decoder && stream->decoder->needsMoreData()) stream->pending.append(QChar::ReplacementCharacter);
+        if (!stream->pending.isEmpty()) {
+            stream->pending.append('\n');
+            appendBuildOutput(stream->pending, stream == &m_stderr);
+        }
+        *stream = {};
+    }
+    if (m_interactiveOutput && !m_output->document()->lastBlock().text().isEmpty()) {
+        appendBuildOutput(QStringLiteral("\n"), m_lastInteractiveError);
     }
 }
 
@@ -1123,75 +1167,14 @@ static QStringList goRunPackageListArguments(const QStringList &patterns, const 
 
 void LiteBuild::extFinish(bool error,int exitCode, QString msg)
 {
+    finishBuildOutput();
     m_output->setReadOnly(true);
 
     if (m_process->userData(ID_ACTIVATEOUTPUT_CHECK).toBool()) {
         m_outputAct->setChecked(true);
     }
 
-    if (m_pendingGoToolchain) {
-        m_goToolchainTimeout.stop();
-        const QString goroot = QString::fromUtf8(m_pendingGoToolchain->output).trimmed();
-        if (!error && exitCode == 0 && !goroot.isEmpty()) {
-            m_pendingGoToolchain->action.environment.insert("GOROOT", goroot);
-        }
-        if (error && m_process->error() == QProcess::FailedToStart) {
-            // Wait for QProcess to finish cleaning up before starting the build.
-            QMetaObject::invokeMethod(this, &LiteBuild::finishGoToolchainQuery, Qt::QueuedConnection);
-        } else {
-            finishGoToolchainQuery();
-        }
-        return;
-    }
-
-    if (m_pendingGoBuild) {
-        auto pending = std::move(*m_pendingGoBuild);
-        m_pendingGoBuild.reset();
-        if (pending.cancelled) {
-            m_process->setUserData(ID_TASKLIST, QStringList());
-            return;
-        }
-        if (!error && exitCode == 0) {
-            const QString go = m_process->program();
-            const QString codec = m_process->userData(ID_CODEC).toString();
-            if (pending.check == GoBuildCheck::TestFile) {
-                const auto package = QJsonDocument::fromJson(pending.packageInfo);
-                if (package.isObject() && containsTestFile(package.object(), pending.path)) {
-                    m_process->setProcessEnvironment(pending.environment);
-                    startBuildProcess(go, pending.arguments.join(' '), pending.arguments, codec);
-                    return;
-                }
-                msg = package.isObject() ? tr("the current test file is excluded by the Go build configuration")
-                                         : ProcessEx::processErrorText(QProcess::ReadError);
-            } else {
-                const auto packages = QString::fromUtf8(pending.packageInfo).trimmed().split('\n', Qt::SkipEmptyParts);
-                if (packages.isEmpty() && pending.check == GoBuildCheck::CurrentOrRootPackage) {
-                    const auto listArguments = goRunPackageListArguments({QDir(pending.path).filePath("...")},
-                                                                        pending.listFlags);
-                    pending.check = GoBuildCheck::ModulePackages;
-                    pending.packageInfo.clear();
-                    m_process->setProcessEnvironment(pending.environment);
-                    m_pendingGoBuild = std::move(pending);
-                    startBuildProcess(go, listArguments.join(' '), listArguments, codec);
-                    return;
-                }
-                if (!packages.isEmpty()
-                    && (pending.check == GoBuildCheck::CurrentOrRootPackage || packages.size() == 1)) {
-                    pending.arguments.append(packages.constFirst().trimmed());
-                    m_process->setProcessEnvironment(pending.environment);
-                    startBuildProcess(go, pending.arguments.join(' '), pending.arguments, codec);
-                    return;
-                }
-                if (packages.isEmpty()) {
-                    msg = tr("no runnable Go package was found in this module");
-                } else {
-                    msg = tr("multiple runnable Go packages were found. Open a Go file in the package to run");
-                    m_output->appendTag(packages.join('\n') + '\n');
-                }
-            }
-            error = true;
-        }
-    }
+    if (finishPackageDiscovery(error, exitCode, msg)) return;
 
     bool isCommand = m_process->userData(ID_INPUTTYPE).toInt() == INPUT_COMMAND;
 
@@ -1209,47 +1192,79 @@ void LiteBuild::extFinish(bool error,int exitCode, QString msg)
         }
     }
 
-    if (!error) {
-        QStringList task = m_process->userData(ID_TASKLIST).toStringList();
-        if (!task.isEmpty()) {
-            QString id = task.takeFirst();
-            QString mime = m_process->userData(ID_MIMETYPE).toString();
-            m_process->setUserData(ID_TASKLIST,task);
-            execAction(mime,id);
-        }
+    if (!error && !m_task.remaining.isEmpty()) {
+        const QString next = m_task.remaining.takeFirst();
+        execAction(m_task.mime, next);
     } else {
-        m_process->setUserData(ID_TASKLIST,QStringList());
+        m_task = {};
     }
 }
 
-void LiteBuild::finishGoToolchainQuery()
+bool LiteBuild::finishPackageDiscovery(bool &error, int exitCode, QString &msg)
 {
-    if (!m_pendingGoToolchain || !m_process->isStop()) {
-        return;
+    if (m_pendingGoBuild) {
+        auto pending = std::move(*m_pendingGoBuild);
+        m_pendingGoBuild.reset();
+        if (pending.cancelled) {
+            m_task = {};
+            return true;
+        }
+        if (!error && exitCode == 0) {
+            const QString go = m_process->program();
+            const QString codec = m_process->userData(ID_CODEC).toString();
+            if (pending.check == GoBuildCheck::TestFile) {
+                const auto package = QJsonDocument::fromJson(pending.packageInfo);
+                if (package.isObject() && containsTestFile(package.object(), pending.path)) {
+                    m_process->setProcessEnvironment(pending.environment);
+                    startBuildProcess(go, pending.arguments.join(' '), pending.arguments, codec);
+                    return true;
+                }
+                msg = package.isObject() ? tr("the current test file is excluded by the Go build configuration")
+                                         : ProcessEx::processErrorText(QProcess::ReadError);
+            } else {
+                const auto packages = QString::fromUtf8(pending.packageInfo).trimmed().split('\n', Qt::SkipEmptyParts);
+                if (packages.isEmpty() && pending.check == GoBuildCheck::CurrentOrRootPackage) {
+                    // Go resolves its working directory through symlinks. An absolute
+                    // pattern using the editor's spelling can look outside the module.
+                    const QString root = QDir(m_process->workingDirectory()).relativeFilePath(pending.path);
+                    const auto listArguments = goRunPackageListArguments({root + "/..."}, pending.listFlags);
+                    pending.check = GoBuildCheck::ModulePackages;
+                    pending.packageInfo.clear();
+                    m_process->setProcessEnvironment(pending.environment);
+                    m_pendingGoBuild = std::move(pending);
+                    startBuildProcess(go, listArguments.join(' '), listArguments, codec);
+                    return true;
+                }
+                if (!packages.isEmpty()
+                    && (pending.check == GoBuildCheck::CurrentOrRootPackage || packages.size() == 1)) {
+                    pending.arguments.append(packages.constFirst().trimmed());
+                    m_process->setProcessEnvironment(pending.environment);
+                    startBuildProcess(go, pending.arguments.join(' '), pending.arguments, codec);
+                    return true;
+                }
+                if (packages.isEmpty()) {
+                    msg = tr("no runnable Go package was found in this module");
+                } else {
+                    msg = tr("multiple runnable Go packages were found. Open a Go file in the package to run");
+                    m_output->appendTag(packages.join('\n') + '\n');
+                }
+            }
+            error = true;
+        }
     }
-    auto pending = std::move(*m_pendingGoToolchain);
-    m_pendingGoToolchain.reset();
-    if (pending.cancelled) {
-        m_process->setUserData(ID_TASKLIST, QStringList());
-        return;
-    }
-    launchBuildAction(pending.action);
+
+    return false;
 }
 
-void LiteBuild::discardStoppedGoToolchainQuery()
+bool LiteBuild::buildRunning() const
 {
-    if (m_pendingGoToolchain && m_process->isStop()) {
-        m_pendingGoToolchain.reset();
-        m_goToolchainTimeout.stop();
-        m_process->setUserData(ID_TASKLIST, QStringList());
-    }
+    return m_goToolchainQuery.isRunning() || !m_process->isStop();
 }
 
 void LiteBuild::cancelPendingBuild()
 {
-    if (m_pendingGoToolchain) {
-        m_pendingGoToolchain->cancelled = true;
-    }
+    m_goToolchainQuery.cancel();
+    m_task = {};
     if (m_pendingGoBuild) {
         m_pendingGoBuild->cancelled = true;
     }
@@ -1258,10 +1273,6 @@ void LiteBuild::cancelPendingBuild()
 void LiteBuild::stopAction()
 {
     cancelPendingBuild();
-    if (m_pendingGoToolchain) {
-        m_process->kill();
-        return;
-    }
     if (!m_process->isStop()) {
 #ifdef Q_OS_WIN
         m_process->stop(100);
@@ -1282,11 +1293,11 @@ void LiteBuild::execCommand(const QString &cmd1, const QString &args, const QStr
     if (activateOutputCheck) {
         m_outputAct->setChecked(activateOutputCheck);
     }
-    if (!m_process->isStop()) {
+    if (buildRunning()) {
         m_output->append(tr("A process is currently running.  Stop the current action first.")+"\n",Qt::red);
         return;
     }
-    discardStoppedGoToolchainQuery();
+    m_task = {};
     QProcessEnvironment sysenv = LiteApi::getCustomGoEnvironment(m_liteApp,workDir);
     QString cmd = cmd1.trimmed();
     m_output->setReadOnly(false);
@@ -1294,6 +1305,9 @@ void LiteBuild::execCommand(const QString &cmd1, const QString &args, const QStr
     m_process->setUserData(ID_CODEC,"utf-8");
     m_process->setUserData(ID_INPUTTYPE,command ? INPUT_COMMAND: INPUT_ACTION);
     m_process->setUserData(ID_NAVIGATE,navigate);
+    m_process->setUserData(ID_REGEXP, QString());
+    m_process->setUserData(ID_ACTIONID, QString());
+    m_process->setUserData(ID_TAKEALL, false);
     m_process->setUserData(ID_ACTIVATEOUTPUT_CHECK,activateOutputCheck);
     QString shell = FileUtil::lookPathInDir(cmd,workDir);
     if (shell.isEmpty()) {
@@ -1307,6 +1321,7 @@ void LiteBuild::execCommand(const QString &cmd1, const QString &args, const QStr
     m_output->appendTag(QString("%1 %2 [%3]\n")
                          .arg(cmd).arg(args).arg(workDir));
     m_bFirstRunOutput = true;
+    beginBuildOutput();
     m_process->startEx(cmd,args);
 }
 
@@ -1318,7 +1333,7 @@ void LiteBuild::execBuildAction(LiteApi::IBuild* build,LiteApi::BuildAction* ba)
         m_output->updateExistsTextColor(true);
     }
     m_outputAct->setChecked(true);
-    if (!m_process->isStop()) {
+    if (buildRunning()) {
         if (ba->isKillOld()) {
             m_output->append(tr("Killing current process...")+"\n");
             stopAction();
@@ -1332,7 +1347,6 @@ void LiteBuild::execBuildAction(LiteApi::IBuild* build,LiteApi::BuildAction* ba)
         }
     }
 
-    discardStoppedGoToolchainQuery();
     QString mime = build->mimeType();
     QString id = ba->id();
     QString editor;
@@ -1342,15 +1356,14 @@ void LiteBuild::execBuildAction(LiteApi::IBuild* build,LiteApi::BuildAction* ba)
     }
 
     m_output->updateExistsTextColor();
-    m_process->setUserData(ID_MIMETYPE,mime);
-    m_process->setUserData(ID_EDITOR,editor);
+    m_task = {mime, editor, {}};
     m_process->setUserData(ID_ACTIVATEOUTPUT_CHECK,true);
     if (ba->task().isEmpty()) {
         execAction(mime,id);
     } else {
         QStringList task = ba->task();
         QString id = task.takeFirst();
-        m_process->setUserData(ID_TASKLIST,task);
+        m_task.remaining = task;
         execAction(mime,id);
     }
 }
@@ -1364,15 +1377,15 @@ void LiteBuild::buildTask(IBuild *build, bool killOld, const QStringList &taskLi
     }
     m_outputAct->setChecked(true);
 
-    if (!m_process->isStop()) {
+    if (buildRunning()) {
         if (!killOld) {
             return;
         }
         cancelPendingBuild();
         m_process->stopAndWait(100,2000);
+        if (!m_process->isStop()) return;
     }
 
-    discardStoppedGoToolchainQuery();
     QString mime = build->mimeType();
     QString editor;
     LiteApi::IEditor *ed = m_liteApp->editorManager()->currentEditor();
@@ -1381,8 +1394,7 @@ void LiteBuild::buildTask(IBuild *build, bool killOld, const QStringList &taskLi
     }
 
     m_output->updateExistsTextColor();
-    m_process->setUserData(ID_MIMETYPE,mime);
-    m_process->setUserData(ID_EDITOR,editor);
+    m_task = {mime, editor, {}};
     m_process->setUserData(ID_ACTIVATEOUTPUT_CHECK,true);
 
     QStringList task;
@@ -1397,8 +1409,9 @@ void LiteBuild::buildTask(IBuild *build, bool killOld, const QStringList &taskLi
             task.push_back(ba->id());
         }
     }
+    if (task.isEmpty()) return;
     QString id = task.takeFirst();
-    m_process->setUserData(ID_TASKLIST,task);
+    m_task.remaining = task;
     execAction(mime,id);
 }
 
@@ -1452,7 +1465,7 @@ static QString goTestFilePattern(const QString &helper, const QString &filePath,
 
 void LiteBuild::execAction(const QString &mime, const QString &id)
 {
-    if (!m_process->isStop()) {
+    if (buildRunning()) {
         return;
     }
 
@@ -1480,7 +1493,7 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
         m_liteApp->editorManager()->saveAllEditors();
     }
 
-    QString editorPath = m_process->userData(ID_EDITOR).toString();
+    QString editorPath = m_task.editorPath;
     QString buildFilePath;
     if (!editorPath.isEmpty() && !m_bLockBuildRoot) {
         buildFilePath = QFileInfo(editorPath).path();
@@ -1490,22 +1503,13 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
 
     BuildActionRequest request{mime, id, editorPath, buildEnvMap(build,buildFilePath),
                                LiteApi::getProjectGoEnvironment(m_liteApp,buildFilePath)};
-    const QString go = LiteApi::goToolchainQueryExecutable(m_liteApp,request.environment);
-    if (go.isEmpty()) {
+    const auto launch = [this, request](const QProcessEnvironment &environment) mutable {
+        request.environment = environment;
         launchBuildAction(request);
-        return;
+    };
+    if (!m_goToolchainQuery.start(m_liteApp, buildFilePath, request.environment, launch)) {
+        launchBuildAction(request);
     }
-
-    auto queryEnvironment = request.environment;
-    queryEnvironment.remove("GOROOT");
-    m_pendingGoToolchain = PendingGoToolchainQuery{std::move(request), {}};
-    m_process->setWorkingDirectory(buildFilePath);
-    m_process->setProcessEnvironment(queryEnvironment);
-#ifdef Q_OS_WIN
-    m_process->setNativeArguments({});
-#endif
-    m_goToolchainTimeout.start();
-    m_process->start(go, {QStringLiteral("env"), QStringLiteral("GOROOT")});
 }
 
 void LiteBuild::launchBuildAction(const BuildActionRequest &request)
@@ -1513,7 +1517,7 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
     LiteApi::IBuild *build = m_buildManager->findBuild(request.mime);
     LiteApi::BuildAction *ba = build ? build->findAction(request.id) : nullptr;
     if (!ba) {
-        m_process->setUserData(ID_TASKLIST, QStringList());
+        m_task = {};
         return;
     }
     const QString codec = ba->codec();
@@ -1622,17 +1626,12 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
 
 //    if (cmd.indexOf("$(") >= 0 || args.indexOf("$(") >= 0 || m_workDir.isEmpty()) {
 //        m_output->appendTag(tr("> Could not parse action '%1'").arg(ba->id())+"\n");
-//        m_process->setUserData(ID_TASKLIST,QStringList());
+//        m_task = {};
 //        return;
 //    }
 
 
-    if (!ba->regex().isEmpty()) {
-        m_outputRegex = this->envToValue(ba->regex(),env,sysenv);
-        m_process->setUserData(ID_REGEXP,m_outputRegex);
-    } else {
-        m_process->setUserData(ID_REGEXP,"");
-    }
+    m_process->setUserData(ID_REGEXP, envToValue(ba->regex(), env, sysenv));
 
     if (ba->isOutput() && ba->isReadline()) {
         m_output->setReadOnly(false);
@@ -1704,8 +1703,9 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
             const QString module = parsed && !parsed->hasOperands ? goModuleDirectory(m_workDir) : QString();
             if (!module.isEmpty()) {
                 QStringList patterns{"."};
-                if (module != QDir(m_workDir).absolutePath()) {
-                    patterns.append(module);
+                const QString root = QDir(m_workDir).relativeFilePath(module);
+                if (root != ".") {
+                    patterns.append(root);
                 }
                 const auto listArguments = goRunPackageListArguments(patterns, parsed->packageFlags);
                 m_pendingGoBuild = PendingGoBuild{GoBuildCheck::CurrentOrRootPackage, module,
@@ -1728,6 +1728,7 @@ void LiteBuild::startBuildProcess(const QString &cmd, const QString &args,
     m_output->appendTag(QString("%1 %2 [%3]\n")
                         .arg(QDir::cleanPath(cmd)).arg(args).arg(m_workDir));
     m_bFirstRunOutput = true;
+    beginBuildOutput();
     if (commandArguments.isEmpty()) {
         m_process->startEx(cmd,args);
     } else {
@@ -1743,16 +1744,8 @@ void LiteBuild::enterTextBuildOutput(QString text)
     if (m_process->isStop()) {
         return;
     }
-    QTextCodec *codec = QTextCodec::codecForLocale();
-    QString codecName = m_process->userData(ID_CODEC).toString();
-    if (!codecName.isEmpty()) {
-        codec = QTextCodec::codecForName(codecName.toLatin1());
-    }
-    if (codec) {
-        m_process->write(codec->fromUnicode(text));
-    } else {
-        m_process->write(text.toLatin1());
-    }
+    auto *codec = buildOutputCodec(m_process->userData(ID_CODEC).toString());
+    m_process->write(codec->fromUnicode(text));
 }
 
 void LiteBuild::keyUpdownBuildOutput(int key)
@@ -1772,56 +1765,24 @@ void LiteBuild::keyUpdownBuildOutput(int key)
 
 void LiteBuild::dbclickBuildOutput(const QTextCursor &cur)
 {
-    if (m_outputRegex.isEmpty()) {
-        //m_outputRegex = "([\\w\\d_\\\\/\\.]+):(\\d+):";
-        m_outputRegex = "(\\w?:?[\\w\\d_@\\-\\\\/\\.]+):(\\d+):";
-    }
-    QRegExp rep(m_outputRegex);//"([\\w\\d:_\\\\/\\.]+):(\\d+)");
-
-    int index = rep.indexIn(cur.block().text());
-    if (index < 0)
-        return;
-    QStringList capList = rep.capturedTexts();
-
-    if (capList.count() < 3)
-        return;
-    QString fileName = capList[1];
-    QString fileLine = capList[2];
-
-    bool ok = false;
-    int line = fileLine.toInt(&ok);
-    if (!ok)
-        return;
-
-    QDir dir(m_workDir);
-    QString filePath = dir.filePath(fileName);
-    if (QFile::exists(filePath)) {
-        fileName = filePath;
-    } else {
-        foreach(QFileInfo info,dir.entryInfoList(QDir::AllDirs | QDir::NoDotAndDotDot)) {
-            QString filePath = info.absoluteDir().filePath(fileName);
-            if (QFile::exists(filePath)) {
-                fileName = filePath;
-                break;
-            }
+    const auto *location = dynamic_cast<const BuildOutputLocation *>(cur.block().userData());
+    if (!location) return;
+    const QString file = location->file;
+    const int line = location->line;
+    int column = location->column;
+    const bool goSource = file.endsWith(QStringLiteral(".go"), Qt::CaseInsensitive);
+    if (!LiteApi::gotoLine(m_liteApp, file, line, goSource ? 0 : column, true, true)) return;
+    if (goSource && column > 0) {
+        auto *editor = m_liteApp->editorManager()->currentEditor();
+        if (const auto *plain = LiteApi::getPlainTextEdit(editor)) {
+            // Go diagnostics count UTF-8 bytes while the editor uses UTF-16 positions.
+            const QByteArray bytes = plain->textCursor().block().text().toUtf8();
+            column = QString::fromUtf8(QByteArrayView(bytes).left(column)).size();
+            LiteApi::getTextEditor(editor)->gotoLine(line, column, true);
         }
     }
 
-    if (LiteApi::gotoLine(m_liteApp,fileName,line-1,0,true,true)) {
-        QTextCursor lineCur = cur;
-        lineCur.select(QTextCursor::LineUnderCursor);
-        m_output->setTextCursor(lineCur);
-    }
-//    return;
-//    LiteApi::IEditor *editor = m_liteApp->fileManager()->openEditor(fileName);
-//    if (editor) {
-//        QTextCursor lineCur = cur;
-//        lineCur.select(QTextCursor::LineUnderCursor);
-//        m_output->setTextCursor(lineCur);
-//        editor->widget()->setFocus();
-//        LiteApi::ITextEditor *textEditor = LiteApi::findExtensionObject<LiteApi::ITextEditor*>(editor,"LiteApi.ITextEditor");
-//        if (textEditor) {
-//            textEditor->gotoLine(line-1,0,true);
-//        }
-//    }
+    QTextCursor lineCur = cur;
+    lineCur.select(QTextCursor::LineUnderCursor);
+    m_output->setTextCursor(lineCur);
 }

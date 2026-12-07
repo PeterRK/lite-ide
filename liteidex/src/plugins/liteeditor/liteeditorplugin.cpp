@@ -50,7 +50,13 @@ bool LiteEditorPlugin::load(LiteApi::IApplication *app)
     if (!style.isEmpty()) {
         QString styleFileName = app->resourcePath()+"/liteeditor/color/"+style;
         if (!QFileInfo(styleFileName).exists()) {
-             styleFileName = app->resourcePath()+"/liteeditor/color/default.xml";
+            if (style == "solarized-dark.xml" || style == "solarized-light.xml" || style == "detroit-future.xml") {
+                style = style == "solarized-light.xml" ? "default.xml" : "one-dark.xml";
+                app->settings()->setValue(EDITOR_STYLE, style);
+            } else {
+                style = "default.xml";
+            }
+            styleFileName = app->resourcePath()+"/liteeditor/color/"+style;
         }
         app->editorManager()->loadColorStyleScheme(styleFileName);
     }

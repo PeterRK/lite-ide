@@ -1,6 +1,7 @@
 #pragma once
 
 #include "codexclient.h"
+#include "assistantconversation.h"
 #include <QJsonArray>
 #include <QPointer>
 #include <QWidget>
@@ -28,7 +29,6 @@ public:
     void openConnection();
     void settingsChanged(bool changedKey);
 private:
-    enum State { Offline, Connecting, Ready, Resuming, Starting, Running };
     void updateControls();
     void applyChatFont();
     void resetConnection();
@@ -57,7 +57,7 @@ private:
     bool deepSeek() const;
     AssistantSettings *m_settings;
     CodexClient m_client;
-    State m_state = Offline;
+    AssistantConversation m_conversation;
     AssistantModelPicker *m_picker;
     QComboBox *m_project, *m_connection, *m_model, *m_reviewer;
     QToolButton *m_new, *m_recent;
@@ -78,7 +78,7 @@ private:
     bool m_canReadRequirements = false;
     bool m_configuredDeepSeek = false;
     QString m_program, m_providerOverride, m_provider, m_configuredModel, m_configuredSpeed;
-    QString m_thread, m_turn, m_workspace, m_lastDiff;
+    QString m_workspace, m_lastDiff;
     QString m_configuredEffort, m_configuredReviewer, m_selectedReviewer;
     QJsonValue m_configuredPolicy;
     QJsonValue m_initialPolicy;

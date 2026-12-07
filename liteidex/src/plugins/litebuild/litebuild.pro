@@ -1,5 +1,6 @@
 TARGET = litebuild
 TEMPLATE = lib
+QT += core5compat
 
 include (../../liteideplugin.pri)
 include (../../api/liteenvapi/liteenvapi.pri)

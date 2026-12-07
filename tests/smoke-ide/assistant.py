@@ -130,6 +130,12 @@ def fixture():
             result = {"status": "unsubscribed"}
         elif method != "turn/interrupt":
             raise AssertionError(method)
+        if method == "turn/start" and message["params"]["input"][0].get("text") == "continue":
+            assert message["params"]["threadId"] == "previous"
+            event("item/completed", item={"id": "continued", "type": "agentMessage", "text": "continued reply"})
+            complete()
+            send({"id": message["id"], "result": result})
+            continue
         send({"id": message["id"], "result": result})
         if method == "turn/start":
             inputs = message["params"]["input"]
@@ -141,10 +147,6 @@ def fixture():
             if prompt == "project B":
                 assert Path.cwd().name == "Other project"
                 event("item/completed", item={"id":"b", "type":"agentMessage", "text":"B reply"})
-                complete()
-            if prompt == "continue":
-                assert message["params"]["threadId"] == "previous"
-                event("item/completed", item={"id":"continued", "type":"agentMessage", "text":"continued reply"})
                 complete()
             if prompt == "review":
                 send({"id": "command", "method": "item/commandExecution/requestApproval",

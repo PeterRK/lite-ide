@@ -29,6 +29,7 @@
 #include "htmlutil/htmlutil.h"
 #include "golangapi/golangapi.h"
 #include "documentbrowser/documentbrowser.h"
+#include <QStringDecoder>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -54,7 +55,6 @@
 #include <QTextCursor>
 #include <QGroupBox>
 #include <QToolButton>
-#include <QTextCodec>
 #include <QTextCursor>
 #include <QDesktopServices>
 #include <QDomDocument>
@@ -209,8 +209,7 @@ void GolangDoc::godocFindPackage(QString pkgname)
 void GolangDoc::godocOutput(QByteArray data,bool bStderr)
 {
     if (bStderr) {
-        QTextCodec *codec = QTextCodec::codecForName("utf8");
-        m_liteApp->appendLog("GolangDoc",codec->toUnicode(data),false);
+        m_liteApp->appendLog("GolangDoc",QString::fromUtf8(data),false);
         return;
     }
     m_godocData.append(data);
@@ -242,8 +241,8 @@ void GolangDoc::godocFinish(bool error,int code,QString /*msg*/)
 void GolangDoc::updateTextDoc(const QUrl &url, const QByteArray &ba, const QString &header)
 {
     m_lastUrl = url;
-    QTextCodec *codec = QTextCodec::codecForUtfText(ba,QTextCodec::codecForName("utf-8"));
-    QString html = codec->toUnicode(ba).toHtmlEscaped();
+    QStringDecoder decoder(QStringConverter::encodingForData(ba).value_or(QStringConverter::Utf8));
+    QString html = QString(decoder(ba)).toHtmlEscaped();
     QString data = m_templateData;
     data.replace("{header}",header.toHtmlEscaped());
     data.replace("{nav}","");
@@ -278,14 +277,13 @@ void GolangDoc::updateHtmlDoc(const QUrl &url, const QByteArray &ba, const QStri
         }
     }
 
-    QTextCodec *codec = QTextCodec::codecForName("utf-8");
     QString genHeader;
     QString nav;
 
     if (ba.contains("{{if $.GoogleCN}}")) {
     }
 
-    QString content = HtmlUtil::docToNavdoc(codec->toUnicode(ba),genHeader,nav);
+    QString content = HtmlUtil::docToNavdoc(QString::fromUtf8(ba),genHeader,nav);
     QString data = m_templateData;
 
     if (genHeader.isEmpty()) {

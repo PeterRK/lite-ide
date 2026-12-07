@@ -1,11 +1,14 @@
 #include "liteapi/liteapi.h"
 #include "liteapi/liteids.h"
 #include "liteeditorapi/liteeditorapi.h"
+#include "litefindapi/litefindapi.h"
 #include "liteenvapi/liteenvapi.h"
 #include "quickopenapi/quickopenapi.h"
+#include "fileutil/fileutil.h"
 
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QCheckBox>
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
@@ -13,6 +16,9 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHelpEvent>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QMenu>
@@ -22,15 +28,50 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QTabBar>
+#include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextLayout>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolTip>
+#include <QUrl>
 #include <functional>
 #include <memory>
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#else
+#include <dlfcn.h>
+#endif
+
 QByteArray verifyAssistant(LiteApi::IApplication *app);
+
+static QByteArray verifyBundledQt(LiteApi::IApplication *app)
+{
+    QString qtCorePath;
+#ifdef Q_OS_WIN
+    const auto module = GetModuleHandleW(L"Qt6Core.dll");
+    if (module) {
+        wchar_t path[32768];
+        const DWORD size = GetModuleFileNameW(module, path, sizeof(path) / sizeof(path[0]));
+        if (size && size < sizeof(path) / sizeof(path[0])) {
+            qtCorePath = QString::fromWCharArray(path, size);
+        }
+    }
+#else
+    Dl_info module{};
+    if (dladdr(reinterpret_cast<const void *>(&qVersion), &module) && module.dli_fname) {
+        qtCorePath = QFile::decodeName(module.dli_fname);
+    }
+#endif
+    if (qtCorePath.isEmpty()) return "Could not determine where the archived IDE loaded QtCore";
+    const QString resolved = QFileInfo(qtCorePath).canonicalFilePath();
+    const QString relative = QDir(app->rootPath()).relativeFilePath(resolved);
+    if (resolved.isEmpty() || QDir::isAbsolutePath(relative) || relative.startsWith(QStringLiteral("../"))) {
+        return "The archived IDE loaded QtCore outside the package: " + qtCorePath.toUtf8();
+    }
+    return {};
+}
 
 static bool waitFor(const std::function<bool()> &ready)
 {
@@ -114,6 +155,10 @@ public:
             QFile result(resultPath);
             QByteArray report = error.isEmpty() ? QByteArray("passed\n") : error + '\n';
             if (!error.isEmpty()) {
+                auto *service = app->extension()->findObject("LiteApi.IGoplsService");
+                if (auto *server = service ? service->findChild<QProcess *>() : nullptr) {
+                    report += "gopls working directory: " + server->workingDirectory().toUtf8() + '\n';
+                }
                 for (auto *output : app->mainWindow()->findChildren<QPlainTextEdit *>()) {
                     if (output->isReadOnly()) {
                         report += output->toPlainText().right(4000).toUtf8() + '\n';
@@ -146,6 +191,78 @@ private:
             }
         }
         return false;
+    }
+
+    static QByteArray verifyDiagnosticVersions(LiteApi::IApplication *app, LiteApi::IEditor *editor, QObject *service)
+    {
+        auto *text = LiteApi::getPlainTextEdit(editor);
+        auto *strip = text->childAt(text->viewport()->geometry().topRight() + QPoint(3, 4));
+        if (!strip || strip == text->viewport()) return "Could not locate the editor diagnostic strip";
+
+        const auto setting = QStringLiteral("gopls/showdiagnostics");
+        const auto option = QStringLiteral("option/gopls");
+        app->settings()->setValue(setting, true);
+        app->optionManager()->emitApplyOption(option);
+        const auto uri = QUrl::fromLocalFile(editor->filePath()).toString(QUrl::FullyEncoded);
+        const QJsonObject start{{QStringLiteral("line"), 2}, {QStringLiteral("character"), 0}};
+        const QJsonObject range{{QStringLiteral("start"), start}, {QStringLiteral("end"), start}};
+        const QJsonArray marker{QJsonObject{{QStringLiteral("range"), range}, {QStringLiteral("severity"), 1},
+                                           {QStringLiteral("message"), QStringLiteral("Smoke test Go diagnostic")}}};
+        const auto publish = [&](QJsonArray diagnostics, int version = -1) {
+            QJsonObject params{{QStringLiteral("uri"), uri}, {QStringLiteral("diagnostics"), diagnostics}};
+            if (version >= 0) params.insert(QStringLiteral("version"), version);
+            QMetaObject::invokeMethod(service, "notification", Qt::DirectConnection,
+                Q_ARG(QString, QStringLiteral("textDocument/publishDiagnostics")), Q_ARG(QJsonValue, QJsonValue(params)));
+            return strip->grab().toImage();
+        };
+
+        const QImage empty = publish({});
+        const QImage visible = publish(marker);
+        if (empty == visible) return "A current Go diagnostic did not appear in the editor";
+        if (publish({}, 0) != visible) return "A stale Go diagnosis cleared the current diagnostic";
+        if (publish({}, 1000000) != visible) return "A future Go diagnosis cleared the current diagnostic";
+        if (publish({}) != empty) return "A current Go diagnosis did not clear an obsolete diagnostic";
+        for (int version = 1; version <= 32; ++version) {
+            if (publish(marker, version) != visible) continue;
+            if (publish({}, version) != empty) return "The current version could not clear the Go diagnostic";
+            const auto cursor = text->textCursor();
+            QTextCursor edit(text->document());
+            edit.movePosition(QTextCursor::End);
+            edit.insertText(QStringLiteral(" "));
+            if (publish(marker, version) != empty) return "An old Go diagnostic became visible after a document edit";
+            if (publish(marker, version + 1) != visible || publish({}, version) != visible) {
+                return "An old Go diagnosis replaced the diagnostic for the edited document";
+            }
+            text->undo();
+            text->setTextCursor(cursor);
+
+            publish({});
+            auto error = text->document()->find(QStringLiteral("panic(err)"));
+            if (error.isNull()) return "Could not find the fixture expression for a real Go diagnostic";
+            const int errorLine = error.blockNumber();
+            error.insertText(QStringLiteral("panic(liteideMissingDiagnosticName)"));
+            const auto hasMark = [&] {
+                text->setTextCursor(QTextCursor(text->document()));
+                const int width = strip->width();
+                const int height = text->viewport()->height() - 2 * width;
+                const QPoint point(width / 2, width + errorLine * height / text->blockCount());
+                sendMouse(strip, point, QEvent::MouseButtonPress, Qt::NoModifier);
+                return text->textCursor().blockNumber() == errorLine;
+            };
+            if (!waitFor(hasMark)) {
+                return "gopls did not show the diagnostic from a real unsaved edit";
+            }
+            text->undo();
+            if (!waitFor([&] { return !hasMark(); })) {
+                return "gopls did not clear the diagnostic after undo";
+            }
+            text->setTextCursor(cursor);
+            app->settings()->setValue(setting, false);
+            app->optionManager()->emitApplyOption(option);
+            return {};
+        }
+
+        return "A Go diagnostic with the current document version did not appear";
     }
 
     static bool buildFinished(LiteApi::IApplication *app)
@@ -220,15 +337,41 @@ private:
 
     static QByteArray verifyBuildErrorNavigation(LiteApi::IApplication *app, const QDir &project)
     {
+        const auto result = project.filePath(QStringLiteral("run result \U0001F680.txt"));
+        if (QFileInfo::exists(result) && !QFile::remove(result))
+            return "Could not reset the result before testing a failed build";
         const auto fileName = QStringLiteral("\u5931\u8d25 \u6587\u4ef6.go");
         const auto path = project.filePath(fileName);
+        const auto sourceLine = QStringLiteral("\t_ = \"\u4e2d\"; _ = missingName");
         {
             QFile file(path);
-            const QByteArray source("package main\n\nfunc broken() {\n\t_ = missingName\n}\n");
+            const QByteArray source = "package main\n\nfunc broken() {\n" + sourceLine.toUtf8() + "\n}\n";
             if (!file.open(QIODevice::WriteOnly) || file.write(source) != source.size()) {
                 return "Could not create the Go compiler error fixture";
             }
         }
+        const auto stdoutLine = QStringLiteral("\u5b8c\u6574\u8f93\u51fa");
+        const auto splitDiagnostic = QDir::toNativeSeparators(path) + QStringLiteral(":3:6: split diagnostic");
+        auto *build = app->extension()->findObject(QStringLiteral("LiteApi.ILiteBuild"));
+        auto *process = build ? build->findChild<QProcess *>(Qt::FindDirectChildrenOnly) : nullptr;
+        if (!process) return "Could not observe the build output streams";
+        QObject monitor;
+        const auto outputConnection = connect(process, &QProcess::started, &monitor, [&] {
+            if (process->arguments().value(0) != QStringLiteral("build")) return;
+            const auto send = [process](const QByteArray &bytes, bool error) {
+                QMetaObject::invokeMethod(process, "extOutput", Qt::DirectConnection,
+                                          Q_ARG(QByteArray, bytes), Q_ARG(bool, error));
+            };
+            const QByteArray output = stdoutLine.toUtf8();
+            const QByteArray diagnostic = splitDiagnostic.toUtf8();
+            const auto split = diagnostic.indexOf(fileName.toUtf8()) + 1;
+            send(diagnostic.left(split), true);
+            send(output.left(1), false);
+            send(diagnostic.mid(split) + '\r', true);
+            send(output.mid(1) + "\r\n", false);
+            send("\n", true);
+            send("last line without newline", false);
+        });
         action(app, QStringLiteral("BuildAndRun"))->trigger();
         QPlainTextEdit *output = nullptr;
         QTextCursor diagnostic;
@@ -247,6 +390,22 @@ private:
         })) {
             return "Go Build and Run did not show the expected compiler error";
         }
+        if (QFileInfo::exists(result)) return "A failed build started the previous executable";
+        const auto contents = output->toPlainText().split(u'\n');
+        if (!contents.contains(stdoutLine) || !contents.contains(splitDiagnostic) ||
+            !contents.contains(QStringLiteral("last line without newline"))) {
+            return "Build output did not preserve split UTF-8, interleaved streams and the final line";
+        }
+        disconnect(outputConnection);
+
+        // Retained diagnostics must navigate using the original build's directory.
+        const auto autoClear = QStringLiteral("litebuild/outputautoclear");
+        app->settings()->setValue(autoClear, false);
+        app->optionManager()->emitApplyOption(QStringLiteral("option/litebuild"));
+        const QByteArray nextBuildError = verifyTaggedCommand(app, project);
+        if (!nextBuildError.isEmpty()) return nextBuildError;
+        diagnostic = output->document()->find(fileName + QStringLiteral(":4:"));
+        if (diagnostic.isNull()) return "The next build discarded output that should have been kept";
         if (!QMetaObject::invokeMethod(output, "dbclickEvent", Q_ARG(QTextCursor, diagnostic))) {
             return "Could not open the compiler diagnostic from build output";
         }
@@ -254,6 +413,14 @@ private:
         const auto *text = current ? LiteApi::getPlainTextEdit(current) : nullptr;
         if (!text || QFileInfo(current->filePath()) != QFileInfo(path) || text->textCursor().blockNumber() != 3) {
             return "Build output did not navigate to the Go error in the Unicode filename";
+        }
+        if (text->textCursor().positionInBlock() != sourceLine.indexOf(QStringLiteral("missingName"))) {
+            return "Go build output did not translate the UTF-8 column to the editor position";
+        }
+        const auto splitCursor = output->document()->find(splitDiagnostic);
+        QMetaObject::invokeMethod(output, "dbclickEvent", Q_ARG(QTextCursor, splitCursor));
+        if (text->textCursor().blockNumber() != 2 || text->textCursor().positionInBlock() != 5) {
+            return "Split diagnostic did not navigate to its absolute path, line and column";
         }
         return {};
     }
@@ -373,8 +540,160 @@ private:
         return {};
     }
 
+    static QByteArray verifyWorkspaceEdits(QObject *service, LiteApi::IEditor *editor, QPlainTextEdit *text)
+    {
+        QTemporaryDir dir;
+        QFile disk(dir.filePath("unicode.go"));
+        const QByteArray original = QByteArray::fromHex("efbbbf") +
+            QStringLiteral("// \U0001F600\u00E9\r\npackage main\r\n").toUtf8();
+        if (!dir.isValid() || !disk.open(QIODevice::WriteOnly) || disk.write(original) != original.size())
+            return "Could not prepare workspace edit fixture";
+        disk.close();
+
+        const auto position = [](int column) { return QJsonObject{{"line", 0}, {"character", column}}; };
+        const auto edit = [&](int first, int last, const QString &replacement) {
+            return QJsonObject{{"range", QJsonObject{{"start", position(first)}, {"end", position(last)}}},
+                               {"newText", replacement}};
+        };
+        const auto request = [&](const QJsonObject &workspace) {
+            return QMetaObject::invokeMethod(service, "serverRequest", Qt::DirectConnection, Q_ARG(int, 1),
+                Q_ARG(QString, QStringLiteral("workspace/applyEdit")),
+                Q_ARG(QJsonValue, QJsonValue(QJsonObject{{"edit", workspace}})));
+        };
+        const auto openUri = QUrl::fromLocalFile(editor->filePath()).toString();
+        const auto diskUri = QUrl::fromLocalFile(disk.fileName()).toString();
+        const auto originalBuffer = text->toPlainText();
+        const auto bufferChange = QJsonArray{edit(0, 0, "// staged\n")};
+        const auto requestBoth = [&](const QJsonObject &diskEdit) {
+            return request(QJsonObject{{"documentChanges", QJsonArray{
+                QJsonObject{{"textDocument", QJsonObject{{"uri", openUri}}}, {"edits", bufferChange}},
+                QJsonObject{{"textDocument", QJsonObject{{"uri", diskUri}}}, {"edits", QJsonArray{diskEdit}}}
+            }}});
+        };
+        if (!requestBoth(edit(4, 5, "split")) || text->toPlainText() != originalBuffer ||
+            fileContents(disk.fileName()) != original)
+            return "An invalid UTF-16 edit was applied or left partial changes";
+        if (!request(QJsonObject{{"documentChanges", QJsonArray{QJsonObject{
+                {"textDocument", QJsonObject{{"uri", openUri}, {"version", 1001}}}, {"edits", bufferChange}}}}}) ||
+            text->toPlainText() != originalBuffer)
+            return "An edit for a stale document version was applied";
+
+        editor->setReadOnly(true);
+        const bool readOnlyRejected = requestBoth(edit(3, 6, "word")) &&
+            text->toPlainText() == originalBuffer && fileContents(disk.fileName()) == original;
+        editor->setReadOnly(false);
+        if (!readOnlyRejected) return "An edit touched a read-only buffer or a second file";
+
+        const auto expected = QByteArray::fromHex("efbbbf") + "// word\r\n// added\r\npackage main\r\n";
+        if (!requestBoth(edit(3, 6, "word\n// added")) || text->toPlainText() != "// staged\n" + originalBuffer ||
+            fileContents(disk.fileName()) != expected)
+            return "Workspace edits did not preserve Unicode offsets, BOM or CRLF";
+        text->undo();
+        if (text->toPlainText() != originalBuffer)
+            return "Workspace edits could not be undone as one operation";
+        return {};
+    }
+
+    static QByteArray verifyFileIdentity()
+    {
+        QTemporaryDir dir;
+        if (!dir.isValid()) return "Could not create a file identity fixture";
+        const auto target = dir.filePath(QStringLiteral("Go Source.go"));
+        const auto other = dir.filePath(QStringLiteral("Other.go"));
+        if (FileUtil::compareFile(target, other) ||
+            !FileUtil::compareFile(target, dir.filePath(QStringLiteral("./Go Source.go")))) {
+            return "File identity did not distinguish missing paths or normalize equivalent spellings";
+        }
+        {
+            QFile file(target);
+            if (!file.open(QIODevice::WriteOnly)) return "Could not prepare the file identity fixture";
+        }
+#ifdef Q_OS_WIN
+        const auto alias = dir.filePath(QStringLiteral("go source.GO"));
+#else
+        const auto alias = dir.filePath(QStringLiteral("Go Link.go"));
+        if (!QFile::link(target, alias)) return "Could not create the file identity symlink";
+#endif
+        if (!FileUtil::compareFile(target, alias) || FileUtil::compareFile(target, alias, false)) {
+            return "File comparison lost the distinction between physical identity and path spelling";
+        }
+        return {};
+    }
+
+    static QByteArray verifyFileSearch(LiteApi::IApplication *app, const QDir &project)
+    {
+        auto *manager = LiteApi::getFileSearchManager(app);
+        auto *search = manager ? manager->findFileSearch(QStringLiteral("search/filesystem")) : nullptr;
+        if (!search) return "File search implementation unavailable";
+        QCheckBox *regex = nullptr;
+        for (auto *box : search->widget()->findChildren<QCheckBox *>()) {
+            if (box->text() == QStringLiteral("Regular expression")) regex = box;
+        }
+        if (!regex) return "File search regular expression option unavailable";
+
+        QObject observer;
+        bool finished = false;
+        QList<LiteApi::FileSearchResult> results;
+        connect(search, &LiteApi::IFileSearch::findResult, &observer, [&](const auto &result) {
+            results.append(result);
+        });
+        connect(search, &LiteApi::IFileSearch::findFinished, &observer, [&](bool) { finished = true; });
+        const auto run = [&](const QString &pattern, bool useRegex) {
+            finished = false;
+            results.clear();
+            regex->setChecked(useRegex);
+            search->setSearchInfo(pattern, QStringLiteral("matches.txt"), project.absolutePath());
+            search->start();
+            return waitFor([&] { return finished; });
+        };
+        if (!run(QStringLiteral("foo.bar"), false) || results.size() != 1 || results.first().col != 0) {
+            return "Literal file search did not treat the dot as text";
+        }
+        if (!run(QStringLiteral("(?=foo)|\\bcaf\\w+\\b"), true) || results.size() != 1 ||
+            results.first().col != 16 || results.first().len != 4) {
+            return "Regular expression search did not continue past empty matches or match Unicode words";
+        }
+        regex->setChecked(false);
+        return {};
+    }
+
+    static QByteArray verifyEditorSearch(LiteApi::IApplication *app, const QDir &project)
+    {
+        auto *editor = app->fileManager()->openEditor(project.filePath(QStringLiteral("matches.txt")));
+        auto *textEditor = LiteApi::getTextEditor(editor);
+        auto *view = LiteApi::getPlainTextEdit(editor);
+        if (!textEditor || !view) return "Could not open the editor search fixture";
+        const auto snapshot = [view] {
+            auto *viewport = view->viewport();
+            QImage image(viewport->size(), QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            viewport->render(&image);
+            return image;
+        };
+        const auto unmarked = snapshot();
+        LiteApi::FindOption option{};
+        option.findText = QStringLiteral("foo.bar");
+        option.matchCase = true;
+        option.backWard = true;
+        textEditor->setFindOption(&option);
+        if (snapshot() == unmarked) return "Backward search did not paint the literal match";
+
+        option.useRegexp = true;
+        option.findText = QStringLiteral("(?=foo)|\\bcaf\\w+\\b");
+        textEditor->setFindOption(&option);
+        if (snapshot() == unmarked) return "Editor search did not paint matches after zero-width results";
+
+        textEditor->setFindOption(nullptr);
+        app->editorManager()->closeEditor(editor);
+        return {};
+    }
+
     static QByteArray verify(LiteApi::IApplication *app, LiteApi::IEditor *editor, bool expectGopls)
     {
+        if (qEnvironmentVariableIsSet("LITEIDE_SMOKE_VERIFY_RELEASE")) {
+            const auto runtimeError = verifyBundledQt(app);
+            if (!runtimeError.isEmpty()) return runtimeError;
+        }
         auto *quick = LiteApi::getQuickOpenManager(app);
         auto *palette = quick ? quick->findById("quickopen/command") : nullptr;
         auto *documents = quick ? quick->findById("quickopen/editor") : nullptr;
@@ -498,6 +817,30 @@ private:
         }
         const QDir project = QFileInfo(editor->filePath()).absoluteDir();
         if (!expectGopls) {
+            const auto identityError = verifyFileIdentity();
+            if (!identityError.isEmpty()) return identityError;
+            const QString encodingText = QString::fromUtf8(u8"这是一个用于验证文件编码的中文测试。编辑器应当读取文字，并保留原有编码和换行。\n");
+            for (const auto *name : {"utf8-bom.txt", "utf16-be.txt", "gb18030.txt"}) {
+                const QString path = project.filePath(QString::fromLatin1(name));
+                const QByteArray original = fileContents(path);
+                auto *encoded = app->fileManager()->openEditor(path);
+                auto *encodedText = LiteApi::getPlainTextEdit(encoded);
+                if (!encodedText || encodedText->toPlainText() != encodingText || encoded->isReadOnly()) {
+                    return QByteArray("Could not decode the editable text fixture: ") + name;
+                }
+                encodedText->document()->setModified(true);
+                if (!app->editorManager()->saveEditor(encoded) || fileContents(path) != original) {
+                    return QByteArray("Saving changed the encoding or line endings: ") + name;
+                }
+                app->editorManager()->closeEditor(encoded);
+            }
+            const auto searchError = verifyFileSearch(app, project);
+            if (!searchError.isEmpty()) return searchError;
+            const auto editorSearchError = verifyEditorSearch(app, project);
+            if (!editorSearchError.isEmpty()) return editorSearchError;
+            app->editorManager()->setCurrentEditor(editor);
+            const auto editError = verifyWorkspaceEdits(service, editor, text);
+            if (!editError.isEmpty()) return editError;
             bool started = server->state() != QProcess::NotRunning;
             QObject monitor;
             connect(server, &QProcess::stateChanged, &monitor, [&](QProcess::ProcessState state) {
@@ -507,6 +850,11 @@ private:
             if (!formatError.isEmpty()) {
                 return formatError;
             }
+            auto *run = action(app, QStringLiteral("BuildAndRun"));
+            auto *stop = action(app, QStringLiteral("Stop"));
+            if (!run || !stop) return "Build and Stop actions missing";
+            run->trigger();
+            stop->trigger();
             const QByteArray error = verifyBuildAndRun(app, project, "core old dependency");
             if (started || definition->isEnabled()) {
                 return "gopls started with the language service disabled";
@@ -529,15 +877,35 @@ private:
                 return "Test Current File did not run exactly the tests from the selected file";
             }
             app->editorManager()->setCurrentEditor(editor);
-            const QByteArray navigationError = verifyBuildErrorNavigation(app, project);
-            if (!navigationError.isEmpty()) {
-                return navigationError;
-            }
-            return verifyTaggedCommand(app, project);
+            return verifyBuildErrorNavigation(app, project);
         }
         if (!waitFor([&] { return definition->isEnabled(); })) {
             return "gopls did not initialize";
         }
+        const auto diagnosticError = verifyDiagnosticVersions(app, editor, service);
+        if (!diagnosticError.isEmpty()) return diagnosticError;
+#ifdef Q_OS_WIN
+        const auto expectedWorkspace = qEnvironmentVariable("LITEIDE_SMOKE_LONG_PROJECT");
+        if (!expectedWorkspace.isEmpty() &&
+            QDir::cleanPath(QDir::fromNativeSeparators(server->workingDirectory())) != expectedWorkspace) {
+            return "gopls did not use the expanded Windows project path";
+        }
+#endif
+        auto *quickOpen = LiteApi::getQuickOpenManager(app);
+        auto *symbols = quickOpen ? quickOpen->findBySymbol(QStringLiteral("@")) : nullptr;
+        if (!symbols) {
+            return "Go document symbol navigation is unavailable";
+        }
+        symbols->activate();
+        symbols->updateModel();
+        if (!waitFor([&] {
+            const auto *model = symbols->model();
+            const auto match = model->match(model->index(0, 0), Qt::DisplayRole, QStringLiteral("main"), 1, Qt::MatchExactly);
+            return !match.isEmpty() && !qvariant_cast<QIcon>(match.first().data(Qt::DecorationRole)).isNull();
+        })) {
+            return "Go document symbol navigation did not show main with an icon";
+        }
+        symbols->cancel();
         const qint64 pid = server->processId();
         if (!pid) {
             return "Could not identify the gopls process";
@@ -684,6 +1052,44 @@ private:
         const QByteArray error = verifyBuildAndRun(app, project, "core Go workflow");
         if (!error.isEmpty()) {
             return error;
+        }
+
+        const QString oldPath = project.filePath(QStringLiteral("save_as.go"));
+        {
+            QFile source(oldPath);
+            const QByteArray initial("package main\n");
+            if (!source.open(QIODevice::WriteOnly) || source.write(initial) != initial.size()) {
+                return "Could not create the Save As fixture";
+            }
+        }
+        auto *renamed = app->fileManager()->openEditor(oldPath);
+        auto *renamedText = LiteApi::getPlainTextEdit(renamed);
+        const QString renamedPath = project.filePath(QStringLiteral("renamed.go"));
+        if (!renamedText || !renamed->saveAs(renamedPath)) {
+            return "Could not save the Go source under a new name";
+        }
+        editors->currentEditorChanged(renamed);
+        renamedText->setPlainText(QStringLiteral("package main\nfunc useFresh() { _ = freshOnly() }\nfunc freshOnly() int { return 0 }\n"));
+        auto use = renamedText->document()->find(QStringLiteral("freshOnly"));
+        use.setPosition(use.selectionStart() + 3);
+        renamedText->setTextCursor(use);
+        auto *renamedCompleter = LiteApi::findExtensionObject<LiteApi::ICompleter *>(renamed, "LiteApi.ICompleter");
+        auto *renamedComplete = action(app, QStringLiteral("CodeComplete"), renamed);
+        if (!renamedCompleter || !renamedComplete) {
+            return "Completion action unavailable after Save As";
+        }
+        renamedComplete->trigger();
+        if (!waitFor([&] { return completionVisible(renamedCompleter, QStringLiteral("freshOnly")); })) {
+            return "gopls completion missed the unsaved symbol after Save As";
+        }
+        renamedCompleter->hidePopup();
+        definition->trigger();
+        if (!waitFor([&] { return renamedText->textCursor().blockNumber() == 2; }) || server->processId() != pid) {
+            return "gopls did not navigate to the unsaved definition in the same process after Save As";
+        }
+        renamedText->document()->setModified(false);
+        if (!editors->closeEditor(renamed)) {
+            return "Could not close the renamed Go editor";
         }
 
         if (!app->fileManager()->openEditor(project.filePath(QStringLiteral("notes.txt"))) ||

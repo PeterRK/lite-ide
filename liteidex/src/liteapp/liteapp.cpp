@@ -42,12 +42,13 @@
 #ifdef Q_OS_MAC
 #include "macsupport.h"
 #endif
-#include "sidewindowstyle.h"
 #include "idletimer.h"
 #include "iconutil/iconutil.h"
 #include "liteapi/liteutil.h"
 #include "liteapi/liteids.h"
 #include <QApplication>
+#include <QFile>
+#include <optional>
 #include <QSplashScreen>
 #include <QMenuBar>
 #include <QDir>
@@ -61,7 +62,7 @@
 #include <QPainter>
 #include <QComboBox>
 #include <QProcessEnvironment>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QDebug>
 //lite_memory_check_begin
@@ -76,6 +77,57 @@
 
 #define LITEIDE_VERSION "X38.4"
 
+
+bool LiteApp::applyTheme(const QString &resourcePath, const QString &fileName)
+{
+    QFile file(resourcePath + "/liteapp/qss/" + fileName);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    static std::optional<QPalette> previousPalette;
+    // Supply the same colors to native controls and unstyled panel backgrounds.
+    struct Surfaces { QColor window, base, text; };
+    static const QHash<QString, Surfaces> surfaces = {
+        {"default.qss", {"#f3f5f8", "#ffffff", "#273449"}},
+        {"default_macos.qss", {"#f3f5f8", "#ffffff", "#273449"}},
+        {"coffee.qss", {"#f5f5dc", "#fff8dc", "#342f29"}},
+        {"one-dark.qss", {"#282c34", "#22252c", "#c6cbd2"}},
+        {"black.qss", {"#222222", "#000000", "#dddddd"}},
+        {"carbon.qss", {"#303030", "#282828", "#cccccc"}},
+        {"gray.qss", {"#232323", "#282828", "#cccccc"}},
+        {"sublime.qss", {"#333333", "#272822", "#d3d3cf"}},
+        {"vs-dark.qss", {"#252526", "#1e1e1e", "#f1f1f1"}}
+    };
+    auto colors = surfaces.constFind(fileName);
+    if (colors != surfaces.cend()) {
+        if (!previousPalette) {
+            previousPalette = qApp->palette();
+        }
+        const bool dark = colors->window.lightness() < 128;
+        QPalette palette(colors->window);
+        palette.setColor(QPalette::Base, colors->base);
+        palette.setColor(QPalette::Window, colors->window);
+        palette.setColor(QPalette::AlternateBase, dark ? colors->base.lighter(120) : colors->base.darker(103));
+        for (auto group : {QPalette::Active, QPalette::Inactive}) {
+            for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
+                palette.setColor(group, role, colors->text);
+            }
+            palette.setColor(group, QPalette::Highlight, QColor("#255d99"));
+            palette.setColor(group, QPalette::HighlightedText, Qt::white);
+            palette.setColor(group, QPalette::PlaceholderText, QColor(dark ? "#a5afbd" : "#617080"));
+            palette.setColor(group, QPalette::Link, QColor(dark ? "#83bfff" : "#225f9c"));
+        }
+        for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
+            palette.setColor(QPalette::Disabled, role, QColor(dark ? "#90959b" : "#697783"));
+        }
+        qApp->setPalette(palette);
+    } else if (previousPalette) {
+        qApp->setPalette(*previousPalette);
+        previousPalette.reset();
+    }
+    qApp->setStyleSheet(QString::fromLatin1(file.readAll()));
+    return true;
+}
 
 QString LiteApp::getRootPath()
 {
@@ -199,7 +251,7 @@ LiteApp::LiteApp()
 
     m_mainwindow = new MainWindow(this);
 
-    m_mainwindow->setWindowStyle(new SideWindowStyle(this, m_mainwindow));
+    m_mainwindow->createWorkspace(this);
 
     m_toolWindowManager = new ToolWindowManager;
     m_htmlWidgetManager = new HtmlWidgetManager;
@@ -849,7 +901,6 @@ void LiteApp::loadState()
     } else {
         m_mainwindow->resize(800,600);
     }
-    m_mainwindow->updateConer();
 
     m_mainwindow->restoreState(m_settings->value("liteapp/state").toByteArray());
 }
@@ -954,13 +1005,14 @@ void LiteApp::dbclickLogOutput(QTextCursor cur)
 {
     //QRegExp rep("(\\w?:?[\\w\\d_@\\-\\\\/\\.]+):(\\d+):");
     QString text = cur.block().text().trimmed();
-    QRegExp rep("([\\w\\.\\-~/\\\\]+):(\\d+)(:(\\d+))?");
-    int index = 0;
+    const QRegularExpression rep("([\\w\\.\\-~/\\\\]+):(\\d+)(:(\\d+))?", QRegularExpression::UseUnicodePropertiesOption);
+    auto matches = rep.globalMatch(text);
     QString fileName;
     int line = 0;
     int column = 0;
-    while ((index = rep.indexIn(text,index)) >= 0) {
-        QString candidate = rep.cap(1);
+    while (matches.hasNext()) {
+        const auto match = matches.next();
+        QString candidate = match.captured(1);
         QStringList paths;
         if (QFileInfo(candidate).isAbsolute()) {
             paths.append(QFileInfo(candidate).absoluteFilePath());
@@ -978,13 +1030,12 @@ void LiteApp::dbclickLogOutput(QTextCursor cur)
         foreach (QString path, paths) {
             if (QFileInfo::exists(path)) {
                 fileName = path;
-                line = rep.cap(2).toInt();
-                column = rep.cap(4).toInt();
+                line = match.captured(2).toInt();
+                column = match.captured(4).toInt();
                 break;
             }
         }
         if (!fileName.isEmpty()) break;
-        index += rep.cap(0).length();
     }
     if (fileName.isEmpty() || line < 1) return;
 

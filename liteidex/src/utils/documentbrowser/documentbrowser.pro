@@ -1,6 +1,7 @@
 TARGET = documentbrowser
 TEMPLATE = lib
 CONFIG += staticlib
+QT += core5compat
 
 include (../../liteideutils.pri)
 include (../../api/docbrowserapi/docbrowserapi.pri)

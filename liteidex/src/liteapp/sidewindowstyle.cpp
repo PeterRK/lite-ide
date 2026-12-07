@@ -103,7 +103,7 @@ Qt::DockWidgetArea savedArea(QSettings *settings, const QString &id, Qt::DockWid
 }
 
 SideWindowStyle::SideWindowStyle(LiteApi::IApplication *app, QMainWindow *window)
-    : IWindowStyle(window), m_app(app), m_window(window)
+    : QObject(window), m_app(app), m_window(window)
 {
     auto *editor = window->takeCentralWidget();
     auto *center = new QWidget(window);
@@ -413,8 +413,9 @@ void SideWindowStyle::restoreToolsState()
         if (region.selected && region.extent > 0)
             m_window->resizeDocks({region.dock}, {region.extent}, region.tabs ? Qt::Horizontal : Qt::Vertical);
     }
+    m_window->setCorner(Qt::BottomLeftCorner, Qt::LeftDockWidgetArea);
+    m_window->setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
     m_restored = true;
-    updateConer();
 }
 
 void SideWindowStyle::resetLayout()
@@ -433,12 +434,6 @@ void SideWindowStyle::resetLayout()
     for (auto *action : m_order)
         if (m_panels[action].home == left && action->isVisible()) action->setChecked(true);
     saveToolState();
-}
-
-void SideWindowStyle::updateConer()
-{
-    m_window->setCorner(Qt::BottomLeftCorner, Qt::LeftDockWidgetArea);
-    m_window->setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
 }
 
 void SideWindowStyle::hideAllToolWindows()

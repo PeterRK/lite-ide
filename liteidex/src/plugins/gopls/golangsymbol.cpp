@@ -22,8 +22,9 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "golangsymbol.h"
-#include "golangasticon.h"
-#include "golangast_global.h"
+#include "goplsplugin.h"
+#include "gosymbolicon.h"
+#include "gopls_global.h"
 #include <QStandardItemModel>
 #include <QSortFilterProxyModel>
 #include <QDir>
@@ -50,18 +51,18 @@ public:
     int column = 0;
 };
 
-LiteApi::ASTTAG_ENUM documentSymbolTag(int kind)
+GoSymbolKind documentSymbolKind(int kind)
 {
     // LSP SymbolKind values.
     switch (kind) {
-    case 6: return LiteApi::TagTypeMethod;
-    case 8: return LiteApi::TagTypeValue;
-    case 11: return LiteApi::TagInterface;
-    case 12: return LiteApi::TagFunc;
-    case 13: return LiteApi::TagValue;
-    case 14: return LiteApi::TagConst;
-    case 23: return LiteApi::TagStruct;
-    default: return LiteApi::TagType;
+    case 6: return GoSymbolKind::Method;
+    case 8: return GoSymbolKind::Field;
+    case 11: return GoSymbolKind::Interface;
+    case 12: return GoSymbolKind::Function;
+    case 13: return GoSymbolKind::Variable;
+    case 14: return GoSymbolKind::Constant;
+    case 23: return GoSymbolKind::Struct;
+    default: return GoSymbolKind::Type;
     }
 }
 
@@ -79,8 +80,8 @@ void appendDocumentSymbols(QStandardItemModel *model, const QJsonArray &symbols,
         auto *item = new GoSymbolItem;
         item->setText(prefix + name);
         item->setToolTip(symbol.value("detail").toString());
-        const auto tag = documentSymbolTag(symbol.value("kind").toInt());
-        item->setIcon(GolangAstIcon::instance()->iconFromTagEnum(tag, name.front().isUpper()));
+        const auto kind = documentSymbolKind(symbol.value("kind").toInt());
+        item->setIcon(goSymbolIcon(kind, name.front().isUpper()));
         item->fileName = fileName;
         item->line = selection.value("line").toInt(start.value("line").toInt()) + 1;
         item->column = selection.value("character").toInt(start.value("character").toInt()) + 1;
@@ -91,27 +92,18 @@ void appendDocumentSymbols(QStandardItemModel *model, const QJsonArray &symbols,
 
 } // namespace
 
-GolangSymbol::GolangSymbol(LiteApi::IApplication *app, QObject *parent)
-    : LiteApi::IQuickOpen(parent), m_liteApp(app)
+GolangSymbol::GolangSymbol(LiteApi::IApplication *app, GoplsPlugin *service, QObject *parent)
+    : LiteApi::IQuickOpen(parent), m_documentSymbols(service), m_liteApp(app)
 {
     m_model = new QStandardItemModel(this);
     m_proxy = new QSortFilterProxyModel(this);
     m_proxy->setSourceModel(m_model);
     m_matchCase = Qt::CaseInsensitive;
-    connect(app, &LiteApi::IApplication::loaded, this, [this] {
-        m_documentSymbols = LiteApi::findExtensionObject<LiteApi::IGoDocumentSymbols*>(
-            m_liteApp, "LiteApi.IGoDocumentSymbols");
-        if (!m_documentSymbols) {
-            return;
+    connect(service, &GoplsPlugin::documentSymbolsReady, this, &GolangSymbol::documentSymbolsReady);
+    connect(service, &GoplsPlugin::documentSymbolsAvailabilityChanged, this, [this] {
+        if (!m_documentSymbols->documentSymbolsAvailable()) {
+            m_documentSymbolsRequest = 0;
         }
-        connect(m_documentSymbols, &LiteApi::IGoDocumentSymbols::documentSymbolsReady,
-                this, &GolangSymbol::documentSymbolsReady);
-        connect(m_documentSymbols, &LiteApi::IGoDocumentSymbols::documentSymbolsAvailabilityChanged,
-                this, [this] {
-            if (m_documentSymbolsRequest != 0 && !m_documentSymbols->documentSymbolsAvailable()) {
-                m_documentSymbolsRequest = 0;
-            }
-        });
     });
 }
 
@@ -161,9 +153,7 @@ void GolangSymbol::updateModel()
     if (m_filePath.isEmpty()) {
         return;
     }
-    if (m_documentSymbols) {
-        m_documentSymbolsRequest = m_documentSymbols->requestDocumentSymbols(editor);
-    }
+    m_documentSymbolsRequest = m_documentSymbols->requestDocumentSymbols(editor);
 }
 
 QModelIndex GolangSymbol::filterChanged(const QString &text)
@@ -213,20 +203,20 @@ void GolangSymbol::cancel()
 
 void GolangSymbol::documentSymbolsReady(int id, const QJsonArray &symbols, bool success)
 {
-    if (id != m_documentSymbolsRequest || m_filePath.isEmpty()) {
+    if (id != m_documentSymbolsRequest) {
         return;
     }
     m_documentSymbolsRequest = 0;
-    if (!success) {
+    const auto *editor = m_liteApp->editorManager()->currentEditor();
+    if (!success || !editor || editor->filePath() != m_filePath) {
         return;
     }
     appendDocumentSymbols(m_model, symbols, QFileInfo(m_filePath).fileName());
 }
 
-GolangSymbolFactory::GolangSymbolFactory(LiteApi::IApplication *app, QObject *parent)
-    : LiteApi::IQuickOpenAdapter(parent), m_liteApp(app)
+GolangSymbolFactory::GolangSymbolFactory(LiteApi::IApplication *app, GoplsPlugin *service)
+    : LiteApi::IQuickOpenAdapter(service), m_symbol(new GolangSymbol(app, service, this))
 {
-    m_symbol = new GolangSymbol(app,this);
 }
 
 QStringList GolangSymbolFactory::mimeTypes() const

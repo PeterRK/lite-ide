@@ -7,3 +7,5 @@ include (../../liteideapi.pri)
 include (../liteapi/liteapi.pri)
 
 HEADERS += liteenvapi.h
+HEADERS += gotoolchainquery.h
+SOURCES += gotoolchainquery.cpp

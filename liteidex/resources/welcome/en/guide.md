@@ -1,84 +1,42 @@
-<!-- Feature Guide -->
+# LiteIDE user guide
 
-# LiteIDE Feature Guide
+Open **File → Settings** on Linux and Windows, or **LiteIDE → Settings** on macOS.
 
-On macOS, open Settings from the LiteIDE application menu.
+## Workbench
 
-## Workspace layout
+The default layout puts folders on the left, the AI assistant on the right, and output below the editor. Click an active panel tab or its collapse button to hide the panel. Click the tab again to reopen it.
 
-Folders occupy the left side and the AI Assistant opens on the right when Codex is available. Switch between build output, search results, logs, debug output and terminal below the editor. Reopen hidden panels from the View menu.
+Right-click a panel title or tab to move it to the left, right, or bottom. Panels in the same area share tabs. LiteIDE restores their positions, sizes and collapsed state on restart. Choose **View → Restore Default Layout** to reset the arrangement.
 
-## Go Environment Variables
+## Edit and navigate
 
-Open **File > Settings > Environment Variables > Go**. Add a name and value for each override. For example, set `GOROOT` to your Go installation and `GOMODCACHE` to the module cache directory. Multiple GOPATH directories use the platform path separator (`:` on Unix or `;` on Windows). Remove a row to inherit the environment or Go default. If you used a LiteEnv profile, enter the overrides you still need here. Use the adjacent LiteIDE page for LiteIDE variables.
+Use the [shortcut reference](shortcuts.html) for file and symbol navigation. **View → Command Palette** searches commands by name or ID. Advanced edit and build actions are available there.
 
-LiteIDE terminal and external command overrides such as `LITEIDE_EXEC` are under **Environment Variables > LiteIDE**. Existing overrides are imported automatically when upgrading. Linux selects an available terminal, macOS uses Terminal, and Windows uses the system command interpreter (`ComSpec`).
+Use **Find → File Search** to search or replace text across files. For printing or export, use **File → Print and Export**. Go package documentation is available from **Help → Godoc Search**.
 
-## Quick Open
+Under **Editor → Editing and Saving**, configure formatting on save and select goimports if installed. To configure completion, definition jumps, references and rename, use **Editor → Code Assistance**. Use **Retry gopls** there if the language service fails to start.
 
-* View > Command Palette... (Ctrl+Shift+P) searches commands by name or ID.
-* QuickOpen Ctrl+P
-* QuickOpenEditor Ctrl+Alt+P or QuickOpen window input ~
-* QuickOpenSymbol Ctrl+Shift+O or QuickOpen window input @
-* QuickOpenLines  Ctrl+L or QuickOpen window input :
-* Help QuickOpen window input ?
+## Go environment and builds
 
-## Cross-compilation
+Open **Settings → Environment Variables → Go** to add or edit individual overrides, such as `GOROOT` or `GOMODCACHE`. Removing an override restores the inherited value or the Go default. Use the adjacent **LiteIDE** page for settings such as the external terminal command. To cross-compile, set `GOOS` and `GOARCH` on the **Go** page.
 
-Set the target operating system (`GOOS`) and architecture (`GOARCH`) in **Environment Variables > Go**, then build the project. Remove these overrides to restore Go’s native target.
+Open a Go file in a runnable package and choose **Build → Build and Run**. When a module has multiple entry points, open a file in the package you want to run or specify the build target in **Build → Build Configuration**. For a standalone example, search for **Run Current File** in the command palette while a Go source file is open.
 
-## Golang Code Format	
-Automatic formatting when saving.
+**Build Configuration** sets the target, executable name, arguments, build flags and other project options. Use **Settings → Build and Run → Build and Output** for output wrapping, clearing and line limits. The **Debug** page holds Delve options. Install Delve, then use **Debug → Start Debugging** to begin a session.
 
-### Goimports
-LiteIDE File > Settings > Editor > Editing and Saving-> Use goimports instead of gofmt, for code format
+## AI assistant
 
-This tool updates your Go import lines, adding missing ones and
-removing unreferenced ones.
+Install Codex CLI, then open **View → AI Assistant**. If the entry is missing, select the executable or detect it again in **Settings → AI Assistant**. Choose **ChatGPT** to sign in or **DeepSeek** to use an API key from settings or `DEEPSEEK_API_KEY`. **Remember this key** saves the key to the system credential store. Otherwise, a key entered in settings lasts for the current LiteIDE session.
 
-## Go code assistance
+The project selector pins the local working directory independently of the active editor tab. Use the history button to resume a local Codex chat for that directory and provider. Changing providers starts a new conversation and preserves the default settings of the standalone Codex CLI.
 
-Go to **File → Settings → Editor → Code Assistance** to enable gopls. In a Go module or workspace it provides completion, go to definition, find references and rename.
+Use the model control to choose a model and reasoning effort. Fast mode is available for supported ChatGPT models. DeepSeek offers Flash and Pro. Choose **Ask me**, **Auto-review** when available, or **No approval prompts** to run within the existing permissions.
 
-## Editor display and file types
+Click **+** to attach source files, logs or images. To include selected code, right-click the prompt and choose **Insert editor selection**. Press **Shift+Enter** to send the message. Expand a command or file change in the transcript to see its output or diff.
 
-Set the default word wrap and whitespace display under `File > Settings > Editor > Display and Navigation`. Under **File Types**, each type can inherit the default wrap setting or override it. Tab width and indentation with spaces are also set there. **Edit > Convert Text** changes the document's text. To print the current text document or export it as PDF, use **File > Print and Export**.
+## Command-line options
 
-## Build System
-LiteIDE's build system is highly configurable, allowing you to define your own custom build actions using XML files.
-
-### Configuring Build Actions
-Use `Build > Build Configuration` to change a project's executable name, arguments, and build flags. Select **Show advanced parameters** for commands such as debugging and coverage.
-
-Use `File > Settings > Build and Run > Build and Output` for output wrapping, scrolling, clearing, and line limits. Expand **Advanced settings** to open an XML command template. Restart LiteIDE after editing a template.
-
-LiteIDE includes build definitions for [Go source files](../../litebuild/gosrc.xml)
-and [Go modules](../../litebuild/gomod.xml).
-
-## Godoc Viewer
-LiteIDE includes an integrated viewer for godoc output.  Documentation can be viewed for the Go language itself or for your own packages.  Open the viewer using `View > Godoc Viewer` for more details.
-
-## Search and replace
-The editor provides search and replace functionality in the `Find` menu.  Regular expressions are supported.  For example:
-
-    Find: (Colo)(u)(r)
-    Replace: \1\3
-
-The above example will replace all instances of `Colour` with `Color`.
-
-Search functionality is also provided for the filesystem through `Find > File Search`.
-
-## Debugging
-
-LiteIDE uses Delve for Go debugging. Set debugger flags in **Build and Run > Debug**.
-
-## Keybord Mapping Scheme
-You can modify the shortcut keys used for all of LiteIDE's features.  Open `File > Settings > General > Keyboard Shortcuts` to modify the hotkeys.  Double click on the shortcut in the list to edit it, and press `Apply` to apply the changes.
-
-Shortcut keys must follow a specific format.  You can separate items using a comma (`,`) to form an AND relationship (i.e. both shortcuts must be pressed to activate the item).  Separate items with a semicolon (`;`) to form an OR relationship (i.e. any of the shortcuts will activate the item).  This is normally what you want.
-
-Examples:
-* `Ctrl+B`
-* `Ctrl+Shift+B`
-* `Ctrl+K,Ctrl+U`
-* `Ctrl+Y;Ctrl+Shift+Z`
+- `liteide [files or folders]` opens the given paths.
+- `--local-setting` selects settings alongside the installation.
+- `--user-setting` selects settings for the current user.
+- `--reset-setting` clears the selected settings.

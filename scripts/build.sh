@@ -5,6 +5,10 @@ scripts=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
 repo=$(dirname "$scripts")
 src=$repo/liteidex
 out=$repo/build
+obj=$out/obj
+if [ "${1:-}" = --compile ]; then
+    obj=${2:?Specify the build directory}
+fi
 host=$(uname -s)
 case "$host" in
     Linux|Darwin|FreeBSD|OpenBSD) ;;
@@ -19,14 +23,19 @@ if [ -z "${QMAKE:-}" ]; then
     if command -v qmake6 >/dev/null 2>&1; then QMAKE=qmake6; else QMAKE=qmake; fi
 fi
 "$QMAKE" -query QT_VERSION | grep -q '^6\.' || { echo "Qt 6 qmake is required" >&2; exit 1; }
-mkdir -p "$out/obj"
-cd "$out/obj"
-set -- "$src" CONFIG+=release
-if [ "$host" = Darwin ]; then
-    set -- "$@" -spec macx-clang 'QMAKE_LIBS_OPENGL=-framework OpenGL'
+mkdir -p "$obj"
+(
+    cd "$obj"
+    if [ "$host" = Darwin ]; then
+        "$QMAKE" "$src" CONFIG+=release -spec macx-clang 'QMAKE_LIBS_OPENGL=-framework OpenGL'
+    else
+        "$QMAKE" "$src" CONFIG+=release
+    fi
+    make
+)
+if [ "${1:-}" = --compile ]; then
+    exit 0
 fi
-"$QMAKE" "$@"
-make
 cd "$src"
 if [ "$host" = Darwin ]; then
     GOOS=darwin GOARCH=arm64 "$scripts/make_tools.sh" "$out/tools"
@@ -36,7 +45,7 @@ fi
 pkg=$out/package/liteide
 rm -rf "$pkg"
 mkdir -p "$pkg"
-cp LICENSE.LGPL LGPL_EXCEPTION.TXT "$repo/README.md" "$repo/CONTRIBUTORS" "$pkg/"
+cp LICENSE.LGPL LGPL_EXCEPTION.TXT "$repo/README.md" "$repo/README.zh-CN.md" "$repo/CONTRIBUTORS" "$pkg/"
 case "$host" in
     Darwin)
         cp -R "$out/ide/bin/LiteIDE.app" "$pkg/"

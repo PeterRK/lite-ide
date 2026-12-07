@@ -1,6 +1,6 @@
 TEMPLATE = app
 TARGET = tst_highlighter
-QT += widgets testlib printsupport core5compat
+QT += widgets testlib printsupport
 CONFIG += testcase console c++17
 CONFIG -= app_bundle
 

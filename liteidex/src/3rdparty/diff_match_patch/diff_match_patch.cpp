@@ -23,7 +23,7 @@
 #include <QtCore>
 #include "liteapi/liteqt.h"
 #include "diff_match_patch.h"
-#include <QRegExp>
+#include <QRegularExpression>
 
 
 //////////////////////////
@@ -908,10 +908,10 @@ int diff_match_patch::diff_cleanupSemanticScore(const QString &one,
           || two[0].category() == QChar::Other_Control) {
         score++;
         // Four points for blank lines.
-        QRegExp blankLineEnd("\\n\\r?\\n$");
-        QRegExp blankLineStart("^\\r?\\n\\r?\\n");
-        if (blankLineEnd.indexIn(one) != -1
-            || blankLineStart.indexIn(two) != -1) {
+        static const QRegularExpression blankLineEnd("\\n\\r?\\n$");
+        static const QRegularExpression blankLineStart("^\\r?\\n\\r?\\n");
+        if (blankLineEnd.match(one).hasMatch()
+            || blankLineStart.match(two).hasMatch()) {
           score++;
         }
       }
@@ -1967,35 +1967,36 @@ QList<Patch> diff_match_patch::patch_fromText(const QString &textline) {
   }
   QStringList text = textline.split("\n", qtSkipEmptyParts);
   Patch patch;
-  QRegExp patchHeader("^@@ -(\\d+),?(\\d*) \\+(\\d+),?(\\d*) @@$");
+  static const QRegularExpression patchHeader("^@@ -(\\d+),?(\\d*) \\+(\\d+),?(\\d*) @@\\z");
   char sign;
   QString line;
   while (!text.isEmpty()) {
-    if (!patchHeader.exactMatch(text.front())) {
+    const auto header = patchHeader.match(text.front());
+    if (!header.hasMatch()) {
       throw QString("Invalid patch string: %1").arg(text.front());
     }
 
     patch = Patch();
-    patch.start1 = patchHeader.cap(1).toInt();
-    if (patchHeader.cap(2).isEmpty()) {
+    patch.start1 = header.captured(1).toInt();
+    if (header.captured(2).isEmpty()) {
       patch.start1--;
       patch.length1 = 1;
-    } else if (patchHeader.cap(2) == "0") {
+    } else if (header.captured(2) == "0") {
       patch.length1 = 0;
     } else {
       patch.start1--;
-      patch.length1 = patchHeader.cap(2).toInt();
+      patch.length1 = header.captured(2).toInt();
     }
 
-    patch.start2 = patchHeader.cap(3).toInt();
-    if (patchHeader.cap(4).isEmpty()) {
+    patch.start2 = header.captured(3).toInt();
+    if (header.captured(4).isEmpty()) {
       patch.start2--;
       patch.length2 = 1;
-    } else if (patchHeader.cap(4) == "0") {
+    } else if (header.captured(4) == "0") {
       patch.length2 = 0;
     } else {
       patch.start2--;
-      patch.length2 = patchHeader.cap(4).toInt();
+      patch.length2 = header.captured(4).toInt();
     }
     text.removeFirst();
 

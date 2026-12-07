@@ -51,17 +51,57 @@
 //lite_memory_check_end
 
 
+QString FileUtil::normalizedFilePath(const QString &path)
+{
+    const QString clean = QDir::cleanPath(QDir::fromNativeSeparators(path));
+#ifdef Q_OS_WIN
+    if (!clean.isEmpty()) {
+        // gopls validates each directory component against its long, on-disk spelling.
+        // The short/long round trip also restores case without resolving junctions.
+        const QFileInfo info(clean);
+        const bool exists = info.exists();
+        const auto native = QDir::toNativeSeparators(exists ? clean : info.path()).toStdWString();
+        auto convert = [](auto function, const std::wstring &name) -> std::wstring {
+            const DWORD size = function(name.c_str(), nullptr, 0);
+            if (!size) return {};
+            std::wstring buffer(size, L'\0');
+            const DWORD length = function(name.c_str(), buffer.data(), size);
+            if (!length || length >= size) return {};
+            buffer.resize(length);
+            return buffer;
+        };
+        const auto shortName = convert(GetShortPathNameW, native);
+        const auto longName = convert(GetLongPathNameW, shortName.empty() ? native : shortName);
+        if (!longName.empty()) {
+            const QString resolved = QDir::fromNativeSeparators(QString::fromStdWString(longName));
+            return exists ? resolved : QDir(resolved).filePath(info.fileName());
+        }
+    }
+#endif
+    return clean;
+}
+
+QString FileUtil::fileIdentity(const QString &path)
+{
+    if (path.isEmpty()) {
+        return {};
+    }
+    const QFileInfo info(path);
+    const QString canonical = info.canonicalFilePath();
+    QString resolved = normalizedFilePath(canonical.isEmpty() ? info.absoluteFilePath() : canonical);
+#ifdef Q_OS_WIN
+    resolved = resolved.toCaseFolded();
+#endif
+    return resolved;
+}
+
 bool FileUtil::compareFile(const QString &fileName1, const QString &fileName2, bool canonical)
 {
     if (fileName1.isEmpty() || fileName2.isEmpty()) {
         return false;
     }
     if (canonical) {
-#if defined(WIN32)
-        return (QFileInfo(fileName1).canonicalFilePath().compare(QFileInfo(fileName2).canonicalFilePath(), Qt::CaseInsensitive) == 0);
-#else
-        return QFileInfo(fileName1).canonicalFilePath() == QFileInfo(fileName2).canonicalFilePath();
-#endif
+        return fileIdentity(fileName1) == fileIdentity(fileName2);
     }
     return QFileInfo(fileName1).filePath() == QFileInfo(fileName2).filePath();
 }

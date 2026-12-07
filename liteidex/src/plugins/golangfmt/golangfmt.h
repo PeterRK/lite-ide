@@ -29,10 +29,10 @@
 #include <QPointer>
 #include <QTextCursor>
 #include <QTimer>
-#include <optional>
 
 #include "liteapi/liteapi.h"
 #include "liteenvapi/liteenvapi.h"
+#include "liteenvapi/gotoolchainquery.h"
 
 class ProcessEx;
 
@@ -49,7 +49,6 @@ public slots:
     void fmtFinish(bool,int,QString);
     void editorAboutToSave(LiteApi::IEditor*);
     void applyOption(QString);
-    void fmtEditor(LiteApi::IEditor*,bool);
 private:
     struct FormatRequest {
         QPointer<LiteApi::IEditor> editor;
@@ -60,7 +59,8 @@ private:
         bool fixImports;
     };
 
-    void syncfmtEditor(LiteApi::IEditor *editor, int timeout = -1, int fmtStyle = 0);
+    void syncfmtEditor(LiteApi::IEditor *editor);
+    void fmtEditor(LiteApi::IEditor *editor, bool save, bool fixImports);
     QString formatCommand(const QProcessEnvironment &env, const QString &fileName,
                           bool fixImports, QStringList &args) const;
     static bool isCurrentFormat(const FormatRequest &request);
@@ -69,9 +69,9 @@ private:
     LiteApi::IApplication *m_liteApp;
     ProcessEx *m_process;
     QList<FormatRequest> m_formatQueue;
-    std::optional<FormatRequest> m_pendingFormat;
     QPointer<LiteApi::IEditor> m_formatEditor;
-    QTimer m_toolchainQueryTimeout;
+    LiteApi::GoToolchainQuery m_toolchainQuery;
+    QTimer m_formatTimeout;
     QByteArray m_data;
     QByteArray m_errData;
     bool m_fixImports;

@@ -119,7 +119,7 @@ void AssistantPanel::buildSessionList(QVBoxLayout *layout)
     layout->addWidget(m_sessions, 1);
     connect(m_more, &QPushButton::clicked, this, [this] { listSessions(m_sessionCursor); });
     const auto open = [this](QTreeWidgetItem *item) {
-        if (m_state == Ready && item->flags().testFlag(Qt::ItemIsEnabled))
+        if (m_conversation.state() == AssistantConversation::Ready && item->flags().testFlag(Qt::ItemIsEnabled))
             resumeSession(item->data(0, Qt::UserRole).toString(), m_listWorkspace);
     };
     connect(m_sessionList, &QTreeWidget::itemClicked, this, open);
@@ -179,8 +179,7 @@ void AssistantPanel::listSessions(const QString &cursor)
             auto *item = new QTreeWidgetItem(m_sessionList, {title, when});
             item->setToolTip(0, title);
             item->setData(0, Qt::UserRole, id);
-            item->setForeground(1, palette().brush(QPalette::PlaceholderText));
-            if (id == m_thread) m_sessionList->setCurrentItem(item);
+            if (id == m_conversation.thread()) m_sessionList->setCurrentItem(item);
             if (thread.value("status").toObject().value("type") == "active")
                 item->setDisabled(true);
         }
@@ -197,13 +196,13 @@ void AssistantPanel::listSessions(const QString &cursor)
 void AssistantPanel::resumeSession(const QString &id, const QString &cwd)
 {
     if (id.isEmpty() || cwd.isEmpty()) return;
-    if (id == m_thread) {
+    if (id == m_conversation.thread()) {
         showTranscript();
         updateControls();
         return;
     }
     if (!discardDraft()) return;
-    m_state = Resuming;
+    m_conversation.resume();
     ++m_listGeneration;
     updateControls();
     m_client.request("thread/resume", {{"threadId", id}, {"cwd", cwd}, {"modelProvider", m_provider}},
@@ -211,16 +210,15 @@ void AssistantPanel::resumeSession(const QString &id, const QString &cwd)
         const auto thread = result.value("thread").toObject();
         if (!error.isEmpty() || thread.value("id") != id || result.value("modelProvider") != m_provider ||
             QDir(result.value("cwd").toString()) != QDir(cwd)) {
-            m_state = Ready;
+            m_conversation.ready();
             showError(error.isEmpty() ? tr("Invalid response from Codex.") : error);
             updateControls();
             return;
         }
-        if (!m_thread.isEmpty())
-            m_client.request("thread/unsubscribe", {{"threadId", m_thread}}, {});
-        m_thread = id;
+        if (!m_conversation.thread().isEmpty())
+            m_client.request("thread/unsubscribe", {{"threadId", m_conversation.thread()}}, {});
+        m_conversation.setThread(id);
         m_workspace = cwd;
-        m_turn.clear();
         m_lastDiff.clear();
         m_fileChanges.clear();
         m_prompt->clear();
@@ -248,14 +246,14 @@ void AssistantPanel::resumeSession(const QString &id, const QString &cwd)
             return;
         }
         restoreTurns(thread.value("turns").toArray());
-        m_state = m_turn.isEmpty() ? Ready : Running;
+        m_conversation.finishResume();
         updateControls();
     });
 }
 
 void AssistantPanel::loadSessionTurns(const QString &cursor)
 {
-    QJsonObject params{{"threadId", m_thread}, {"sortDirection", "asc"}, {"itemsView", "full"}, {"limit", 30}};
+    QJsonObject params{{"threadId", m_conversation.thread()}, {"sortDirection", "asc"}, {"itemsView", "full"}, {"limit", 30}};
     if (!cursor.isEmpty()) params.insert("cursor", cursor);
     m_client.request("thread/turns/list", params, [this](const QJsonObject &result, const QString &error) {
         if (error.isEmpty()) {
@@ -265,7 +263,7 @@ void AssistantPanel::loadSessionTurns(const QString &cursor)
         } else {
             showError(error);
         }
-        m_state = m_turn.isEmpty() ? Ready : Running;
+        m_conversation.finishResume();
         updateControls();
     });
 }
@@ -288,10 +286,10 @@ void AssistantPanel::restoreTurns(const QJsonArray &turns)
                 }
                 m_history->userMessage(lines.join('\n'), attachments);
             } else {
-                notify("item/completed", {{"threadId", m_thread}, {"item", item}});
+                notify("item/completed", {{"threadId", m_conversation.thread()}, {"item", item}});
             }
         }
-        if (turn.value("status") == "inProgress") m_turn = turn.value("id").toString();
+        if (turn.value("status") == "inProgress") m_conversation.recordResumedTurn(turn.value("id").toString());
         else m_history->finishTurn();
     }
 }

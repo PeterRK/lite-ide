@@ -27,9 +27,9 @@
 #include <QLibraryInfo>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSettings>
 #include <QSplashScreen>
-#include <QTextCodec>
 #include <QStandardPaths>
 #ifdef Q_OS_MACOS
 #include <QtConcurrent/QtConcurrent>
@@ -173,20 +173,27 @@ int main(int argc, char *argv[])
         storeLocal = true;
     }
 
+    auto readSettings = [&](QSettings &settings) {
+        if (argResetSetting) {
+            settings.clear();
+        }
+        locale = settings.value(LITEAPP_LANGUAGE,locale).toString();
+        qss = settings.value(LITEAPP_QSS,"default.qss").toString();
+        if (!qss.isEmpty() && !QFileInfo::exists(resPath + "/liteapp/qss/" + qss)) {
+            if (qss == "vs-dark-hdpi.qss" || qss == "detroit-future.qss" || qss == "evilworks.qss") {
+                qss = qss == "vs-dark-hdpi.qss" ? "vs-dark.qss" : "one-dark.qss";
+                settings.setValue(LITEAPP_QSS, qss);
+            } else {
+                qss = "default.qss";
+            }
+        }
+    };
     if (storeLocal) {
         QSettings settings(resPath+"/liteapp/config/liteide.ini", QSettings::IniFormat);
-        if (argResetSetting) {
-            settings.clear();
-        }
-        locale = settings.value(LITEAPP_LANGUAGE,locale).toString();
-        qss = settings.value(LITEAPP_QSS,"default.qss").toString();
+        readSettings(settings);
     } else {
         QSettings settings(QSettings::IniFormat,QSettings::UserScope,"liteide","liteide");
-        if (argResetSetting) {
-            settings.clear();
-        }
-        locale = settings.value(LITEAPP_LANGUAGE,locale).toString();
-        qss = settings.value(LITEAPP_QSS,"default.qss").toString();
+        readSettings(settings);
     }
 
     if (!locale.isEmpty()) {
@@ -204,13 +211,7 @@ int main(int argc, char *argv[])
             app.setProperty("liteide_locale", locale);
         }
     }
-    if (!qss.isEmpty()) {
-        QFile f(resPath+"/liteapp/qss/"+qss);
-        if (f.open(QFile::ReadOnly)) {
-            QString styleSheet = QLatin1String(f.readAll());
-            app.setStyleSheet(styleSheet);
-        }
-    }
+    LiteApp::applyTheme(resPath, qss);
 
     IApplication *liteApp = LiteApp::NewApplication("default",0);
     if (!liteApp) {

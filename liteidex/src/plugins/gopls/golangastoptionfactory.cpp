@@ -23,7 +23,7 @@
 
 #include "golangastoption.h"
 #include "golangastoptionfactory.h"
-#include "golangast_global.h"
+#include "gopls_global.h"
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC

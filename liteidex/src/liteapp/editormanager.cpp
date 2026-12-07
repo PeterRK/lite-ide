@@ -44,7 +44,6 @@
 #include <QStatusBar>
 #include <QToolButton>
 #include <QComboBox>
-#include <QTextCodec>
 #include <QClipboard>
 #include <QLabel>
 #include <QHeaderView>
@@ -497,6 +496,10 @@ bool EditorManager::saveEditorAs(IEditor *editor)
     filter.append(tr("All Files (*)"));
     QString path = info.absolutePath();
     QString saveFileName = QFileDialog::getSaveFileName(m_liteApp->mainWindow(),tr("Save As"),path,filter.join(";;"));
+    if (saveFileName.isEmpty()) {
+        return false;
+    }
+    saveFileName = FileUtil::normalizedFilePath(saveFileName);
     if (FileUtil::compareFile(fileName,saveFileName,false)) {
         return false;
     }

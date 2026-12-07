@@ -26,6 +26,7 @@
 #include <QDir>
 #include <QAction>
 #include <QLabel>
+#include <QEvent>
 #include <QTreeView>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -37,9 +38,34 @@
 #endif
 //lite_memory_check_end
 
-static QString escaped(const QString &text)
+namespace {
+class PathLink : public QLabel
 {
-    return text.toHtmlEscaped();
+public:
+    PathLink(const QString &path, const QString &name, QWidget *parent)
+        : QLabel(parent), m_path(path.toHtmlEscaped()), m_name(name.toHtmlEscaped())
+    {
+        updateLink();
+    }
+
+protected:
+    void changeEvent(QEvent *event) override
+    {
+        QLabel::changeEvent(event);
+        if (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange)
+            updateLink();
+    }
+
+private:
+    void updateLink()
+    {
+        setText(QStringLiteral("<a style='text-decoration:none; color:%1' href=\"%2\">%3</a>")
+                .arg(palette().color(QPalette::Link).name(), m_path, m_name));
+    }
+
+    QString m_path;
+    QString m_name;
+};
 }
 
 NavigateBar::NavigateBar(LiteApi::IApplication *app, QObject *parent) :
@@ -69,7 +95,6 @@ void NavigateBar::LoadPath(const QString &path)
     if (!info.filePath().startsWith("//")) {
         QStringList paths = QDir::fromNativeSeparators(info.filePath()).split("/");
         if (paths.size() >= 2) {
-            QString head = "<style> a{text-decoration: none; color:darkgray;} </style>";
             //m_editNavHeadAct = m_editNavBar->addSeparator();
             QString last;
 #ifdef Q_OS_WIN
@@ -87,9 +112,7 @@ void NavigateBar::LoadPath(const QString &path)
                 if (i != paths.size()-1) {
                     name += ">";
                 }
-                QString text = QString("<a href=\"%1\">%2</a>").arg(escaped(path)).arg(escaped(name));
-                QLabel *lbl = new QLabel;
-                lbl->setText(head+text);
+                auto *lbl = new PathLink(path, name, m_toolBar);
                 m_toolBar->addWidget(lbl);
                 connect(lbl,SIGNAL(linkActivated(QString)),this,SLOT(pathLinkActivated(QString)));
             }
@@ -108,7 +131,6 @@ QToolBar *NavigateBar::createNavToolBar(QWidget *parent)
     if (paths.size() < 2) {
         return 0;
     }
-    QString head = "<style> a{text-decoration: none; color:darkgray;} </style>";
 
     QToolBar *toolBar = new QToolBar(parent);
     toolBar->setIconSize(LiteApi::getToolBarIconSize(m_liteApp));
@@ -128,9 +150,7 @@ QToolBar *NavigateBar::createNavToolBar(QWidget *parent)
         if (i != paths.size()-1) {
             name += ">";
         }
-        QString text = QString("<a href=\"%1\">%2</a>").arg(escaped(path)).arg(escaped(name));
-        QLabel *lbl = new QLabel;
-        lbl->setText(head+text);
+        auto *lbl = new PathLink(path, name, toolBar);
         toolBar->addWidget(lbl);
         connect(lbl,SIGNAL(linkActivated(QString)),this,SLOT(quickPathLinkActivated(QString)));
     }

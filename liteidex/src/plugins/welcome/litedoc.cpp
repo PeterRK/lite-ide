@@ -26,10 +26,10 @@
 #include "htmlutil/htmlutil.h"
 #include "cmark/libcmark.h"
 
+#include <QStringDecoder>
 #include <QAction>
 #include <QMenu>
 #include <QFile>
-#include <QTextCodec>
 #include <QFileInfo>
 #include <QDir>
 #include <QPlainTextEdit>
@@ -211,8 +211,8 @@ void LiteDoc::openUrlFile(const QUrl &url)
 void LiteDoc::updateTextDoc(const QUrl &url, const QByteArray &ba, const QString &header)
 {
     m_lastUrl = url;
-    QTextCodec *codec = QTextCodec::codecForUtfText(ba,QTextCodec::codecForName("utf-8"));
-    QString html = codec->toUnicode(ba).toHtmlEscaped();
+    QStringDecoder decoder(QStringConverter::encodingForData(ba).value_or(QStringConverter::Utf8));
+    QString html = QString(decoder(ba)).toHtmlEscaped();
     QString data = m_templateData;
     data.replace("{header}",header);
     data.replace("{nav}","");
@@ -224,10 +224,9 @@ void LiteDoc::updateTextDoc(const QUrl &url, const QByteArray &ba, const QString
 void LiteDoc::updateHtmlDoc(const QUrl &url, const QByteArray &ba, const QString &header, bool toNav)
 {
     m_lastUrl = url;
-    QTextCodec *codec = QTextCodec::codecForName("utf-8");
     QString genHeader;
     QString nav;
-    QString content = HtmlUtil::docToNavdoc(codec->toUnicode(ba),genHeader,nav);
+    QString content = HtmlUtil::docToNavdoc(QString::fromUtf8(ba),genHeader,nav);
     QString data = m_templateData;
 
     if (!header.isEmpty()) {

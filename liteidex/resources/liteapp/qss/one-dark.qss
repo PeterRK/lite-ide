@@ -61,7 +61,7 @@ QPushButton:pressed {
 }
 
 QPushButton:disabled {
-  color: #818995;
+  color: #90959b;
 }
 
 QComboBox {
@@ -200,12 +200,12 @@ QMenu::item {
 }
 
 QMenu::item:disabled {
-  color: #666666;
+  color: #90959b;
 }
 
 QMenu::item:selected {
-  border-color: #404859;
-  background: #282c34;
+    background: palette(highlight);
+    color: palette(highlighted-text);
 }
 
 QMenu::separator {

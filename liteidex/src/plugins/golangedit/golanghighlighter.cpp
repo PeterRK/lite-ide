@@ -29,7 +29,7 @@
 #include "cplusplus/Lexer.h"
 
 #include <QTextDocument>
-#include <QStringRef>
+#include <QStringView>
 #include <QDebug>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -117,6 +117,7 @@ GolangHighlighter::GolangHighlighter(LiteApi::ITextEditor *editor, QTextDocument
     TextEditor::SyntaxHighlighter(document)
 {
     m_todoList = QString("TODO,BUG,FIXME,NOTE,SECBUG").split(",");
+    m_todoRegexp.setPatternOptions(QRegularExpression::UseUnicodePropertiesOption);
     m_todoRegexp.setPattern(QString("^(%1)([\\s\\:\\(\\,]|$)").arg(m_todoList.join("|")));
     m_gotagList = QString("+build").split(",");
     TextEditor::SyntaxComment comment;
@@ -273,9 +274,9 @@ void GolangHighlighter::highlightBlockHelper(const QString &text)
             highlightLine(text, tk.begin(), tk.length(), m_creatorFormats[SyntaxHighlighter::PreprocessorFormat]);
             expectPreprocessorKeyword = true;
         } else if (highlightCurrentWordAsPreprocessor &&
-                   (tk.isKeyword() || tk.is(T_IDENTIFIER)) && isPPKeyword(text.midRef(tk.begin(), tk.length()))) {
+                   (tk.isKeyword() || tk.is(T_IDENTIFIER)) && isPPKeyword(QStringView(text).mid(tk.begin(), tk.length()))) {
             setFormat(tk.begin(), tk.length(), m_creatorFormats[SyntaxHighlighter::PreprocessorFormat]);
-            const QStringRef ppKeyword = text.midRef(tk.begin(), tk.length());
+            const QStringView ppKeyword = QStringView(text).mid(tk.begin(), tk.length());
             if (ppKeyword == QLatin1String("error")
                     || ppKeyword == QLatin1String("warning")
                     || ppKeyword == QLatin1String("pragma")) {
@@ -361,7 +362,7 @@ void GolangHighlighter::highlightBlockHelper(const QString &text)
         } else if (maybeIsFunctionCall(tokens, i)) {
             setFormat(tk.begin(), tk.length(), m_creatorFormats[SyntaxHighlighter::Function]);
         } else if (tk.is(T_IDENTIFIER)) {
-           // highlightWord(text.midRef(tk.begin(), tk.length()), tk.begin(), tk.length());
+           // highlightWord(QStringView(text).mid(tk.begin(), tk.length()), tk.begin(), tk.length());
         }
 
         funcState = updateFuncState(tk, funcState);
@@ -430,7 +431,7 @@ void GolangHighlighter::setFoldingIndent(const QTextBlock &block, int indent)
     }
 }
 
-bool GolangHighlighter::isPPKeyword(const QStringRef &text) const
+bool GolangHighlighter::isPPKeyword(QStringView text) const
 {
     switch (text.length())
     {
@@ -557,9 +558,9 @@ void GolangHighlighter::highlightCommentLine(const QString &text, int position, 
         } else if (format.isValid()) {
             if (first) {
                 first = false;
-                int index = m_todoRegexp.indexIn(text.mid(start,tokenLength));
-                if (index == 0) {
-                    int todoLen = m_todoRegexp.cap(1).length();
+                const auto todo = m_todoRegexp.match(text.mid(start, tokenLength));
+                if (todo.hasMatch()) {
+                    const auto todoLen = todo.capturedLength(1);
                     setFormat(start,todoLen,todoFormat);
                     if (todoLen < length) {
                         setFormat(start+todoLen,length-todoLen, format);
@@ -585,7 +586,7 @@ void GolangHighlighter::highlightCommentLine(const QString &text, int position, 
     }
 }
 
-void GolangHighlighter::highlightWord(QStringRef word, int position, int length)
+void GolangHighlighter::highlightWord(QStringView word, int position, int length)
 {
     // try to highlight Qt 'identifiers' like QObject and Q_PROPERTY
 

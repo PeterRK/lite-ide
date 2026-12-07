@@ -57,7 +57,7 @@ equals(componentName, componentd): DEFINES += LITEIDE_COMPONENT_SUFFIX=\\\"d\\\"
 equals(componentName, component_debug): DEFINES += LITEIDE_COMPONENT_SUFFIX=\\\"_debug\\\"
 
 SOURCES += ai/assistantpanel.cpp ai/assistantsessions.cpp ai/assistantmodelpicker.cpp ai/assistanttranscript.cpp ai/assistantattachments.cpp ai/assistantsettings.cpp ai/codexclient.cpp ai/keystore.cpp
-HEADERS += ai/assistantpanel.h ai/assistantmodelpicker.h ai/assistanttranscript.h ai/assistantattachments.h ai/assistantsettings.h ai/codexclient.h ai/keystore.h
+HEADERS += ai/assistantpanel.h ai/assistantconversation.h ai/assistantmodelpicker.h ai/assistanttranscript.h ai/assistantattachments.h ai/assistantsettings.h ai/codexclient.h ai/keystore.h
 win32: LIBS += -ladvapi32
 macx: LIBS += -framework Security
 
@@ -121,7 +121,6 @@ HEADERS  += mainwindow.h \
     cdrv.h \
     htmlwidgetmanager.h \
     textbrowserhtmlwidget.h \
-    windowstyle.h \
     sidewindowstyle.h \
     outputoption.h \
     idletimer.h \

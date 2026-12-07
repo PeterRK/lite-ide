@@ -414,8 +414,6 @@ LiteEditorWidgetBase::LiteEditorWidgetBase(LiteApi::IApplication *app, QWidget *
     m_upToolTipTimer->setSingleShot(true);
     connect(m_upToolTipTimer,SIGNAL(timeout()),this,SLOT(uplinkInfoTimeout()));
 
-    m_selectionExpression.setCaseSensitivity(Qt::CaseSensitive);
-    m_selectionExpression.setPatternSyntax(QRegExp::FixedString);
 
     connect(this, SIGNAL(blockCountChanged(int)), this, SLOT(slotUpdateExtraAreaWidth()));
     connect(this, SIGNAL(modificationChanged(bool)), this, SLOT(slotModificationChanged(bool)));
@@ -590,7 +588,7 @@ void LiteEditorWidgetBase::editContentsChanged(int position, int charsRemoved, i
             documentLayout->updateMarksBlock(posBlock);
         }
     }
-    if (!m_findExpression.isEmpty()) {
+    if (!m_findExpression.pattern().isEmpty()) {
         this->updateFindOrSelectionMark(LiteApi::EditorNavigateFind);
     }
 }
@@ -1419,6 +1417,7 @@ void LiteEditorWidgetBase::slotSelectionChanged()
         }
     }
 
+    pattern = QRegularExpression::escape(pattern);
     if (m_selectionExpression.pattern() != pattern) {
         m_selectionExpression.setPattern(pattern);
         updateFindOrSelectionMark(LiteApi::EditorNavigateSelection);
@@ -1516,32 +1515,17 @@ void LiteEditorWidgetBase::setFindOption(LiteApi::FindOption *opt)
     if (!opt) {
         m_findExpression.setPattern("");
     } else {
-        m_findExpression.setPattern(opt->findText);
-        if (opt->useRegexp) {
-            m_findExpression.setPatternSyntax(QRegExp::RegExp);
-        } else {
-            m_findExpression.setPatternSyntax(QRegExp::FixedString);
-        }
-        m_findFlags = QTextDocument::FindFlags();
-        if (opt->backWard) {
-            m_findFlags |= QTextDocument::FindBackward;
-        }
-
-        if (opt->matchCase) {
-            m_findFlags |= QTextDocument::FindCaseSensitively;
-            m_findExpression.setCaseSensitivity(Qt::CaseSensitive);
-        } else {
-            m_findExpression.setCaseSensitivity(Qt::CaseInsensitive);
-        }
-        if (opt->matchWord) {
-            m_findFlags |= QTextDocument::FindWholeWords;
-        }
+        m_findExpression.setPattern(opt->useRegexp ? opt->findText : QRegularExpression::escape(opt->findText));
+        auto options = QRegularExpression::PatternOptions(QRegularExpression::UseUnicodePropertiesOption);
+        if (!opt->matchCase) options |= QRegularExpression::CaseInsensitiveOption;
+        m_findExpression.setPatternOptions(options);
+        m_findWholeWords = opt->matchWord;
         if (!m_findExpression.isValid()) {
             m_findExpression.setPattern("");
         }
     }
     updateFindOrSelectionMark(LiteApi::EditorNavigateFind);
-    if (!m_selectionExpression.isEmpty()) {
+    if (!m_selectionExpression.pattern().isEmpty()) {
         updateFindOrSelectionMark(LiteApi::EditorNavigateSelection);
     }
     viewport()->update();
@@ -3698,42 +3682,31 @@ static void fillBackground(QPainter *p, const QRectF &rect, QBrush brush, QRectF
     p->restore();
 }
 
-//copy of QTextDocument
-static bool findInBlock(const QTextBlock &block, const QRegExp &expression, int offset,
-                        QTextDocument::FindFlags options, QTextCursor &cursor)
+static bool findInBlock(const QTextBlock &block, const QRegularExpression &expression, int offset,
+                        bool wholeWords, QTextCursor &cursor)
 {
-    const QRegExp expr(expression);
     QString text = block.text();
     text.replace(QChar::Nbsp, QLatin1Char(' '));
 
-    int idx = -1;
-    while (offset >=0 && offset <= text.length()) {
-        idx = (options & QTextDocument::FindBackward) ?
-               expr.lastIndexIn(text, offset) : expr.indexIn(text, offset);
-
-        if (idx == -1 || expr.matchedLength() == 0)
-            return false;
-
-        if (options & QTextDocument::FindWholeWords) {
-            const int start = idx;
-            const int end = start + expr.matchedLength();
-            if ((start != 0 && isIdentifierChar(text.at(start - 1)))
-                || (end != text.length() && isIdentifierChar(text.at(end)))) {
-                //if this is not a whole word, continue the search in the string
-                offset = (options & QTextDocument::FindBackward) ? idx-1 : end+1;
-                idx = -1;
-                continue;
-            }
+    // Highlighting enumerates spans from left to right in either search direction.
+    auto matches = expression.globalMatch(text, offset);
+    while (matches.hasNext()) {
+        const auto match = matches.next();
+        const auto start = match.capturedStart();
+        const auto end = match.capturedEnd();
+        if (start == end) {
+            continue;
         }
-        //we have a hit, return the cursor for that.
-        break;
+        if (wholeWords && ((start != 0 && isIdentifierChar(text.at(start - 1)))
+                        || (end != text.length() && isIdentifierChar(text.at(end))))) {
+            continue;
+        }
+        cursor = QTextCursor(block);
+        cursor.setPosition(block.position() + start);
+        cursor.setPosition(block.position() + end, QTextCursor::KeepAnchor);
+        return true;
     }
-    if (idx == -1)
-        return false;
-    cursor = QTextCursor(block);
-    cursor.setPosition(block.position() + idx);
-    cursor.setPosition(cursor.position() + expr.matchedLength(), QTextCursor::KeepAnchor);
-    return true;
+    return false;
 }
 
 void LiteEditorWidgetBase::paintEvent(QPaintEvent *e)
@@ -3905,7 +3878,7 @@ void LiteEditorWidgetBase::paintEvent(QPaintEvent *e)
                 painter.fillRect(rr, m_currentLineBackground);
             }
             bool findSelectionMark = false;
-            if (!m_findExpression.isEmpty()) {
+            if (!m_findExpression.pattern().isEmpty()) {
                 painter.save();
                 QColor color(this->palette().color(QPalette::Text));
                 color.setAlpha(128);
@@ -3913,7 +3886,7 @@ void LiteEditorWidgetBase::paintEvent(QPaintEvent *e)
                 int pos = 0;
                 while (true) {
                     QTextCursor cur;
-                    if (!findInBlock(block,m_findExpression,pos,m_findFlags,cur)) {
+                    if (!findInBlock(block,m_findExpression,pos,m_findWholeWords,cur)) {
                         break;
                     }
                     findSelectionMark = true;
@@ -3926,7 +3899,7 @@ void LiteEditorWidgetBase::paintEvent(QPaintEvent *e)
                     }
                 }
                 painter.restore();
-            } else if (!m_selectionExpression.isEmpty()) {
+            } else if (!m_selectionExpression.pattern().isEmpty()) {
                 painter.save();
                 QColor color(this->palette().color(QPalette::Text));
                 color.setAlpha(128);
@@ -3934,7 +3907,7 @@ void LiteEditorWidgetBase::paintEvent(QPaintEvent *e)
                 int pos = 0;
                 while (true) {
                     QTextCursor cur;
-                    if (!findInBlock(block,m_selectionExpression,pos,QTextDocument::FindWholeWords,cur)) {
+                    if (!findInBlock(block,m_selectionExpression,pos,true,cur)) {
                         break;
                     }
                     findSelectionMark = true;
@@ -4352,10 +4325,10 @@ void LiteEditorWidgetBase::updateFindOrSelectionMark(LiteApi::EditorNaviagteType
 bool LiteEditorWidgetBase::checkFindOrSelectionMark(LiteApi::EditorNaviagteType type) const
 {
     if (LiteApi::EditorNavigateFind == type) {
-        return !m_findExpression.isEmpty();
+        return !m_findExpression.pattern().isEmpty();
     }
     if (LiteApi::EditorNavigateSelection == type) {
-        return !m_selectionExpression.isEmpty() && m_findExpression.isEmpty();
+        return !m_selectionExpression.pattern().isEmpty() && m_findExpression.pattern().isEmpty();
     }
     return false;
 }
@@ -4365,9 +4338,8 @@ bool LiteEditorWidgetBase::checkFindOrSelectionMarkBlock(
 {
     int pos = 0;
     if (LiteApi::EditorNavigateFind == type)
-        return findInBlock(block, m_findExpression, pos, m_findFlags, cur);
+        return findInBlock(block, m_findExpression, pos, m_findWholeWords, cur);
     if (LiteApi::EditorNavigateSelection == type)
-        return findInBlock(block, m_selectionExpression, pos,
-                           QTextDocument::FindWholeWords, cur);
+        return findInBlock(block, m_selectionExpression, pos, true, cur);
     return false;
 }

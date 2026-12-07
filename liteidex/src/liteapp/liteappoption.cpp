@@ -22,6 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "liteappoption.h"
+#include "liteapp.h"
 #include "actionmanager.h"
 #include "liteapp_global.h"
 #include "ui_liteappoption.h"
@@ -189,13 +190,8 @@ void LiteAppOption::save()
     }
 
     QString qss = ui->qssComboBox->currentText();
-    if (!qss.isEmpty()) {
-        QFile f(m_liteApp->resourcePath()+"/liteapp/qss/"+qss);
-        if (f.open(QFile::ReadOnly)) {
-            m_liteApp->settings()->setValue(LITEAPP_QSS,qss);
-            QString styleSheet = QLatin1String(f.readAll());
-            qApp->setStyleSheet(styleSheet);
-        }
+    if (LiteApp::applyTheme(m_liteApp->resourcePath(), qss)) {
+        m_liteApp->settings()->setValue(LITEAPP_QSS, qss);
     }
 
     bool customelIcon = ui->customIconCheckBox->isChecked();
@@ -251,9 +247,7 @@ void LiteAppOption::load()
 
     QString qss = m_liteApp->settings()->value(LITEAPP_QSS,"default.qss").toString();
     int index = ui->qssComboBox->findText(qss,Qt::MatchFixedString);
-    if (index >= 0 && index < ui->qssComboBox->count()) {
-        ui->qssComboBox->setCurrentIndex(index);
-    }
+    ui->qssComboBox->setCurrentIndex(index >= 0 ? index : ui->qssComboBox->findText("default.qss"));
 
     int max = m_liteApp->settings()->value(LITEAPP_MAXRECENTFILES,32).toInt();
     //ui->maxRecentLineEdit->setText(QString("%1").arg(max));

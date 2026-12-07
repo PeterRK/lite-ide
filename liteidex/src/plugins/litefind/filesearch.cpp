@@ -28,7 +28,6 @@
 #include <QTableWidget>
 #include <QTextStream>
 #include <QTextDocument>
-#include <QRegExp>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QComboBox>
@@ -67,7 +66,7 @@ FindThread::FindThread(QObject *parent) :
     qRegisterMetaType<LiteApi::FileSearchResult>("LiteApi::FileSearchResult");
 }
 
-void FindThread::findDir(const QRegExp &reg, const QString &path)
+void FindThread::findDir(const QRegularExpression &reg, const QString &path)
 {
     QDir dir(path);
     if (!dir.exists()) {
@@ -90,7 +89,7 @@ void FindThread::findDir(const QRegExp &reg, const QString &path)
     }
 }
 
-void FindThread::findFile(const QRegExp &reg, const QString &fileName)
+void FindThread::findFile(const QRegularExpression &reg, const QString &fileName)
 {
     QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly)) {
@@ -109,20 +108,22 @@ void FindThread::findFile(const QRegExp &reg, const QString &fileName)
     int lineNr = 1;
     while (!stream.atEnd()) {
         line = stream.readLine();
-        int pos = 0;
-        while ((pos = reg.indexIn(line, pos)) != -1) {
+        auto matches = reg.globalMatch(line);
+        while (finding && matches.hasNext()) {
+            const auto match = matches.next();
+            const auto start = match.capturedStart();
+            const auto length = match.capturedLength();
+            if (!length) {
+                continue;
+            }
             if (!useRegExp && matchWord) {
-                const int start = pos;
-                const int end = start + reg.matchedLength();
+                const auto end = start + length;
                 if ((start != 0 && line.at(start - 1).isLetterOrNumber())
                         || (end != line.length() && line.at(end).isLetterOrNumber())) {
-                    //if this is not a whole word, continue the search in the string
-                    pos = end+1;
                     continue;
                 }
             }
-            emit findResult(LiteApi::FileSearchResult(fileName, line,lineNr,pos, reg.matchedLength()));
-            pos += reg.matchedLength();
+            emit findResult(LiteApi::FileSearchResult(fileName, line, lineNr, start, length));
         }
         lineNr++;
         if (!finding) {
@@ -144,20 +145,16 @@ void FindThread::stop()
 void FindThread::run()
 {
     finding = true;
-    QRegExp reg;
-    reg.setCaseSensitivity(matchCase ? Qt::CaseSensitive : Qt::CaseInsensitive);
-
-    if (useRegExp) {
-        if (matchWord) {
-            reg.setPattern(QString::fromLatin1("\\b%1\\b").arg(findText));
-        } else {
-            reg.setPattern(findText);
-        }
-    } else {
-       reg.setPattern(findText);
-       reg.setPatternSyntax(QRegExp::FixedString);
+    QString pattern = useRegExp ? findText : QRegularExpression::escape(findText);
+    if (useRegExp && matchWord) {
+        pattern = QStringLiteral("\\b(?:%1)\\b").arg(pattern);
     }
-    findDir(reg,findPath);
+    auto options = QRegularExpression::PatternOptions(QRegularExpression::UseUnicodePropertiesOption);
+    if (!matchCase) options |= QRegularExpression::CaseInsensitiveOption;
+    const QRegularExpression expression(pattern, options);
+    if (!findText.isEmpty() && expression.isValid()) {
+        findDir(expression, findPath);
+    }
     finding = false;
 }
 

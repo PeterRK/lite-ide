@@ -24,19 +24,10 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            qt_version: '6.10.2'
-            qt_arch: linux_gcc_64
-            qt_modules: qt5compat
             asset_suffix: linux-x86_64-qt6.tar.gz
           - os: macos-latest
-            qt_version: '6.10.2'
-            qt_arch: clang_64
-            qt_modules: qt5compat
             asset_suffix: macos-arm64-qt6.zip
           - os: windows-latest
-            qt_version: '6.10.2'
-            qt_arch: win64_msvc2022_64
-            qt_modules: qt5compat
             asset_suffix: windows-x86_64-qt6.zip
 
     steps:
@@ -86,46 +77,10 @@ jobs:
         shell: cmd
         run: call scripts\make_tools.cmd build\tools
 
-      - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+      - name: Build IDE
+        uses: ./.github/actions/build-ide
         with:
-          version: ${{ matrix.qt_version }}
-          host: ${{ runner.os == 'Windows' && 'windows' || runner.os == 'macOS' && 'mac' || 'linux' }}
-          target: desktop
-          arch: ${{ matrix.qt_arch }}
-          modules: ${{ matrix.qt_modules }}
-          install-deps: ${{ runner.os == 'Linux' }}
-          cache: true
-
-      - name: Set up MSVC (x64)
-        if: runner.os == 'Windows'
-        uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8 # v4
-        with:
-          arch: x64
-
-      - name: Remove obsolete AGL dependency (Qt 6 macOS)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          qt_prefix="$(qmake -query QT_INSTALL_PREFIX)"
-          find "$qt_prefix" -type f \( -name '*.conf' -o -name '*.prf' -o -name '*.prl' \) \
-            -exec perl -pi -e 's/-framework AGL//g' {} +
-
-      - name: Configure and compile
-        shell: bash
-        run: |
-          mkdir -p build/release
-          cd build/release
-          if [[ "$RUNNER_OS" == "Windows" ]]; then
-            qmake -spec win32-msvc ../../liteidex CONFIG+=release CONFIG-=precompile_header
-            nmake
-          elif [[ "$RUNNER_OS" == "macOS" ]]; then
-            qmake ../../liteidex CONFIG+=release 'QMAKE_LIBS_OPENGL=-framework OpenGL'
-            make -j2
-          else
-            qmake ../../liteidex CONFIG+=release
-            make -j2
-          fi
+          build-directory: build/release
 
       - name: Assemble package (macOS)
         if: runner.os == 'macOS'
@@ -145,9 +100,6 @@ jobs:
           mkdir arm64-package
           ditto --arch arm64 package arm64-package/package
           codesign --force --deep --options runtime --entitlements liteidex/src/liteide/LiteIDE.entitlements --sign - arm64-package/package/LiteIDE.app
-          for binary in arm64-package/package/LiteIDE.app/Contents/MacOS/*; do
-            [[ "$(lipo -archs "$binary")" == arm64 ]]
-          done
           ditto -c -k --sequesterRsrc --keepParent arm64-package/package "$PACKAGE_ARCHIVE"
 
       - name: Assemble packages (Linux)
@@ -193,7 +145,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path package/bin, package/lib/liteide/plugins | Out-Null
           Copy-Item build/ide/bin/liteide.exe, build/ide/bin/liteapp.dll, build/ide/bin/liteide_ctrlc_stub.exe package/bin/
           Copy-Item build/ide/lib/liteide/plugins/*.dll package/lib/liteide/plugins/
-          foreach ($name in 'liteenv', 'bookmarks', 'liteshell', 'liteide_smoke', 'golangcode', 'golangpresent', 'gdbdebugger', 'makefileproject', 'profileproject', 'qsqleditor') {
+          foreach ($name in 'liteenv', 'golangast', 'bookmarks', 'liteshell', 'liteide_smoke', 'golangcode', 'golangpresent', 'gdbdebugger', 'makefileproject', 'profileproject', 'qsqleditor') {
             Remove-Item "package/lib/liteide/plugins/$name.dll", "package/lib/liteide/plugins/${name}d.dll" -Force -ErrorAction SilentlyContinue
           }
           Copy-Item build/tools/liteide-go.exe, build/tools/gopls.exe package/bin/
@@ -205,7 +157,7 @@ jobs:
           go run tools/exportqrc/main.go -root liteidex -out package/share/liteide/liteapp/qrc
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item LICENSE.LGPL, liteidex/LGPL_EXCEPTION.TXT package
-          windeployqt --no-opengl-sw --dir package/bin package/bin/liteapp.dll
+          & .\scripts\build.cmd --deploy-qt package
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path package/* -DestinationPath $env:PACKAGE_ARCHIVE
 
@@ -226,22 +178,20 @@ jobs:
               ;;
           esac
 
-      - name: Smoke-test the archived IDE
+      - name: Smoke-test the archived IDE (Linux and macOS)
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           mkdir -p build/release/smoke-ide
           (
             cd build/release/smoke-ide
             qmake ../../../tests/smoke-ide/smoke-ide.pro CONFIG+=release CONFIG-=precompile_header
-            case "$RUNNER_OS" in
-              Windows) nmake ;;
-              *) make -j2 ;;
-            esac
+            make -j2
           )
           plugin_dir=build/release/smoke-ide/plugin
           case "$RUNNER_OS" in
             Linux)
-              command=(python3 tests/smoke-ide/run.py)
+              command=(python3 tests/smoke-ide/run.py --verify-release)
               if command -v xvfb-run >/dev/null; then
                 command=(xvfb-run -a "${command[@]}")
               fi
@@ -250,12 +200,16 @@ jobs:
               done
               ;;
             macOS)
-              python3 tests/smoke-ide/run.py "$PACKAGE_ARCHIVE" "$plugin_dir/libliteide_smoke.dylib"
-              ;;
-            Windows)
-              python tests/smoke-ide/run.py "$PACKAGE_ARCHIVE" "$plugin_dir/liteide_smoke.dll"
+              python3 tests/smoke-ide/run.py --verify-release "$PACKAGE_ARCHIVE" "$plugin_dir/libliteide_smoke.dylib"
               ;;
           esac
+
+      - name: Smoke-test the archived IDE (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call scripts\build.cmd --compile build\release\smoke-ide tests\smoke-ide\smoke-ide.pro || exit /b 1
+          python tests\smoke-ide\run.py --verify-release "%PACKAGE_ARCHIVE%" build\release\smoke-ide\plugin\liteide_smoke.dll
 
       - name: Upload verification packages
         uses: actions/upload-artifact@v6

@@ -214,16 +214,23 @@ bool StringDetectRule::doMatchSucceed(const QString &text,
 // RegExpr
 void RegExprRule::setPattern(const QString &pattern)
 {
-    if (pattern.startsWith(QLatin1Char('^')))
-        m_onlyBegin = true;
+    m_onlyBegin = pattern.startsWith(QLatin1Char('^'));
     m_expression.setPattern(pattern);
 }
 
 void RegExprRule::setInsensitive(const QString &insensitive)
-{ m_expression.setCaseSensitivity(toCaseSensitivity(!toBool(insensitive))); }
+{
+    auto options = m_expression.patternOptions();
+    options.setFlag(QRegularExpression::CaseInsensitiveOption, toBool(insensitive));
+    m_expression.setPatternOptions(options);
+}
 
 void RegExprRule::setMinimal(const QString &minimal)
-{ m_expression.setMinimal(toBool(minimal)); }
+{
+    auto options = m_expression.patternOptions();
+    options.setFlag(QRegularExpression::InvertedGreedinessOption, toBool(minimal));
+    m_expression.setPatternOptions(options);
+}
 
 void RegExprRule::doReplaceExpressions(const QStringList &captures)
 {
@@ -266,9 +273,12 @@ bool RegExprRule::doMatchSucceed(const QString &text,
             return true;
     }
 
-    m_offset = m_expression.indexIn(text, offset, QRegExp::CaretAtOffset);
-    m_length = m_expression.matchedLength();
-    m_captures = m_expression.capturedTexts();
+    if (!m_expression.isValid())
+        return false;
+    const auto match = m_expression.match(text, offset);
+    m_offset = match.capturedStart();
+    m_length = match.capturedLength();
+    m_captures = match.capturedTexts();
 
     if (isExactMatch(progress))
         return true;

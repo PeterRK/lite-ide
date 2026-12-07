@@ -25,7 +25,7 @@ def check_tools(executable):
 def check_plugins(plugins, resources):
     retired = (
         "liteide_smoke", "golangcode", "golangpresent", "bookmarks", "fakevimedit", "filebrowser", "golangpackage", "golangtool",
-        "golangplay", "golanglint", "rustedit", "liteenv", "gdbdebugger", "makefileproject", "profileproject", "qsqleditor",
+        "golangplay", "golanglint", "golangast", "rustedit", "liteenv", "gdbdebugger", "makefileproject", "profileproject", "qsqleditor",
     )
     names = {name + suffix for name in retired for suffix in ("", "d", "_debug")}
     found = []
@@ -92,6 +92,15 @@ def unpack(archive, directory):
     return executable, root / "lib" / "liteide" / "plugins", root / "share" / "liteide", executable
 
 
+def verify_macos_bundle(executable):
+    bundle = executable.parents[2]
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", "--verbose=2", str(bundle)], check=True, timeout=60)
+    for binary in sorted(executable.parent.iterdir()):
+        arch = subprocess.check_output(["lipo", "-archs", str(binary)], text=True, timeout=30).strip()
+        if arch != "arm64":
+            raise SystemExit(f"Expected an arm64 executable in the macOS ZIP, found {arch}: {binary.name}")
+
+
 def create_fixture(directory):
     project = directory / "Go project"
     project.mkdir()
@@ -118,6 +127,14 @@ def create_fixture(directory):
         'package main\nfunc value() string { return "core " }\n', encoding="utf-8"
     )
     (project / "notes.txt").write_text("Keep a text editor open without gopls.\n", encoding="utf-8")
+    (project / "matches.txt").write_text("foo.bar fooXbar café\n", encoding="utf-8")
+    encoding_text = "这是一个用于验证文件编码的中文测试。编辑器应当读取文字，并保留原有编码和换行。\r\n"
+    for filename, encoding, bom in (
+        ("utf8-bom.txt", "utf-8", b"\xef\xbb\xbf"),
+        ("utf16-be.txt", "utf-16-be", b"\xfe\xff"),
+        ("gb18030.txt", "gb18030", b""),
+    ):
+        (project / filename).write_bytes(bom + encoding_text.encode(encoding))
 
     (project / "selected_test.go").write_text(
         'package main\nimport "testing"\nfunc TestSelected(t *testing.T) { recordTest("selected") }\n',
@@ -134,6 +151,11 @@ def create_fixture(directory):
     )
 
     tagged = directory / "Tagged command"
+    if sys.platform.startswith("linux") or sys.platform == "darwin":
+        # Match macOS installations whose temporary directory is reached through /var.
+        physical = directory / "Tagged command source"
+        physical.mkdir()
+        tagged.symlink_to(physical, target_is_directory=True)
     command = tagged / "cmd" / "app"
     command.mkdir(parents=True)
     (tagged / "go.mod").write_text("module smoke.test/tagged\n\ngo 1.23\n", encoding="utf-8")
@@ -173,9 +195,31 @@ def check_terminal_helper(executable, project):
         raise SystemExit(f"Packaged terminal helper changed the working directory, arguments, or standard input: {probe}")
 
 
-def run_ide(launcher, settings_scope, project, report, env, label, expect_gopls):
+def run_ide(launcher, settings_scope, project, report, env, label, expect_gopls, *, use_short_path=False):
+    project_arg = project
+    if sys.platform == "win32" and expect_gopls:
+        project = project.resolve()
+        project_arg = project
+        env = env | {"LITEIDE_SMOKE_LONG_PROJECT": project.as_posix()}
+        if use_short_path:
+            # Exercise the same 8.3 paths that Windows runners expose via TEMP.
+            from ctypes import create_unicode_buffer, windll
+            from ctypes.wintypes import DWORD, LPCWSTR, LPWSTR
+
+            short_path = windll.kernel32.GetShortPathNameW
+            short_path.argtypes = (LPCWSTR, LPWSTR, DWORD)
+            short_path.restype = DWORD
+            size = short_path(str(project), None, 0)
+            if size:
+                buffer = create_unicode_buffer(size)
+                if 0 < short_path(str(project), buffer, size) < size:
+                    project_arg = Path(buffer.value)
+            if project_arg == project:
+                print("Skipping Windows 8.3 path smoke test: no distinct short name available", flush=True)
+                return
+        print(f"Opening the Windows Go fixture via its {'short' if use_short_path else 'long'} path", flush=True)
     result = subprocess.run(
-        [str(launcher), settings_scope, str(project / "main.go")],
+        [str(launcher), settings_scope, str(project_arg / "main.go")],
         env=env | {
             "LITEIDE_SMOKE_RESULT": str(report),
             "LITEIDE_SMOKE_GOPLS": str(expect_gopls).lower(),
@@ -194,13 +238,16 @@ def run_ide(launcher, settings_scope, project, report, env, label, expect_gopls)
         raise SystemExit(f"LiteIDE smoke test failed for {label} (exit {result.returncode}): {status}")
 
 
-def run(archive, plugin, directory):
+def run(archive, plugin, directory, *, verify_release=False):
     installation = directory / "LiteIDE installation"
     installation.mkdir()
     executable, plugins, resources, launcher = unpack(archive, installation)
     is_appimage = launcher != executable
     check_tools(executable)
     check_plugins(plugins, resources)
+    if verify_release and sys.platform == "darwin":
+        # Verify the extracted bundle before inserting the smoke plugin or settings.
+        verify_macos_bundle(executable)
     # In the test copy, wrap the welcome component so the production registry
     # and every shipped component are exercised by the ordinary launcher.
     welcome = plugins / plugin.name.replace("liteide_smoke", "welcome")
@@ -219,8 +266,10 @@ def run(archive, plugin, directory):
     settings += "[golangfmt]\ngoimportsstyle=true\n"
 
     env = os.environ.copy()
-    for name in ("LITEIDE_PLUGIN_PATH", "LITEIDE_RES_PATH", "LITEIDE_TOOL_PATH"):
+    for name in ("LITEIDE_PLUGIN_PATH", "LITEIDE_RES_PATH", "LITEIDE_TOOL_PATH", "LITEIDE_SMOKE_VERIFY_RELEASE"):
         env.pop(name, None)
+    if verify_release:
+        env["LITEIDE_SMOKE_VERIFY_RELEASE"] = "1"
     env.update(
         LITEIDE_SMOKE_WELCOME=str(original_welcome),
         GOPROXY="off",
@@ -235,13 +284,25 @@ def run(archive, plugin, directory):
         GOFLAGS="-buildvcs=false",
     )
     env.setdefault("GOCACHE", str(directory / "go-build-cache"))
-    if sys.platform.startswith("linux"):
+    if sys.platform == "win32":
+        # A runner's Qt SDK can mask missing dependencies in the extracted ZIP.
+        qt_roots = [env.pop(name, "") for name in ("QT_ROOT_DIR", "QTDIR")]
+        sdk_bins = {Path(root) / "bin" for root in qt_roots if root}
+        if sdk_bins:
+            env["PATH"] = os.pathsep.join(
+                entry for entry in env.get("PATH", "").split(os.pathsep)
+                if Path(entry.strip('"')) not in sdk_bins
+            )
+        env.pop("QT_PLUGIN_PATH", None)
+    elif sys.platform.startswith("linux"):
         env["XDG_DATA_HOME"] = str(directory / "ide-data")
         if not env.get("DISPLAY"):
             env.setdefault("QT_QPA_PLATFORM", "offscreen")
     cases = [("fresh installation", True), ("existing preference", False)]
     if is_appimage:
         cases.append(("AppImage runtime", True))
+    if sys.platform == "win32":
+        cases.append(("Windows 8.3 path", True))
     for label, expect_gopls in cases:
         print(f"Testing {archive.name} ({label})", flush=True)
         case = directory / label
@@ -274,9 +335,12 @@ def run(archive, plugin, directory):
         elif is_appimage:
             case_env.update(APPDIR=str(launcher.parent), APPIMAGE=str(archive), OWD=str(project))
         (settings_dir / "liteide.ini").write_text(case_settings, encoding="utf-8")
-        run_ide(case_launcher, settings_scope, project, case / "smoke result.txt", case_env, label, expect_gopls)
+        run_ide(case_launcher, settings_scope, project, case / "smoke result.txt", case_env, label, expect_gopls,
+                use_short_path=label == "Windows 8.3 path")
         if label == "fresh installation":
             check_terminal_helper(executable, project)
+    if verify_release:
+        print("The archived IDE loaded QtCore from the package")
     print("Packaged LiteIDE passed Go editing, Build and Run, language service preferences, and the terminal helper")
     print("LiteIDE passed gopls recovery, including cross-module completion and navigation")
 
@@ -285,6 +349,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("plugin", type=Path)
+    parser.add_argument("--verify-release", action="store_true", help="require bundled Qt and verify the macOS signature and architecture")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="liteide-smoke-") as path:
-        run(args.archive.resolve(), args.plugin.resolve(), Path(path))
+        run(args.archive.resolve(), args.plugin.resolve(), Path(path), verify_release=args.verify_release)

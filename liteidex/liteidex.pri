@@ -25,7 +25,7 @@ macx {
     # Qt 6.10.2 uses __yield in qyieldcpu.h before including its ARM declaration.
     QMAKE_CXXFLAGS += -include arm_acle.h
 }
-QT += widgets printsupport core5compat
+QT += widgets printsupport
 
 DEFINES += LITEAPP_LIBRARY
 

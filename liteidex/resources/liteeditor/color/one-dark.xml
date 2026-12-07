@@ -7,28 +7,28 @@
   <    MIT License
   -->
   <style name="Text" foreground="#B9B9B9" background="#282C34" />
-  <style name="Extra" foreground="#495162" background="#282C34" />
-  <style name="Selection" background="#404859" />
+  <style name="Extra" foreground="#90959f" background="#282C34" />
+  <style name="Selection" foreground="#B9B9B9" background="#404859" />
   <style name="CurrentLine" background="#495162" />
   <style name="MatchBrackets" background="#495162" />
   <style name="IndentLine" foreground="#495162" />
   <style name="VisualWhitespace" foreground="#495162" />
-  <style name="Keyword" foreground="#C678DD" />
+  <style name="Keyword" foreground="#d192e3" />
   <style name="DataType" foreground="#E5C07B" />
-  <style name="Decimal" foreground="#CD9765" />
-  <style name="BaseN" foreground="#CD9765" />
-  <style name="Float" foreground="#CD9765" />
+  <style name="Decimal" foreground="#d2a073" />
+  <style name="BaseN" foreground="#d2a073" />
+  <style name="Float" foreground="#d2a073" />
   <style name="Char" foreground="#98C379" />
   <style name="String" foreground="#98C379" />
-  <style name="Comment" foreground="#555C69" />
+  <style name="Comment" foreground="#a7aab1" />
   <style name="Alert" foreground="#E5C07B" />
-  <style name="Error" foreground="#E06C75" />
+  <style name="Error" foreground="#e89198" />
   <style name="Function" foreground="#61AFEF" />
   <style name="RegionMarker" foreground="#B9B9B9" />
   <style name="Symbol" foreground="#DCCBF6" />
   <style name="BuiltinFunc" foreground="#61AFEF" />
   <style name="Predeclared" foreground="#E5C07B" />
   <style name="FuncDecl" foreground="#61AFEF" />
-  <style name="Placeholder" foreground="#555C69" />
+  <style name="Placeholder" foreground="#a7aab1" />
   <style name="ToDo" foreground="#FE8C00" bold="true" />
 </style-scheme>

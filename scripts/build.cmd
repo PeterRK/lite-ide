@@ -5,18 +5,11 @@ setlocal
 for %%D in ("%~dp0..") do set "REPO=%%~fD"
 set "LITEIDE_ROOT=%REPO%\liteidex"
 set "BUILD_ROOT=%REPO%\build\package"
-if not exist "%REPO%\build\obj" mkdir "%REPO%\build\obj" || exit /b 1
-cd /d "%REPO%\build\obj" || exit /b 1
 if defined QTDIR set "PATH=%QTDIR%\bin;%PATH%"
 
-where qmake >nul 2>&1 || goto qmake_missing
-for /f "delims=" %%V in ('qmake -query QT_VERSION') do set "QT_VERSION=%%V"
-if not "%QT_VERSION:~0,2%"=="6." goto qt_version_fail
-
-qmake -spec win32-msvc "%LITEIDE_ROOT%" "CONFIG+=release" "CONFIG-=precompile_header"
-if ERRORLEVEL 1 goto build_fail
-nmake
-if ERRORLEVEL 1 goto build_fail
+if "%~1"=="--compile" goto compile_only
+if "%~1"=="--deploy-qt" goto deploy_only
+call :compile "%REPO%\build\obj" "%LITEIDE_ROOT%" || exit /b 1
 
 cd /d "%LITEIDE_ROOT%"
 call "%~dp0make_tools.cmd" "%REPO%\build\tools"
@@ -32,6 +25,7 @@ mkdir liteide\share\liteide
 copy "%LITEIDE_ROOT%\LICENSE.LGPL" liteide\
 copy "%LITEIDE_ROOT%\LGPL_EXCEPTION.TXT" liteide\
 copy "%LITEIDE_ROOT%\..\README.md" liteide\
+copy "%LITEIDE_ROOT%\..\README.zh-CN.md" liteide\
 copy "%LITEIDE_ROOT%\..\CONTRIBUTORS" liteide\
 for %%F in (liteide.exe liteapp.dll liteide_ctrlc_stub.exe) do (
     copy "%REPO%\build\ide\bin\%%F" liteide\bin\ || goto build_fail
@@ -39,7 +33,7 @@ for %%F in (liteide.exe liteapp.dll liteide_ctrlc_stub.exe) do (
 copy "%REPO%\build\tools\gopls.exe" liteide\bin\ || goto tools_fail
 copy "%REPO%\build\tools\liteide-go.exe" liteide\bin\ || goto tools_fail
 xcopy "%REPO%\build\ide\lib\liteide\plugins\*.dll" liteide\lib\liteide\plugins /y
-for %%P in (liteenv bookmarks liteide_smoke golangcode golangpresent gdbdebugger makefileproject profileproject qsqleditor fakevimedit filebrowser golangpackage golangtool golangplay golanglint liteshell rustedit) do (
+for %%P in (liteenv golangast bookmarks liteide_smoke golangcode golangpresent gdbdebugger makefileproject profileproject qsqleditor fakevimedit filebrowser golangpackage golangtool golangplay golanglint liteshell rustedit) do (
     if exist "liteide\lib\liteide\plugins\%%P.dll" del "liteide\lib\liteide\plugins\%%P.dll"
     if exist "liteide\lib\liteide\plugins\%%Pd.dll" del "liteide\lib\liteide\plugins\%%Pd.dll"
 )
@@ -49,17 +43,48 @@ go run "%REPO%\tools\exportqrc\main.go" -root "%LITEIDE_ROOT%" -out "liteide\sha
 if ERRORLEVEL 1 goto tools_fail
 for %%F in (liteide\share\liteide\liteapp\mimetype\qsqleditor.xml liteide\share\liteide\packages\go\godoc\finddoc.html) do if exist "%%F" del "%%F"
 for %%T in (default gray) do if exist "liteide\share\liteide\liteapp\qrc\%%T\bookmarks" rmdir /s /q "liteide\share\liteide\liteapp\qrc\%%T\bookmarks"
-where windeployqt >nul 2>&1 || goto deploy_missing
+call :deploy_qt "%BUILD_ROOT%\liteide"
+exit /b %ERRORLEVEL%
 
-for %%F in (
-  liteide\lib\liteide\plugins\liteeditor.dll
-  liteide\lib\liteide\plugins\welcome.dll
-  liteide\lib\liteide\plugins\litebuild.dll
-  liteide\lib\liteide\plugins\dlvdebugger.dll
-  liteide\bin\liteapp.dll
-) do (
-  windeployqt --dir liteide\bin %%F
-  if ERRORLEVEL 1 goto deploy_fail
+:compile_only
+if "%~2"=="" (
+    echo Specify the build directory
+    exit /b 1
+)
+set "PROJECT=%LITEIDE_ROOT%"
+if not "%~3"=="" set "PROJECT=%~f3"
+call :compile "%~f2" "%PROJECT%"
+exit /b %ERRORLEVEL%
+
+:compile
+where qmake >nul 2>&1 || goto qmake_missing
+set "QT_VERSION="
+for /f "delims=" %%V in ('qmake -query QT_VERSION') do set "QT_VERSION=%%V"
+if not "%QT_VERSION:~0,2%"=="6." goto qt_version_fail
+where link.exe || goto build_fail
+if not exist "%~1" (
+    mkdir "%~1" || goto build_fail
+)
+cd /d "%~1" || goto build_fail
+qmake -spec win32-msvc "%~2" "CONFIG+=release" "CONFIG-=precompile_header" || goto build_fail
+nmake || goto build_fail
+exit /b 0
+
+:deploy_only
+if "%~2"=="" (
+    echo Specify the package directory
+    exit /b 1
+)
+call :deploy_qt "%~f2"
+exit /b %ERRORLEVEL%
+
+:deploy_qt
+where windeployqt >nul 2>&1 || goto deploy_missing
+if not exist "%~1\bin\liteapp.dll" goto deploy_fail
+windeployqt --no-opengl-sw --dir "%~1\bin" "%~1\bin\liteapp.dll" || goto deploy_fail
+rem Some Qt modules are imported solely by LiteIDE plugins.
+for %%F in ("%~1\lib\liteide\plugins\*.dll") do (
+    windeployqt --no-opengl-sw --dir "%~1\bin" "%%~fF" || goto deploy_fail
 )
 exit /b 0
 

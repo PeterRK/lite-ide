@@ -39,7 +39,6 @@
 #include <QUrl>
 #include <QMimeData>
 #include <QTextBlock>
-#include <QRegExp>
 #include <QFileInfo>
 #include <QSplitter>
 #include <QDebug>
@@ -94,12 +93,6 @@ MainWindow::MainWindow(IApplication *app, QWidget *parent)
 QSplitter *MainWindow::splitter()
 {
     return m_mainSplitter;
-}
-
-void MainWindow::setWindowStyle(IWindowStyle *style)
-{
-    ToolMainWindow::setWindowStyle(style);
-    //loadInitToolState(m_liteApp->settings()->value("liteapp/toolState").toByteArray());
 }
 
 MainWindow::~MainWindow()

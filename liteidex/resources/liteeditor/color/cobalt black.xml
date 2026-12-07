@@ -5,7 +5,7 @@
    -->
   <style name="Text" foreground="#bbbbbb" background="#000000"/>
   <style name="Extra" foreground="#008B8B" background="#111111"/>
-  <style name="Selection" background="#505050"/>
+  <style name="Selection" foreground="#ffffff" background="#505050"/>
   <style name="CurrentLine" background="#252525"/>
   <style name="MatchBrackets" background="#808080"/>
   <style name="IndentLine" foreground="#008B8B"/>
@@ -23,9 +23,9 @@
   <style name="Function" foreground="#ffff55"/>
   <style name="RegionMarker" foreground="#bbbbbb"/>
   <style name="Symbol" foreground="#bbbbbb"/>
-  <style name="BuiltinFunc" foreground="#aa00aa"/>
+  <style name="BuiltinFunc" foreground="#c44cc4"/>
   <style name="Predeclared" foreground="#ff0040"/>
   <style name="FuncDecl" foreground="#ffffff"/>
-  <style name="Placeholder" foreground="#a75454"/>
-  <style name="ToDo" foreground="#5555ff" bold="true"/>
+  <style name="Placeholder" foreground="#b26969"/>
+  <style name="ToDo" foreground="#6b6bff" bold="true"/>
 </style-scheme>

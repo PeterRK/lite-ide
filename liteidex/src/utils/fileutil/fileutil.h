@@ -33,6 +33,8 @@
 
 struct FileUtil
 {
+    static QString normalizedFilePath(const QString &path);
+    static QString fileIdentity(const QString &path);
     static bool compareFile(const QString &fileName1, const QString &fileName2, bool canonical = true);
     static QStringList removeFiles(const QStringList &files);
     static QStringList removeWorkDir(const QString &workDir, const QStringList &filters);

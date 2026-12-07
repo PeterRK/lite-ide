@@ -110,12 +110,8 @@ QString LiteEditorWidget::importUnderCursor(QTextCursor tc) const
     if (text.isEmpty()) {
         return QString();
     }
-    static QRegExp reg("[\"`][a-zA-Z0-9_\\-\\.\\/]*$");
-    int index = reg.indexIn(text);
-    if (index < 0) {
-        return QString();
-    }
-    return text.right(reg.matchedLength()-1);
+    static const QRegularExpression reg("[\"`][a-zA-Z0-9_\\-\\.\\/]*$");
+    return reg.match(text).captured().mid(1);
 }
 
 QString LiteEditorWidget::textUnderCursor(QTextCursor tc) const

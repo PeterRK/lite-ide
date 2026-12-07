@@ -14,6 +14,5 @@ SUBDIRS = \
     litettyapi \
     docbrowserapi \
     golangdocapi \
-    golangastapi \
     quickopenapi \
     terminalapi

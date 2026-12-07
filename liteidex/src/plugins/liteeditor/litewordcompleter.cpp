@@ -54,12 +54,8 @@ QString LiteWordCompleter::textUnderCursor(QTextCursor tc) const
     if (text.isEmpty()) {
         return QString();
     }
-    static QRegExp reg("[a-zA-Z_]+[a-zA-Z0-9_\\.@]*$");
-    int index = reg.indexIn(text);
-    if (index < 0) {
-        return QString();
-    }
-    return text.right(reg.matchedLength());
+    static const QRegularExpression reg("[a-zA-Z_]+[a-zA-Z0-9_\\.@]*$");
+    return reg.match(text).captured();
 }
 
 void LiteWordCompleter::completionPrefixChanged(QString prefix,bool force)
@@ -98,7 +94,7 @@ void LiteWordCompleter::completionPrefixChanged(QString prefix,bool force)
             block = doc->findBlockByNumber(firstNumber);
         }
     }
-    QRegExp rx("([\\w\\-\\_\\.]+)");
+    static const QRegularExpression word(R"([\w.-]+)", QRegularExpression::UseUnicodePropertiesOption);
     Qt::CaseSensitivity cs = m_completer->caseSensitivity();
     int count = 0;
     while (block.isValid()) {
@@ -111,9 +107,9 @@ void LiteWordCompleter::completionPrefixChanged(QString prefix,bool force)
         }
         QString line = block.text().trimmed();
         if (!line.isEmpty())  {
-             int pos = 0;
-             while ((pos = rx.indexIn(line, pos)) != -1) {
-                 QString cap = rx.cap(1);
+             auto matches = word.globalMatch(line);
+             while (matches.hasNext()) {
+                 QString cap = matches.next().captured();
                  if (cap.length() < 20 && cap.startsWith(prefix,cs)) {
                      if (isSep) {
                          cap = "@"+cap;
@@ -121,7 +117,6 @@ void LiteWordCompleter::completionPrefixChanged(QString prefix,bool force)
                      count++;
                      appendItem(cap,m_icon,true);
                  }
-                 pos += rx.matchedLength();
              }
         }
         block = block.next();

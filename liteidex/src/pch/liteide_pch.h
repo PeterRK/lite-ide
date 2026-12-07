@@ -19,10 +19,8 @@
 #include <QStack>
 #include <QVariant>
 #include <QObject>
-#include <QRegExp>
 #include <QString>
 #include <QStringList>
-#include <QTextCodec>
 #include <QPointer>
 #include <QScopedPointer>
 #include <QSharedPointer>

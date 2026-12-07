@@ -1,22 +1,70 @@
+QToolBar, QMenuBar, QStatusBar {
+    background: palette(window);
+    border: none;
+}
+QMenuBar, QToolBar#toolWindowHeader, QToolBar#outputSelector {
+    border-bottom: 1px solid #cdd5df;
+}
+QToolBar#outputSelector {
+    border-top: 1px solid #cdd5df;
+}
+QMainWindow::separator {
+    background: #cdd5df;
+}
+QMainWindow::separator:hover {
+    background: palette(highlight);
+}
+
+QToolBar QToolButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+}
+QToolBar QToolButton:enabled:hover, QMenuBar::item:selected {
+    background: #e3eaf2;
+}
+QToolBar QToolButton:checked, QToolBar QToolButton:pressed {
+    background: #d6e5f5;
+}
+QToolBar QToolButton:focus {
+    border-color: palette(highlight);
+}
+
+TabBar::tab {
+    background: palette(window);
+    color: #48596c;
+    border: none;
+    border-top: 2px solid transparent;
+    padding: 3px 8px;
+}
+TabBar::tab:hover {
+    background: #e3eaf2;
+}
+TabBar::tab:selected {
+    background: palette(base);
+    color: palette(text);
+    border-top-color: palette(highlight);
+}
 TabBar::close-button {
     image: url(:/images/closetab.png);
     width: 14px;
     height: 14px;
 }
-
 TabBar::close-button:hover {
-    background: palette(midlight);
+    background: #d6e5f5;
     border-radius: 3px;
 }
 
 QToolBar#outputSelector QToolButton {
     padding: 3px 5px;
     border: none;
+    border-radius: 0;
     border-bottom: 2px solid transparent;
 }
 QToolBar#outputSelector QToolButton:checked {
+    background: palette(base);
     border-bottom-color: palette(highlight);
 }
-QToolBar#outputSelector QToolButton:hover {
-    background: palette(midlight);
+QToolBar#outputSelector QToolButton:focus {
+    border-bottom-color: palette(highlight);
 }

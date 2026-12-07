@@ -28,7 +28,8 @@
 #include "liteapi/liteapi.h"
 
 #include <QTextCharFormat>
-#include <QRegExp>
+#include <QRegularExpression>
+#include <QStringView>
 
 class GolangHighlighter : public TextEditor::SyntaxHighlighter
 {
@@ -41,16 +42,16 @@ public:
 private:
     void highlightBlockHelper(const QString &text);
     void setFoldingIndent(const QTextBlock &block, int indent);
-    void highlightWord(QStringRef word, int position, int length);
+    void highlightWord(QStringView word, int position, int length);
     void highlightLine(const QString &line, int position, int length,
                        const QTextCharFormat &format);
     void highlightCommentLine(const QString &line, int position, int length);
 
-    bool isPPKeyword(const QStringRef &text) const;
+    bool isPPKeyword(QStringView text) const;
 protected:
     QStringList m_todoList;
     QStringList m_gotagList;
-    QRegExp     m_todoRegexp;
+    QRegularExpression     m_todoRegexp;
     QString     m_currentTodo;
     QMap<int,QString> m_todoInfoMap;
 };

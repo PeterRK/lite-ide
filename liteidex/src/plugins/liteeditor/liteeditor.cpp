@@ -519,20 +519,21 @@ void LiteEditor::createActions()
 void LiteEditor::findCodecs()
  {
      QMap<QString, QTextCodec *> codecMap;
-     QRegExp iso8859RegExp("ISO[- ]8859-([0-9]+).*");
+     const QRegularExpression iso8859RegExp("^ISO[- ]8859-([0-9]+).*\\z", QRegularExpression::UseUnicodePropertiesOption);
 
      foreach (int mib, QTextCodec::availableMibs()) {
          QTextCodec *codec = QTextCodec::codecForMib(mib);
 
          QString sortKey = codec->name().toUpper();
+         const auto iso8859 = iso8859RegExp.match(sortKey);
          int rank;
 
          if (sortKey.startsWith("UTF-8")) {
              rank = 1;
          } else if (sortKey.startsWith("UTF-16")) {
              rank = 2;
-         } else if (iso8859RegExp.exactMatch(sortKey)) {
-             if (iso8859RegExp.cap(1).size() == 1)
+         } else if (iso8859.hasMatch()) {
+             if (iso8859.captured(1).size() == 1)
                  rank = 3;
              else
                  rank = 4;
@@ -1311,13 +1312,12 @@ void LiteEditor::selectNextParam()
     }
     QTextBlock block = cur.block();
     int offset = pos-block.position();
-    QRegExp reg("[\\,\\(\\)\\.\\s](\\s*)([\"\'\\w]+)");
-    int index = reg.indexIn(block.text().mid(offset));
-    if (index >= 0) {
-        //qDebug() << reg.capturedTexts();
-        int start = block.position()+offset+index+1+reg.cap(1).length();
+    const QRegularExpression reg("[\\,\\(\\)\\.\\s](\\s*)([\"\'\\w]+)", QRegularExpression::UseUnicodePropertiesOption);
+    const auto match = reg.match(block.text(), offset);
+    if (match.hasMatch()) {
+        const auto start = block.position() + match.capturedStart(2);
         cur.setPosition(start);
-        cur.movePosition(QTextCursor::Right,QTextCursor::KeepAnchor,reg.cap(2).length());
+        cur.movePosition(QTextCursor::Right,QTextCursor::KeepAnchor,match.captured(2).length());
         m_editorWidget->setTextCursor(cur);
     }
 }

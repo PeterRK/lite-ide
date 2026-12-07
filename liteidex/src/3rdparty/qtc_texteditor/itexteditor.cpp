@@ -35,7 +35,6 @@
 
 //#include <coreplugin/editormanager/editormanager.h>
 
-#include <QTextCodec>
 #include <QDebug>
 
 using namespace TextEditor;

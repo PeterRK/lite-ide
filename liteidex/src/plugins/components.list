@@ -9,7 +9,6 @@ terminal
 gopls
 golangfmt
 golangedit
-golangast
 golangdoc
 markdown
 jsonedit

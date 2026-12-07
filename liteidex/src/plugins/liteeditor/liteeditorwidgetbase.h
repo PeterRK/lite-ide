@@ -26,7 +26,7 @@
 
 #include <QPlainTextEdit>
 #include <QTextBlock>
-#include <QRegExp>
+#include <QRegularExpression>
 #include "liteeditorapi/liteeditorapi.h"
 #include "qtc_texteditor/autocompleter.h"
 #include "qtc_texteditor/basetextblockselection.h"
@@ -334,9 +334,9 @@ protected:
     QColor  m_currentLineBackground;
     QColor  m_matchBracketsBackground;
     QColor  m_visualizeWhitespaceForeground;
-    QRegExp m_selectionExpression;
-    QRegExp m_findExpression;
-    QTextDocument::FindFlags m_findFlags;
+    QRegularExpression m_selectionExpression;
+    QRegularExpression m_findExpression;
+    bool m_findWholeWords = false;
     LiteApi::Link       m_currentLink;
     QString m_mimeType;
     bool m_moveLineUndoHack;

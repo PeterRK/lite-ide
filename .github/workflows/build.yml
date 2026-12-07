@@ -5,24 +5,12 @@ on:
 
 jobs:
   build:
-    name: Build (${{ matrix.os }}, Qt ${{ matrix.qt_version }})
+    name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            qt_version: '6.10.2'
-            qt_arch: linux_gcc_64
-            qt_modules: qt5compat
-          - os: macos-latest
-            qt_version: '6.10.2'
-            qt_arch: clang_64
-            qt_modules: qt5compat
-          - os: windows-latest
-            qt_version: '6.10.2'
-            qt_arch: win64_msvc2022_64
-            qt_modules: qt5compat
+        os: [ubuntu-latest, macos-latest, windows-latest]
 
     steps:
       - name: Check out source
@@ -34,90 +22,7 @@ jobs:
           go-version: '1.21.x'
           cache: false
 
-      - name: Install Qt (Linux)
-        if: runner.os == 'Linux'
-        uses: jurplel/install-qt-action@v4
+      - name: Build IDE
+        uses: ./.github/actions/build-ide
         with:
-          version: ${{ matrix.qt_version }}
-          host: linux
-          target: desktop
-          arch: ${{ matrix.qt_arch }}
-          modules: ${{ matrix.qt_modules }}
-          install-deps: true
-          cache: true
-
-      - name: Install Qt (macOS)
-        if: runner.os == 'macOS'
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: ${{ matrix.qt_version }}
-          host: mac
-          target: desktop
-          arch: ${{ matrix.qt_arch }}
-          modules: ${{ matrix.qt_modules }}
-          cache: true
-
-      - name: Install Qt (Windows)
-        if: runner.os == 'Windows'
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: ${{ matrix.qt_version }}
-          host: windows
-          target: desktop
-          arch: ${{ matrix.qt_arch }}
-          modules: ${{ matrix.qt_modules }}
-          cache: true
-
-      - name: Remove obsolete AGL dependency (Qt 6 macOS)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          qt_prefix="$(qmake -query QT_INSTALL_PREFIX)"
-          find "$qt_prefix" -type f \( -name '*.conf' -o -name '*.prf' -o -name '*.prl' \) \
-            -exec perl -pi -e 's/-framework AGL//g' {} +
-          if find "$qt_prefix" -type f \( -name '*.conf' -o -name '*.prf' -o -name '*.prl' \) \
-              -exec grep -l -- '-framework AGL' {} + | grep -q .; then
-            echo 'Failed to remove the obsolete AGL framework dependency.' >&2
-            exit 1
-          fi
-
-      - name: Set up MSVC (x64)
-        if: runner.os == 'Windows'
-        uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8 # v4
-        with:
-          arch: x64
-
-      - name: Configure (Linux)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          mkdir -p build/ci
-          cd build/ci
-          qmake ../../liteidex CONFIG+=release
-
-      - name: Configure (macOS)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          mkdir -p build/ci
-          cd build/ci
-          qmake ../../liteidex CONFIG+=release 'QMAKE_LIBS_OPENGL=-framework OpenGL'
-
-      - name: Configure (Windows)
-        if: runner.os == 'Windows'
-        shell: cmd
-        run: |
-          if not exist build\ci mkdir build\ci
-          cd build\ci
-          qmake -spec win32-msvc ..\..\liteidex CONFIG+=release CONFIG-=precompile_header
-
-      - name: Compile (Unix)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: make -C build/ci -j2
-
-      - name: Compile (Windows)
-        if: runner.os == 'Windows'
-        shell: cmd
-        working-directory: build/ci
-        run: nmake
+          build-directory: build/ci

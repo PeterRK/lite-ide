@@ -35,7 +35,6 @@
 #include <QToolButton>
 #include <QCheckBox>
 #include <QAction>
-#include <QRegExp>
 #include <QFile>
 #include <QFileInfo>
 #include <QTextCodec>
@@ -166,9 +165,8 @@ bool DocumentBrowser::open(const QString &fileName,const QString &mimeType)
         QTextCodec *codec = QTextCodec::codecForHtml(ba,QTextCodec::codecForName("utf-8"));
         setUrlHtml(QUrl::fromLocalFile(fileName),codec->toUnicode(ba));
     } else if (htmlType == "text/x-markdown") {
-        QTextCodec *codec = QTextCodec::codecForName("utf-8");
         QByteArray out = md2html(ba);
-        setUrlHtml(QUrl::fromLocalFile(fileName),codec->toUnicode(out));
+        setUrlHtml(QUrl::fromLocalFile(fileName),QString::fromUtf8(out));
     }
     file.close();
     return true;

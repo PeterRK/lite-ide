@@ -22,7 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "htmlutil.h"
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QStringList>
 #include <QDomDocument>
 #include <QDebug>
@@ -48,17 +48,9 @@ HtmlUtil::HtmlUtil()
 
 QString HtmlUtil::findTitle(const QString &data)
 {
-    QRegExp reg("<!--([\\w\\s\\n{}\":/,]*)-->");
-    int n = reg.indexIn(data);
-    if (n < 0) {
-        return QString();
-    }
-    QRegExp reg1("Title[\"\\s:]*([\\w\\s]*)[\\s\"]*");
-    n = reg1.indexIn(reg.cap(1));
-    if (n < 0) {
-        return QString();
-    }
-    return reg1.cap(1);
+    static const QRegularExpression comment(R"(<!--([\w\s{}":/,]*)-->)", QRegularExpression::UseUnicodePropertiesOption);
+    static const QRegularExpression title(R"(Title["\s:]*([\w\s]*)[\s"]*)", QRegularExpression::UseUnicodePropertiesOption);
+    return title.match(comment.match(data).captured(1)).captured(1);
 }
 
 QString HtmlUtil::docToNavdoc(const QString &data, QString &header, QString &nav)
@@ -74,10 +66,8 @@ QString HtmlUtil::docToNavdoc(const QString &data, QString &header, QString &nav
         if (header.isEmpty()) {
             //<!-- How to Write Go Code -->
             QString line = srcLines.at(0);
-            QRegExp reg("<!--([\\w\\s]*)-->");
-            if (reg.indexIn(line) >= 0) {
-                header = reg.cap(1).trimmed();
-            }
+            const QRegularExpression reg("<!--([\\w\\s]*)-->", QRegularExpression::UseUnicodePropertiesOption);
+            header = reg.match(line).captured(1).trimmed();
         }
     }
     foreach(QString source, srcLines) {

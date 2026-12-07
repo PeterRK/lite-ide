@@ -1,16 +1,17 @@
 #ifndef GOPLSPLUGIN_H
 #define GOPLSPLUGIN_H
 
-#include "golangastapi/golangastapi.h"
+#include "liteapi/liteapi.h"
 #include "liteenvapi/liteenvapi.h"
+#include "liteenvapi/gotoolchainquery.h"
 #include <QHash>
+#include <QJsonArray>
 #include <QPointer>
 #include <QSet>
 #include <QStringList>
 #include <QTextCursor>
 #include <QPoint>
 #include <QtPlugin>
-#include <functional>
 
 class GoplsClient;
 class GoplsSearchResults;
@@ -18,20 +19,22 @@ class QAction;
 class QEvent;
 namespace LiteApi { class ICompleter; }
 
-class GoplsPlugin : public LiteApi::IGoDocumentSymbols
+class GoplsPlugin : public LiteApi::IPlugin
 {
     Q_OBJECT
 public:
     GoplsPlugin();
     ~GoplsPlugin();
-    virtual bool load(LiteApi::IApplication *app);
-    bool documentSymbolsAvailable() const override;
-    int requestDocumentSymbols(LiteApi::IEditor *editor) override;
+    bool load(LiteApi::IApplication *app) override;
+    bool documentSymbolsAvailable() const;
+    int requestDocumentSymbols(LiteApi::IEditor *editor);
     bool canRetryStart() const;
     void retryStart();
 
 signals:
     void startFailureChanged();
+    void documentSymbolsReady(int id, const QJsonArray &symbols, bool success);
+    void documentSymbolsAvailabilityChanged();
 
 protected:
     bool eventFilter(QObject *object, QEvent *event);
@@ -65,9 +68,6 @@ private:
     void startForCurrentEditor();
     void setStartFailed(bool failed);
     void startClient(const QString &program, const QProcessEnvironment &environment, bool browsingDependency);
-    void resolveWorkspaceEnvironment(const QString &directory, QProcessEnvironment environment,
-                                     std::function<void(const QProcessEnvironment &)> resolved);
-    void cancelWorkspaceEnvironmentQuery();
     void setServerActionsEnabled(bool enabled);
     void clearDiagnostics();
     QString workspaceRoot() const;
@@ -76,6 +76,7 @@ private:
     bool isGoEditor(LiteApi::IEditor *editor) const;
     QString documentUri(LiteApi::IEditor *editor) const;
     void openDocument(LiteApi::IEditor *editor);
+    void closeDocument(LiteApi::IEditor *editor);
     void reloadDocument(LiteApi::IEditor *editor);
     void changeDocument(LiteApi::IEditor *editor);
     void editorContentsChanged(LiteApi::IEditor *editor);
@@ -100,27 +101,40 @@ private:
     void requestHover(LiteApi::IEditor *editor, const QTextCursor &cursor,
                       const QPoint &position, const QString &location = {});
     QString markupText(const QJsonValue &value) const;
-    void applyWorkspaceEdit(const QJsonObject &workspaceEdit);
-    void applyTextEdits(const QString &uri, QJsonArray edits);
+    void requestDocumentEdit(LiteApi::IEditor *editor, const QString &method, const QJsonObject &params);
+    QString applyWorkspaceEdit(const QJsonObject &workspaceEdit, const QHash<QString, int> &revisions = {});
+    QString applyTextEdits(const QString &uri, const QJsonArray &edits);
 
     LiteApi::IApplication *m_liteApp;
     GoplsClient *m_client;
     LiteApi::ICompleter *m_completer;
-    QHash<LiteApi::IEditor*,int> m_documentVersions;
-    QSet<LiteApi::IEditor*> m_openDocuments;
+    struct OpenDocument {
+        QString uri;
+        int version;
+    };
+    QHash<LiteApi::IEditor *, OpenDocument> m_openDocuments;
+    int m_documentVersion = 0;
     bool m_ready;
     bool m_restartClient;
-    QHash<int,LiteApi::IEditor*> m_completionEditors;
-    QHash<int,QString> m_completionPrefixes;
-    QHash<int,QString> m_completionRoots;
+    struct CompletionRequest {
+        QPointer<LiteApi::IEditor> editor;
+        QString prefix;
+        QString root;
+        int revision = -1;
+    };
+    QHash<int,CompletionRequest> m_completionRequests;
     QHash<LiteApi::IEditor*,int> m_pendingCompletions;
-    QHash<int,QString> m_locationRequests;
-    QHash<int,QString> m_locationSearchText;
+    struct LocationRequest {
+        QString method;
+        QPointer<LiteApi::IEditor> editor;
+        int revision = -1;
+        QString searchText;
+        QPoint linkPosition;
+        int linkStart = -1;
+        int linkEnd = -1;
+    };
+    QHash<int,LocationRequest> m_locationRequests;
     int m_pendingDefinition = 0;
-    QHash<int,QPointer<LiteApi::IEditor>> m_navigationEditors;
-    QHash<int,QPoint> m_navigationPositions;
-    QHash<int,int> m_navigationStarts;
-    QHash<int,int> m_navigationEnds;
     QPointer<QObject> m_clickViewport;
     QPoint m_clickPosition;
     GoplsSearchResults *m_searchResults;
@@ -128,16 +142,24 @@ private:
     QAction *m_definitionAction;
     QAction *m_referencesAction;
     QAction *m_implementationAction;
-    QHash<int,LiteApi::IEditor*> m_hintEditors;
-    struct HintDisplay { QPoint position; QString location; };
-    QHash<int,HintDisplay> m_hintPositions;
+    struct HintRequest {
+        QPointer<LiteApi::IEditor> editor;
+        QPoint position;
+        QString location;
+        int revision = -1;
+    };
+    QHash<int,HintRequest> m_hintRequests;
     QHash<LiteApi::IEditor*,int> m_pendingHovers;
     QHash<QObject*,LiteApi::IEditor*> m_hoverViewports;
     QAction *m_renameAction;
     QAction *m_formatAction;
     QAction *m_organizeImportsAction;
-    QHash<int,QString> m_editRequests;
-    QHash<int,LiteApi::IEditor*> m_editRequestEditors;
+    struct EditRequest {
+        QPointer<LiteApi::IEditor> editor;
+        QString uri;
+        QHash<QString, int> revisions;
+    };
+    QHash<int,EditRequest> m_editRequests;
     QHash<QObject*,QHash<QString,QJsonArray> > m_completionAdditionalEdits;
     bool m_appLoaded;
     bool m_loggedProgram;
@@ -145,7 +167,7 @@ private:
     bool m_showDiagnostics;
     bool m_startFailed = false;
     bool m_environmentReady = false;
-    QProcess *m_workspaceEnvironmentQuery = nullptr;
+    LiteApi::GoToolchainQuery m_workspaceEnvironmentQuery;
     QProcessEnvironment m_environment;
     QString m_workspaceKey;
     QString m_workspaceDirectory;

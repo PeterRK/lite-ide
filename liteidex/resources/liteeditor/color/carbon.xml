@@ -7,7 +7,7 @@
   -->
   <style name="Text" foreground="#efefef" background="#282828"/>
   <style name="Extra" foreground="#ffffff" background="#303030"/> 
-  <style name="Selection" background="#143a87"/>
+  <style name="Selection" foreground="#efefef" background="#143a87"/>
   <style name="CurrentLine" background="#555555"/>
   <style name="MatchBrackets" background="#808080"/>
   <style name="IndentLine" foreground="#555555"/>
@@ -19,14 +19,14 @@
   <style name="Float" foreground="#ffc874" bold="false"/>
   <style name="Char" foreground="#d6d5b3"/>
   <style name="String" foreground="#d6d5b3"/>
-  <style name="Comment" foreground="#a1a1a1" italic="true"/>
+  <style name="Comment" foreground="#a9a9a9" italic="true"/>
   <style name="Alert" foreground="yellow"/>
-  <style name="Error" foreground="red"/>
+  <style name="Error" foreground="#ff8585"/>
   <style name="Function" foreground="#ffffff"/>
   <style name="RegionMarker" foreground="#ffffff"/>
-  <style name="Symbol" foreground="#a394cb" bold="true"/> 
+  <style name="Symbol" foreground="#b0a3d2" bold="true"/>
   <style name="BuiltinFunc" foreground="#fbebce" bold="false"/>
-  <style name="Predeclared" foreground="#099" bold="false"/>
+  <style name="Predeclared" foreground="#4fb9b9" bold="false"/>
   <style name="FuncDecl" foreground="#fbebce"/>
   <style name="Placeholder" foreground="#ffc874"/>
   <style name="ToDo" foreground="#ffffff" background="#666666" bold="true"/>

@@ -7,8 +7,6 @@ QGroupBox, QStatusBar, QToolButton, QComboBox, QDialog, QListView,
 QTabBar, QMenu, QMenuBar, QWidget::window  {
     background-color: #252526;
     color: #F1F1F1;
-    font-size: 14px;
-    font-family: "微软雅黑;Segoe UI";
 }
 
 /* === QWidget === */
@@ -16,10 +14,9 @@ QWidget:window {
 }
 
 /* === WebView === */
-QTextBrowser, QWebView {
-    background-color: #BBBBBB;
-    selection-color: #0a214c; 
-    selection-background-color: #C19A6B;
+QTextBrowser {
+    background: palette(base);
+    color: palette(text);
 }
 
 /* === QToolTip === */
@@ -50,7 +47,7 @@ QPushButton:pressed {
 }
 
 QPushButton:disabled {
-    color: #333333;
+    color: #90959b;
 }
 
 /* === Checkable items === 
@@ -236,12 +233,12 @@ QMenu::item {
 }
 
 QMenu::item:disabled {
-    color: #656565;
+    color: #90959b;
 }
 
 QMenu::item:selected {
-    border-color: #3D3D3D;
-    background: #3D3D3D;
+    background: palette(highlight);
+    color: palette(highlighted-text);
 }
 QMenu::item:checked {
 }

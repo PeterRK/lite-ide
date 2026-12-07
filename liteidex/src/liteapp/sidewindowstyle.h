@@ -24,7 +24,7 @@
 #ifndef SIDEWINDOWSTYLE_H
 #define SIDEWINDOWSTYLE_H
 
-#include "windowstyle.h"
+#include "liteapi/liteapi.h"
 #include <QDockWidget>
 #include <QToolBar>
 
@@ -32,24 +32,23 @@ class QTabBar;
 class QLabel;
 class QVBoxLayout;
 
-class SideWindowStyle : public IWindowStyle
+class SideWindowStyle : public QObject
 {
     Q_OBJECT
 public:
     SideWindowStyle(LiteApi::IApplication *app, QMainWindow *window);
-    void createToolWindowMenu() override;
+    void createToolWindowMenu();
     QAction *addToolWindow(LiteApi::IApplication *app, Qt::DockWidgetArea area, QWidget *widget,
                            const QString &id, const QString &title, bool split,
-                           QList<QAction *> actions, QList<QWidget *> widgets) override;
-    void moveToolWindow(QAction *action, Qt::DockWidgetArea area) override;
-    void removeToolWindow(QAction *action) override;
-    QAction *findToolWindow(QWidget *widget) override;
-    void saveToolState() const override;
-    void restoreToolsState() override;
-    void updateConer() override;
-    void hideOutputWindow() override;
-    void showOrHideToolWindow() override;
-    void hideAllToolWindows() override;
+                           QList<QAction *> actions, QList<QWidget *> widgets);
+    void moveToolWindow(QAction *action, Qt::DockWidgetArea area);
+    void removeToolWindow(QAction *action);
+    QAction *findToolWindow(QWidget *widget);
+    void saveToolState() const;
+    void restoreToolsState();
+    void hideOutputWindow();
+    void showOrHideToolWindow();
+    void hideAllToolWindows();
 
 private:
     struct Panel {

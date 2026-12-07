@@ -25,7 +25,7 @@
 #include "liteapi/liteqt.h"
 #include <QFile>
 #include <QSet>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QTextStream>
 #include <QFile>
 #include <QDebug>
@@ -89,23 +89,23 @@ bool GolangApi::loadStream(QTextStream *stream)
     //pkg container/heap, type Interface interface { Len, Less, Pop, Push, Swap }
     //pkg container/heap, type Interface interface, Len() int
 
-    QRegExp reg("^pkg\\s([\\w\\-\\.\\/]+)(\\s\\(([\\w\\-]+)\\))?,\\s(\\w+)");
-    QRegExp regm("\\(\\*?([\\w\\-]+)\\)\\s*(\\w+)");
+    const QRegularExpression reg("^pkg\\s([\\w\\-\\.\\/]+)(\\s\\(([\\w\\-]+)\\))?,\\s(\\w+)", QRegularExpression::UseUnicodePropertiesOption);
+    const QRegularExpression regm("\\(\\*?([\\w\\-]+)\\)\\s*(\\w+)", QRegularExpression::UseUnicodePropertiesOption);
     Package *lastPkg = 0;
     Type *lastType = 0;
     while (!stream->atEnd()) {
         QString line = stream->readLine();
-        int pos = reg.indexIn(line);
-        if (pos < 0) {
+        const auto pkgMatch = reg.match(line);
+        if (!pkgMatch.hasMatch()) {
             continue;
         }
         // 1 pkgname
         // 2 ? (system)
         // 3 ? system
         // 4 const|func|method|var|type
-        QString pkgName = reg.cap(1);
-//        if (!reg.cap(3).isEmpty()) {
-//            pkg = reg.cap(2)+"."+pkg;
+        QString pkgName = pkgMatch.captured(1);
+//        if (!pkgMatch.captured(3).isEmpty()) {
+//            pkg = pkgMatch.captured(2)+"."+pkg;
 //        }
         if (!lastPkg || lastPkg->name != pkgName) {
             lastPkg = m_pkgs.findPackage(pkgName);
@@ -115,8 +115,8 @@ bool GolangApi::loadStream(QTextStream *stream)
                 lastType = 0;
             }
         }
-        QString right = line.mid(reg.cap().length()).trimmed();
-        QString flag = reg.cap(4);
+        QString right = line.mid(pkgMatch.captured().length()).trimmed();
+        QString flag = pkgMatch.captured(4);
         if (flag == "var") {
             ///pkg archive/tar, var ErrFieldTooLong error
             int pos = right.indexOf(" ");
@@ -142,11 +142,11 @@ bool GolangApi::loadStream(QTextStream *stream)
             //pkg archive/tar, method (*Reader) Next() (*Header, error)
             //pkg archive/zip, method (*File) Open() (io.ReadCloser, error)
             //pkg bufio, method (ReadWriter) Available() int
-            int pos = regm.indexIn(right);
-            if (pos != -1) {
-                QString typeName = regm.cap(1);
-                QString name = regm.cap(2);
-                QString exp = right.mid(regm.cap().length()).trimmed();
+            const auto method = regm.match(right);
+            if (method.hasMatch()) {
+                QString typeName = method.captured(1);
+                QString name = method.captured(2);
+                QString exp = right.mid(method.captured().length()).trimmed();
                 if (lastType == 0 || lastType->name != typeName || lastType->typ == StructApi) {
                     lastType = lastPkg->findType(typeName);
                     if (!lastType) {

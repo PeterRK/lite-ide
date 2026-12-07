@@ -29,7 +29,6 @@
 #include <QStandardItem>
 #include <QStringListModel>
 #include <QFileInfo>
-#include <QTextCodec>
 #include <QUrl>
 #ifndef QT_NO_PRINTER
 #include <QPrinter>
@@ -364,8 +363,7 @@ void MarkdownBatchBrowser::processPdfList()
 
     m_pdfFileName = m_exportPath+"/"+info.completeBaseName()+".pdf";
 
-    QTextCodec *codec = QTextCodec::codecForName("utf-8");
-    m_doc->setHtml(codec->toUnicode(exportData),QUrl::fromLocalFile(file));
+    m_doc->setHtml(QString::fromUtf8(exportData),QUrl::fromLocalFile(file));
 }
 
 void MarkdownBatchBrowser::mergePdf()
@@ -406,9 +404,8 @@ void MarkdownBatchBrowser::mergePdf()
     exportData.replace("__MARKDOWN_TITLE__",fileName.toUtf8());
     exportData.replace("__MARKDOWN_CONTENT__",datas);
 
-    QTextCodec *codec = QTextCodec::codecForName("utf-8");
 
-    m_doc->setHtml(codec->toUnicode(exportData),QUrl::fromLocalFile(m_fileList.first()));
+    m_doc->setHtml(QString::fromUtf8(exportData),QUrl::fromLocalFile(m_fileList.first()));
 }
 
 void MarkdownBatchBrowser::mergePrint()
@@ -438,9 +435,8 @@ void MarkdownBatchBrowser::mergePrint()
     exportData.replace("__MARKDOWN_TITLE__","doc");
     exportData.replace("__MARKDOWN_CONTENT__",datas);
 
-    QTextCodec *codec = QTextCodec::codecForName("utf-8");
 
-    m_doc->setHtml(codec->toUnicode(exportData),QUrl::fromLocalFile(m_fileList.first()));
+    m_doc->setHtml(QString::fromUtf8(exportData),QUrl::fromLocalFile(m_fileList.first()));
 }
 
 void MarkdownBatchBrowser::mergePrintPreview()
@@ -470,9 +466,8 @@ void MarkdownBatchBrowser::mergePrintPreview()
     exportData.replace("__MARKDOWN_TITLE__","doc");
     exportData.replace("__MARKDOWN_CONTENT__",datas);
 
-    QTextCodec *codec = QTextCodec::codecForName("utf-8");
 
-    m_doc->setHtml(codec->toUnicode(exportData),QUrl::fromLocalFile(m_fileList.first()));
+    m_doc->setHtml(QString::fromUtf8(exportData),QUrl::fromLocalFile(m_fileList.first()));
 }
 
 void MarkdownBatchBrowser::splitHtml()

@@ -26,9 +26,10 @@
 
 #include "liteapi/liteapi.h"
 #include "editorutil/libucd.h"
-#include <QTextCodec>
+#include <QStringConverter>
 
 class QTextDocument;
+class QTextCodec;
 class LiteEditorFile : public LiteApi::IFile
 {
     Q_OBJECT
@@ -71,7 +72,7 @@ protected:
     QString        m_fileName;
     QString        m_mimeType;
     QTextCodec    *m_codec;
-    bool           m_hasUtf8Bom;
+    std::optional<QStringConverter::Encoding> m_bomEncoding;
     LibUcd         m_libucd;
 };
 

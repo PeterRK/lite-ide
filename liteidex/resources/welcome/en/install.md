@@ -1,68 +1,51 @@
-<!-- Install -->
+# Build and install LiteIDE
 
-# Installing LiteIDE
-## Prerequisites
-Use LiteIDE development golang need to install the Go language development environment.
+## Use a release package
 
-### Go
-Begin by installing the Go language runtime.  Detailed instructions can be found at <http://golang.org/doc/install.html>.  Testing your installation before continuing is highly recommended.
+Install the [Go SDK](https://go.dev/doc/install) for formatting, building and running Go projects. Choose a package from the [fork's releases](https://github.com/PeterRK/lite-ide/releases).
 
-## Install from binary
-<http://sourceforge.net/projects/liteide/files>
+- **Linux x86-64.** Run the AppImage or extract the `tar.gz` archive and run `bin/liteide`.
+- **Windows x86-64.** Extract the ZIP and run `bin\liteide.exe` from the extracted directory.
+- **Apple Silicon macOS.** Extract the ZIP and open `LiteIDE.app`.
 
-### Windows
-Download the archive and extract it into c:\
+## Build from source
 
-### Linux and MacOSX
-Download the archive and extract it into /usr/local or $HOME
-
-## Building from Source
-
-Use Qt 6 with Widgets, Core5Compat for the editor, and Qt SVG for SVG image previews.
+Use Qt 6 with Qt Widgets, Core5Compat, Qt SVG and qmake. The release workflow builds with Qt 6.10.2. The full build scripts use Go 1.27.0 or newer to build the bundled tools. An initial build may need network access to fetch Go modules.
 
 ### Ubuntu 26.04
 
-Compile the IDE from the repository root
+Run from the repository root.
 
 ```sh
 sudo apt update
 sudo apt install build-essential qt6-base-dev qt6-5compat-dev qt6-svg-dev
 qmake6 -query QT_VERSION
-mkdir -p build/qt6
-(cd build/qt6 && qmake6 ../../liteidex CONFIG+=release && make -j4)
-```
-
-For a runnable directory with resources and Go tools, install Go and run the following from the repository root. The first tool installation needs network access.
-
-```sh
 ./scripts/build.sh
 ./build/package/liteide/bin/liteide
 ```
 
 ### macOS
 
-Install the Qt 6 SDK and Go, add its Qt 6 binaries to PATH, then run
+Install Xcode or its command-line tools, the ARM64 Qt 6 SDK and Go. Add the Qt kit's `bin` directory to `PATH` or set `QTDIR` to the kit directory.
 
 ```sh
 ./scripts/build.sh
 open build/package/liteide/LiteIDE.app
 ```
 
-### BSD
-
-FreeBSD, OpenBSD and NetBSD use the same `./scripts/build.sh` entry point with native Qt 6 qmake. FreeBSD stages the installation in `build/package/liteide`. OpenBSD and NetBSD use its `local` subdirectory. Set `QMAKE` to select a Qt 6 SDK.
-
 ### Windows
 
-Open the MSVC developer prompt matching the Qt 6 SDK, set QTDIR and add Go to PATH, then run
+Use an x64 MSVC Developer Command Prompt with the Qt 6 MSVC kit. Set `QTDIR` to the kit directory or add its `bin` directory to `PATH`. Ensure `go` is on `PATH`.
 
 ```bat
 scripts\build.cmd
 build\package\liteide\bin\liteide.exe
 ```
 
-### Go tools
+### BSD
 
-LiteIDE includes gopls for on-demand completion and navigation, and liteide-go for single-file tests and external terminal runs. The Go SDK handles formatting, building, tests and package documentation. To edit struct tags, install gomodifytags separately on PATH.
+Run `./scripts/build.sh` with the system's Qt 6 qmake. Set `QMAKE` to select a kit. FreeBSD stages into `build/package/liteide`. OpenBSD and NetBSD stage into `build/package/liteide/local`.
 
-Enable gopls in **Editor → Code Assistance**. After a startup failure, select **Retry gopls**. The bundled service uses GOGC=60 unless the Go environment sets GOGC or GOMEMLIMIT.
+## Optional tools
+
+Install [Delve](https://github.com/go-delve/delve) for Go debugging, [goimports](https://pkg.go.dev/golang.org/x/tools/cmd/goimports) for import-aware formatting, or [gomodifytags](https://github.com/fatih/gomodifytags) for struct tags. Add the tools you use to `PATH`. Install Codex CLI separately to use the AI panel.

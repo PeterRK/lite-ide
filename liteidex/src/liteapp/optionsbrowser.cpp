@@ -48,8 +48,7 @@ QString editorColorForTheme(const QString &theme)
     if (name == QStringLiteral("default_macos") || name == QStringLiteral("coffee")) {
         return QStringLiteral("default.xml");
     }
-    if (name == QStringLiteral("vs-dark") || name == QStringLiteral("vs-dark-hdpi") ||
-        name == QStringLiteral("black")) {
+    if (name == QStringLiteral("vs-dark") || name == QStringLiteral("black")) {
         return QStringLiteral("dark.xml");
     }
     if (name == QStringLiteral("gray")) {

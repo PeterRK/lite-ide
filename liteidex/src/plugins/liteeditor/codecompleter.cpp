@@ -34,7 +34,7 @@
 #include <QScreen>
 #include <QItemDelegate>
 #include <QLabel>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QDebug>
 #include <algorithm>
 //lite_memory_check_begin
@@ -557,19 +557,18 @@ int CodeCompleterProxyModel::filter(const QString &filter, int cs, LiteApi::Comp
             keyRegExp = "^";
         }
         foreach (const QChar &c, prefix) {
-            keyRegExp += c;
+            keyRegExp += QRegularExpression::escape(QString(c));
             keyRegExp += "[0-9a-z_]*";
         }
 
-        QRegExp regExp(keyRegExp);
-        regExp.setCaseSensitivity(Qt::CaseInsensitive);
+        const QRegularExpression regExp(keyRegExp, QRegularExpression::CaseInsensitiveOption);
 
         int count = m_model->rowCount(parentIndex);
         QList<QStandardItem*> otherItems;
         for (int i = 0; i < count; i++) {
             QModelIndex index = m_model->index(i,0,parentIndex);
             QStandardItem *item = m_model->itemFromIndex(index);
-            int n = regExp.indexIn(item->text());
+            int n = regExp.match(item->text()).capturedStart();
             if (n == 0) {
                 m_items.append(item->clone());
             } else if (n > 0) {
@@ -594,11 +593,11 @@ int CodeCompleterProxyModel::filter(const QString &filter, int cs, LiteApi::Comp
             keyRegExp += QLatin1String("(?:");
             if (!first)
                 keyRegExp += uppercaseWordContinuation;
-            keyRegExp += QRegExp::escape(c.toUpper());
+            keyRegExp += QRegularExpression::escape(QString(c.toUpper()));
             keyRegExp += QLatin1Char('|');
             if (!first)
                 keyRegExp += lowercaseWordContinuation;
-            keyRegExp += QRegExp::escape(c.toLower());
+            keyRegExp += QRegularExpression::escape(QString(c.toLower()));
             keyRegExp += QLatin1Char(')');
         } else {
             if (!first) {
@@ -607,19 +606,19 @@ int CodeCompleterProxyModel::filter(const QString &filter, int cs, LiteApi::Comp
                 else
                     keyRegExp += lowercaseWordContinuation;
             }
-            keyRegExp += QRegExp::escape(c);
+            keyRegExp += QRegularExpression::escape(QString(c));
         }
 
         first = false;
     }
 
-    QRegExp regExp(keyRegExp);
+    const QRegularExpression regExp(keyRegExp);
 
     int count = m_model->rowCount(parentIndex);
     for (int i = 0; i < count; i++) {
         QModelIndex index = m_model->index(i,0,parentIndex);
         QStandardItem *item = m_model->itemFromIndex(index);
-        if (regExp.indexIn(item->text()) == 0) {
+        if (regExp.match(item->text()).capturedStart() == 0) {
             m_items.append(item->clone());
         }
     }

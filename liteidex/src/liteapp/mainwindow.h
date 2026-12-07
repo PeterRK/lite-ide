@@ -26,7 +26,6 @@
 
 #include "liteapi/liteapi.h"
 #include "toolmainwindow.h"
-#include "windowstyle.h"
 
 class IMainWindow : public QObject
 {
@@ -53,7 +52,6 @@ public:
     ~MainWindow();
 public:
     QSplitter *splitter();
-    void setWindowStyle(IWindowStyle *style);
 protected:
     virtual void closeEvent(QCloseEvent *event);
     virtual void dropEvent(QDropEvent *event);

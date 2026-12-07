@@ -32,8 +32,7 @@
 #include <QFile>
 #include <QDir>
 #include <QFileInfo>
-#include <QTextCodec>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QDebug>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -332,7 +331,7 @@ void DlvDebugger::runToLine(const QString &fileName, int line)
 
 void DlvDebugger::createWatch(const QString &var)
 {
-    QString cmd = "vars "+QRegExp::escape(var);
+    QString cmd = "vars "+QRegularExpression::escape(var);
     m_updateCmdHistroy.push_back(cmd);
     command_helper(cmd.toUtf8(),true);
 }
@@ -551,16 +550,16 @@ void DlvDebugger::handleResponse(const QByteArray &buff)
     //> qlang.io/qlang%2espec%2ev1.Import()
     //> main.main() goapi/_test/_testmain.go:50 (hits goroutine(1):1 total:1) (PC: 0x4011ca)
     if (buff.contains("> ")) {
-        static QRegExp reg(">(\\s+\\[[\\w\\d]+\\])?\\s+([\\w\\d_\\.\\%\\*\\(\\)\\/]+)\\(\\)\\s+((?:[a-zA-Z]:)?[\\w\\d_@\\s\\-\\/\\.\\\\]+):(\\d+)\\s?(.*)\\s?(\\(PC:\\s+.*)");
-        int n = reg.indexIn(QString::fromUtf8(buff));
-        if (n < 0) {
+        static const QRegularExpression reg(">(\\s+\\[[\\w\\d]+\\])?\\s+([\\w\\d_\\.\\%\\*\\(\\)\\/]+)\\(\\)\\s+((?:[a-zA-Z]:)?[\\w\\d_@\\s\\-\\/\\.\\\\]+):(\\d+)\\s?(.*)\\s?(\\(PC:\\s+.*)", QRegularExpression::UseUnicodePropertiesOption);
+        const auto match = reg.match(QString::fromUtf8(buff));
+        if (!match.hasMatch()) {
             return;
         }
-        QString fileName = reg.cap(3);
+        QString fileName = match.captured(3);
         if (fileName.startsWith("./")) {
             fileName = QDir::cleanPath(m_process->workingDirectory()+"/"+fileName);
         }
-        QString line = reg.cap(4);
+        QString line = match.captured(4);
 
         if (!fileName.isEmpty() && !line.isEmpty()) {
             bool ok = false;
@@ -576,13 +575,13 @@ void DlvDebugger::handleResponse(const QByteArray &buff)
 
         m_asyncItem->removeRows(0,m_asyncItem->rowCount());
         m_asyncItem->setText("stopped");
-        QString func = reg.cap(2).trimmed();
+        QString func = match.captured(2).trimmed();
         //hack
         if (func.contains("%")) {
             func.replace("%2e",".");
         }
-        QString hits = reg.cap(5).trimmed();
-        QString pc = reg.cap(6).trimmed();
+        QString hits = match.captured(5).trimmed();
+        QString pc = match.captured(6).trimmed();
         int pos = pc.indexOf('\n');
         if (pos != -1) {
             pc.truncate(pos);
@@ -685,8 +684,8 @@ static QString valueToolTip(const QString &value)
             toolTip += text[i];
         } else if (text[i] == ',') {
             toolTip += text[i];
-            QRegExp delimiter("\\{|\\[|\\]|\\}");
-            int pos = delimiter.lastIndexIn(text, i - 1);
+            static const QRegularExpression delimiter("\\{|\\[|\\]|\\}", QRegularExpression::UseUnicodePropertiesOption);
+            int pos = text.lastIndexOf(delimiter, i - 1);
             if (pos != -1 && text[pos] == '[') {
                 continue;
             }
@@ -891,7 +890,7 @@ void DlvDebugger::readStdOutput()
             if (s.isEmpty()) {
                 continue;
             }
-            m_updateCmdList << "vars "+QRegExp::escape(s);
+            m_updateCmdList << "vars "+QRegularExpression::escape(s);
         }
     }
 

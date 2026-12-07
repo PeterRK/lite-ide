@@ -28,6 +28,8 @@
 #include <QFile>
 #include <QTextDocument>
 #include <QTextCodec>
+#include <QStringDecoder>
+#include <QStringEncoder>
 #include <QTextStream>
 #include <QMessageBox>
 #include <QDir>
@@ -42,17 +44,26 @@
 #endif
 //lite_memory_check_end
 
+static bool decodeText(const QByteArray &data, QTextCodec *codec, QString &text)
+{
+    if (codec->name() == "UTF-8") {
+        QStringDecoder decoder(QStringConverter::Utf8, QStringConverter::Flag::Stateless);
+        text = decoder(data);
+        return !decoder.hasError();
+    }
+    QTextCodec::ConverterState state;
+    text = codec->toUnicode(data, data.size(), &state);
+    return !state.invalidChars && !state.remainingChars;
+}
 
 LiteEditorFile::LiteEditorFile(LiteApi::IApplication *app, QObject *parent)
     : LiteApi::IFile(parent),
       m_liteApp(app)
 {
-    //m_codec = QTextCodec::codecForLocale();
     m_codec = QTextCodec::codecForName("utf-8");
     m_hasDecodingError = false;
     m_bReadOnly = false;
     m_bBinary = false;
-    m_hasUtf8Bom = false;
     m_lineTerminatorMode = NativeLineTerminator;
 }
 
@@ -80,30 +91,25 @@ bool LiteEditorFile::saveText(const QString &fileName, const QString &text)
     if (!file.open(QFile::WriteOnly | QIODevice::Truncate)) {
         return false;
     }
-    m_fileName = fileName;
-
     QString saveText = text;
     if (m_lineTerminatorMode == CRLFLineTerminator) {
         saveText.replace(QLatin1Char('\n'), QLatin1String("\r\n"));
     }
 
     QByteArray data;
-    if (m_codec) {
-        if (m_hasUtf8Bom && m_codec->name() == "UTF-8") {
-            if (file.write("\xef\xbb\xbf", 3) !=3 ) {
-                m_liteApp->appendLog("LiteEditor",QString("write file %1 false, %2").arg(fileName).arg(file.errorString()),true);
-                return false;
-            }
-        }
-        data = m_codec->fromUnicode(saveText);
+    if (m_bomEncoding) {
+        QStringEncoder encoder(*m_bomEncoding, QStringConverter::Flag::WriteBom);
+        data = encoder(saveText);
+    } else if (m_codec->name() == "UTF-8") {
+        data = saveText.toUtf8();
     } else {
-        data = saveText.toLocal8Bit();
+        data = m_codec->fromUnicode(saveText);
     }
-    int size = file.write(data);
-    if (size != data.size()) {
+    if (file.write(data) != data.size() || !file.flush()) {
         m_liteApp->appendLog("LiteEditor",QString("write file %1 false, %2").arg(fileName).arg(file.errorString()),true);
         return false;
     }
+    m_fileName = fileName;
     return true;
 }
 
@@ -158,7 +164,21 @@ bool LiteEditorFile::loadFileHelper(const QString &fileName, const QString &mime
     m_hasDecodingError = false;
     m_bBinary = false;
 
-    if (HasBinaryData(buf,32)) {
+    m_bomEncoding.reset();
+    const auto detected = QStringConverter::encodingForData(buf);
+    const auto selected = QStringConverter::encodingForName(m_codec->name());
+    const bool sameEncoding = detected && (selected == detected ||
+        (selected == QStringConverter::Utf16 && (*detected == QStringConverter::Utf16BE || *detected == QStringConverter::Utf16LE)) ||
+        (selected == QStringConverter::Utf32 && (*detected == QStringConverter::Utf32BE || *detected == QStringConverter::Utf32LE)));
+    if (detected && (bCheckCodec || sameEncoding)) {
+        m_bomEncoding = detected;
+        if (auto *codec = QTextCodec::codecForName(QStringConverter::nameForEncoding(*detected))) {
+            m_codec = codec;
+        }
+        QStringDecoder decoder(*detected, QStringConverter::Flag::Stateless);
+        outText = decoder(buf);
+        m_hasDecodingError = decoder.hasError();
+    } else if (HasBinaryData(buf,32)) {
         m_liteApp->appendLog("LiteEditor","Open binary file in the text editor! "+fileName,true);
         m_bBinary = true;
         QByteArray testName = m_libucd.parse(buf);
@@ -168,15 +188,10 @@ bool LiteEditorFile::loadFileHelper(const QString &fileName, const QString &mime
                 m_codec = c;
             }
         }
-        QTextCodec::ConverterState state;
-        outText = m_codec->toUnicode(buf,buf.size(),&state);
-        if (state.invalidChars > 0 || state.remainingChars > 0) {
-            m_hasDecodingError = true;
-        }
+        m_hasDecodingError = !decodeText(buf, m_codec, outText);
     } else {
         if (bCheckCodec) {
             m_codec = QTextCodec::codecForName("UTF-8");
-            m_hasUtf8Bom = false;
 
             if (mimeType == "text/html" || mimeType == "text/xml") {
                 m_codec = QTextCodec::codecForHtml(buf,QTextCodec::codecForName("utf-8"));
@@ -185,44 +200,23 @@ bool LiteEditorFile::loadFileHelper(const QString &fileName, const QString &mime
                 if (im) {
                     QString codecName = im->codec();
                     if (!codecName.isEmpty()) {
-                        m_codec = QTextCodec::codecForName(codecName.toLatin1());
+                        if (auto *codec = QTextCodec::codecForName(codecName.toLatin1())) {
+                            m_codec = codec;
+                        }
                     }
                 }
-                int bytesRead = buf.size();
-                QTextCodec *codec = m_codec;
-                // code taken from qtextstream
-                if (bytesRead >= 4 && ((uchar(buf[0]) == 0xff && uchar(buf[1]) == 0xfe && uchar(buf[2]) == 0 && uchar(buf[3]) == 0)
-                                       || (uchar(buf[0]) == 0 && uchar(buf[1]) == 0 && uchar(buf[2]) == 0xfe && uchar(buf[3]) == 0xff))) {
-                    codec = QTextCodec::codecForName("UTF-32");
-                } else if (bytesRead >= 2 && ((uchar(buf[0]) == 0xff && uchar(buf[1]) == 0xfe)
-                                              || (uchar(buf[0]) == 0xfe && uchar(buf[1]) == 0xff))) {
-                    codec = QTextCodec::codecForName("UTF-16");
-                } else if (bytesRead >= 3 && uchar(buf[0]) == 0xef && uchar(buf[1]) == 0xbb && uchar(buf[2])== 0xbf) {
-                    codec = QTextCodec::codecForName("UTF-8");
-                    buf.remove(0,3);
-                    m_hasUtf8Bom = true;
-                } else if (!codec){
-                    codec = QTextCodec::codecForLocale();
-                }
-                // end code taken from qtextstream
-                m_codec = codec;
             }
         }
 
-        QTextCodec::ConverterState state;
-        outText = m_codec->toUnicode(buf,buf.size(),&state);
-        if (state.invalidChars > 0 || state.remainingChars > 0) {
-            m_hasDecodingError = true;
-        }
+        m_hasDecodingError = !decodeText(buf, m_codec, outText);
 
         if (m_hasDecodingError && bCheckCodec) {
             QByteArray testName = m_libucd.parse(buf);
             if (!testName.isEmpty()) {
                 QTextCodec *c = QTextCodec::codecForName(testName);
                 if (c && (c->mibEnum() != m_codec->mibEnum()) ) {
-                    QTextCodec::ConverterState testState;
-                    QString testText = c->toUnicode(buf,buf.size(),&testState);
-                    if (testState.invalidChars == 0 && testState.remainingChars == 0) {
+                    QString testText;
+                    if (decodeText(buf, c, testText)) {
                         m_hasDecodingError = false;
                         m_codec = c;
                         outText = testText;

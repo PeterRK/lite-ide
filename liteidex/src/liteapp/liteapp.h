@@ -56,6 +56,7 @@ public:
     static QString getToolPath();
     static QString getPluginPath();
     static QString getResoucePath();
+    static bool applyTheme(const QString &resourcePath, const QString &fileName);
     static QString getStoragePath();
     static IApplication* NewApplication(const QString &sessionName, IApplication *base = 0);
     static QList<IApplication*> appList();

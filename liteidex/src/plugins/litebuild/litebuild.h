@@ -26,9 +26,11 @@
 
 #include "liteapi/liteapi.h"
 #include "liteenvapi/liteenvapi.h"
+#include "liteenvapi/gotoolchainquery.h"
 #include "litebuildapi/litebuildapi.h"
 #include <QTextCursor>
-#include <QTimer>
+#include <QRegularExpression>
+#include <memory>
 #include <optional>
 
 #define LITEBUILD_TAG "lightbuild/navtag"
@@ -39,6 +41,7 @@ class ProcessEx;
 class TextOutput;
 class QLabel;
 class QCheckBox;
+class QTextDecoder;
 
 struct BuildBarInfo;
 class LiteBuild : public LiteApi::ILiteBuild
@@ -111,20 +114,35 @@ private:
         QMap<QString,QString> variables;
         QProcessEnvironment environment;
     };
-    struct PendingGoToolchainQuery {
-        BuildActionRequest action;
-        QByteArray output;
-        bool cancelled = false;
+    struct BuildTask {
+        QString mime;
+        QString editorPath;
+        QStringList remaining;
     };
+
+    struct OutputStream {
+        std::unique_ptr<QTextDecoder> decoder;
+        QString pending;
+        bool endedWithCarriageReturn = false;
+    };
+
+    void beginBuildOutput();
+    void appendBuildOutput(const QString &text, bool error);
+    void finishBuildOutput();
     void launchBuildAction(const BuildActionRequest &request);
-    void finishGoToolchainQuery();
-    void discardStoppedGoToolchainQuery();
     void cancelPendingBuild();
+    bool buildRunning() const;
+    bool finishPackageDiscovery(bool &error, int exitCode, QString &message);
     void startBuildProcess(const QString &cmd, const QString &args,
                            const QStringList &commandArguments, const QString &codec);
     std::optional<PendingGoBuild> m_pendingGoBuild;
-    std::optional<PendingGoToolchainQuery> m_pendingGoToolchain;
-    QTimer m_goToolchainTimeout;
+    BuildTask m_task;
+    LiteApi::GoToolchainQuery m_goToolchainQuery;
+    OutputStream m_stdout;
+    OutputStream m_stderr;
+    QRegularExpression m_diagnosticPattern;
+    bool m_interactiveOutput = false;
+    bool m_lastInteractiveError = false;
 
 protected:
     QMenu *m_nullMenu;
@@ -160,7 +178,6 @@ protected:
     QAction     *m_fmctxGodocAct;
     QCheckBox   *m_checkBoxLockBuild;
     QFileInfo   m_fmctxInfo;
-    QString     m_outputRegex;
     QString     m_buildMimeType;
     QString     m_buildRootPath;
     bool        m_bOutputAutoClear;

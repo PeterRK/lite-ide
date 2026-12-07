@@ -36,7 +36,6 @@
 #include <QAction>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QRegExp>
 #include <QMenu>
 #include <QMessageBox>
 #include <QFileInfo>
@@ -434,7 +433,7 @@ IEditor *FileManager::createEditor(const QString &_fileName)
 
 IEditor *FileManager::openEditor(const QString &_fileName, bool bActive, bool ignoreNavigationHistory)
 {
-    QString fileName = QDir::fromNativeSeparators(QDir::cleanPath(_fileName));
+    const QString fileName = FileUtil::normalizedFilePath(_fileName);
 
     QString mimeType = m_liteApp->mimeTypeManager()->findMimeTypeByFile(fileName);
 
@@ -452,7 +451,7 @@ IEditor *FileManager::openEditor(const QString &_fileName, bool bActive, bool ig
 
 IEditor *FileManager::openEditorByFactory(const QString &_fileName, const QString &factoryId, bool bActive, bool ignoreNavigationHistory)
 {
-    QString fileName = QDir::fromNativeSeparators(QDir::cleanPath(_fileName));
+    const QString fileName = FileUtil::normalizedFilePath(_fileName);
     QString mimeType = m_liteApp->mimeTypeManager()->findMimeTypeByFile(fileName);
     IEditor *editor = m_liteApp->editorManager()->openEditorByFactory(fileName,mimeType,factoryId);
     if (editor && bActive) {

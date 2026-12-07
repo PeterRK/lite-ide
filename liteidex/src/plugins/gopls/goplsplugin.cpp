@@ -2,7 +2,9 @@
 #include "goplsclient.h"
 #include "goplssearchresults.h"
 #include "liteenvapi/liteenvapi.h"
-#include "golangastapi/golangastapi.h"
+#include "golangastoptionfactory.h"
+#include "golangsymbol.h"
+#include "gosymbolicon.h"
 #include "liteeditorapi/liteeditorapi.h"
 #include "fileutil/fileutil.h"
 #include "gopls_global.h"
@@ -12,6 +14,8 @@
 #include <QApplication>
 #include <QAction>
 #include <QFile>
+#include <QSaveFile>
+#include <QStringDecoder>
 #include <QInputDialog>
 #include <QDir>
 #include <QFileInfo>
@@ -24,7 +28,7 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QTextBlock>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QScopedValueRollback>
 #include <QSet>
 #include <QSettings>
@@ -32,6 +36,8 @@
 #include <QUrl>
 #include <algorithm>
 #include <utility>
+#include <memory>
+#include <vector>
 
 static QString goplsMarkdownToText(QString text)
 {
@@ -42,9 +48,9 @@ static QString goplsMarkdownToText(QString text)
     QStringList result;
     bool inCodeBlock = false;
     const QStringList lines = text.split("\n", Qt::KeepEmptyParts);
-    QRegExp linkPattern("\\[([^\\]]+)\\]\\([^\\)]*\\)");
-    QRegExp bulletPattern("^\\s*[-*+]\\s+");
-    QRegExp pkgDocPattern("^\\s*\\[.* on pkg\\.go\\.dev\\]\\([^\\)]*\\)\\s*$");
+    static const QRegularExpression linkPattern(R"(\[([^\]]+)\]\([^)]*\))");
+    static const QRegularExpression bulletPattern(R"(^\s*[-*+]\s+)");
+    static const QRegularExpression pkgDocPattern(R"(^\s*\[.* on pkg\.go\.dev\]\([^)]*\)\s*\z)");
     foreach (QString line, lines) {
         QString trimmed = line.trimmed();
         if (trimmed.startsWith("```")) {
@@ -52,20 +58,19 @@ static QString goplsMarkdownToText(QString text)
             continue;
         }
         if (!inCodeBlock) {
-            if (pkgDocPattern.exactMatch(line)) {
+            if (pkgDocPattern.match(line).hasMatch()) {
                 continue;
             }
             if (trimmed == "---" || trimmed == "***" || trimmed == "___") {
                 line.clear();
             }
-            while (linkPattern.indexIn(line) >= 0) {
-                line.replace(linkPattern.cap(0), linkPattern.cap(1));
-            }
+            line.replace(linkPattern, QStringLiteral("\\1"));
             line.replace("**", "");
             line.replace("__", "");
             line.replace("`", "");
-            if (bulletPattern.indexIn(line) == 0) {
-                line.remove(0, bulletPattern.matchedLength());
+            const auto bullet = bulletPattern.match(line);
+            if (bullet.hasMatch()) {
+                line.remove(0, bullet.capturedLength());
             }
             // Keep tooltip lines readable without changing code blocks.
             while (line.size() > 90) {
@@ -95,7 +100,7 @@ GoplsPlugin::GoplsPlugin() : m_liteApp(0), m_client(0), m_completer(0), m_ready(
 
 GoplsPlugin::~GoplsPlugin()
 {
-    cancelWorkspaceEnvironmentQuery();
+    m_workspaceEnvironmentQuery.cancel();
     if (m_client) {
         disconnect(m_client,0,this,0);
         m_client->stop();
@@ -108,6 +113,12 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     m_useFeatures = app->settings()->value(GOPLS_USE_FEATURES, true).toBool();
     m_showDiagnostics = app->settings()->value(GOPLS_SHOW_DIAGNOSTICS,false).toBool();
     app->optionManager()->addFactory(new GoplsOptionFactory(app,this));
+    app->optionManager()->addFactory(new GolangAstOptionFactory(app,this));
+    if (auto *manager = LiteApi::getQuickOpenManager(app)) {
+        if (auto *symbols = manager->registerQuickOpenMimeType("@")) {
+            symbols->addAdapter(new GolangSymbolFactory(app, this));
+        }
+    }
     m_client = new GoplsClient(this);
     m_searchResults = new GoplsSearchResults(this);
     LiteApi::IFileSearchManager *searchManager = LiteApi::getFileSearchManager(app);
@@ -145,7 +156,6 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     connect(m_formatAction,SIGNAL(triggered()),this,SLOT(formatDocument()));
     connect(m_organizeImportsAction,SIGNAL(triggered()),this,SLOT(organizeImports()));
     app->extension()->addObject("LiteApi.IGoplsService",m_client);
-    app->extension()->addObject("LiteApi.IGoDocumentSymbols",this);
     app->extension()->addObject("LiteApi.GoplsDefinitionAction",m_definitionAction);
     app->extension()->addObject("LiteApi.GoplsReferencesAction",m_referencesAction);
     app->extension()->addObject("LiteApi.GoplsRenameAction",m_renameAction);
@@ -153,7 +163,7 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
         m_appLoaded = false;
         m_restartClient = false;
-        cancelWorkspaceEnvironmentQuery();
+        m_workspaceEnvironmentQuery.cancel();
         m_client->stop();
     });
     connect(app->optionManager(),SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
@@ -268,7 +278,7 @@ QString GoplsPlugin::workspaceKey() const
     }
     const QString goWork = LiteApi::getSysEnvironment(m_liteApp).value("GOWORK");
     if (QDir::isAbsolutePath(goWork) && QFileInfo(goWork).isFile()) {
-        return QDir::cleanPath(goWork);
+        return FileUtil::normalizedFilePath(goWork);
     }
     QString module;
     while (dir.exists()) {
@@ -282,7 +292,7 @@ QString GoplsPlugin::workspaceKey() const
             break;
         }
     }
-    return module.isEmpty() ? workspaceRoot() : module;
+    return module.isEmpty() ? FileUtil::normalizedFilePath(workspaceRoot()) : module;
 }
 
 static QStringList dependencySourceDirectories(LiteApi::IApplication *app, const QProcessEnvironment &environment)
@@ -365,10 +375,10 @@ void GoplsPlugin::startForCurrentEditor()
     const bool browsingDependency = isDependencySource(editor) && QFileInfo(m_workspaceDirectory).isDir();
     const QString key = browsingDependency ? m_workspaceKey : workspaceKey();
     const QString directory = browsingDependency ? m_workspaceDirectory : QFileInfo(editor->filePath()).absolutePath();
-    if (m_workspaceEnvironmentQuery && key == m_workspaceKey && directory == m_workspaceDirectory) {
+    if (m_workspaceEnvironmentQuery.isRunning() && key == m_workspaceKey && directory == m_workspaceDirectory) {
         return;
     }
-    cancelWorkspaceEnvironmentQuery();
+    m_workspaceEnvironmentQuery.cancel();
 
     QProcessEnvironment environment = LiteApi::getGoEnvironment(m_liteApp);
     QString program = FileUtil::lookupGoBin("gopls",m_liteApp,environment,true);
@@ -393,10 +403,11 @@ void GoplsPlugin::startForCurrentEditor()
         resetStandaloneTags();
     }
 
-    resolveWorkspaceEnvironment(directory, LiteApi::getProjectGoEnvironment(m_liteApp, directory),
-                                [this, program, browsingDependency](const QProcessEnvironment &resolved) {
+    environment = LiteApi::getProjectGoEnvironment(m_liteApp, directory);
+    const auto start = [this, program, browsingDependency](const QProcessEnvironment &resolved) {
         startClient(program, resolved, browsingDependency);
-    });
+    };
+    if (!m_workspaceEnvironmentQuery.start(m_liteApp, directory, environment, start)) start(environment);
 }
 
 bool GoplsPlugin::canRetryStart() const
@@ -420,61 +431,6 @@ void GoplsPlugin::setStartFailed(bool failed)
     }
 }
 
-void GoplsPlugin::resolveWorkspaceEnvironment(const QString &directory, QProcessEnvironment environment,
-                                             std::function<void(const QProcessEnvironment &)> resolved)
-{
-    const QString go = LiteApi::goToolchainQueryExecutable(m_liteApp, environment);
-    if (go.isEmpty()) {
-        resolved(environment);
-        return;
-    }
-
-    auto *query = new QProcess(this);
-    m_workspaceEnvironmentQuery = query;
-    auto queryEnvironment = environment;
-    // Let Go select the workspace SDK before setting GOROOT for gopls.
-    queryEnvironment.remove("GOROOT");
-    query->setProcessEnvironment(queryEnvironment);
-    query->setWorkingDirectory(directory);
-
-    auto complete = [this, query, environment = std::move(environment), resolved = std::move(resolved)](bool success) mutable {
-        query->deleteLater();
-        if (query != m_workspaceEnvironmentQuery) {
-            return;
-        }
-        m_workspaceEnvironmentQuery = nullptr;
-        if (success) {
-            const QString goroot = QString::fromUtf8(query->readAllStandardOutput()).trimmed();
-            if (!goroot.isEmpty()) {
-                environment.insert("GOROOT", goroot);
-            }
-        }
-        resolved(environment);
-    };
-    connect(query, &QProcess::started, this, [this, query] {
-        if (query != m_workspaceEnvironmentQuery) {
-            query->kill();
-        }
-    });
-    connect(query, &QProcess::finished, this, [complete](int code, QProcess::ExitStatus status) mutable {
-        complete(code == 0 && status == QProcess::NormalExit);
-    });
-    connect(query, &QProcess::errorOccurred, this, [complete](QProcess::ProcessError error) mutable {
-        if (error == QProcess::FailedToStart) {
-            complete(false);
-        }
-    });
-    QTimer::singleShot(3000, query, &QProcess::kill);
-    query->start(go, {QStringLiteral("env"), QStringLiteral("GOROOT")});
-}
-
-void GoplsPlugin::cancelWorkspaceEnvironmentQuery()
-{
-    if (auto *query = std::exchange(m_workspaceEnvironmentQuery, nullptr)) {
-        query->kill();
-    }
-}
-
 void GoplsPlugin::startClient(const QString &program, const QProcessEnvironment &environment, bool browsingDependency)
 {
     auto *editor = m_liteApp->editorManager()->currentEditor();
@@ -495,6 +451,7 @@ void GoplsPlugin::startClient(const QString &program, const QProcessEnvironment 
     completion.insert("completionItem",completionItem);
     textDocument.insert("completion",completion);
     textDocument.insert("documentSymbol",QJsonObject{{"hierarchicalDocumentSymbolSupport",true}});
+    textDocument.insert("publishDiagnostics",QJsonObject{{"versionSupport",true}});
     textDocument.insert("synchronization",QJsonObject());
     capabilities.insert("textDocument",textDocument);
     QJsonObject workspace;
@@ -505,10 +462,11 @@ void GoplsPlugin::startClient(const QString &program, const QProcessEnvironment 
     QJsonObject params;
     params.insert("processId",qint64(QCoreApplication::applicationPid()));
     params.insert("clientInfo",QJsonObject{{"name","LiteIDE"},{"version",m_liteApp->ideVersion()}});
-    params.insert("rootUri",QUrl::fromLocalFile(root).toString());
+    const QString rootUri = QUrl::fromLocalFile(root).toString(QUrl::FullyEncoded);
+    params.insert("rootUri",rootUri);
     params.insert("capabilities",capabilities);
     params.insert("initializationOptions",goplsSettings());
-    params.insert("workspaceFolders",QJsonArray{QJsonObject{{"uri",QUrl::fromLocalFile(root).toString()},{"name",QFileInfo(root).fileName()}}});
+    params.insert("workspaceFolders",QJsonArray{QJsonObject{{"uri",rootUri},{"name",QFileInfo(root).fileName()}}});
     m_environment = environment;
     const auto dependencySourceDirs = dependencySourceDirectories(m_liteApp, m_environment);
     if (browsingDependency && m_dependencySourceDirs != dependencySourceDirs) {
@@ -566,13 +524,13 @@ void GoplsPlugin::clientInitialized()
 
 void GoplsPlugin::clientStopped()
 {
-    cancelWorkspaceEnvironmentQuery();
+    m_workspaceEnvironmentQuery.cancel();
     m_ready = false;
     setServerActionsEnabled(false);
     clearDiagnostics();
     m_client->setProperty("liteideGoplsActive", false);
     m_openDocuments.clear();
-    m_documentVersions.clear();
+    m_documentVersion = 0;
     if (m_completer) {
         LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
         if (editor) {
@@ -580,23 +538,14 @@ void GoplsPlugin::clientStopped()
         }
         m_completer = 0;
     }
-    m_completionEditors.clear();
-    m_completionPrefixes.clear();
-    m_completionRoots.clear();
+    m_completionRequests.clear();
     m_pendingCompletions.clear();
     m_pendingHovers.clear();
-    m_hintEditors.clear();
-    m_hintPositions.clear();
+    m_hintRequests.clear();
     m_locationRequests.clear();
-    m_locationSearchText.clear();
     m_pendingDefinition = 0;
     m_editRequests.clear();
-    m_editRequestEditors.clear();
     m_completionAdditionalEdits.clear();
-    m_navigationEditors.clear();
-    m_navigationPositions.clear();
-    m_navigationStarts.clear();
-    m_navigationEnds.clear();
     m_clickViewport.clear();
     m_metadataWarnings.clear();
     if (!m_restartClient && m_appLoaded) {
@@ -639,7 +588,7 @@ void GoplsPlugin::applyOption(const QString &option)
         setStartFailed(false);
         m_restartClient = false;
         m_restartReason.clear();
-        cancelWorkspaceEnvironmentQuery();
+        m_workspaceEnvironmentQuery.cancel();
         m_client->stop();
     }
     currentEditorChanged(m_liteApp->editorManager()->currentEditor());
@@ -680,9 +629,6 @@ void GoplsPlugin::setServerActionsEnabled(bool enabled)
 
 void GoplsPlugin::clearDiagnostics()
 {
-    if (m_documentVersions.isEmpty()) {
-        return;
-    }
     for (LiteApi::IEditor *editor : m_liteApp->editorManager()->editorList()) {
         if (auto *liteEditor = LiteApi::getLiteEditor(editor)) {
             liteEditor->clearAllNavigateMark(LiteApi::EditorNavigateBad, "gopls");
@@ -697,7 +643,7 @@ bool GoplsPlugin::isGoEditor(LiteApi::IEditor *editor) const
 
 QString GoplsPlugin::documentUri(LiteApi::IEditor *editor) const
 {
-    return QUrl::fromLocalFile(QFileInfo(editor->filePath()).absoluteFilePath()).toString();
+    return QUrl::fromLocalFile(QFileInfo(editor->filePath()).absoluteFilePath()).toString(QUrl::FullyEncoded);
 }
 
 QJsonObject GoplsPlugin::goplsSettings() const
@@ -790,7 +736,7 @@ QStringList GoplsPlugin::parseCustomBuildTags(const QString &source) const
     }
 
     QStringList tags;
-    QRegExp ident("[A-Za-z_][A-Za-z0-9_.]*");
+    static const QRegularExpression identifier("[A-Za-z_][A-Za-z0-9_.]*");
     foreach (QString line, source.split('\n')) {
         line = line.trimmed();
         if (line.startsWith("package ")) {
@@ -806,11 +752,11 @@ QStringList GoplsPlugin::parseCustomBuildTags(const QString &source) const
         } else {
             continue;
         }
-        int pos = 0;
-        while ((pos = ident.indexIn(expr, pos)) >= 0) {
-            QString tag = ident.cap(0);
-            int start = pos;
-            pos += ident.matchedLength();
+        auto matches = identifier.globalMatch(expr);
+        while (matches.hasNext()) {
+            const auto match = matches.next();
+            QString tag = match.captured();
+            const auto start = match.capturedStart();
             if (start > 0 && expr.at(start-1) == QLatin1Char('!')) {
                 continue;
             }
@@ -895,7 +841,7 @@ void GoplsPlugin::currentEditorChanged(LiteApi::IEditor *editor)
     }
     if (!m_appLoaded || !m_useFeatures || !isGoEditor(editor)) {
         if (!m_client->isRunning()) {
-            cancelWorkspaceEnvironmentQuery();
+            m_workspaceEnvironmentQuery.cancel();
         }
         return;
     }
@@ -924,38 +870,73 @@ void GoplsPlugin::currentEditorChanged(LiteApi::IEditor *editor)
 
 void GoplsPlugin::openDocument(LiteApi::IEditor *editor)
 {
-    if (!isGoEditor(editor) || m_openDocuments.contains(editor)) {
+    if (!isGoEditor(editor)) {
         return;
     }
     LiteApi::ITextEditor *textEditor = LiteApi::getTextEditor(editor);
     if (!textEditor) {
         return;
     }
+    const QString uri = documentUri(editor);
+    const auto previous = m_openDocuments.constFind(editor);
+    if (previous != m_openDocuments.cend()) {
+        if (previous->uri == uri) {
+            return;
+        }
+        // Save As can change the URI without replacing the editor or changing its revision.
+        closeDocument(editor);
+        if (m_locationRequests.value(m_pendingDefinition).editor == editor) {
+            cancelPendingDefinition();
+        }
+        m_completionRequests.remove(m_pendingCompletions.take(editor));
+        m_pendingHovers.remove(editor);
+        m_hintRequests.removeIf([editor](const auto &entry) { return entry.value().editor == editor; });
+        m_locationRequests.removeIf([editor](const auto &entry) { return entry.value().editor == editor; });
+        m_editRequests.removeIf([editor](const auto &entry) { return entry.value().editor == editor; });
+        if (auto *completer = LiteApi::findExtensionObject<LiteApi::ICompleter *>(editor, "LiteApi.ICompleter")) {
+            m_completionAdditionalEdits.remove(completer);
+            completer->hidePopup();
+        }
+    }
     QString text = QString::fromUtf8(textEditor->utf8Data());
-    int version = 1;
-    m_documentVersions.insert(editor,version);
+    // Reopening a URI must not reuse a version that still has diagnostics in flight.
+    const OpenDocument document{uri, ++m_documentVersion};
     QJsonObject textDocument;
-    textDocument.insert("uri",documentUri(editor));
+    textDocument.insert("uri",document.uri);
     textDocument.insert("languageId","go");
-    textDocument.insert("version",version);
+    textDocument.insert("version",document.version);
     textDocument.insert("text",text);
     m_client->notify("textDocument/didOpen",QJsonObject{{"textDocument",textDocument}});
-    m_openDocuments.insert(editor);
+    m_openDocuments.insert(editor, document);
+}
+
+void GoplsPlugin::closeDocument(LiteApi::IEditor *editor)
+{
+    const auto document = m_openDocuments.find(editor);
+    if (document == m_openDocuments.end()) return;
+    m_client->notify("textDocument/didClose",QJsonObject{{"textDocument",QJsonObject{{"uri",document->uri}}}});
+    m_openDocuments.erase(document);
+    if (auto *liteEditor = LiteApi::getLiteEditor(editor)) {
+        liteEditor->clearAllNavigateMark(LiteApi::EditorNavigateBad, "gopls");
+    }
 }
 
 void GoplsPlugin::reloadDocument(LiteApi::IEditor *editor)
 {
-    if (!editor || !m_client || !m_client->isRunning() || !m_openDocuments.contains(editor)) {
+    const auto document = m_openDocuments.constFind(editor);
+    if (!m_client->isRunning() || document == m_openDocuments.cend()) {
         return;
     }
-    m_client->notify("textDocument/didClose",QJsonObject{{"textDocument",QJsonObject{{"uri",documentUri(editor)}}}});
-    m_openDocuments.remove(editor);
+    if (document->uri == documentUri(editor)) {
+        closeDocument(editor);
+    }
     openDocument(editor);
 }
 
 void GoplsPlugin::changeDocument(LiteApi::IEditor *editor)
 {
-    if (!m_openDocuments.contains(editor)) {
+    auto document = m_openDocuments.find(editor);
+    if (document == m_openDocuments.end() || document->uri != documentUri(editor)) {
         openDocument(editor);
         return;
     }
@@ -963,11 +944,10 @@ void GoplsPlugin::changeDocument(LiteApi::IEditor *editor)
     if (!textEditor) {
         return;
     }
-    int version = m_documentVersions.value(editor)+1;
-    m_documentVersions.insert(editor,version);
     QJsonObject identifier;
-    identifier.insert("uri",documentUri(editor));
-    identifier.insert("version",version);
+    identifier.insert("uri",document->uri);
+    document->version = ++m_documentVersion;
+    identifier.insert("version",document->version);
     QJsonArray changes;
     changes.append(QJsonObject{{"text",QString::fromUtf8(textEditor->utf8Data())}});
     m_client->notify("textDocument/didChange",QJsonObject{{"textDocument",identifier},{"contentChanges",changes}});
@@ -1023,6 +1003,7 @@ void GoplsPlugin::editorSaved(LiteApi::IEditor *editor)
         return;
     }
     LiteApi::ITextEditor *textEditor = LiteApi::getTextEditor(editor);
+    openDocument(editor);
     QJsonObject params;
     params.insert("textDocument",QJsonObject{{"uri",documentUri(editor)}});
     if (textEditor) {
@@ -1034,23 +1015,17 @@ void GoplsPlugin::editorSaved(LiteApi::IEditor *editor)
 void GoplsPlugin::editorAboutToClose(LiteApi::IEditor *editor)
 {
     m_dependencyDefinitionFiles.remove(editor);
-    if (m_openDocuments.remove(editor)) {
-        m_client->notify("textDocument/didClose",QJsonObject{{"textDocument",QJsonObject{{"uri",documentUri(editor)}}}});
-    }
-    m_documentVersions.remove(editor);
+    closeDocument(editor);
     if (editor == m_liteApp->editorManager()->currentEditor()) {
         cancelPendingDefinition();
         m_completer = 0;
     }
     int requestId = m_pendingCompletions.take(editor);
-    m_completionEditors.remove(requestId);
-    m_completionPrefixes.remove(requestId);
-    m_completionRoots.remove(requestId);
+    m_completionRequests.remove(requestId);
     int hoverId = m_pendingHovers.take(editor);
     if (hoverId) {
         m_client->notify("$/cancelRequest",QJsonObject{{"id",hoverId}});
-        m_hintEditors.remove(hoverId);
-        m_hintPositions.remove(hoverId);
+        m_hintRequests.remove(hoverId);
     }
     QObject *viewport = m_hoverViewports.key(editor,0);
     if (viewport) {
@@ -1059,7 +1034,7 @@ void GoplsPlugin::editorAboutToClose(LiteApi::IEditor *editor)
     }
     disconnect(editor,0,this,0);
 
-    if (isGoEditor(editor) && (m_client->isRunning() || m_workspaceEnvironmentQuery)) {
+    if (isGoEditor(editor) && (m_client->isRunning() || m_workspaceEnvironmentQuery.isRunning())) {
         // The editor manager removes the tab after emitting editorAboutToClose.
         QMetaObject::invokeMethod(this, [this] {
             if (!m_appLoaded) {
@@ -1073,7 +1048,7 @@ void GoplsPlugin::editorAboutToClose(LiteApi::IEditor *editor)
             }
             m_restartClient = false;
             m_restartReason.clear();
-            cancelWorkspaceEnvironmentQuery();
+            m_workspaceEnvironmentQuery.cancel();
             m_client->stop();
         }, Qt::QueuedConnection);
     }
@@ -1122,9 +1097,7 @@ void GoplsPlugin::completionRequested(QTextCursor cursor, QString prefix, bool f
     int oldId = m_pendingCompletions.value(editor,0);
     if (oldId) {
         m_client->notify("$/cancelRequest",QJsonObject{{"id",oldId}});
-        m_completionEditors.remove(oldId);
-        m_completionPrefixes.remove(oldId);
-        m_completionRoots.remove(oldId);
+        m_completionRequests.remove(oldId);
     }
 
     QString root;
@@ -1139,9 +1112,7 @@ void GoplsPlugin::completionRequested(QTextCursor cursor, QString prefix, bool f
                                                {"triggerCharacter",prefix.endsWith('.') ? "." : ""}}}};
     int id = m_client->request("textDocument/completion",params);
     m_pendingCompletions.insert(editor,id);
-    m_completionEditors.insert(id,editor);
-    m_completionPrefixes.insert(id,prefix);
-    m_completionRoots.insert(id,root);
+    m_completionRequests.insert(id, {editor, prefix, root, textEditor->document()->revision()});
 }
 
 QString GoplsPlugin::completionKind(int kind) const
@@ -1202,22 +1173,28 @@ void GoplsPlugin::clientResponse(int id, const QString &method, const QJsonValue
 
 void GoplsPlugin::handleEditResponse(int id, const QString &method, const QJsonValue &result, const QJsonObject &error)
 {
-    QString operation = m_editRequests.take(id);
-    LiteApi::IEditor *editor = m_editRequestEditors.take(id);
+    const auto request = m_editRequests.take(id);
+    const auto *textEditor = LiteApi::getTextEditor(request.editor);
+    if (!textEditor || documentUri(request.editor) != request.uri ||
+        textEditor->document()->revision() != request.revisions.value(request.uri, -1)) {
+        if (textEditor) clientLog(tr("The document changed before the Go edit could be applied."), true);
+        return;
+    }
+    QString failure;
     if (!error.isEmpty()) {
         clientLog(error.value("message").toString(),true);
         return;
     }
     if (method == "textDocument/rename") {
-        applyWorkspaceEdit(result.toObject());
+        failure = applyWorkspaceEdit(result.toObject(), request.revisions);
     } else if (method == "textDocument/formatting") {
-        if (editor) applyTextEdits(documentUri(editor),result.toArray());
+        failure = applyTextEdits(request.uri, result.toArray());
     } else {
         QJsonArray actions = result.toArray();
         foreach (QJsonValue value, actions) {
             QJsonObject action = value.toObject();
             if (action.contains("edit")) {
-                applyWorkspaceEdit(action.value("edit").toObject());
+                failure = applyWorkspaceEdit(action.value("edit").toObject(), request.revisions);
                 break;
             }
             QJsonObject command = action.value("command").toObject();
@@ -1231,33 +1208,24 @@ void GoplsPlugin::handleEditResponse(int id, const QString &method, const QJsonV
             }
         }
     }
-    Q_UNUSED(operation);
+    if (!failure.isEmpty()) clientLog(failure, true);
 }
 
 void GoplsPlugin::handleLocationResponse(int id, const QJsonValue &result, const QJsonObject &error)
 {
-    QString requestMethod = m_locationRequests.take(id);
-    if (requestMethod.isEmpty()) {
-        return;
-    }
-    if (id == m_pendingDefinition) {
-        m_pendingDefinition = 0;
-    }
-    QString searchText = m_locationSearchText.take(id);
-    const bool isEditorLink = m_navigationEditors.contains(id);
-    const auto navigationEditor = m_navigationEditors.take(id);
-    QPoint navigationPosition = m_navigationPositions.take(id);
-    int navigationStart = m_navigationStarts.take(id);
-    int navigationEnd = m_navigationEnds.take(id);
-    if (isEditorLink && (!navigationEditor || navigationEditor != m_liteApp->editorManager()->currentEditor())) {
-        return;
-    }
+    const auto request = m_locationRequests.take(id);
+    if (id == m_pendingDefinition) m_pendingDefinition = 0;
+    const auto *textEditor = LiteApi::getTextEditor(request.editor);
+    if (!textEditor || textEditor->document()->revision() != request.revision) return;
+    const bool isEditorLink = request.linkStart >= 0;
+    auto *navigationEditor = isEditorLink ? request.editor.data() : nullptr;
+    if (isEditorLink && navigationEditor != m_liteApp->editorManager()->currentEditor()) return;
     QJsonArray locations = result.isArray() ? result.toArray() : QJsonArray{result};
     if (!error.isEmpty()) {
         clientLog(error.value("message").toString(),true);
         return;
     }
-    if (requestMethod == "textDocument/definition") {
+    if (request.method == "textDocument/definition") {
         if (!locations.isEmpty()) {
             QJsonObject location = locations.first().toObject();
             QString uri = location.value("uri").toString();
@@ -1277,9 +1245,9 @@ void GoplsPlugin::handleLocationResponse(int id, const QJsonValue &result, const
                     return;
                 }
                 LiteApi::Link link;
-                link.linkTextStart = navigationStart;
-                link.linkTextEnd = navigationEnd;
-                link.cursorPos = navigationPosition;
+                link.linkTextStart = request.linkStart;
+                link.linkTextEnd = request.linkEnd;
+                link.cursorPos = request.linkPosition;
                 link.showNav = true;
                 link.targetFileName = QUrl(uri).toLocalFile();
                 link.targetLine = start.value("line").toInt();
@@ -1287,13 +1255,13 @@ void GoplsPlugin::handleLocationResponse(int id, const QJsonValue &result, const
                 liteEditor->showLink(link);
                 if (m_liteApp->settings()->value(GOPLS_MOUSE_INFO, true).toBool()) {
                     auto *view = LiteApi::getPlainTextEdit(navigationEditor);
-                    if (view && navigationEnd < view->document()->characterCount()) {
+                    if (view && request.linkEnd < view->document()->characterCount()) {
                         QTextCursor cursor(view->document());
-                        cursor.setPosition(navigationStart);
-                        cursor.setPosition(navigationEnd, QTextCursor::KeepAnchor);
+                        cursor.setPosition(request.linkStart);
+                        cursor.setPosition(request.linkEnd, QTextCursor::KeepAnchor);
                         const QString location = QString("> %1:%2:%3")
                             .arg(link.targetFileName).arg(link.targetLine + 1).arg(link.targetColumn + 1);
-                        requestHover(navigationEditor, cursor, view->viewport()->mapToGlobal(navigationPosition), location);
+                        requestHover(navigationEditor, cursor, view->viewport()->mapToGlobal(request.linkPosition), location);
                     }
                 }
                 return;
@@ -1311,11 +1279,11 @@ void GoplsPlugin::handleLocationResponse(int id, const QJsonValue &result, const
     } else {
         LiteApi::IFileSearchManager *manager = LiteApi::getFileSearchManager(m_liteApp);
         if (manager) {
-            bool references = requestMethod == "textDocument/references";
+            bool references = request.method == "textDocument/references";
             m_searchResults->setReplaceMode(false,!references);
             manager->setCurrentSearch(m_searchResults);
             m_searchResults->showLocations(references ? tr("All References") : tr("Implementations"),
-                                           searchText,locations,false,!references);
+                                           request.searchText,locations,false,!references);
         }
     }
 }
@@ -1328,14 +1296,16 @@ void GoplsPlugin::navigateToDefinition(const QString &fileName, int line, int co
 
 void GoplsPlugin::handleHintResponse(int id, const QString &method, const QJsonValue &result, const QJsonObject &error)
 {
-    LiteApi::IEditor *editor = m_hintEditors.take(id);
-    const auto hint = m_hintPositions.take(id);
+    const auto hint = m_hintRequests.take(id);
+    auto *editor = hint.editor.data();
     if (method == "textDocument/hover") {
         if (!editor || m_pendingHovers.value(editor) != id) {
             return;
         }
         m_pendingHovers.remove(editor);
     }
+    const auto *textEditor = LiteApi::getTextEditor(editor);
+    if (!textEditor || hint.revision != textEditor->document()->revision()) return;
     if (!hint.location.isEmpty() && (editor != m_liteApp->editorManager()->currentEditor()
         || !m_liteApp->settings()->value(GOPLS_MOUSE_INFO, true).toBool()
         || !m_liteApp->settings()->value(GOPLS_MOUSE_NAVIGATION, true).toBool())) {
@@ -1375,9 +1345,8 @@ void GoplsPlugin::handleHintResponse(int id, const QString &method, const QJsonV
 
 void GoplsPlugin::handleCompletionResponse(int id, const QJsonValue &result, const QJsonObject &error)
 {
-    LiteApi::IEditor *editor = m_completionEditors.take(id);
-    QString prefix = m_completionPrefixes.take(id);
-    QString rootName = m_completionRoots.take(id);
+    const auto request = m_completionRequests.take(id);
+    auto *editor = request.editor.data();
     if (!editor || m_pendingCompletions.value(editor) != id) {
         return;
     }
@@ -1386,14 +1355,15 @@ void GoplsPlugin::handleCompletionResponse(int id, const QJsonValue &result, con
         return;
     }
     LiteApi::ICompleter *completer = LiteApi::findExtensionObject<LiteApi::ICompleter*>(editor,"LiteApi.ICompleter");
-    if (!completer || completer->completionPrefix() != prefix) {
+    const auto *textEditor = LiteApi::getTextEditor(editor);
+    if (!completer || !textEditor || completer->completionPrefix() != request.prefix ||
+        textEditor->document()->revision() != request.revision) {
         return;
     }
     QJsonArray items = result.isArray() ? result.toArray() : result.toObject().value("items").toArray();
-    QStandardItem *root = completer->findRoot(rootName);
+    QStandardItem *root = completer->findRoot(request.root);
     completer->clearChildItem(root);
     m_completionAdditionalEdits[completer].clear();
-    LiteApi::IGolangAst *ast = LiteApi::findExtensionObject<LiteApi::IGolangAst*>(m_liteApp,"LiteApi.IGolangAst");
     int count = 0;
     foreach (QJsonValue value, items) {
         QJsonObject item = value.toObject();
@@ -1404,17 +1374,13 @@ void GoplsPlugin::handleCompletionResponse(int id, const QJsonValue &result, con
             continue;
         }
         QIcon icon;
-        if (ast) {
-            LiteApi::ASTTAG_ENUM tag = LiteApi::TagNone;
-            if (kind == "func") tag = LiteApi::TagFunc;
-            else if (kind == "var" || kind == "field" || kind == "value") tag = LiteApi::TagValue;
-            else if (kind == "const") tag = LiteApi::TagConst;
-            else if (kind == "struct") tag = LiteApi::TagStruct;
-            else if (kind == "interface") tag = LiteApi::TagInterface;
-            else if (kind == "package") tag = LiteApi::TagPackage;
-            else if (kind == "type") tag = LiteApi::TagType;
-            icon = ast->iconFromTagEnum(tag,true);
-        }
+        if (kind == "func") icon = goSymbolIcon(GoSymbolKind::Function);
+        else if (kind == "var" || kind == "field" || kind == "value") icon = goSymbolIcon(GoSymbolKind::Variable);
+        else if (kind == "const") icon = goSymbolIcon(GoSymbolKind::Constant);
+        else if (kind == "struct") icon = goSymbolIcon(GoSymbolKind::Struct);
+        else if (kind == "interface") icon = goSymbolIcon(GoSymbolKind::Interface);
+        else if (kind == "package") icon = goSymbolIcon(GoSymbolKind::Package);
+        else if (kind == "type") icon = goSymbolIcon(GoSymbolKind::Type);
         completer->appendChildItem(root,label,kind,detail,icon,true);
         QJsonArray additionalEdits = item.value("additionalTextEdits").toArray();
         if (!additionalEdits.isEmpty()) {
@@ -1460,12 +1426,9 @@ void GoplsPlugin::requestLocations(const QString &method)
         params.insert("context",QJsonObject{{"includeDeclaration",true}});
     }
     int id = m_client->request(method,params);
-    m_locationRequests.insert(id,method);
-    if (definition) {
-        m_pendingDefinition = id;
-    } else {
-        m_locationSearchText.insert(id,LiteApi::wordUnderCursor(cursor));
-    }
+    m_locationRequests.insert(id, {method, editor, textEditor->document()->revision(),
+                                   definition ? QString() : LiteApi::wordUnderCursor(cursor), {}});
+    if (definition) m_pendingDefinition = id;
 }
 
 void GoplsPlugin::cancelPendingDefinition()
@@ -1527,12 +1490,8 @@ void GoplsPlugin::hoverRequested(const QTextCursor &cursor, const QPoint &positi
                            {"position",QJsonObject{{"line",requestCursor.blockNumber()},
                                                     {"character",requestCursor.positionInBlock()}}}};
         int id = m_client->request("textDocument/definition",params);
-        m_locationRequests.insert(id,"textDocument/definition");
-        m_locationSearchText.insert(id,LiteApi::wordUnderCursor(requestCursor));
-        m_navigationEditors.insert(id,editor);
-        m_navigationPositions.insert(id,position);
-        m_navigationStarts.insert(id,cursor.selectionStart());
-        m_navigationEnds.insert(id,cursor.selectionEnd());
+        m_locationRequests.insert(id, {"textDocument/definition", editor, cursor.document()->revision(),
+                                       {}, position, cursor.selectionStart(), cursor.selectionEnd()});
         return;
     }
     requestHover(editor,cursor,position);
@@ -1545,8 +1504,7 @@ void GoplsPlugin::requestHover(LiteApi::IEditor *editor, const QTextCursor &curs
         int oldId = m_pendingHovers.take(editor);
         if (oldId) {
             m_client->notify("$/cancelRequest",QJsonObject{{"id",oldId}});
-            m_hintEditors.remove(oldId);
-            m_hintPositions.remove(oldId);
+            m_hintRequests.remove(oldId);
         }
         return;
     }
@@ -1558,12 +1516,10 @@ void GoplsPlugin::requestHover(LiteApi::IEditor *editor, const QTextCursor &curs
     int oldId = m_pendingHovers.value(editor,0);
     if (oldId) {
         m_client->notify("$/cancelRequest",QJsonObject{{"id",oldId}});
-        m_hintEditors.remove(oldId);
-        m_hintPositions.remove(oldId);
+        m_hintRequests.remove(oldId);
     }
     int id = m_client->request("textDocument/hover",params);
-    m_hintEditors.insert(id,editor);
-    m_hintPositions.insert(id,{position, location});
+    m_hintRequests.insert(id, {editor, position, location, cursor.document()->revision()});
     m_pendingHovers.insert(editor,id);
 }
 
@@ -1581,114 +1537,223 @@ void GoplsPlugin::requestSignatureHelp(LiteApi::IEditor *editor)
     if (plainTextEdit) {
         position = plainTextEdit->mapToGlobal(plainTextEdit->cursorRect().bottomLeft());
     }
-    m_hintEditors.insert(id,editor);
-    m_hintPositions.insert(id,{position, {}});
+    m_hintRequests.insert(id, {editor, position, {}, textEditor->document()->revision()});
 }
 
 void GoplsPlugin::clientNotification(const QString &method, const QJsonValue &paramsValue)
 {
-    if (!m_showDiagnostics || method != "textDocument/publishDiagnostics") {
+    const QJsonObject params = paramsValue.toObject();
+    if (method == "window/showMessage") {
+        const int type = params.value("type").toInt();
+        if (type == 1 || type == 2) {
+            m_liteApp->appendLog("Gopls", params.value("message").toString(), type == 1);
+        }
         return;
     }
-    QJsonObject params = paramsValue.toObject();
-    QString fileName = QUrl(params.value("uri").toString()).toLocalFile();
-    LiteApi::IEditor *editor = m_liteApp->editorManager()->findEditor(fileName,true);
-    LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(editor);
-    if (!liteEditor) {
+    if (!m_ready || !m_showDiagnostics || method != "textDocument/publishDiagnostics") {
         return;
     }
-    liteEditor->clearAllNavigateMark(LiteApi::EditorNavigateBad,"gopls");
-    foreach (QJsonValue value, params.value("diagnostics").toArray()) {
-        QJsonObject diagnostic = value.toObject();
-        QJsonObject start = diagnostic.value("range").toObject().value("start").toObject();
-        int severity = diagnostic.value("severity").toInt(2);
-        LiteApi::EditorNaviagteType type = severity == 1 ? LiteApi::EditorNavigateError : LiteApi::EditorNavigateWarning;
-        liteEditor->insertNavigateMark(start.value("line").toInt(),type,diagnostic.value("message").toString(),"gopls");
+    const QString fileName = QUrl(params.value("uri").toString()).toLocalFile();
+    if (fileName.isEmpty()) return;
+    auto *editor = m_liteApp->editorManager()->findEditor(fileName, true);
+    auto *liteEditor = LiteApi::getLiteEditor(editor);
+    if (!liteEditor) return;
+
+    const auto document = m_openDocuments.constFind(editor);
+    const QUrl uri(document == m_openDocuments.cend() ? documentUri(editor) : document->uri);
+#ifdef Q_OS_WIN
+    if (fileName.compare(uri.toLocalFile(), Qt::CaseInsensitive) != 0) return;
+#else
+    if (fileName != uri.toLocalFile()) return;
+#endif
+    const auto version = params.value("version");
+    if (!version.isUndefined() && !version.isNull()) {
+        if (document == m_openDocuments.cend() || version.toInt(-1) != document->version) return;
+    } else if (editor->isModified()) {
+        // gopls omits the version when diagnostics describe the on-disk file.
+        return;
+    }
+    liteEditor->clearAllNavigateMark(LiteApi::EditorNavigateBad, "gopls");
+    const auto diagnostics = params.value("diagnostics").toArray();
+    for (const auto &value : diagnostics) {
+        const auto diagnostic = value.toObject();
+        const auto start = diagnostic.value("range").toObject().value("start").toObject();
+        const auto type = diagnostic.value("severity").toInt(2) == 1
+            ? LiteApi::EditorNavigateError : LiteApi::EditorNavigateWarning;
+        liteEditor->insertNavigateMark(start.value("line").toInt(), type, diagnostic.value("message").toString(), "gopls");
     }
 }
 
-struct GoplsTextEditGreater
-{
-    bool operator()(const QJsonValue &leftValue, const QJsonValue &rightValue) const {
-        QJsonObject left = leftValue.toObject().value("range").toObject().value("start").toObject();
-        QJsonObject right = rightValue.toObject().value("range").toObject().value("start").toObject();
-        int leftLine = left.value("line").toInt();
-        int rightLine = right.value("line").toInt();
-        return leftLine == rightLine ? left.value("character").toInt() > right.value("character").toInt() : leftLine > rightLine;
-    }
+namespace {
+struct TextEdit {
+    qsizetype start;
+    qsizetype end;
+    QString text;
 };
 
-void GoplsPlugin::applyTextEdits(const QString &uri, QJsonArray edits)
+qsizetype textOffset(const QString &text, const QList<qsizetype> &starts, const QJsonValue &position)
 {
-    if (edits.isEmpty()) return;
-    QList<QJsonValue> sortedEdits;
-    foreach (QJsonValue edit, edits) sortedEdits.append(edit);
-    std::sort(sortedEdits.begin(),sortedEdits.end(),GoplsTextEditGreater());
-    QString fileName = QUrl(uri).toLocalFile();
-    LiteApi::IEditor *editor = m_liteApp->editorManager()->findEditor(fileName,true);
-    LiteApi::ITextEditor *textEditor = LiteApi::getTextEditor(editor);
-    if (textEditor) {
-        QTextCursor cursor(textEditor->document());
-        cursor.beginEditBlock();
-        foreach (QJsonValue value, sortedEdits) {
-            QJsonObject edit = value.toObject();
-            QJsonObject range = edit.value("range").toObject();
-            QJsonObject start = range.value("start").toObject();
-            QJsonObject end = range.value("end").toObject();
-            QTextBlock startBlock = textEditor->document()->findBlockByNumber(start.value("line").toInt());
-            QTextBlock endBlock = textEditor->document()->findBlockByNumber(end.value("line").toInt());
-            if (!startBlock.isValid() || !endBlock.isValid()) continue;
-            cursor.setPosition(startBlock.position()+start.value("character").toInt());
-            cursor.setPosition(endBlock.position()+end.value("character").toInt(),QTextCursor::KeepAnchor);
-            cursor.insertText(edit.value("newText").toString());
-        }
-        cursor.endEditBlock();
-        if (m_openDocuments.contains(editor)) {
-            changeDocument(editor);
-        }
-        return;
-    }
-
-    QFile file(fileName);
-    if (!file.open(QFile::ReadOnly)) return;
-    QString text = QString::fromUtf8(file.readAll());
-    file.close();
-    foreach (QJsonValue value, sortedEdits) {
-        QJsonObject edit = value.toObject();
-        QJsonObject range = edit.value("range").toObject();
-        QJsonObject start = range.value("start").toObject();
-        QJsonObject end = range.value("end").toObject();
-        QStringList lines = text.split('\n',Qt::KeepEmptyParts);
-        int startOffset = 0;
-        int endOffset = 0;
-        for (int line = 0; line < start.value("line").toInt() && line < lines.size(); ++line) startOffset += lines.at(line).size()+1;
-        for (int line = 0; line < end.value("line").toInt() && line < lines.size(); ++line) endOffset += lines.at(line).size()+1;
-        startOffset += start.value("character").toInt();
-        endOffset += end.value("character").toInt();
-        text.replace(startOffset,endOffset-startOffset,edit.value("newText").toString());
-    }
-    if (file.open(QFile::WriteOnly|QFile::Truncate)) {
-        file.write(text.toUtf8());
-    }
+    const auto point = position.toObject();
+    const int line = point.value("line").toInt(-1);
+    const int column = point.value("character").toInt(-1);
+    if (line < 0 || line >= starts.size() || column < 0) return -1;
+    qsizetype end = line + 1 < starts.size() ? starts.at(line + 1) - 1 : text.size();
+    if (end > starts.at(line) && text.at(end - 1) == u'\r') --end;
+    if (column > end - starts.at(line)) return -1;
+    const auto offset = starts.at(line) + column;
+    if (offset < end && text.at(offset).isLowSurrogate()) return -1;
+    return offset;
 }
 
-void GoplsPlugin::applyWorkspaceEdit(const QJsonObject &workspaceEdit)
+bool parseTextEdits(const QString &text, const QJsonArray &edits, QList<TextEdit> &result)
 {
-    QJsonObject changes = workspaceEdit.value("changes").toObject();
-    foreach (QString uri, changes.keys()) applyTextEdits(uri,changes.value(uri).toArray());
-    foreach (QJsonValue value, workspaceEdit.value("documentChanges").toArray()) {
-        QJsonObject change = value.toObject();
-        if (change.contains("edits")) {
-            applyTextEdits(change.value("textDocument").toObject().value("uri").toString(),change.value("edits").toArray());
-        }
+    QList<qsizetype> starts{0};
+    for (qsizetype i = 0; i < text.size(); ++i)
+        if (text.at(i) == u'\n') starts.append(i + 1);
+
+    for (const auto &value : edits) {
+        const auto edit = value.toObject();
+        const auto range = edit.value("range").toObject();
+        const auto start = textOffset(text, starts, range.value("start"));
+        const auto end = textOffset(text, starts, range.value("end"));
+        if (start < 0 || end < start || !edit.value("newText").isString()) return false;
+        result.append({start, end, edit.value("newText").toString()});
     }
+    std::stable_sort(result.begin(), result.end(), [](const TextEdit &a, const TextEdit &b) {
+        return a.start < b.start || (a.start == b.start && a.end < b.end);
+    });
+    for (qsizetype i = 1; i < result.size(); ++i)
+        if (result.at(i - 1).end > result.at(i).start) return false;
+    return true;
+}
+}
+
+QString GoplsPlugin::applyTextEdits(const QString &uri, const QJsonArray &edits)
+{
+    return applyWorkspaceEdit(QJsonObject{{"changes", QJsonObject{{uri, edits}}}});
+}
+
+QString GoplsPlugin::applyWorkspaceEdit(const QJsonObject &workspaceEdit, const QHash<QString, int> &revisions)
+{
+    if ((workspaceEdit.contains("documentChanges") && !workspaceEdit.value("documentChanges").isArray()) ||
+        (workspaceEdit.contains("changes") && !workspaceEdit.value("changes").isObject()))
+        return tr("Unsupported Go workspace edit.");
+    QJsonArray changes = workspaceEdit.value("documentChanges").toArray();
+    const auto unversioned = workspaceEdit.value("changes").toObject();
+    for (auto it = unversioned.begin(); it != unversioned.end(); ++it)
+        changes.append(QJsonObject{{"textDocument", QJsonObject{{"uri", it.key()}}}, {"edits", it.value()}});
+
+    struct PreparedEdit {
+        LiteApi::IEditor *editor = nullptr;
+        QTextDocument *document = nullptr;
+        QList<TextEdit> edits;
+        std::unique_ptr<QSaveFile> file;
+    };
+    std::vector<PreparedEdit> prepared;
+    QSet<QString> targets;
+    for (const auto &value : changes) {
+        const auto change = value.toObject();
+        const auto identifier = change.value("textDocument").toObject();
+        const QString uri = identifier.value("uri").toString();
+        const auto url = QUrl(uri);
+        if (!url.isLocalFile() || !change.value("edits").isArray())
+            return tr("Unsupported Go workspace edit.");
+
+        const QString path = url.toLocalFile();
+        const QFileInfo info(path);
+        const QString canonical = info.canonicalFilePath();
+        const QString target = canonical.isEmpty() ? info.absoluteFilePath() : canonical;
+        const QString identity = FileUtil::fileIdentity(path);
+        if (targets.contains(identity)) return tr("Go edit targets the same file twice: %1").arg(path);
+        targets.insert(identity);
+
+        PreparedEdit edit;
+        edit.editor = m_liteApp->editorManager()->findEditor(path, true);
+        auto *textEditor = LiteApi::getTextEditor(edit.editor);
+        const auto version = identifier.value("version");
+        const auto open = m_openDocuments.constFind(edit.editor);
+        if (!version.isUndefined() && !version.isNull() &&
+            (open == m_openDocuments.cend() || version.toInt(-1) != open->version))
+            return tr("The Go document version has changed: %1").arg(path);
+
+        QString text;
+        bool bom = false;
+        if (edit.editor) {
+            if (!textEditor || edit.editor->isReadOnly()) return tr("Cannot edit %1").arg(path);
+            edit.document = textEditor->document();
+            const auto revision = revisions.constFind(documentUri(edit.editor));
+            if (revision != revisions.cend() && *revision != edit.document->revision())
+                return tr("The Go document version has changed: %1").arg(path);
+            text = edit.document->toPlainText();
+        } else {
+            QFile file(target);
+            if (!file.open(QIODevice::ReadOnly)) return tr("Cannot read %1: %2").arg(path, file.errorString());
+            const QByteArray data = file.readAll();
+            if (file.error() != QFileDevice::NoError) return tr("Cannot read %1: %2").arg(path, file.errorString());
+            bom = data.startsWith("\xef\xbb\xbf");
+            QStringDecoder decoder(QStringDecoder::Utf8);
+            text = decoder.decode(data);
+            if (decoder.hasError()) return tr("Go source is not valid UTF-8: %1").arg(path);
+        }
+        if (!parseTextEdits(text, change.value("edits").toArray(), edit.edits))
+            return tr("Invalid Go edit range in %1").arg(path);
+        if (edit.edits.isEmpty()) continue;
+
+        if (!edit.document) {
+            const auto newline = text.indexOf(u'\n');
+            const bool crlf = newline > 0 && text.at(newline - 1) == u'\r';
+            for (auto it = edit.edits.crbegin(); it != edit.edits.crend(); ++it) {
+                QString replacement = it->text;
+                if (crlf) replacement.replace("\r\n", "\n").replace("\n", "\r\n");
+                text.replace(it->start, it->end - it->start, replacement);
+            }
+            QByteArray data = text.toUtf8();
+            if (bom) data.prepend("\xef\xbb\xbf");
+
+            // Stage all disk writes before changing any editor or target file.
+            edit.file = std::make_unique<QSaveFile>(target);
+            if (!info.isWritable() || !edit.file->open(QIODevice::WriteOnly))
+                return tr("Cannot write %1").arg(path);
+            if (edit.file->write(data) != data.size())
+                return tr("Cannot write %1: %2").arg(path, edit.file->errorString());
+        }
+        prepared.push_back(std::move(edit));
+    }
+
+    int committed = 0;
+    for (const auto &edit : prepared) {
+        if (!edit.file) continue;
+        if (!edit.file->commit()) {
+            return tr("Could not save %1: %2. Files already saved: %3.")
+                .arg(edit.file->fileName(), edit.file->errorString()).arg(committed);
+        }
+        ++committed;
+    }
+    for (const auto &edit : prepared) {
+        if (!edit.document) continue;
+        QTextCursor cursor(edit.document);
+        cursor.beginEditBlock();
+        for (auto it = edit.edits.crbegin(); it != edit.edits.crend(); ++it) {
+            cursor.setPosition(it->start);
+            cursor.setPosition(it->end, QTextCursor::KeepAnchor);
+            cursor.insertText(it->text);
+        }
+        cursor.endEditBlock();
+    }
+    return {};
 }
 
 void GoplsPlugin::serverRequest(int id, const QString &method, const QJsonValue &params)
 {
     if (method == "workspace/applyEdit") {
-        applyWorkspaceEdit(params.toObject().value("edit").toObject());
-        m_client->reply(id,QJsonObject{{"applied",true}});
+        const auto edit = params.toObject().value("edit");
+        const auto failure = edit.isObject() ? applyWorkspaceEdit(edit.toObject()) : tr("Unsupported Go workspace edit.");
+        QJsonObject result{{"applied", failure.isEmpty()}};
+        if (!failure.isEmpty()) {
+            result.insert("failureReason", failure);
+            clientLog(failure, true);
+        }
+        m_client->reply(id, result);
     } else if (method == "workspace/configuration") {
         QJsonArray result;
         QJsonObject settings = goplsSettings();
@@ -1706,6 +1771,16 @@ void GoplsPlugin::serverRequest(int id, const QString &method, const QJsonValue 
     }
 }
 
+void GoplsPlugin::requestDocumentEdit(LiteApi::IEditor *editor, const QString &method, const QJsonObject &params)
+{
+    EditRequest request{editor, documentUri(editor), {}};
+    for (auto it = m_openDocuments.cbegin(); it != m_openDocuments.cend(); ++it) {
+        if (auto *text = LiteApi::getTextEditor(it.key()))
+            request.revisions.insert(it->uri, text->document()->revision());
+    }
+    m_editRequests.insert(m_client->request(method, params), std::move(request));
+}
+
 void GoplsPlugin::renameSymbol()
 {
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
@@ -1720,9 +1795,7 @@ void GoplsPlugin::renameSymbol()
     QJsonObject params{{"textDocument",QJsonObject{{"uri",documentUri(editor)}}},
                        {"position",QJsonObject{{"line",cursor.blockNumber()},{"character",cursor.positionInBlock()}}},
                        {"newName",newName}};
-    int id = m_client->request("textDocument/rename",params);
-    m_editRequests.insert(id,"rename");
-    m_editRequestEditors.insert(id,editor);
+    requestDocumentEdit(editor, "textDocument/rename", params);
 }
 
 void GoplsPlugin::formatDocument()
@@ -1733,9 +1806,7 @@ void GoplsPlugin::formatDocument()
     changeDocument(editor);
     QJsonObject params{{"textDocument",QJsonObject{{"uri",documentUri(editor)}}},
                        {"options",QJsonObject{{"tabSize",4},{"insertSpaces",false}}}};
-    int id = m_client->request("textDocument/formatting",params);
-    m_editRequests.insert(id,"format");
-    m_editRequestEditors.insert(id,editor);
+    requestDocumentEdit(editor, "textDocument/formatting", params);
 }
 
 void GoplsPlugin::organizeImports()
@@ -1751,9 +1822,7 @@ void GoplsPlugin::organizeImports()
     QJsonObject params{{"textDocument",QJsonObject{{"uri",documentUri(editor)}}},
                        {"range",QJsonObject{{"start",zero},{"end",zero}}},
                        {"context",context}};
-    int id = m_client->request("textDocument/codeAction",params);
-    m_editRequests.insert(id,"organizeImports");
-    m_editRequestEditors.insert(id,editor);
+    requestDocumentEdit(editor, "textDocument/codeAction", params);
 }
 
 void GoplsPlugin::completionAccepted(const QString &text, const QString &, const QString &)
@@ -1761,7 +1830,10 @@ void GoplsPlugin::completionAccepted(const QString &text, const QString &, const
     QObject *completer = sender();
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
     QJsonArray edits = m_completionAdditionalEdits[completer].take(text);
-    if (editor && completer == m_completer && !edits.isEmpty()) applyTextEdits(documentUri(editor),edits);
+    if (editor && completer == m_completer && !edits.isEmpty()) {
+        const auto failure = applyTextEdits(documentUri(editor), edits);
+        if (!failure.isEmpty()) clientLog(failure, true);
+    }
 }
 
 void GoplsPlugin::workspaceChanged()
@@ -1769,7 +1841,7 @@ void GoplsPlugin::workspaceChanged()
     if (!m_appLoaded || !m_useFeatures) {
         return;
     }
-    cancelWorkspaceEnvironmentQuery();
+    m_workspaceEnvironmentQuery.cancel();
     cancelPendingDefinition();
     m_ready = false;
     m_client->setProperty("liteideGoplsActive", false);
@@ -1788,18 +1860,19 @@ void GoplsPlugin::environmentChanged(LiteApi::IEnv *)
     if (!m_appLoaded || !m_useFeatures) {
         return;
     }
-    cancelWorkspaceEnvironmentQuery();
+    m_workspaceEnvironmentQuery.cancel();
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
     if (m_client->isRunning() && isGoEditor(editor)) {
         const QString directory = isDependencySource(editor) ? m_workspaceDirectory
                                                             : QFileInfo(editor->filePath()).absolutePath();
-        resolveWorkspaceEnvironment(directory, LiteApi::getProjectGoEnvironment(m_liteApp, directory),
-                                    [this](const QProcessEnvironment &environment) {
+        const auto environment = LiteApi::getProjectGoEnvironment(m_liteApp, directory);
+        const auto resolved = [this](const QProcessEnvironment &environment) {
             if (m_environment != environment ||
                 m_dependencySourceDirs != dependencySourceDirectories(m_liteApp, environment)) {
                 workspaceChanged();
             }
-        });
+        };
+        if (!m_workspaceEnvironmentQuery.start(m_liteApp, directory, environment, resolved)) resolved(environment);
         return;
     }
     workspaceChanged();

@@ -22,6 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "toolmainwindow.h"
+#include "sidewindowstyle.h"
 #include <QDebug>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -34,77 +35,72 @@
 //lite_memory_check_end
 
 ToolMainWindow::ToolMainWindow(QWidget *parent)
-    : QMainWindow(parent), m_windowStyle(0)
+    : QMainWindow(parent)
 {
 
 }
 
 ToolMainWindow::~ToolMainWindow()
 {
-    if (m_windowStyle) {
-        delete m_windowStyle;
+    if (m_workspace) {
+        delete m_workspace;
     }
 }
 
-void ToolMainWindow::setWindowStyle(IWindowStyle *style)
+void ToolMainWindow::createWorkspace(LiteApi::IApplication *app)
 {
-    m_windowStyle = style;
+    m_workspace = new SideWindowStyle(app, this);
 }
 
 void ToolMainWindow::createToolWindowMenu()
 {
-    m_windowStyle->createToolWindowMenu();
+    m_workspace->createToolWindowMenu();
 }
 
 QAction *ToolMainWindow::findToolWindow(QWidget *widget)
 {
-    return m_windowStyle->findToolWindow(widget);
+    return m_workspace->findToolWindow(widget);
 }
 
 QByteArray ToolMainWindow::saveState(int version) const
 {
-    m_windowStyle->saveToolState();
+    m_workspace->saveToolState();
     return QMainWindow::saveState(version);
 }
 
 bool ToolMainWindow::restoreState(const QByteArray &state, int version)
 {
     bool b = QMainWindow::restoreState(state,version);
-    m_windowStyle->restoreToolsState();
+    m_workspace->restoreToolsState();
     return b;
-}
-
-void ToolMainWindow::updateConer()
-{
-    m_windowStyle->updateConer();
 }
 
 void ToolMainWindow::moveToolWindow(QAction *action, Qt::DockWidgetArea area)
 {
-    m_windowStyle->moveToolWindow(action, area);
+    m_workspace->moveToolWindow(action, area);
 }
 
 void ToolMainWindow::removeToolWindow(QAction *action)
 {
-    m_windowStyle->removeToolWindow(action);
+    m_workspace->removeToolWindow(action);
 }
 
 QAction *ToolMainWindow::addToolWindow(LiteApi::IApplication *app, Qt::DockWidgetArea area, QWidget *widget, const QString &id, const QString &title, bool split, QList<QAction*> widgetActions, QList<QWidget *> widgetList)
 {
-    return m_windowStyle->addToolWindow(app,area,widget,id,title,split,widgetActions,widgetList);
+    return m_workspace->addToolWindow(app,area,widget,id,title,split,widgetActions,widgetList);
 }
 
 void ToolMainWindow::showOrHideToolWindow()
 {
-    m_windowStyle->showOrHideToolWindow();
+    m_workspace->showOrHideToolWindow();
 }
 
 void ToolMainWindow::hideOutputWindow()
 {
-    m_windowStyle->hideOutputWindow();
+    m_workspace->hideOutputWindow();
 }
 
 void ToolMainWindow::hideAllToolWindows()
 {
-    m_windowStyle->hideAllToolWindows();
+    m_workspace->hideAllToolWindows();
 }

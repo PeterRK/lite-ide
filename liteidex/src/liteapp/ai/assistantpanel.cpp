@@ -221,7 +221,7 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
     auto *promptEdit = new AssistantPrompt;
     m_prompt = promptEdit;
     connect(promptEdit, &AssistantPrompt::imagePasted, this, [this](const QImage &image) {
-        if (m_state != Ready) return;
+        if (m_conversation.state() != AssistantConversation::Ready) return;
         if (!m_supportsImages) { showError(tr("Choose a model that supports images.")); return; }
         if (!m_attachments->addScreenshot(image, tr("Screenshot"))) showError(tr("Could not read image."));
         updateControls();
@@ -307,10 +307,10 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
     connect(m_new, &QToolButton::clicked, this, [this] {
         if (m_workspace.isEmpty()) { m_project->showPopup(); return; }
         if (!discardDraft()) return;
-        if (m_state == Ready && m_modelLoaded) {
-            if (!m_thread.isEmpty())
-                m_client.request("thread/unsubscribe", {{"threadId", m_thread}}, {});
-            m_thread.clear();
+        if (m_conversation.state() == AssistantConversation::Ready && m_modelLoaded) {
+            if (!m_conversation.thread().isEmpty())
+                m_client.request("thread/unsubscribe", {{"threadId", m_conversation.thread()}}, {});
+            m_conversation.setThread({});
             m_history->clear();
             m_lastDiff.clear();
             m_fileChanges.clear();
@@ -326,7 +326,7 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
         m_prompt->setFocus();
     });
     connect(m_recent, &QToolButton::clicked, this, [this] {
-        if (!m_recent->isChecked() && !m_thread.isEmpty()) showTranscript();
+        if (!m_recent->isChecked() && !m_conversation.thread().isEmpty()) showTranscript();
         else listSessions();
         updateControls();
     });
@@ -386,31 +386,31 @@ bool AssistantPanel::deepSeek() const
 
 void AssistantPanel::updateControls()
 {
-    const bool turning = m_state == Starting || m_state == Running;
-    const bool busy = turning || m_state == Resuming;
-    m_new->setEnabled(!busy && m_state != Connecting);
+    const bool turning = m_conversation.turning();
+    const bool busy = turning || m_conversation.state() == AssistantConversation::Resuming;
+    m_new->setEnabled(!busy && m_conversation.state() != AssistantConversation::Connecting);
     m_project->setEnabled(!busy);
-    m_prompt->setEnabled(m_state != Resuming);
-    m_recent->setEnabled(m_state == Ready && m_modelLoaded && (!m_loginRequired || m_signedIn));
-    m_sessions->setEnabled(m_state == Ready);
+    m_prompt->setEnabled(m_conversation.state() != AssistantConversation::Resuming);
+    m_recent->setEnabled(m_conversation.state() == AssistantConversation::Ready && m_modelLoaded && (!m_loginRequired || m_signedIn));
+    m_sessions->setEnabled(m_conversation.state() == AssistantConversation::Ready);
     m_connection->setEnabled(!busy);
-    m_connect->setVisible(m_state == Offline && !m_workspace.isEmpty());
-    m_login->setVisible(m_state == Ready && m_loginRequired && !m_signedIn);
+    m_connect->setVisible(m_conversation.state() == AssistantConversation::Offline && !m_workspace.isEmpty());
+    m_login->setVisible(m_conversation.state() == AssistantConversation::Ready && m_loginRequired && !m_signedIn);
     m_diff->setVisible(!m_lastDiff.isEmpty());
     m_send->setVisible(!turning);
     const bool unsupportedImage = !m_supportsImages && m_attachments->containsImages();
-    m_send->setEnabled(m_state == Ready && m_modelLoaded && (!m_loginRequired || m_signedIn)
+    m_send->setEnabled(m_conversation.state() == AssistantConversation::Ready && m_modelLoaded && (!m_loginRequired || m_signedIn)
                        && (!m_prompt->toPlainText().trimmed().isEmpty() || m_attachments->count())
-                       && !unsupportedImage && (m_thread.isEmpty() || m_sessions->isHidden()));
-    m_attachFiles->setEnabled(m_state == Ready && m_modelLoaded);
+                       && !unsupportedImage && (m_conversation.thread().isEmpty() || m_sessions->isHidden()));
+    m_attachFiles->setEnabled(m_conversation.state() == AssistantConversation::Ready && m_modelLoaded);
     m_attachmentRow->setVisible(m_attachments->count() > 0);
     m_attachmentRow->setEnabled(!busy);
     if (unsupportedImage) m_send->setToolTip(tr("Choose a model that supports images."));
     else m_send->setToolTip(tr("Send") + " (Shift+Enter)");
     m_stop->setVisible(turning);
-    m_stop->setEnabled(!m_turn.isEmpty());
-    m_picker->setEnabled(m_state == Ready && m_modelLoaded && m_model->count() > 0);
-    m_reviewer->setEnabled(m_state == Ready && m_reviewer->count() > 1);
+    m_stop->setEnabled(!m_conversation.turn().isEmpty());
+    m_picker->setEnabled(m_conversation.state() == AssistantConversation::Ready && m_modelLoaded && m_model->count() > 0);
+    m_reviewer->setEnabled(m_conversation.state() == AssistantConversation::Ready && m_reviewer->count() > 1);
 }
 
 void AssistantPanel::resetConnection()
@@ -422,7 +422,7 @@ void AssistantPanel::resetConnection()
             dialog->reject();
     }
     m_approvals.clear();
-    m_state = Offline;
+    m_conversation.disconnect();
     ++m_listGeneration;
     m_sessionList->clear();
     m_sessions->hide();
@@ -430,8 +430,6 @@ void AssistantPanel::resetConnection()
     m_more->hide();
     m_listWorkspace.clear();
     m_connection->setToolTip({});
-    m_thread.clear();
-    m_turn.clear();
     m_history->finishTurn();
     m_fileChanges.clear();
     m_lastDiff.clear();
@@ -471,7 +469,7 @@ void AssistantPanel::settingsChanged(bool changedKey)
 
 void AssistantPanel::openConnection()
 {
-    if (m_state != Offline)
+    if (m_conversation.state() != AssistantConversation::Offline)
         return;
     m_program = m_settings->program();
     if (m_program.isEmpty()) {
@@ -504,7 +502,7 @@ void AssistantPanel::openConnection()
         args << "-c" << "model_provider=\"openai\"";
     }
     m_login->setEnabled(true);
-    m_state = Connecting;
+    m_conversation.beginConnection();
     m_status->show();
     m_status->setText(tr("Connecting to Codex…"));
     updateControls();
@@ -562,7 +560,7 @@ void AssistantPanel::initializeConnection(const QString &version)
             const auto flags = m_requirements.value("featureRequirements").toObject();
             m_allowFast = m_allowFast && flags.value("fast_mode").toBool(true);
             if (deepSeek() || m_provider != "openai") {
-                m_state = Ready;
+                m_conversation.ready();
                 m_status->hide();
                 loadModels();
                 return;
@@ -579,7 +577,7 @@ void AssistantPanel::initializeConnection(const QString &version)
                 m_loginRequired = m_providerOverride == "chatgpt" || (account.isEmpty() && result.value("requiresOpenaiAuth").toBool(true));
                 m_connection->setToolTip(account.value("email").toString());
                 m_status->hide();
-                m_state = Ready;
+                m_conversation.ready();
                 updateControls();
                 loadModels();
             });
@@ -681,20 +679,20 @@ void AssistantPanel::sendMessage()
 {
     if (!m_send->isEnabled()) return;
     const QString prompt = m_prompt->toPlainText();
-    if (!m_thread.isEmpty()) {
+    if (!m_conversation.thread().isEmpty()) {
         startTurn(prompt);
         return;
     }
     showTranscript();
     m_status->hide();
-    m_state = Starting;
+    m_conversation.beginTurn();
     updateControls();
     QJsonObject params{{"cwd", m_workspace}, {"modelProvider", m_provider}};
     const auto model = m_model->currentData().toString();
     if (!model.isEmpty()) params.insert("model", model);
     m_client.request("thread/start", params, [this, prompt](const QJsonObject &result, const QString &error) {
-        m_thread = result.value("thread").toObject().value("id").toString();
-        if (m_thread.isEmpty()) {
+        m_conversation.setThread(result.value("thread").toObject().value("id").toString());
+        if (m_conversation.thread().isEmpty()) {
             disconnected(error.isEmpty() ? tr("Invalid response from Codex.") : error);
             return;
         }
@@ -705,10 +703,10 @@ void AssistantPanel::sendMessage()
 
 void AssistantPanel::startTurn(const QString &prompt)
 {
-    m_state = Starting;
+    m_conversation.beginTurn();
     QJsonArray input = m_attachments->inputs();
     if (!prompt.trimmed().isEmpty()) input.prepend(QJsonObject{{"type", "text"}, {"text", prompt}});
-    QJsonObject params{{"threadId", m_thread}, {"input", input}};
+    QJsonObject params{{"threadId", m_conversation.thread()}, {"input", input}};
     if (m_model->currentIndex() >= 0)
         params.insert("model", m_model->currentData().toString());
     const auto effort = m_picker->effort();
@@ -731,10 +729,15 @@ void AssistantPanel::startTurn(const QString &prompt)
     m_client.request("turn/start", params, [this, prompt](const QJsonObject &result, const QString &error) {
         if (!error.isEmpty()) {
             showError(error);
-            m_state = Ready;
+            m_conversation.ready();
         } else {
-            m_turn = result.value("turn").toObject().value("id").toString();
-            m_state = Running;
+            const QString id = result.value("turn").toObject().value("id").toString();
+            if (id.isEmpty()) {
+                m_conversation.ready();
+                showError(tr("Invalid response from Codex."));
+                updateControls();
+                return;
+            }
             QList<QPair<QString, QIcon>> attachments;
             for (int i = 0; i < m_attachments->count(); ++i) {
                 auto *entry = m_attachments->item(i);
@@ -743,6 +746,9 @@ void AssistantPanel::startTurn(const QString &prompt)
             m_history->userMessage(prompt, attachments);
             m_attachments->clear();
             if (m_prompt->toPlainText() == prompt) m_prompt->clear();
+            m_conversation.acceptTurn(id);
+            for (const auto &event : m_conversation.takeNotifications())
+                notify(event.method, event.params);
         }
         updateControls();
     });
@@ -750,9 +756,9 @@ void AssistantPanel::startTurn(const QString &prompt)
 
 void AssistantPanel::interrupt()
 {
-    if (m_turn.isEmpty()) return;
+    if (m_conversation.turn().isEmpty()) return;
     m_stop->setEnabled(false);
-    m_client.request("turn/interrupt", {{"threadId", m_thread}, {"turnId", m_turn}},
+    m_client.request("turn/interrupt", {{"threadId", m_conversation.thread()}, {"turnId", m_conversation.turn()}},
                      [this](const QJsonObject &, const QString &error) {
         if (!error.isEmpty()) { showError(error); updateControls(); }
     });
@@ -803,7 +809,12 @@ void AssistantPanel::notify(const QString &method, const QJsonObject &params)
         else { resetConnection(); openConnection(); }
         return;
     }
-    if (m_thread.isEmpty() || params.value("threadId") != m_thread)
+    if (m_conversation.thread().isEmpty() || params.value("threadId") != m_conversation.thread())
+        return;
+    if (method != "serverRequest/resolved" && m_conversation.deferNotification(method, params))
+        return;
+    if (method == "turn/completed" &&
+        !m_conversation.completeTurn(params.value("turn").toObject().value("id").toString()))
         return;
     if (method == "serverRequest/resolved" || method == "turn/completed") {
         const auto approvals = m_approvals;
@@ -849,8 +860,6 @@ void AssistantPanel::notify(const QString &method, const QJsonObject &params)
         else {
             m_status->hide();
         }
-        m_state = Ready;
-        m_turn.clear();
         m_history->finishTurn();
         updateControls();
     } else if (method == "error") {
@@ -861,7 +870,7 @@ void AssistantPanel::notify(const QString &method, const QJsonObject &params)
 void AssistantPanel::approval(const QJsonValue &id, const QString &method, const QJsonObject &params)
 {
     const bool permissions = method == "item/permissions/requestApproval";
-    if (m_thread.isEmpty() || params.value("threadId") != m_thread) {
+    if (m_conversation.thread().isEmpty() || params.value("threadId") != m_conversation.thread()) {
         m_client.answer(id, permissions ? QJsonObject{{"permissions", QJsonObject()}}
                                         : QJsonObject{{"decision", "decline"}});
         return;

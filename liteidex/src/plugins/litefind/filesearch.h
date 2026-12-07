@@ -24,7 +24,7 @@
 #ifndef FILESEARCH_H
 #define FILESEARCH_H
 
-#include <QRegExp>
+#include <QRegularExpression>
 
 #include "liteapi/liteapi.h"
 #include "litefindapi/litefindapi.h"
@@ -42,8 +42,8 @@ public:
 public slots:
     void stop();
 protected:
-    void findDir(const QRegExp &reg, const QString &path);
-    void findFile(const QRegExp &reg, const QString &fileName);
+    void findDir(const QRegularExpression &reg, const QString &path);
+    void findFile(const QRegularExpression &reg, const QString &fileName);
 signals:
     void findResult(const LiteApi::FileSearchResult &result);
 public:

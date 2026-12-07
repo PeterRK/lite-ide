@@ -7,12 +7,12 @@
   -->
   <style name="Text" foreground="#ffffff" background="#272822"/>
   <style name="Extra" foreground="#90908A" background="#272822"/>
-  <style name="Selection" background="#775511"/>
+  <style name="Selection" foreground="#ffffff" background="#775511"/>
   <style name="CurrentLine" background="#333333"/>
   <style name="MatchBrackets" background="#808080"/>
   <style name="IndentLine" foreground="#008B8B"/>
   <style name="VisualWhitespace" foreground="#c0c0c0"/>
-  <style name="Keyword" foreground="#f92672"/>
+  <style name="Keyword" foreground="#fa5c95"/>
   <style name="DataType" foreground="#64b72d" /> 
   <style name="Decimal" foreground="#e6db74"/>
   <style name="BaseN" foreground="#e6db74"/>
@@ -20,8 +20,8 @@
   <style name="Char" foreground="#e2a32e"/>
   <style name="String" foreground="#a3e22e"/>
   <style name="Comment" foreground="#729fcf"/>
-  <style name="Alert" foreground="#ff0000"/>
-  <style name="Error" foreground="#ff0000"/>
+  <style name="Alert" foreground="#ff5e5e"/>
+  <style name="Error" foreground="#ff5e5e"/>
   <style name="Function" foreground="#4cb8e3"/>
   <style name="RegionMarker" foreground="#ffffff"/>
   <style name="Symbol" foreground="#ffffff"/>       
@@ -29,5 +29,5 @@
   <style name="Predeclared" foreground="#4cb8e3"/>
   <style name="FuncDecl" foreground="#4cb8e3"/>
   <style name="Placeholder" foreground="#e274e2"/>
-  <style name="ToDo" foreground="#7272ff" bold="true"/>
+  <style name="ToDo" foreground="#8989ff" bold="true"/>
 </style-scheme>

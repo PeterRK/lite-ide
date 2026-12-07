@@ -57,6 +57,7 @@ private:
     struct Section {
         LiteApi::IOption *owner;
         QWidget *widget;
+        bool advanced = false;
     };
     void addPage(Category category, const QString &title, const QString &id,
                  std::initializer_list<Section> sections);

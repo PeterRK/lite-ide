@@ -82,7 +82,6 @@ GolangDoc::GolangDoc(LiteApi::IApplication *app, QObject *parent) :
     LiteApi::IGolangDoc(parent),
     m_liteApp(app)
 {
-    m_findProcess = new ProcessEx(this);
     m_godocProcess = new ProcessEx(this);
 
     m_docBrowser = new DocumentBrowser(m_liteApp,this);
@@ -110,8 +109,6 @@ GolangDoc::GolangDoc(LiteApi::IApplication *app, QObject *parent) :
     connect(m_godocFindComboBox,SIGNAL(textActivated(QString)),this,SLOT(godocFindPackage(QString)));
     connect(m_godocProcess,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(godocOutput(QByteArray,bool)));
     connect(m_godocProcess,SIGNAL(extFinish(bool,int,QString)),this,SLOT(godocFinish(bool,int,QString)));
-    connect(m_findProcess,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(findOutput(QByteArray,bool)));
-    connect(m_findProcess,SIGNAL(extFinish(bool,int,QString)),this,SLOT(findFinish(bool,int,QString)));
 
     m_envManager = LiteApi::findExtensionObject<LiteApi::IEnvManager*>(m_liteApp,"LiteApi.IEnvManager");
     if (m_envManager) {
@@ -193,24 +190,6 @@ void GolangDoc::activeBrowser()
     m_liteApp->editorManager()->activeBrowser(m_docBrowser);
 }
 
-void GolangDoc::listPkg()
-{
-    QString cmd = LiteApi::getGotools(m_liteApp);
-    QStringList args;
-    args << "docview" << "-mode=lite" << "-list=pkg";
-    m_findData.clear();
-    m_findProcess->start(cmd,args);
-}
-
-void GolangDoc::listCmd()
-{
-    QString cmd = LiteApi::getGotools(m_liteApp);
-    QStringList args;
-    args << "docview" << "-mode" << "lite" << "-list"<<"cmd";
-    m_findData.clear();
-    m_findProcess->start(cmd,args);
-}
-
 void GolangDoc::godocFindPackage(QString pkgname)
 {
     if (pkgname.isEmpty()) {
@@ -223,59 +202,6 @@ void GolangDoc::godocFindPackage(QString pkgname)
     url.setScheme("find");
     url.setPath(pkgname);
     openUrl(url);
-}
-
-//void GolangDoc::findPackage(QString pkgname)
-//{
-//    if (pkgname.isEmpty()) {
-//        pkgname = m_findDocEdit->text();
-//    }
-//    if (pkgname.isEmpty()) {
-//        return;
-//    }
-//    QString cmd = LiteApi::liteide_stub_cmd(m_liteApp);
-//    QStringList args;
-//    args << "docview" << "-mode=lite" << "-find" << pkgname;
-//    m_findData.clear();
-//    m_findProcess->start(cmd,args);
-//}
-
-void GolangDoc::findOutput(QByteArray data,bool bStderr)
-{
-    if (bStderr) {
-        return;
-    }
-    m_findData.append(data);
-}
-
-void GolangDoc::findFinish(bool error,int code,QString /*msg*/)
-{
-    if (!error && code == 0) {
-        QStringList array = QString(m_findData.trimmed()).split(',');
-        if (array.size() >= 2 && array.at(0) == "$find") {
-            array.removeFirst();
-            QString best = array.at(0);
-            if (best.isEmpty()) {
-                array.removeFirst();
-            } else {
-                activeBrowser();
-                QUrl url;
-                url.setScheme("pdoc");
-                url.setPath(best);
-                openUrl(url);
-            }
-//            if (array.isEmpty()) {
-//                m_findResultModel->setStringList(QStringList() << "<nofind>");
-//            } else {
-//                m_findResultModel->setStringList(array);
-//            }
-        }/* else if (array.size() >= 1 && array.at(0) == "$list") {
-            //array.removeFirst();
-            m_findResultModel->setStringList(array);
-        }*/
-    } /*else {
-        m_findResultModel->setStringList(QStringList() << "<error>");
-    }*/
 }
 
 void GolangDoc::godocOutput(QByteArray data,bool bStderr)
@@ -402,87 +328,6 @@ void GolangDoc::updateHtmlDoc(const QUrl &url, const QByteArray &ba, const QStri
     }
 
     m_docBrowser->setUrlHtml(url,data);
-}
-
-void GolangDoc::openUrlList(const QUrl &url)
-{
-    if (url.scheme() != "list") {
-        return;
-    }
-    QString cmd = LiteApi::getGotools(m_liteApp);
-    QStringList args;
-    args << "docview" << "-mode=html"<< QString("-list=%1").arg(url.path());
-    m_godocData.clear();
-    m_godocProcess->start(cmd,args);
-}
-
-void GolangDoc::openUrlFind(const QUrl &url)
-{
-    if (url.scheme() != "find") {
-        return;
-    }
-    QString cmd = LiteApi::getGotools(m_liteApp);
-    QStringList args;
-    args << "docview" << "-mode=html" << "-find" << url.path();
-    m_godocData.clear();
-    m_godocProcess->start(cmd,args);
-    return;
-}
-
-void GolangDoc::openUrlPdoc(const QUrl &url)
-{
-    if (url.scheme() != "pdoc") {
-        return;
-    }
-    loadGoroot();
-//    if (m_godocCmd.isEmpty()) {
-//        QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
-//        m_godocCmd = FileUtil::lookupGoBin("godoc",m_liteApp,env,false);
-//    }
-//    if (m_godocCmd.isEmpty()) {
-//        m_liteApp->appendLog("GolangDoc",QString("not lookup godoc in PATH"),true);
-//        return;
-//    }
-    m_godocProcess->stopAndWait(100,2000);
-    m_godocData.clear();
-
-    QString godocCmd = LiteApi::getGotools(m_liteApp);
-    QStringList args;
-    args << "godoc";
-
-    //check additional path
-    bool local = false;
-    QDir dir(url.path());
-    if (dir.exists()) {
-        QStringList nameFilter("*.go");
-        if (!dir.entryList(nameFilter).isEmpty()) {
-            local = true;
-        }
-    }
-    if (local) {
-        QStringList gopathList = LiteApi::getGOPATH(m_liteApp,true);
-        QStringList pkgList;
-        foreach (QString gopath, gopathList) {
-            gopath = QDir::fromNativeSeparators(QDir::cleanPath(gopath));
-            QString urlpath = QDir::fromNativeSeparators(QDir::cleanPath(url.path()));
-            if (urlpath.startsWith(gopath+"/src/")) {
-                pkgList << urlpath.mid(gopath.length()+5);
-            }
-        }
-        if (pkgList.size() == 1) {
-            m_godocProcess->setWorkingDirectory(m_goroot);
-            m_openUrl.setPath(pkgList.at(0));
-            args /*<< "-html=true"*/ << pkgList.at(0);
-        } else {
-            m_godocProcess->setWorkingDirectory(url.path());
-            args /*<< "-html=true"*/ << ".";
-        }
-    } else {
-        m_godocProcess->setWorkingDirectory(m_goroot);
-        args /*<< "-html=true"*/ << url.path();
-    }
-    m_godocProcess->setEnvironment(LiteApi::getGoEnvironment(m_liteApp).toStringList());
-    m_godocProcess->start(godocCmd,args);
 }
 
 void GolangDoc::openSdkDoc(const QUrl &url)
@@ -759,15 +604,8 @@ void GolangDoc::openUrl(const QUrl &_url, const QVariant &addin)
     m_openUrlAddin = addin;
     if (url.path().isEmpty() && !url.fragment().isEmpty()) {
         m_docBrowser->scrollToAnchor(url.fragment());
-    } else if ((url.scheme() == "find" || url.scheme() == "pdoc" || url.scheme() == "list") &&
-               FileUtil::findExecute(LiteApi::getGotools(m_liteApp)).isEmpty()) {
+    } else if (url.scheme() == "find" || url.scheme() == "pdoc" || url.scheme() == "list") {
         openSdkDoc(url);
-    } else if (url.scheme() == "find") {
-        openUrlFind(url);
-    } else if (url.scheme() == "pdoc") {
-        openUrlPdoc(url);
-    } else if (url.scheme() == "list") {
-        openUrlList(url);
     } else if (url.scheme() == "file") {
         openUrlFile(url);
     } else {

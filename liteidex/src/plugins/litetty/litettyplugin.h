@@ -40,15 +40,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<LiteTtyPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.LiteTtyPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/LiteTty");
-        m_info->setVer("X19");
-        m_info->setName("LiteTty");
-        m_info->setAuthor("visualfc");
-        m_info->setInfo("LiteIDE tty Util");
-        //m_info->appendDepend("plugin/liteenv");
-    }
 };
 
 

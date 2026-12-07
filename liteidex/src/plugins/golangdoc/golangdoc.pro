@@ -17,15 +17,8 @@ include(../../3rdparty/qt_browser/qt_browser.pri)
 DEFINES += GOLANGDOC_LIBRARY
 
 SOURCES += golangdocplugin.cpp \
-    golangdoc.cpp \
-    golangdocoptionfactory.cpp \
-    golangdocoption.cpp
+    golangdoc.cpp
 
 HEADERS += golangdocplugin.h\
         golangdoc_global.h \
-    golangdoc.h \
-    golangdocoptionfactory.h \
-    golangdocoption.h
-
-FORMS += \
-    golangdocoption.ui
+    golangdoc.h

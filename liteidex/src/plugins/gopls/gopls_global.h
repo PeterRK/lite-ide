@@ -3,6 +3,8 @@
 
 #define GOPLS_USE_FEATURES "gopls/usefeatures"
 #define GOPLS_SHOW_DIAGNOSTICS "gopls/showdiagnostics"
+#define GOPLS_MOUSE_INFO "golangedit/mouseinfo"
+#define GOPLS_MOUSE_NAVIGATION "golangedit/mousenavigation"
 #define OPTION_GOPLS "option/gopls"
 
 #endif // GOPLS_GLOBAL_H

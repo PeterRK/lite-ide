@@ -57,15 +57,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<LiteFindPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.LiteFindPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/LiteFind");
-        m_info->setName("LiteFind");
-        m_info->setAuthor("visualfc");
-        m_info->setVer("X38.3");
-        m_info->setInfo("Core Find/Replace");
-        m_info->setMustLoad(true);
-    }
 };
 
 #endif // LITEFINDPLUGIN_H

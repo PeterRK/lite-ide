@@ -39,15 +39,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<ImageEditorPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.ImageEditorPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/ImageViewer");
-        m_info->setVer("X36.2");
-        m_info->setName("ImageEditor");
-        m_info->setAuthor("visualfc");
-        m_info->setInfo("Image Viewer Editor");
-        //m_info->appendDepend("plugin/liteenv");
-    }
 };
 
 

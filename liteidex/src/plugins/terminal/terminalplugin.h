@@ -39,16 +39,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<TerminalPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.TerminalPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/Terminal");
-        m_info->setVer("X38.3");
-        m_info->setName("Terminal");
-        m_info->setAuthor("visualfc");
-        m_info->setInfo("Terminal");
-        m_info->setMustLoad(true);
-        m_info->appendDepend("plugin/liteenv");
-    }
 };
 
 

@@ -201,7 +201,6 @@ public:
     IProjectFactory(QObject *parent = 0) : QObject(parent) {}
     virtual QStringList mimeTypes() const = 0;
     virtual IProject *open(const QString &fileName, const QString &mimeType) = 0;
-    virtual bool findTargetInfo(const QString &fileName, const QString &mimetype, QMap<QString,QString>& targetInfo) const = 0;
 };
 
 enum FILESYSTEM_CONTEXT_FLAG {
@@ -308,7 +307,6 @@ public:
     virtual IEditor *createEditor(const QString &fileName) = 0;
     virtual IProject *openProject(const QString &fileName) = 0;
     virtual IProject *openProjectScheme(const QString &fileName, const QString &scheme) = 0;
-    virtual bool findProjectTargetInfo(const QString &fileName, QMap<QString,QString>& targetInfo) const = 0;
     //virtual IApplication* openFolderEx(const QString &folder) = 0;
     virtual QStringList folderList() const = 0;
     virtual void setFolderList(const QStringList &folders) = 0;
@@ -732,7 +730,6 @@ public slots:
     virtual void call(const QByteArray &id, const QByteArray &args = QByteArray()) = 0;
 };
 
-class IPlugin;
 class IApplication : public IObject
 {
     Q_OBJECT
@@ -768,7 +765,6 @@ public:
     virtual QString ideName() const = 0;
     virtual QString ideCopyright() const = 0;
 
-    virtual QList<IPlugin*> pluginList() const = 0;
 
     virtual void loadSession(const QString &sessioin) = 0;
     virtual void saveSession(const QString &sessioin) = 0;
@@ -788,40 +784,6 @@ signals:
     void sessionListChanged();
 };
 
-class PluginInfo
-{
-public:
-    PluginInfo() : m_mustLoad(false)
-    {}
-    virtual ~PluginInfo() {}
-    QString author() const { return m_author; }
-    QString info() const { return m_info; }
-    QString id() const { return m_id; }
-    QString name() const { return m_name; }
-    QString ver() const { return m_ver; }
-    QStringList dependList() const { return m_dependList; }
-    QString filePath() const { return m_filePath; }
-    bool isMustLoad() const { return m_mustLoad; }
-    void setAuthor(const QString &author) { m_author = author; }
-    void setInfo(const QString &info) { m_info = info; }
-    void setId(const QString &id) { m_id = id.toLower(); }
-    void setName(const QString &name) { m_name = name; }
-    void setVer(const QString &ver) { m_ver = ver; }
-    void setFilePath(const QString &path) { m_filePath = path; }
-    void setDependList(const QStringList &dependList) { m_dependList = dependList; }
-    void appendDepend(const QString &depend) { m_dependList.append(depend); }
-    void setMustLoad(bool b) { m_mustLoad = b; }
-protected:
-    bool m_mustLoad;
-    QString m_author;
-    QString m_info;
-    QString m_id;
-    QString m_name;
-    QString m_filePath;
-    QString m_ver;
-    QStringList m_dependList;
-};
-
 class IPlugin : public IObject
 {
     Q_OBJECT
@@ -834,50 +796,11 @@ class IPluginFactory : public QObject
     Q_OBJECT
 public:
     virtual ~IPluginFactory() {}
-    virtual QString id() const = 0;
-    virtual PluginInfo *info() const = 0;    
-    virtual QStringList dependPluginList() const = 0;
-    virtual void setFilePath(const QString &path) = 0;
-    virtual QString filePath() const = 0;
     virtual IPlugin *createPlugin() = 0;
 };
 
-class IPluginFactoryImpl : public IPluginFactory
-{
-    Q_OBJECT
-public:
-    IPluginFactoryImpl() : m_info(new PluginInfo)
-    {
-    }
-    virtual ~IPluginFactoryImpl()
-    {
-        delete m_info;
-    }
-    virtual QString id() const
-    {
-        return m_info->id();
-    }
-    virtual PluginInfo *info() const
-    {
-        return m_info;
-    }
-    virtual QStringList dependPluginList() const{
-        return m_info->dependList();
-    }
-    virtual void setFilePath(const QString &path)
-    {
-        m_info->setFilePath(path);
-    }
-    virtual QString filePath() const
-    {
-        return m_info->filePath();
-    }
-protected:
-    PluginInfo *m_info;
-};
-
 template <typename T>
-class PluginFactoryT : public IPluginFactoryImpl
+class PluginFactoryT : public IPluginFactory
 {
 public:
     virtual IPlugin *createPlugin()
@@ -940,15 +863,6 @@ inline IWebKitBrowser *getWebKitBrowser(LiteApi::IApplication *app)
     return static_cast<IWebKitBrowser*>(app->extension()->findObject("LiteApp.IWebKitBrowser"));
 }
 
-inline QString getGotools(LiteApi::IApplication *app)
-{
-#ifdef Q_OS_WIN
-    return app->toolPath()+"/gotools.exe";
-#else
-    return app->toolPath()+"/gotools";
-#endif
-}
-
 inline QString findPackageByMimeType(LiteApi::IApplication *app, const QString mimeType)
 {
     return app->mimeTypeManager()->findPackageByMimeType(mimeType);
@@ -956,7 +870,7 @@ inline QString findPackageByMimeType(LiteApi::IApplication *app, const QString m
 
 } //namespace LiteApi
 
-Q_DECLARE_INTERFACE(LiteApi::IPluginFactory,"LiteApi.IPluginFactory.X37")
+Q_DECLARE_INTERFACE(LiteApi::IPluginFactory,"LiteIDE.ComponentFactory.1")
 
 
 #endif //LITEAPI_H

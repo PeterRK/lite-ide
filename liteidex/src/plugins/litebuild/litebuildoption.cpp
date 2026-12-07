@@ -45,6 +45,9 @@ LiteBuildOption::LiteBuildOption(LiteApi::IApplication *app,QObject *parent) :
 {
     ui->setupUi(m_widget);
     m_fileModel = new QFileSystemModel(this);
+    m_fileModel->setFilter(QDir::Files | QDir::NoDotAndDotDot);
+    m_fileModel->setNameFilters({QStringLiteral("*.xml")});
+    m_fileModel->setNameFilterDisables(false);
     QString path = m_liteApp->resourcePath()+"/litebuild";
     QModelIndex root = m_fileModel->setRootPath(path);
     ui->fileTreeView->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -77,14 +80,18 @@ QString LiteBuildOption::mimeType() const
 
 void LiteBuildOption::load()
 {
-    bool b = m_liteApp->settings()->value(LITEBUILD_ENVCHECK,true).toBool();
-    ui->goenvCheckBox->setChecked(b);
+    auto *settings = m_liteApp->settings();
+    ui->autoClear->setChecked(settings->value(LITEBUILD_OUTPUTAUTOCLEAR, true).toBool());
+    ui->wrap->setChecked(settings->value(LITEBUILD_OUTPUTLINEWRAP, false).toBool());
+    ui->autoScroll->setChecked(settings->value(LITEBUILD_OUTPUTAUTOPOSCURSOR, true).toBool());
 }
 
 void LiteBuildOption::save()
 {
-    bool b = ui->goenvCheckBox->isChecked();
-    m_liteApp->settings()->setValue(LITEBUILD_ENVCHECK,b);
+    auto *settings = m_liteApp->settings();
+    settings->setValue(LITEBUILD_OUTPUTAUTOCLEAR, ui->autoClear->isChecked());
+    settings->setValue(LITEBUILD_OUTPUTLINEWRAP, ui->wrap->isChecked());
+    settings->setValue(LITEBUILD_OUTPUTAUTOPOSCURSOR, ui->autoScroll->isChecked());
 }
 
 void LiteBuildOption::doubleClickedFile(QModelIndex index)
@@ -94,9 +101,6 @@ void LiteBuildOption::doubleClickedFile(QModelIndex index)
     }
     QFileInfo info = m_fileModel->fileInfo(index);
     if (!info.isFile()) {
-        return;
-    }
-    if (info.suffix() == "png") {
         return;
     }
     m_liteApp->fileManager()->openEditor(info.filePath());

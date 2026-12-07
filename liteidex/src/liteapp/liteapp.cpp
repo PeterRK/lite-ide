@@ -25,7 +25,7 @@
 #include "filemanager.h"
 #include "editormanager.h"
 #include "projectmanager.h"
-#include "pluginmanager.h"
+#include "environment/envmanager.h"
 #include "actionmanager.h"
 #include "mimetypemanager.h"
 #include "optionmanager.h"
@@ -36,7 +36,7 @@
 #include "liteappoptionfactory.h"
 #include "folderprojectfactory.h"
 #include "textbrowserhtmlwidget.h"
-#include "pluginsdialog.h"
+#include <QPluginLoader>
 #include "liteapp_global.h"
 #ifdef Q_OS_MAC
 #include "macsupport.h"
@@ -133,14 +133,12 @@ QString LiteApp::getStoragePath()
 IApplication* LiteApp::NewApplication(const QString &sessionName, IApplication *baseApp)
 {
     LiteApp *app = new LiteApp;
-    app->load(sessionName,baseApp);
+    if (!app->load(sessionName,baseApp)) {
+        // MainWindow owns the application and tears it down with its widgets.
+        delete app->mainWindow();
+        return nullptr;
+    }
     return app;
-}
-
-PluginManager *LiteApp::pluginManager()
-{
-    static PluginManager manager;
-    return &manager;
 }
 
 QList<IApplication *> LiteApp::appList()
@@ -178,15 +176,6 @@ LiteApp::LiteApp()
         m_settings = new QSettings(m_resourcePath+"/liteapp/config/liteide.ini", QSettings::IniFormat);
     } else {
         m_settings = new QSettings(QSettings::IniFormat,QSettings::UserScope,"liteide","liteide",this);
-    }
-
-    const QString useGopls = QStringLiteral("gopls/usefeatures");
-    const QString goToolDefaultsPath = m_resourcePath + "/liteapp/config/go-tools.ini";
-    if (!m_settings->contains(useGopls) && QFileInfo::exists(goToolDefaultsPath)) {
-        const QSettings defaults(goToolDefaultsPath, QSettings::IniFormat);
-        if (defaults.contains(useGopls)) {
-            m_settings->setValue(useGopls, defaults.value(useGopls).toBool());
-        }
     }
 
     QStringList searchPathList;
@@ -260,7 +249,6 @@ LiteApp::LiteApp()
     m_extension->addObject("LiteApi.IHtmlWidgetManager",m_htmlWidgetManager);
 
     //add actions
-    connect(m_projectManager,SIGNAL(currentProjectChanged(LiteApi::IProject*)),this,SLOT(currentProjectChanged(LiteApi::IProject*)));
     connect(m_editorManager,SIGNAL(currentEditorChanged(LiteApi::IEditor*)),m_projectManager,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(m_editorManager,SIGNAL(currentEditorChanged(LiteApi::IEditor*)),m_mainwindow,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(m_editorManager,SIGNAL(editorModifyChanged(LiteApi::IEditor*,bool)),m_mainwindow,SLOT(editorModifyChanged(LiteApi::IEditor*,bool)));
@@ -293,8 +281,7 @@ LiteApp::LiteApp()
 
     m_optionAct = new QAction(loadIcon("icon:images/options.png"),tr("Options"),this);
     m_optionAct->setMenuRole(QAction::PreferencesRole);
-    m_actionManager->setViewMenuSeparator("sep/option",true);
-    m_actionManager->insertViewMenuAction(m_optionAct,"sep/option");
+    m_actionManager->loadMenu(ID_MENU_TOOLS)->addAction(m_optionAct);
 
     connect(m_optionAct,SIGNAL(triggered()),m_optionManager,SLOT(exec()));
 
@@ -346,7 +333,7 @@ static QImage makeSplashImage(LiteApi::IApplication *app)
     return image;
 }
 
-void LiteApp::load(const QString &sessionName, IApplication *baseApp)
+bool LiteApp::load(const QString &sessionName, IApplication *baseApp)
 {
     bool bLoadSession = true;
     if (baseApp == 0) {
@@ -370,21 +357,13 @@ void LiteApp::load(const QString &sessionName, IApplication *baseApp)
         splash->show();
     }
 
-    if (bSplash) {
-        splash->showMessage("Scanning plugins...",Qt::AlignLeft|Qt::AlignBottom);
-    }
-
     qApp->processEvents();
-
     loadMimeType();
-    loadPlugins();
-
-    if (bSplash) {
-        splash->showMessage("Loading plugins...",Qt::AlignLeft|Qt::AlignBottom);
+    auto *environment = new EnvManager(this);
+    if (!environment->initWithApp(this) || !initComponents()) {
+        delete splash;
+        return false;
     }
-
-    qApp->processEvents();
-    initPlugins();
 
     if (bSplash) {
         splash->showMessage("Loading state...",Qt::AlignLeft|Qt::AlignBottom);
@@ -432,6 +411,7 @@ void LiteApp::load(const QString &sessionName, IApplication *baseApp)
     m_goProxy->call("version");
 	
     appendLog("LiteApp","Finished loading");
+    return true;
 }
 
 LiteApp::~LiteApp()
@@ -473,15 +453,6 @@ void LiteApp::cleanup()
     delete m_actionManager;
     delete m_extension;
     delete m_settings;
-}
-
-void LiteApp::aboutPlugins()
-{
-    PluginsDialog *dlg = new PluginsDialog(this,m_mainwindow);
-    foreach (LiteApi::IPluginFactory *factory, pluginManager()->factoryList()) {
-        dlg->appendInfo(factory->info());
-    }
-    dlg->exec();
 }
 
 void LiteApp::escape()
@@ -658,24 +629,6 @@ QString LiteApp::ideCopyright() const
     return s_info;
 }
 
-void LiteApp::setPluginPath(const QString &path)
-{
-    m_pluginPath = path;
-    appendLog("LiteApp","Set plugin path to "+path);
-}
-
-void LiteApp::setResourcePath(const QString &path)
-{
-    m_resourcePath = path;
-    appendLog("LiteApp","Set resource path to "+path);
-}
-
-
-QList<IPlugin*> LiteApp::pluginList() const
-{
-    return m_pluginList;
-}
-
 void LiteApp::appendLog(const QString &model, const QString &log, bool error)
 {
     QDateTime dt = QDateTime::currentDateTime();
@@ -699,13 +652,6 @@ void LiteApp::sendBroadcast(const QString &module, const QString &id, const QVar
     emit broadcast(module,id,param);
 }
 
-void LiteApp::loadPlugins()
-{
-    const QSettings goTools(m_resourcePath + "/liteapp/config/go-tools.ini", QSettings::IniFormat);
-    const bool coreGoTools = goTools.value("package/profile").toString() == QStringLiteral("core");
-    pluginManager()->loadPlugins(m_pluginPath, coreGoTools);
-}
-
 void LiteApp::loadMimeType()
 {
     QDir dir(m_resourcePath+"/liteapp/mimetype");
@@ -714,22 +660,38 @@ void LiteApp::loadMimeType()
     }
 }
 
-void LiteApp::initPlugins()
+bool LiteApp::initComponents()
 {
-    foreach (IPluginFactory *factory,pluginManager()->factoryList()) {
-        bool load = m_settings->value(QString("liteapp/%1_load").arg(factory->id()),true).toBool();
-        if (!load) {
+    QFile manifest(QStringLiteral(":/liteide/components.list"));
+    if (!manifest.open(QIODevice::ReadOnly) || manifest.size() == 0) {
+        qCritical() << "Cannot read LiteIDE component list:" << manifest.fileName();
+        return false;
+    }
+    const QDir directory(m_pluginPath);
+    while (!manifest.atEnd()) {
+        const QString name = QString::fromUtf8(manifest.readLine()).trimmed();
+        if (name.isEmpty()) {
             continue;
         }
-        LiteApi::IPlugin *plugin = factory->createPlugin();
-        if (plugin) {
-            bool ret = plugin->load(this);
-            if (ret) {
-                m_pluginList.append(plugin);
-            }
-            appendLog("LiteApp",QString("%1 %2").arg(ret?"Loaded":"ERROR while loading").arg(factory->id()),!ret);
+        QString library = name;
+#ifdef LITEIDE_COMPONENT_SUFFIX
+        library += QLatin1String(LITEIDE_COMPONENT_SUFFIX);
+#endif
+        QPluginLoader loader(directory.absoluteFilePath(library));
+        auto *factory = qobject_cast<IPluginFactory *>(loader.instance());
+        if (!factory) {
+            qCritical() << "Cannot load LiteIDE component" << name << loader.errorString();
+            return false;
         }
+        auto *component = factory->createPlugin();
+        if (!component || !component->load(this)) {
+            qCritical() << "Cannot initialize LiteIDE component" << name;
+            delete component;
+            return false;
+        }
+        m_pluginList.append(component);
     }
+    return !m_pluginList.isEmpty();
 }
 
 void LiteApp::createActions()
@@ -765,12 +727,8 @@ void LiteApp::createActions()
     m_closeAllAct = new QAction(tr("Close All Files"),m_mainwindow);
     actionContext->regAction(m_closeAllAct,"CloseAllFiles","");
 
-    m_openProjectAct = new QAction(loadIcon("icon:images/openproject.png"),tr("Open Project"),m_mainwindow);
 
-    m_saveProjectAct = new QAction(loadIcon("icon:images/saveproject.png"),tr("Save Project"),m_mainwindow);
 
-    m_closeProjectAct = new QAction(loadIcon("icon:images/closeproject.png"),tr("Close Project"),m_mainwindow);
-    actionContext->regAction(m_closeProjectAct,"CloseProject","");
 
     m_saveAct = new QAction(loadIcon("icon:images/save.png"),tr("Save File"),m_mainwindow);
     actionContext->regAction(m_saveAct,"SaveFile",QKeySequence::Save);
@@ -797,12 +755,6 @@ void LiteApp::createActions()
 #endif
     actionContext->regAction(m_aboutAct,"About","");
 
-    m_aboutPluginsAct = new QAction(tr("About Plugins"),m_mainwindow);
-#if defined(Q_OS_OSX)
-    m_aboutPluginsAct->setMenuRole(QAction::ApplicationSpecificRole);
-#endif
-    actionContext->regAction(m_aboutPluginsAct,"AboutPlugins","");
-
     connect(m_newAct,SIGNAL(triggered()),m_fileManager,SLOT(newFile()));
     connect(m_openFileAct,SIGNAL(triggered()),m_fileManager,SLOT(openFiles()));
     connect(m_openFolderAct,SIGNAL(triggered()),m_fileManager,SLOT(openFolder()));
@@ -812,15 +764,11 @@ void LiteApp::createActions()
     connect(m_closeWindow,SIGNAL(triggered()),this,SLOT(closeWindow()));
     connect(m_closeAct,SIGNAL(triggered()),m_editorManager,SLOT(closeEditor()));
     connect(m_closeAllAct,SIGNAL(triggered()),m_editorManager,SLOT(closeAllEditors()));
-    connect(m_openProjectAct,SIGNAL(triggered()),m_fileManager,SLOT(openProjects()));
-    connect(m_saveProjectAct,SIGNAL(triggered()),m_projectManager,SLOT(saveProject()));
-    connect(m_closeProjectAct,SIGNAL(triggered()),m_projectManager,SLOT(closeProject()));
     connect(m_saveAct,SIGNAL(triggered()),m_editorManager,SLOT(saveEditor()));
     connect(m_saveAsAct,SIGNAL(triggered()),m_editorManager,SLOT(saveEditorAs()));
     connect(m_saveAllAct,SIGNAL(triggered()),m_editorManager,SLOT(saveAllEditors()));
     connect(m_exitAct,SIGNAL(triggered()),this,SLOT(exit()));
     connect(m_aboutAct,SIGNAL(triggered()),m_mainwindow,SLOT(about()));
-    connect(m_aboutPluginsAct,SIGNAL(triggered()),this,SLOT(aboutPlugins()));
     connect(m_fullScreent,SIGNAL(toggled(bool)),m_mainwindow,SLOT(setFullScreen(bool)));
 }
 
@@ -833,23 +781,18 @@ void LiteApp::createMenus()
     m_fileMenu->addAction(m_newAct);
     m_fileMenu->addAction(m_openFileAct);
     m_fileMenu->addAction(m_openFolderAct);
-    m_fileMenu->addAction(m_openFolderNewWindowAct);
     m_fileMenu->addMenu(m_actionManager->loadMenu(ID_MENU_RECENT));
     m_fileMenu->addSeparator();
     m_fileMenu->addAction(m_saveAct);
     m_fileMenu->addAction(m_saveAsAct);
     m_fileMenu->addAction(m_saveAllAct);
     m_fileMenu->addSeparator();
-    m_fileMenu->addAction(m_newWindow);
-    m_fileMenu->addAction(m_closeWindow);
-    m_fileMenu->addSeparator();
-
     m_fileMenu->addAction(m_closeAct);
     m_fileMenu->addAction(m_closeAllAct);
     m_fileMenu->addAction(m_closeAllFolderAct);
-    //m_fileMenu->addAction(m_closeProjectAct);
-    //m_fileMenu->addAction(m_openProjectAct);
-    //m_fileMenu->addAction(m_saveProjectAct);
+    m_fileMenu->addSeparator();
+    auto *windows = m_fileMenu->addMenu(tr("Window"));
+    windows->addActions({m_newWindow, m_openFolderNewWindowAct, m_closeWindow});
     m_fileMenu->addSeparator();
     m_fileMenu->addAction(m_exitAct);
 
@@ -866,7 +809,6 @@ void LiteApp::createMenus()
     m_viewMenu->addSeparator();
 
     m_helpMenu->addAction(m_aboutAct);
-    m_helpMenu->addAction(m_aboutPluginsAct);
 }
 
 void LiteApp::createToolBars()
@@ -878,31 +820,6 @@ void LiteApp::createToolBars()
     m_stdToolBar->addAction(m_openFolderAct);
     m_stdToolBar->addAction(m_saveAct);
     m_stdToolBar->addAction(m_saveAllAct);
-    //m_stdToolBar->addSeparator();
-    //m_stdToolBar->addAction(m_openProjectAct);
-    //m_stdToolBar->addAction(m_saveProjectAct);
-    //m_stdToolBar->addAction(m_closeProjectAct);
-}
-
-void LiteApp::projectReloaded()
-{
-    LiteApi::IProject *project = (LiteApi::IProject*)sender();
-    if (project) {
-        //m_outputManager->setProjectInfo(project->filePath());
-    }
-}
-
-void LiteApp::currentProjectChanged(IProject *project)
-{
-    bool b = (project != 0);
-    m_saveProjectAct->setEnabled(b);
-    m_closeProjectAct->setEnabled(b);
-    if (project) {
-        //m_outputManager->setProjectInfo(project->filePath());
-        connect(project,SIGNAL(reloaded()),this,SLOT(projectReloaded()));
-    } else {
-        //m_outputManager->setProjectInfo("");
-    }
 }
 
 void LiteApp::currentEditorChanged(IEditor *editor)

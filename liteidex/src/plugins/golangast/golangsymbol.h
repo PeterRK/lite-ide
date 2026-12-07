@@ -26,7 +26,6 @@
 
 #include <quickopenapi/quickopenapi.h>
 #include <QPointer>
-#include <QProcess>
 
 class QStandardItemModel;
 class QSortFilterProxyModel;
@@ -49,10 +48,7 @@ public:
     virtual bool selected(const QString &text, const QModelIndex &index);
     virtual void cancel();
     bool gotoIndex(const QModelIndex &index, bool saveHistroy);
-public slots:
-    void finished(int code,QProcess::ExitStatus status);
 private:
-    void requestLegacySymbols();
     void documentSymbolsReady(int id, const QJsonArray &symbols, bool success);
     QPointer<LiteApi::IGoDocumentSymbols> m_documentSymbols;
     int m_documentSymbolsRequest = 0;
@@ -60,10 +56,7 @@ private:
     LiteApi::IApplication *m_liteApp;
     QStandardItemModel    *m_model;
     QSortFilterProxyModel *m_proxy;
-    QProcess              *m_process;
     Qt::CaseSensitivity    m_matchCase;
-    QByteArray             m_astviewSep;
-    bool                   m_importPath;
 };
 
 class GolangSymbolFactory : public LiteApi::IQuickOpenAdapter

@@ -92,18 +92,13 @@ QString GolangFmt::formatCommand(const QProcessEnvironment &env, const QString &
             }
             return goimports;
         }
-        const QString gotools = FileUtil::findExecute(LiteApi::getGotools(m_liteApp));
-        if (!gotools.isEmpty()) {
-            args << "gofmt" << "-fiximports" << "-d";
-            return gotools;
-        }
     }
 
     const QString gofmt = FileUtil::lookupGoSdkBin("gofmt", env);
     if (gofmt.isEmpty()) {
         m_liteApp->appendLog("gofmt", "Cannot find gofmt in the Go SDK or PATH", false);
     } else if (fixImports) {
-        m_liteApp->appendLog("gofmt", "Using gofmt because goimports and gotools are unavailable", false);
+        m_liteApp->appendLog("gofmt", "Using gofmt because goimports is unavailable", false);
     }
     return gofmt;
 }

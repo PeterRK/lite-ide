@@ -1073,7 +1073,7 @@ void EditorManager::moveToNewWindow()
     QString sessionName = "dir:"+QFileInfo(filePath).dir().dirName();
     IApplication *app = m_liteApp->newInstance(sessionName);
     QFileInfo info(filePath);
-    if (app->fileManager()->openEditor(filePath)) {
+    if (app && app->fileManager()->openEditor(filePath)) {
         this->closeEditor(ed);
         app->fileManager()->addFolderList(info.path());
     }

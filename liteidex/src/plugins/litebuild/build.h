@@ -39,7 +39,6 @@ public:
     virtual QString work() const;
     virtual QString lock() const;
     virtual QList<BuildAction*> actionList() const;
-    virtual QList<BuildLookup*> lookupList() const;
     virtual QList<BuildConfig*> configList() const;
     virtual QList<BuildCustom*> customList() const;
     virtual QList<BuildTarget*>  targetList() const;
@@ -56,7 +55,6 @@ public:
     void setWork(const QString &work);
     void setLock(const QString &lock);
     void appendAction(BuildAction *act);
-    void appendLookup(BuildLookup *lookup);
     void appendConfig(BuildConfig *config);
     void appendCustom(BuildCustom *custom);
     void appendDebug(BuildTarget *debug);
@@ -71,7 +69,6 @@ protected:
     QMap<QString,QMenu*> m_idMenuMap;
     QList<QAction*> m_actions;
     QList<BuildAction*> m_actionList;
-    QList<BuildLookup*> m_lookupList;
     QList<BuildConfig*> m_configList;
     QList<BuildCustom*> m_customList;
     QList<BuildTarget*> m_targetList;

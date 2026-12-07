@@ -54,14 +54,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<WelcomePlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.WelcomePlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/welcome");
-        m_info->setName("Welcome");
-        m_info->setAuthor("visualfc");
-        m_info->setVer("X32");
-        m_info->setInfo("Welcome");
-    }
 };
 
 #endif // WELCOMEPLUGIN_H

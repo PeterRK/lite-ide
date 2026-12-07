@@ -32,7 +32,6 @@ public:
     FolderProjectFactory(LiteApi::IApplication *app, QObject *parnet);
     virtual QStringList mimeTypes() const;
     virtual LiteApi::IProject *open(const QString &fileName, const QString &mimeType);
-    virtual bool findTargetInfo(const QString &fileName, const QString &mimetype,  QMap<QString,QString>& targetInfo) const;
 public:
     LiteApi::IApplication *m_liteApp;
     QStringList m_mimeTypes;

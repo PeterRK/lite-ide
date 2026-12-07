@@ -18,7 +18,7 @@
 ** These rights are included in the file LGPL_EXCEPTION.txt in this package.
 **
 **************************************************************************/
-// Module: gdbdebuggerplugin.cpp
+// Module: dlvdebuggerplugin.cpp
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "dlvdebuggerplugin.h"
@@ -60,9 +60,4 @@ bool DlvDebuggerPlugin::load(LiteApi::IApplication *app)
     manager->setCurrentDebugger(debug);
     app->optionManager()->addFactory(new DlvDebuggerOptionFactory(app,this));
     return true;
-}
-
-QStringList DlvDebuggerPlugin::dependPluginList() const
-{
-    return QStringList() << "plugin/litedebug";
 }

@@ -23,7 +23,6 @@
 
 #include "golangdocplugin.h"
 #include "golangdoc.h"
-#include "golangdocoptionfactory.h"
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -49,7 +48,6 @@ GolangDocPlugin::~GolangDocPlugin()
 bool GolangDocPlugin::load(LiteApi::IApplication *app)
 {
     m_golangDoc = new GolangDoc(app,this);
-    //app->optionManager()->addFactory(new GolangDocOptionFactory(app,this));
     return true;
 }
 

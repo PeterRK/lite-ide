@@ -42,16 +42,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<GolangAstPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.GolangAstPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/golangast");
-        m_info->setName("GolangAst");
-        m_info->setAuthor("visualfc");
-        m_info->setVer("X35");
-        m_info->setInfo("Golang Ast View");
-        m_info->appendDepend("plugin/quickopen");
-        m_info->appendDepend("plugin/liteenv");
-    }
 };
 
 #endif // GOLANGASTPLUGIN_H

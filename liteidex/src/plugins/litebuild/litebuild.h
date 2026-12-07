@@ -39,7 +39,6 @@ class ProcessEx;
 class TextOutput;
 class QLabel;
 class QCheckBox;
-class QStandardItemModel;
 
 struct BuildBarInfo;
 class LiteBuild : public LiteApi::ILiteBuild
@@ -62,15 +61,7 @@ public:
     QMap<QString,QString> buildEnvMap(LiteApi::IBuild *build, const QString &buildTag) const;
 public:
     QString envToValue(const QString &value,const QMap<QString,QString> &liteEnv,const QProcessEnvironment &env);
-    void setCurrentBuild(LiteApi::IBuild *build);
-    void updateBuildConfig(LiteApi::IBuild *);
-    void updateBuildConfigHelp(LiteApi::IBuild *build, const QString &buildRootPath, QStandardItemModel *liteideModel, QStandardItemModel *configModel, QStandardItemModel *customModel, QStandardItemModel *actionModel);
-    void loadProjectInfo(const QString &filePath);
     void loadEditorInfo(const QString &filePath);
-    void loadTargetInfo(LiteApi::IBuild *build);
-    LiteApi::IBuild *findProjectBuildByEditor(LiteApi::IEditor *editor);
-    LiteApi::IBuild *findProjectBuild(LiteApi::IProject *project);
-    void setDynamicBuild();
     void loadBuildPath(const QString &buildPath, const QString &buildName, const QString &buildInfo);
     void loadBuildType(const QString &mimeType);
     bool isLockBuildRoot() const;
@@ -79,11 +70,7 @@ public:
 signals:
     void buildPathChanged(const QString &buildPath);
 public slots:
-    void appLoaded();
-    void debugBefore();
     void currentEnvChanged(LiteApi::IEnv*);
-    void currentProjectChanged(LiteApi::IProject*);
-    void reloadProject();
     void editorCreated(LiteApi::IEditor *editor);
     void currentEditorChanged(LiteApi::IEditor*);
     void execBuildAction(LiteApi::IBuild*,LiteApi::BuildAction*);
@@ -104,11 +91,8 @@ public slots:
     void fmctxGoTool();
     void fmctxGofmt();
     void fmctxGodoc();
-    void applyOption(QString);
+    void applyOption(const QString &option);
     void lockBuildRoot(bool b);
-    void setOutputLineWrap(bool b);
-    void setOutputAutoClear(bool b);
-    void setOutputAutoPosCursor(bool b);
 private:
     enum class GoBuildCheck { TestFile, CurrentOrRootPackage, ModulePackages };
     struct PendingGoBuild {
@@ -147,17 +131,12 @@ protected:
     LiteApi::IApplication   *m_liteApp;
     BuildManager    *m_buildManager;
     LiteApi::IBuild *m_build;
-    LiteApi::IEnvManager *m_envManager;
     QToolBar    *m_buildToolBar;
     QMenu       *m_buildMenu;
     QMap<QString,BuildBarInfo*> m_buildBarInfoMap;
     QString m_workDir;
     ProcessEx *m_process;
     TextOutput *m_output;
-    QMenu      *m_outputMenu;
-    QAction    *m_outputLineWrapAct;
-    QAction    *m_outputAutoClearAct;
-    QAction    *m_outputAutoPosCursorAct;
     QAction     *m_configAct;
     QAction     *m_stopAct;
     QAction     *m_clearAct;
@@ -184,17 +163,13 @@ protected:
     QString     m_outputRegex;
     QString     m_buildMimeType;
     QString     m_buildRootPath;
-    QString     m_buildRootName;
     bool        m_bOutputAutoClear;
     bool        m_bLockBuildRoot;
-    bool        m_bDynamicBuild;
     bool        m_bProjectBuild;
     bool        m_bFirstRunOutput;
     QMap<QString,QString> m_liteAppInfo;
     QMap<QString,QString> m_editorInfo;
     QMap<QString,QString> m_buildInfo;
-    QMap<QString,QString> m_projectInfo;
-    QMap<QString,QString> m_targetInfo;
 };
 
 #endif // LITEBUILD_H

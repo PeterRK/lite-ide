@@ -1,8 +1,7 @@
 name: Build
 
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -13,24 +12,24 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            qt_version: '6.8.3'
+            qt_version: '6.10.2'
             qt_arch: linux_gcc_64
             qt_modules: qt5compat
           - os: macos-latest
-            qt_version: '6.8.3'
+            qt_version: '6.10.2'
             qt_arch: clang_64
             qt_modules: qt5compat
           - os: windows-latest
-            qt_version: '6.8.3'
+            qt_version: '6.10.2'
             qt_arch: win64_msvc2022_64
             qt_modules: qt5compat
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
           go-version: '1.21.x'
           cache: false
@@ -82,43 +81,45 @@ jobs:
             exit 1
           fi
 
-      - name: Set up MSVC 2022
+      - name: Set up MSVC (x64)
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8 # v4
+        with:
+          arch: x64
 
       - name: Configure (Linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          mkdir -p build-ci
-          cd build-ci
-          qmake ../liteidex CONFIG+=release
+          mkdir -p build/ci
+          cd build/ci
+          qmake ../../liteidex CONFIG+=release
 
       - name: Configure (macOS)
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          mkdir -p build-ci
-          cd build-ci
+          mkdir -p build/ci
+          cd build/ci
           qmake_args=(CONFIG+=release 'QMAKE_LIBS_OPENGL=-framework OpenGL')
           qmake_args+=('QMAKE_CXXFLAGS+=-include arm_acle.h')
-          qmake ../liteidex "${qmake_args[@]}"
+          qmake ../../liteidex "${qmake_args[@]}"
 
       - name: Configure (Windows)
         if: runner.os == 'Windows'
         shell: cmd
         run: |
-          if not exist build-ci mkdir build-ci
-          cd build-ci
-          qmake ..\liteidex CONFIG+=release CONFIG-=precompile_header
+          if not exist build\ci mkdir build\ci
+          cd build\ci
+          qmake -spec win32-msvc ..\..\liteidex CONFIG+=release CONFIG-=precompile_header
 
       - name: Compile (Unix)
         if: runner.os != 'Windows'
         shell: bash
-        run: make -C build-ci -j2
+        run: make -C build/ci -j2
 
       - name: Compile (Windows)
         if: runner.os == 'Windows'
         shell: cmd
-        working-directory: build-ci
+        working-directory: build/ci
         run: nmake

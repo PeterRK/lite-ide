@@ -100,7 +100,6 @@ void QuickOpenAction::updateModel()
 
     LiteApi::IActionManager *manager = m_liteApp->actionManager();
     // ("menu/build", "menu/debug", "menu/edit", "menu/file", "menu/find", "menu/help", "menu/recent", "menu/view")
-    // ("App", "Build", "Find", "Editor", "Document", "Debug", "JsonEdit", "GoPkg", "GolangEdit", "GoFmt", "Bookmarks")
     foreach (QString idMenu, manager->menuList()) {
         if (idMenu == "menu/recent") {
             continue;
@@ -110,7 +109,7 @@ void QuickOpenAction::updateModel()
             continue;
         }
         QAction *menuAct = menu->menuAction();
-        if (!menuAct) {
+        if (!menuAct || !menuAct->isVisible()) {
             continue;
         }
         QMenu *realMenu = menuAct->menu();
@@ -120,13 +119,13 @@ void QuickOpenAction::updateModel()
         QList<QAction*> actionList;
         QString menuName = makeMenuName(idMenu);
         foreach (QAction *act, realMenu->actions()) {
-            if (act->isSeparator()) {
+            if (!act->isVisible() || act->isSeparator()) {
                 continue;
             }
             QMenu *childMenu = act->menu();
             if (childMenu) {
                 foreach (QAction *act, childMenu->actions()) {
-                    if (act->isSeparator()) {
+                    if (!act->isVisible() || act->isSeparator()) {
                         continue;
                     }
                     if (act->menu() != 0) {

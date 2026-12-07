@@ -67,9 +67,6 @@ bool GolangFmtPlugin::load(LiteApi::IApplication *app)
     return true;
 }
 
-QStringList GolangFmtPlugin::dependPluginList() const{
-    return QStringList() << "plugin/liteenv";
-}
 
 void GolangFmtPlugin::editorCreated(LiteApi::IEditor *editor)
 {
@@ -79,12 +76,20 @@ void GolangFmtPlugin::editorCreated(LiteApi::IEditor *editor)
     if (editor->mimeType() != "text/x-gosrc") {
         return;
     }
-    for (auto *menu : {LiteApi::getEditMenu(editor), LiteApi::getContextMenu(editor)}) {
-        if (menu) {
-            menu->addSeparator();
-            auto *format = menu->addMenu(QCoreApplication::translate("OptionsBrowser", "Formatting"));
-            format->addActions({m_gofmtAct, m_goimportsAct});
+    if (auto *menu = LiteApi::getEditMenu(editor)) {
+        QAction *firstSubmenu = nullptr;
+        for (auto *action : menu->actions()) {
+            if (action->menu()) {
+                firstSubmenu = action;
+                break;
+            }
         }
+        menu->insertActions(firstSubmenu, {m_gofmtAct, m_goimportsAct});
+        menu->insertSeparator(firstSubmenu);
+    }
+    if (auto *menu = LiteApi::getContextMenu(editor)) {
+        menu->addSeparator();
+        menu->addAction(m_gofmtAct);
     }
     LiteApi::ILiteEditor *ed = LiteApi::getLiteEditor(editor);
     if (ed) {

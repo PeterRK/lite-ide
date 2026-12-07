@@ -141,7 +141,6 @@ public slots:
 #endif
     void updateTip(const QString &func,const QString &kind,const QString &info);
     void exportPdf();
-    void exportHtml();
     void filePrint();
     void filePrintPreview();
     void printPreview(QPrinter *printer);
@@ -156,9 +155,6 @@ public slots:
     void comment();
     void blockComment();
     void autoIndent();
-    void toggledTabToSpaces(bool b);
-    void toggledVisualizeWhitespace(bool b);
-    void toggledLineWrapMode(bool b);
     void triggeredLineEnding(QAction *action);
     void broadcast(const QString &module, const QString &id, const QVariant &param);
 public:
@@ -185,10 +181,6 @@ protected:
     QAction *m_copyAct;
     QAction *m_pasteAct;
     QAction *m_selectAllAct;
-    QAction *m_exportHtmlAct;
-    QAction *m_exportPdfAct;
-    QAction *m_filePrintAct;
-    QAction *m_filePrintPreviewAct;
 #ifdef LITEEDITOR_FIND
     QComboBox *m_findComboBox;
 #endif
@@ -225,11 +217,8 @@ protected:
     QAction *m_commentAct;
     QAction *m_blockCommentAct;
     QAction *m_autoIndentAct;
-    QAction *m_mimeLineWrapAct;
-    QAction *m_mimeTabToSpacesAct;
     QAction *m_lineEndingWindowAct;
     QAction *m_lineEndingUnixAct;
-    QAction *m_visualizeWhitespaceAct;
     QAction *m_moveLineUpAction;
     QAction *m_moveLineDownAction;
     QAction *m_copyLineUpAction;

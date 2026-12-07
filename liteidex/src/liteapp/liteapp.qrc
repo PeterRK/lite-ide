@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="liteide/components.list">../plugins/components.list</file>
         <file>images/closefile.png</file>
         <file>images/closeproject.png</file>
         <file>images/new.png</file>

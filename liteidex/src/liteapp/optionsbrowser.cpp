@@ -33,6 +33,7 @@
 #include <QScopedValueRollback>
 #include <QScrollArea>
 #include <QSpinBox>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QHeaderView>
 #include <QStyle>
@@ -103,14 +104,34 @@ void OptionsBrowser::addPage(Category category, const QString &title, const QStr
     QList<LiteApi::IOption *> owners;
     auto *content = new QWidget;
     auto *layout = new QVBoxLayout(content);
-    layout->setContentsMargins(0, 0, 0, 0);
+    const bool combined = sections.size() > 1;
+    if (!combined) {
+        layout->setContentsMargins(0, 0, 0, 0);
+    }
+    QToolButton *advanced = nullptr;
     for (const auto &section : sections) {
         if (!section.widget) {
             continue;
         }
+        if (combined && section.widget == section.owner->widget() && section.widget->layout()) {
+            section.widget->layout()->setContentsMargins(0, 0, 0, 0);
+        }
+        if (section.advanced && !advanced) {
+            advanced = new QToolButton(content);
+            advanced->setText(tr("Advanced settings"));
+            advanced->setCheckable(true);
+            advanced->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            advanced->setArrowType(Qt::RightArrow);
+            layout->addWidget(advanced, 0, Qt::AlignLeading);
+            connect(advanced, &QToolButton::toggled, advanced, [advanced](bool open) {
+                advanced->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
+            });
+        }
         layout->addWidget(section.widget);
-        // Former tab pages stay explicitly hidden when moved out of their stack.
-        section.widget->show();
+        section.widget->setVisible(!section.advanced);
+        if (section.advanced) {
+            connect(advanced, &QToolButton::toggled, section.widget, &QWidget::setVisible);
+        }
         if (!owners.contains(section.owner)) {
             owners.append(section.owner);
         }
@@ -119,7 +140,7 @@ void OptionsBrowser::addPage(Category category, const QString &title, const QStr
         delete content;
         return;
     }
-    if (layout->count() > 1) {
+    if (combined) {
         layout->addStretch();
     }
     auto *parent = m_categories.value(category);
@@ -154,6 +175,8 @@ void OptionsBrowser::createPages()
     }
     auto *app = options.take("option/liteapp");
     auto *editor = options.take("option/liteeditor");
+    auto *format = options.take("option/golangfmt");
+    auto *build = options.take("option/litebuild");
     auto *output = options.take("option/liteoutput");
     auto *terminal = options.take("option/terminal");
     const auto section = [](LiteApi::IOption *owner, const char *name, const QString &title = {}) {
@@ -166,6 +189,11 @@ void OptionsBrowser::createPages()
     const auto whole = [&](const QString &id) {
         auto *owner = options.take(id);
         return Section{owner, owner ? owner->widget() : nullptr};
+    };
+
+    const auto advanced = [](Section section) {
+        section.advanced = true;
+        return section;
     };
 
     auto theme = section(app, "themeGroup");
@@ -187,28 +215,31 @@ void OptionsBrowser::createPages()
 
     addPage(General, tr("Startup and Session"), "option/liteapp", {
         section(app, "interfaceGroup"), section(app, "startupGroup"), section(app, "sessionGroup"),
-        section(app, "recentFilesGroup"), section(app, "storageGroup"), section(output, "outputDisplayGroup", tr("Output"))});
+        advanced(section(app, "recentFilesGroup")), advanced(section(app, "storageGroup"))});
     addPage(General, tr("Keyboard Shortcuts"), "general/keyboard", {section(app, "keyboardPage")});
     addPage(Appearance, tr("Theme and Layout"), "appearance/theme", {
-        theme, colors, follow, section(app, "iconGroup"), section(app, "iconSizeGroup")});
+        theme, colors, follow, section(app, "iconSizeGroup"), advanced(section(app, "iconGroup"))});
     addPage(Appearance, tr("Fonts"), "appearance/editor", {
         section(editor, "editorFontGroup", tr("Editor")), section(output, "outputFontGroup", tr("Output")),
         section(terminal, "terminalFontGroup", tr("Terminal"))});
     m_pages.insert("appearance/layout", m_pages.value("appearance/theme"));
 
     addPage(Editing, tr("Editing and Saving"), "option/liteeditor", {
-        section(editor, "behaviorGroup"), section(app, "autoSaveGroup"), section(app, "fileChangesGroup"),
-        section(editor, "loadFileGroup"), whole("option/golangfmt")});
+        section(format, "formatGroup"), section(app, "autoSaveGroup"), section(editor, "behaviorGroup"),
+        section(app, "fileChangesGroup"), whole("option/golangedit"), advanced(section(editor, "loadFileGroup")),
+        advanced(section(format, "syncGroup"))});
     addPage(Editing, tr("Display and Navigation"), "editor/navigation", {
         section(editor, "displayGroup"), section(app, "tabControlsGroup"), section(app, "tabLimitGroup"),
-        section(app, "navigationGroup"), whole("option/quickopen"), whole("option/golangast")});
+        section(app, "navigationGroup"), advanced(whole("option/quickopen")), advanced(whole("option/golangast"))});
     addPage(Editing, tr("Code Assistance"), "editor/assistance", {
-        section(editor, "completionGroup"), whole("option/gopls"), whole("option/golangedit")});
+        whole("option/gopls"), advanced(section(editor, "completionGroup"))});
     addPage(Editing, tr("File Types"), "editor/filetypes", {section(editor, "fileTypesPage")});
     addPage(Environment, QStringLiteral("Go"), "option/liteenv", {whole("option/liteenv")});
     addPage(Environment, QStringLiteral("LiteIDE"), "option/ideenvironment", {whole("option/ideenvironment")});
-    addPage(Build, tr("Build"), "option/litebuild", {whole("option/litebuild")});
-    addPage(Build, tr("Debug"), "option/litedebug", {whole("option/litedebug"), whole("option/dlvdebugger")});
+    addPage(Build, tr("Build and Output"), "option/litebuild", {
+        section(build, "buildOutputGroup"), section(output, "outputDisplayGroup", tr("Output")),
+        advanced(section(build, "commandFilesGroup"))});
+    addPage(Build, tr("Debug"), "option/litedebug", {whole("option/litedebug"), advanced(whole("option/dlvdebugger"))});
     for (auto *option : options) {
         addPage(Other, option->name(), option->mimeType(), {{option, option->widget()}});
     }

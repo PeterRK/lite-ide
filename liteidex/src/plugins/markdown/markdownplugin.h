@@ -44,15 +44,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<MarkdownPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.MarkdownPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/Markdown");
-        m_info->setVer("X36.3");
-        m_info->setName("Markdown");
-        m_info->setAuthor("visualfc");
-        m_info->setInfo("Markdown Editor Support");
-        m_info->appendDepend("plugin/liteeditor");
-    }
 };
 
 

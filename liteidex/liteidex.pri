@@ -19,6 +19,8 @@ isEmpty(IDE_LIBRARY_BASENAME) {
 }
 
 !equals(QT_MAJOR_VERSION, 6): error("LiteIDE requires Qt 6. Use qmake6 or qmake from a Qt 6 SDK.")
+win32:!win32-msvc*: error("The Windows build requires the MSVC Qt 6 kit.")
+macx: QMAKE_APPLE_DEVICE_ARCHS = arm64
 QT += widgets printsupport core5compat
 
 DEFINES += LITEAPP_LIBRARY
@@ -34,7 +36,7 @@ PLUGINPREFIX = $$PREFIX/lib/liteide/plugins
 
 IDE_APP_TARGET   = liteide
 IDE_SOURCE_TREE = $$PWD
-IDE_BUILD_TREE = $$IDE_SOURCE_TREE/liteide
+IDE_BUILD_TREE = $$clean_path($$IDE_SOURCE_TREE/../build/ide)
 
 IDE_APP_PATH = $$IDE_BUILD_TREE/bin
 

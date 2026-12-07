@@ -34,7 +34,6 @@ class DlvDebuggerPlugin : public LiteApi::IPlugin
 public:
     DlvDebuggerPlugin();
     virtual bool load(LiteApi::IApplication *app);
-    virtual QStringList dependPluginList() const;
 };
 
 class PluginFactory : public LiteApi::PluginFactoryT<DlvDebuggerPlugin>
@@ -42,16 +41,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<DlvDebuggerPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.DlvDebuggerPlugin")
-public:
-    PluginFactory()
-    {
-        m_info->setId("plugin/DlvDebugger");
-        m_info->setName("DlvDebugger");
-        m_info->setAuthor("visualfc");
-        m_info->setVer("X38.2");
-        m_info->setInfo("Core Delve Debugger");
-        m_info->setMustLoad(true);
-    }
 };
 
 #endif // DLVDEBUGGERPLUGIN_H

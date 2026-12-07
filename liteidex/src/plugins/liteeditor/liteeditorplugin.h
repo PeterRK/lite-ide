@@ -48,15 +48,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<LiteEditorPlugin>
     Q_OBJECT    
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.LiteEditorPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/liteeditor");
-        m_info->setName("LiteEditor");
-        m_info->setAuthor("visualfc");
-        m_info->setVer("X38.1");
-        m_info->setInfo("Core Editor");
-        m_info->setMustLoad(true);
-    }
 };
 
 #endif // LITEEDITORPLUGIN_H

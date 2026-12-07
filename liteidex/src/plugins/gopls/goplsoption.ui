@@ -13,6 +13,14 @@
        </widget>
       </item>
       <item>
+       <widget class="QCheckBox" name="enableMouseInfoCheckBox">
+        <property name="text"><string>Show symbol information on hover</string></property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="enableMouseNavigationCheckBox"/>
+      </item>
+      <item>
        <widget class="QCheckBox" name="diagnosticsCheckBox">
         <property name="text"><string>Show diagnostics from gopls</string></property>
        </widget>
@@ -31,7 +39,6 @@
      </layout>
     </widget>
    </item>
-   <item><spacer name="verticalSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>40</height></size></property></spacer></item>
   </layout>
  </widget>
  <resources/>

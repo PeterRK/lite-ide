@@ -15,14 +15,17 @@
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_2">
    <item>
-    <widget class="QCheckBox" name="goenvCheckBox">
-     <property name="text">
-      <string>Recheck Go installation when changing environments</string>
-     </property>
+    <widget class="QGroupBox" name="buildOutputGroup">
+     <property name="title"><string>Build Output</string></property>
+     <layout class="QVBoxLayout" name="outputLayout">
+      <item><widget class="QCheckBox" name="autoClear"><property name="text"><string>Clear output before each build</string></property></widget></item>
+      <item><widget class="QCheckBox" name="wrap"><property name="text"><string>Wrap long lines</string></property></widget></item>
+      <item><widget class="QCheckBox" name="autoScroll"><property name="text"><string>Scroll to new output</string></property></widget></item>
+     </layout>
     </widget>
    </item>
    <item>
-    <widget class="QGroupBox" name="groupBox">
+    <widget class="QGroupBox" name="commandFilesGroup">
      <property name="title">
       <string>Build command configuration files [*]</string>
      </property>

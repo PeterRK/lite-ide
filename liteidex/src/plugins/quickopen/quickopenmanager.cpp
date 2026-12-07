@@ -31,6 +31,7 @@
 #include "quickopenhelp.h"
 #include "quickopenfilesystem.h"
 #include "liteapi/liteids.h"
+#include <QMenu>
 #include <QTreeView>
 #include <QDebug>
 
@@ -85,8 +86,6 @@ bool QuickOpenManager::initWithApp(IApplication *app)
     m_quickOpenActionAct = new QAction(tr("Quick Open Command"),this);
     m_quickOpenHelpAct = new QAction(tr("Show All Quick Open Actions"),this);
 
-    m_liteApp->actionManager()->setViewMenuSeparator("sep/quickopen",true);
-
     LiteApi::IActionContext *context = m_liteApp->actionManager()->getActionContext(m_liteApp,"App");
     context->regAction(m_quickOpenAct,"QuickOpen","CTRL+P");
     context->regAction(m_quickOpenEditAct,"QuickOpenEditor","CTRL+ALT+P");
@@ -95,11 +94,15 @@ bool QuickOpenManager::initWithApp(IApplication *app)
     context->regAction(m_quickOpenHelpAct,"QuickOpenHelp","");
     m_liteApp->mainWindow()->addAction(m_quickOpenHelpAct);
 
-    m_liteApp->actionManager()->insertMenuActions(ID_MENU_TOOLS,"sep/quickopen",true, QList<QAction*>()
-                                                  << m_quickOpenAct
-                                                  << m_quickOpenActionAct
-                                                  << m_quickOpenEditAct
-                                                  << m_quickOpenSymbolAct);
+    auto *menus = m_liteApp->actionManager();
+    auto *file = menus->loadMenu(ID_MENU_FILE);
+    file->insertAction(menus->loadMenu(ID_MENU_RECENT)->menuAction(), m_quickOpenAct);
+    menus->insertViewMenuAction(m_quickOpenEditAct, "sep/nav");
+    auto *find = menus->loadMenu(ID_MENU_FIND);
+    find->addSeparator();
+    find->addAction(m_quickOpenSymbolAct);
+    auto *tools = menus->loadMenu(ID_MENU_TOOLS);
+    tools->insertAction(tools->actions().value(0), m_quickOpenActionAct);
 
     connect(m_quickOpenAct,SIGNAL(triggered(bool)),this,SLOT(quickOpen()));
     connect(m_quickOpenEditAct,SIGNAL(triggered(bool)),this,SLOT(quickOpenEditor()));

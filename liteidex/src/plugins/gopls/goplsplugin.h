@@ -25,7 +25,6 @@ public:
     GoplsPlugin();
     ~GoplsPlugin();
     virtual bool load(LiteApi::IApplication *app);
-    virtual QStringList dependPluginList() const;
     bool documentSymbolsAvailable() const override;
     int requestDocumentSymbols(LiteApi::IEditor *editor) override;
     bool canRetryStart() const;
@@ -74,7 +73,6 @@ private:
     QString workspaceRoot() const;
     QString workspaceKey() const;
     bool isDependencySource(LiteApi::IEditor *editor) const;
-    void setLegacyCompletionEnabled(bool enabled);
     bool isGoEditor(LiteApi::IEditor *editor) const;
     QString documentUri(LiteApi::IEditor *editor) const;
     void openDocument(LiteApi::IEditor *editor);
@@ -100,7 +98,7 @@ private:
     void addEditorActions(LiteApi::IEditor *editor);
     void requestSignatureHelp(LiteApi::IEditor *editor);
     void requestHover(LiteApi::IEditor *editor, const QTextCursor &cursor,
-                      const QPoint &position);
+                      const QPoint &position, const QString &location = {});
     QString markupText(const QJsonValue &value) const;
     void applyWorkspaceEdit(const QJsonObject &workspaceEdit);
     void applyTextEdits(const QString &uri, QJsonArray edits);
@@ -123,13 +121,16 @@ private:
     QHash<int,QPoint> m_navigationPositions;
     QHash<int,int> m_navigationStarts;
     QHash<int,int> m_navigationEnds;
-    QHash<LiteApi::IEditor*,QString> m_navigationHoverText;
+    QPointer<QObject> m_clickViewport;
+    QPoint m_clickPosition;
     GoplsSearchResults *m_searchResults;
+    QAction *m_hoverAction = nullptr;
     QAction *m_definitionAction;
     QAction *m_referencesAction;
     QAction *m_implementationAction;
     QHash<int,LiteApi::IEditor*> m_hintEditors;
-    QHash<int,QPoint> m_hintPositions;
+    struct HintDisplay { QPoint position; QString location; };
+    QHash<int,HintDisplay> m_hintPositions;
     QHash<LiteApi::IEditor*,int> m_pendingHovers;
     QHash<QObject*,LiteApi::IEditor*> m_hoverViewports;
     QAction *m_renameAction;
@@ -142,7 +143,6 @@ private:
     bool m_loggedProgram;
     bool m_useFeatures;
     bool m_showDiagnostics;
-    bool m_coreGoTools = false;
     bool m_startFailed = false;
     bool m_environmentReady = false;
     QProcess *m_workspaceEnvironmentQuery = nullptr;
@@ -164,16 +164,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<GoplsPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.GoplsPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/gopls");
-        m_info->setName("Gopls");
-        m_info->setAuthor("visualfc");
-        m_info->setVer("X38.5");
-        m_info->setInfo("Go language server support");
-        m_info->appendDepend("plugin/liteenv");
-        m_info->appendDepend("plugin/litefind");
-    }
 };
 
 #endif // GOPLSPLUGIN_H

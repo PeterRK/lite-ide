@@ -7,6 +7,8 @@ include (../../liteidex.pri)
 include (../rpath.pri)
 include (../api/liteapi/liteapi.pri)
 include (../utils/fileutil/fileutil.pri)
+include (../utils/processex/processex.pri)
+include (../api/liteenvapi/liteenvapi.pri)
 include (../utils/mimetype/mimetype.pri)
 include (../utils/textoutput/textoutput.pri)
 include (../utils/extension/extension.pri)
@@ -50,16 +52,28 @@ INCLUDEPATH += $$IDE_SOURCE_TREE/src/api
 INCLUDEPATH += $$IDE_SOURCE_TREE/src/utils
 INCLUDEPATH += $$IDE_SOURCE_TREE/src/3rdparty
 
+componentName = $$qtLibraryName(component)
+equals(componentName, componentd): DEFINES += LITEIDE_COMPONENT_SUFFIX=\\\"d\\\"
+equals(componentName, component_debug): DEFINES += LITEIDE_COMPONENT_SUFFIX=\\\"_debug\\\"
+
+SOURCES += environment/environmentsettings.cpp \
+    environment/envmanager.cpp \
+    environment/liteenvoption.cpp \
+    environment/liteenvoptionfactory.cpp
+HEADERS += environment/environmentsettings.h \
+    environment/envmanager.h \
+    environment/liteenvoption.h \
+    environment/liteenvoptionfactory.h
+FORMS += environment/liteenvoption.ui
+
 SOURCES += main.cpp\
         mainwindow.cpp \
     liteapp.cpp \
     filemanager.cpp \
     editormanager.cpp \
     projectmanager.cpp \
-    pluginmanager.cpp \
     actionmanager.cpp \
     aboutdialog.cpp \
-    pluginsdialog.cpp \
     mimetypemanager.cpp \
     optionmanager.cpp \
     newfiledialog.cpp \
@@ -89,10 +103,8 @@ HEADERS  += mainwindow.h \
     filemanager.h \
     editormanager.h \
     projectmanager.h \
-    pluginmanager.h \
     actionmanager.h \
     aboutdialog.h \
-    pluginsdialog.h \
     mimetypemanager.h \
     optionmanager.h \
     newfiledialog.h \
@@ -120,7 +132,6 @@ HEADERS  += mainwindow.h \
 
 FORMS += \
     aboutdialog.ui \
-    pluginsdialog.ui \
     newfiledialog.ui \
     optionswidget.ui \
     liteappoption.ui \

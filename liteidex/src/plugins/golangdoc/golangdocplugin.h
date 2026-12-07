@@ -47,16 +47,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<GolangDocPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.GolangDocPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/golangdoc");
-        m_info->setName("GolangDoc");
-        m_info->setAuthor("visualfc");
-        m_info->setVer("X36.1");
-        m_info->setInfo("Golang Documents Browser");
-        m_info->appendDepend("plugin/liteenv");
-        m_info->appendDepend("plugin/liteeditor");
-    }
 };
 
 #endif // GOLANGDOCPLUGIN_H

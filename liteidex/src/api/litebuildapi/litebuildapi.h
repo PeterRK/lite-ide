@@ -154,33 +154,6 @@ protected:
     bool    m_hidden;
 };
 
-class BuildLookup
-{
-public:
-    BuildLookup() : m_top(1)
-    {
-    }
-    void setMimeType(const QString &type) {m_type=type;}
-    void setFile(const QString &file) {m_file=file;}
-    void setTop(const QString &top) {
-        if (top.isEmpty()) {
-            return;
-        }
-        bool ok = false;
-        int value = top.toInt(&ok);
-        if (ok) {
-            m_top=value;
-        }
-    }
-    QString mimeType() const {return m_type;}
-    QString file() const {return m_file;}
-    int top() const {return m_top;}
-protected:
-    QString m_type;
-    QString m_file;
-    int     m_top;
-};
-
 class BuildConfig
 {
 public:
@@ -278,7 +251,6 @@ public:
     virtual QString work() const = 0;
     virtual QString lock() const = 0;
     virtual QList<BuildAction*> actionList() const = 0;
-    virtual QList<BuildLookup*> lookupList() const = 0;
     virtual QList<BuildConfig*> configList() const = 0;
     virtual QList<BuildCustom*> customList() const = 0;
     virtual QList<BuildTarget*>  targetList() const = 0;

@@ -59,37 +59,12 @@ public:
     virtual void reloadCurrentEnv() = 0;
 signals:
     void currentEnvChanged(LiteApi::IEnv*);
-};
-
-class IGoEnvManger: public IManager
-{
-    Q_OBJECT
-public:
-    IGoEnvManger(QObject *parent = 0) : IManager(parent) {}
-    virtual QString gocmd() const = 0;
-    virtual QString gotools() const = 0;
-    virtual QString GOROOT() const = 0;
-    virtual QStringList GOPATH() const = 0;
-    virtual QProcessEnvironment environment() const = 0;
-    virtual QProcessEnvironment customEnvironment(const QString &buildFilePath, QString *pCustomBuildPath = 0) const = 0;
-    virtual QStringList customGOPATH(const QString &buildPath, QString *pCustomBuildPath = 0) const = 0;
-    virtual QString findRealCustomBuildPath(const QString &buildPath) const = 0;
-    virtual bool hasCustomGOPATH(const QString &buildPath) const = 0;
-    virtual void updateGoEnv() = 0;
-    virtual void updateCustomGOPATH(const QString &buildPath) = 0;
-signals:
-    void globalGOPATHChanged();
-    void customGOPATHChanged(const QString &buildPath);
+    void projectEnvironmentChanged();
 };
 
 inline IEnvManager *getEnvManager(LiteApi::IApplication* app)
 {
     return LiteApi::findExtensionObject<IEnvManager*>(app,"LiteApi.IEnvManager");
-}
-
-inline IGoEnvManger *getGoEnvManager(LiteApi::IApplication *app)
-{
-    return LiteApi::findExtensionObject<IGoEnvManger*>(app,"LiteApi.IGoEnvManger");
 }
 
 inline QProcessEnvironment getCurrentEnvironment(LiteApi::IApplication *app)
@@ -247,63 +222,13 @@ inline QStringList normalizedGoPaths(const QStringList &input)
     return paths;
 }
 
-inline QMap<QString, QString> legacyGoOverrides(IApplication *app, const QProcessEnvironment &env)
-{
-    auto *settings = app->settings();
-    struct Override {
-        const char *name;
-        const char *enabledKey;
-        const char *valueKey;
-    };
-    static const Override moduleSettings[] = {
-        {"GO111MODULE", "liteide/use111gomodule", "liteide/go111module"},
-        {"GOPROXY", "liteide/usegoproxy", "liteide/goproxy"},
-        {"GOPRIVATE", "liteide/usegoprivate", "liteide/goprivate"},
-        {"GONOPROXY", "liteide/usegonoproxy", "liteide/gonoproxy"},
-        {"GONOSUMDB", "liteide/usegonosumdb", "liteide/gonosumdb"},
-    };
-    QMap<QString, QString> overrides;
-    for (const auto &item : moduleSettings) {
-        if (settings->value(item.enabledKey, false).toBool()) {
-            overrides.insert(item.name, settings->value(item.valueKey).toString());
-        }
-    }
-    QStringList paths;
-    if (settings->contains("liteide/gopathOverride")) {
-        paths = normalizedGoPaths(settings->value("liteide/gopathOverride").toStringList());
-    } else if (settings->value("liteide/uselitegopath", true).toBool()) {
-        paths = normalizedGoPaths(settings->value("liteide/gopath").toStringList());
-        if (!paths.isEmpty() && settings->value("liteide/usesysgopath", true).toBool()) {
-            paths = normalizedGoPaths(env.value("GOPATH").split(QDir::listSeparator()) + paths);
-        }
-    }
-    if (!paths.isEmpty()) {
-        overrides.insert("GOPATH", paths.join(QDir::listSeparator()));
-    }
-    return overrides;
-}
-
-inline QStringList projectGopathOverride(IApplication *app, const QString &key, const QProcessEnvironment &env)
+inline QStringList projectGopathOverride(IApplication *app, const QString &key)
 {
     auto *settings = app->settings();
     if (!settings->value(key + "#use_custom_gopath", false).toBool()) {
         return {};
     }
-    if (settings->contains(key + "#gopathOverride")) {
-        return normalizedGoPaths(settings->value(key + "#gopathOverride").toStringList());
-    }
-
-    QStringList paths;
-    if (settings->value(key + "#inherit_sys_gopath", true).toBool()) {
-        paths = env.value("GOPATH").split(QDir::listSeparator());
-    }
-    if (settings->value(key + "#inherit_lite_gopath", true).toBool()) {
-        paths.append(settings->value("liteide/gopath").toStringList());
-    }
-    if (settings->value(key + "#custom_gopath", false).toBool()) {
-        paths.append(settings->value(key + "#gopath").toStringList());
-    }
-    return normalizedGoPaths(paths);
+    return normalizedGoPaths(settings->value(key + "#gopathOverride").toStringList());
 }
 
 inline QProcessEnvironment getGoEnvironment(IApplication *app, const QString &projectKey = {})
@@ -317,13 +242,7 @@ inline QProcessEnvironment getGoEnvironment(IApplication *app, const QString &pr
 
     QStringList paths;
     if (!projectKey.isEmpty()) {
-        paths = projectGopathOverride(app, projectKey, env);
-    }
-    if (!app->settings()->contains(ENVIRONMENT_VARIABLES)) {
-        const auto overrides = legacyGoOverrides(app, env);
-        for (auto it = overrides.cbegin(); it != overrides.cend(); ++it) {
-            env.insert(it.key(), it.value());
-        }
+        paths = projectGopathOverride(app, projectKey);
     }
     if (!paths.isEmpty()) {
         env.insert("GOPATH", paths.join(separator));

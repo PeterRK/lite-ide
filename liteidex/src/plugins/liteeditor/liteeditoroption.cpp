@@ -42,6 +42,10 @@
 #endif
 //lite_memory_check_end
 
+namespace {
+enum MimeColumn { MimeType, TabWidth, UseSpaces, WordWrap, CustomExtensions, FileExtensions, MimeColumnCount };
+}
+
 static QString defaultFontFamily()
 {
 #if defined(Q_OS_WIN)
@@ -71,12 +75,13 @@ LiteEditorOption::LiteEditorOption(LiteApi::IApplication *app,QObject *parent) :
     connect(ui->restoreDefaultFontButton,SIGNAL(clicked()),this,SLOT(restoreDefaultFont()));
     connect(ui->monospaceFontCheckBox,SIGNAL(toggled(bool)),this,SLOT(filterMonospaceFont(bool)));
 
-    m_mimeModel = new QStandardItemModel(0,5,this);
-    m_mimeModel->setHeaderData(0,Qt::Horizontal,tr("MIME Type"));
-    m_mimeModel->setHeaderData(1,Qt::Horizontal,tr("Tab Width"));
-    m_mimeModel->setHeaderData(2,Qt::Horizontal,tr("Tab To Spaces"));
-    m_mimeModel->setHeaderData(3,Qt::Horizontal,tr("Custom Extensions"));
-    m_mimeModel->setHeaderData(4,Qt::Horizontal,tr("File Extensions"));
+    m_mimeModel = new QStandardItemModel(0,MimeColumnCount,this);
+    m_mimeModel->setHeaderData(MimeType,Qt::Horizontal,tr("MIME Type"));
+    m_mimeModel->setHeaderData(TabWidth,Qt::Horizontal,tr("Tab Width"));
+    m_mimeModel->setHeaderData(UseSpaces,Qt::Horizontal,tr("Tab To Spaces"));
+    m_mimeModel->setHeaderData(WordWrap, Qt::Horizontal, tr("Word wrap"));
+    m_mimeModel->setHeaderData(CustomExtensions,Qt::Horizontal,tr("Custom Extensions"));
+    m_mimeModel->setHeaderData(FileExtensions,Qt::Horizontal,tr("File Extensions"));
     connect(m_mimeModel,SIGNAL(itemChanged(QStandardItem*)),this,SLOT(mimeItemChanged(QStandardItem*)));
 
     ui->mimeTreeView->setModel(m_mimeModel);
@@ -187,21 +192,24 @@ void LiteEditorOption::save()
         m_liteApp->settings()->setValue(EDITOR_RIGHTLINEWIDTH,rightLineWidth);
     }
     for (int i = 0; i < m_mimeModel->rowCount(); i++) {
-        QString mime = m_mimeModel->item(i,0)->text();
-        QString tab = m_mimeModel->item(i,1)->text();
-        QString custom = m_mimeModel->item(i,3)->text();
+        QString mime = m_mimeModel->item(i,MimeType)->text();
+        auto *imt = m_liteApp->mimeTypeManager()->findMimeType(mime);
+        QString tab = m_mimeModel->item(i,TabWidth)->text();
+        QString custom = m_mimeModel->item(i,CustomExtensions)->text();
         bool ok;
         int n = tab.toInt(&ok);
         if (ok && n > 0 && n < 20) {
-            //m_liteApp->settings()->setValue(MIMETYPE_TABWIDTH+mime,n);
-            LiteApi::updateAppSetting(m_liteApp,MIMETYPE_TABWIDTH+mime,n,4);
+            LiteApi::updateAppSetting(m_liteApp,MIMETYPE_TABWIDTH+mime,n,imt ? imt->tabWidth() : 4);
         }
-        bool b = m_mimeModel->item(i,2)->checkState() == Qt::Checked;        
-        //m_liteApp->settings()->setValue(MIMETYPE_TABTOSPACE+mime,b);
-        LiteApi::updateAppSetting(m_liteApp,MIMETYPE_TABTOSPACE+mime,b,false);
-        //m_liteApp->settings()->setValue(EDITOR_CUSTOMEXTENSION+mime,custom);
+        bool useSpaces = m_mimeModel->item(i,UseSpaces)->checkState() == Qt::Checked;
+        LiteApi::updateAppSetting(m_liteApp,MIMETYPE_TABTOSPACE+mime,useSpaces,imt && imt->tabToSpace());
         LiteApi::updateAppSetting(m_liteApp,EDITOR_CUSTOMEXTENSION+mime,custom,"");
-        LiteApi::IMimeType *imt = m_liteApp->mimeTypeManager()->findMimeType(mime);
+        const auto wrap = m_mimeModel->item(i,WordWrap)->checkState();
+        if (wrap == Qt::PartiallyChecked) {
+            m_liteApp->settings()->remove(MIMETYPE_LINEWRAP+mime);
+        } else {
+            m_liteApp->settings()->setValue(MIMETYPE_LINEWRAP+mime, wrap == Qt::Checked);
+        }
         if (imt) {
             imt->setCustomPatterns(custom.split(";"));
         }
@@ -320,6 +328,16 @@ void LiteEditorOption::load()
             useSpace->setCheckable(true);
             useSpace->setCheckState(tabToSpace?Qt::Checked:Qt::Unchecked);
             useSpace->setEditable(false);
+            const QVariant wrapOverride = m_liteApp->settings()->value(MIMETYPE_LINEWRAP+mime);
+            auto *wrap = new QStandardItem;
+            wrap->setEditable(false);
+            wrap->setCheckable(true);
+            wrap->setUserTristate(true);
+            wrap->setCheckState(!wrapOverride.isValid() ? Qt::PartiallyChecked :
+                                wrapOverride.toBool() ? Qt::Checked : Qt::Unchecked);
+            if (!wrapOverride.isValid()) {
+                wrap->setText(tr("Default"));
+            }
             QStandardItem *ext = new QStandardItem;
             ext->setEditable(false);
             if (im) {
@@ -331,6 +349,7 @@ void LiteEditorOption::load()
                                   << item
                                   << tab
                                   << useSpace
+                                  << wrap
                                   << cus
                                   << ext);
         }
@@ -392,7 +411,12 @@ void LiteEditorOption::editStyleFile()
 
 void LiteEditorOption::mimeItemChanged(QStandardItem *item)
 {
-    if (item->column() == 1) {
+    if (item->column() == WordWrap) {
+        const QString label = item->checkState() == Qt::PartiallyChecked ? tr("Default") : QString();
+        if (item->text() != label) {
+            item->setText(label);
+        }
+    } else if (item->column() == TabWidth) {
         bool ok;
         int n = item->text().toInt(&ok);
         if (!ok || n <= 0 || n >= 20) {

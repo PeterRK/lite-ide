@@ -29,6 +29,7 @@
 #include <QStackedLayout>
 #include <QStackedWidget>
 #include <QToolButton>
+#include <QStyle>
 #include <QPushButton>
 #include <QToolBar>
 #include <QAction>
@@ -79,7 +80,11 @@ LiteTabWidget::LiteTabWidget(QSize iconSize, QObject *parent) :
     m_tabBar->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
     m_tabToolBar = new QToolBar;
     m_tabToolBar->setObjectName("toolbar.tabs");
-    m_tabToolBar->setIconSize(iconSize);
+    const int smallIcon = m_tabToolBar->style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, m_tabToolBar);
+    const QSize tabIconSize = iconSize.boundedTo(QSize(smallIcon, smallIcon));
+    m_tabToolBar->setIconSize(tabIconSize);
+    m_listButton->setIconSize(tabIconSize);
+    m_tabBar->setIconSize(tabIconSize);
     m_tabToolBar->addWidget(m_tabBar);
     //QWidget *dump = new QWidget;
     //dump->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);

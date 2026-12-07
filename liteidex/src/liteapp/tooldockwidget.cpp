@@ -25,6 +25,7 @@
 #include "liteapi/liteapi.h"
 #include <QAction>
 #include <QIcon>
+#include <QStyle>
 #include <QLabel>
 #include <QHBoxLayout>
 #include <QHBoxLayout>
@@ -61,7 +62,9 @@ BaseDockWidget::BaseDockWidget(QSize iconSize, QWidget *parent) :
 
     m_toolBar = new QToolBar(this);
     m_toolBar->setContentsMargins(0, 0, 0, 0);
-    m_toolBar->setIconSize(iconSize);
+    m_toolBar->setObjectName(QStringLiteral("toolWindowHeader"));
+    const int smallIcon = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, m_toolBar);
+    m_toolBar->setIconSize(iconSize.boundedTo(QSize(smallIcon, smallIcon)));
     //m_toolBar->setFixedHeight(24);
 //    m_titleLabel = new QLabel;
 //    m_titleLabel->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Minimum);
@@ -108,12 +111,11 @@ QAction *BaseDockWidget::addWidget(QWidget *widget)
 
 void BaseDockWidget::setToolMenu(QMenu *menu)
 {
-    QToolButton *btn = new QToolButton;
-    btn->setPopupMode(QToolButton::InstantPopup);
-    btn->setMenu(menu);
-    btn->setStyleSheet("QToolButton::menu-indicator{image:none;}");
-
-    m_toolBar->insertWidget(m_closeAct,btn);
+    QAction *action = menu->menuAction();
+    m_toolBar->insertAction(m_closeAct, action);
+    auto *button = qobject_cast<QToolButton *>(m_toolBar->widgetForAction(action));
+    button->setPopupMode(QToolButton::InstantPopup);
+    button->setStyleSheet("QToolButton::menu-indicator {image: none;}");
 }
 
 void BaseDockWidget::setWidgetActions(QList<QAction*> actions)
@@ -372,14 +374,10 @@ void SplitDockWidget::createMenu(Qt::DockWidgetArea area, bool split)
         m_toolBar->insertWidget(m_closeAct,spacer);
     }
 
-    QToolButton *btn = new QToolButton(m_toolBar);
-    btn->setPopupMode(QToolButton::InstantPopup);
-    btn->setIcon(QIcon("icon:images/movemenu.png"));
-    btn->setMenu(menu);
-    btn->setText(tr("Move To"));
-    btn->setToolTip(tr("Move To"));
-    btn->setStyleSheet("QToolButton::menu-indicator {image: none;}");
-    m_toolBar->insertWidget(m_closeAct,btn);
+    menu->setIcon(QIcon("icon:images/movemenu.png"));
+    menu->setTitle(tr("Move To"));
+    menu->menuAction()->setToolTip(tr("Move To"));
+    setToolMenu(menu);
 }
 
 void SplitDockWidget::setWindowTitle(const QString &text)
@@ -465,14 +463,10 @@ void OutputDockWidget::createMenu(Qt::DockWidgetArea area)
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
     m_toolBar->insertWidget(m_closeAct,spacer);
 
-    QToolButton *btn = new QToolButton(m_toolBar);
-    btn->setPopupMode(QToolButton::InstantPopup);
-    btn->setIcon(QIcon("icon:images/movemenu.png"));
-    btn->setMenu(menu);
-    btn->setText(tr("Move To"));
-    btn->setToolTip(tr("Move To"));
-    btn->setStyleSheet("QToolButton::menu-indicator {image: none;}");
-    m_toolBar->insertWidget(m_closeAct,btn);
+    menu->setIcon(QIcon("icon:images/movemenu.png"));
+    menu->setTitle(tr("Move To"));
+    menu->menuAction()->setToolTip(tr("Move To"));
+    setToolMenu(menu);
 }
 
 void OutputDockWidget::setWindowTitle(const QString &text)

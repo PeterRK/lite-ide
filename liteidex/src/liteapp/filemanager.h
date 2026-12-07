@@ -69,7 +69,6 @@ public:
     virtual IProject *openProject(const QString &fileName);
     virtual IProject *openProjectScheme(const QString &fileName, const QString &scheme);
 
-    virtual bool findProjectTargetInfo(const QString &fileName, QMap<QString,QString>& targetInfo) const;
     //virtual IApplication* openFolderEx(const QString &folder);
     virtual QStringList folderList() const;
     virtual void setFolderList(const QStringList &folders);

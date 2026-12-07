@@ -275,12 +275,6 @@ void LiteEditor::createActions()
 #endif
 
 
-    m_exportHtmlAct = new QAction(QIcon("icon:liteeditor/images/exporthtml.png"),tr("Export HTML..."),this);
-#ifndef QT_NO_PRINTER
-    m_exportPdfAct = new QAction(QIcon("icon:liteeditor/images/exportpdf.png"),tr("Export PDF..."),this);
-    m_filePrintAct = new QAction(QIcon("icon:liteeditor/images/fileprint.png"),tr("Print..."),this);
-    m_filePrintPreviewAct = new QAction(QIcon("icon:liteeditor/images/fileprintpreview.png"),tr("Print Preview..."),this);
-#endif
     m_gotoPrevBlockAct = new QAction(tr("Go to Previous Block"),this);
     actionContext->regAction(m_gotoPrevBlockAct,"GotoPreviousBlock","Ctrl+[");
 
@@ -397,9 +391,6 @@ void LiteEditor::createActions()
     m_cleanWhitespaceAct = new QAction(tr("Clean Whitespace"),this);
     actionContext->regAction(m_cleanWhitespaceAct,"CleanWhitespace","");
 
-    m_mimeLineWrapAct = new QAction(tr("Line Wrap (MimeType)"),this);
-    m_mimeLineWrapAct->setCheckable(true);
-    actionContext->regAction(m_mimeLineWrapAct,"LineWrap","");
 
     m_codeCompleteAct = new QAction(tr("Code Complete"),this);
 #ifdef Q_OS_MAC
@@ -418,9 +409,6 @@ void LiteEditor::createActions()
     actionContext->regAction(m_autoIndentAct,"AutoIndent","Ctrl+I");
     m_autoIndentAct->setVisible(false);
 
-    m_mimeTabToSpacesAct = new QAction(tr("Tab To Spaces (MimeType)"),this);
-    actionContext->regAction(m_mimeTabToSpacesAct,"TabToSpaces","");
-    m_mimeTabToSpacesAct->setCheckable(true);
 
     m_lineEndingWindowAct = new QAction(tr("Line End Windows (\\r\\n)"),this);
     actionContext->regAction(m_lineEndingWindowAct,"LineEndingWindow","");
@@ -430,9 +418,6 @@ void LiteEditor::createActions()
     actionContext->regAction(m_lineEndingUnixAct,"LineEndingUnix","");
     m_lineEndingUnixAct->setCheckable(true);
 
-    m_visualizeWhitespaceAct = new QAction(tr("Visualize Whitespace (Global)"),this);
-    actionContext->regAction(m_visualizeWhitespaceAct,"VisualizeWhitespace","");
-    m_visualizeWhitespaceAct->setCheckable(true);
 
     m_commentAct->setVisible(false);
     m_blockCommentAct->setVisible(false);
@@ -499,12 +484,6 @@ void LiteEditor::createActions()
     connect(m_selectAllAct,SIGNAL(triggered()),m_editorWidget,SLOT(selectAll()));
     connect(m_selectBlockAct,SIGNAL(triggered()),m_editorWidget,SLOT(selectBlock()));
 
-    connect(m_exportHtmlAct,SIGNAL(triggered()),this,SLOT(exportHtml()));
-#ifndef QT_NO_PRINTER
-    connect(m_exportPdfAct,SIGNAL(triggered()),this,SLOT(exportPdf()));
-    connect(m_filePrintAct,SIGNAL(triggered()),this,SLOT(filePrint()));
-    connect(m_filePrintPreviewAct,SIGNAL(triggered()),this,SLOT(filePrintPreview()));
-#endif
     connect(m_gotoPrevBlockAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoPrevBlock()));
     connect(m_gotoNextBlockAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoNextBlock()));
     connect(m_gotoMatchBraceAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoMatchBrace()));
@@ -517,9 +496,6 @@ void LiteEditor::createActions()
     connect(m_blockCommentAct,SIGNAL(triggered()),this,SLOT(blockComment()));
     connect(m_autoIndentAct,SIGNAL(triggered()),this,SLOT(autoIndent()));
 
-    connect(m_mimeLineWrapAct,SIGNAL(triggered(bool)),this,SLOT(toggledLineWrapMode(bool)));
-    connect(m_mimeTabToSpacesAct,SIGNAL(toggled(bool)),this,SLOT(toggledTabToSpaces(bool)));
-    connect(m_visualizeWhitespaceAct,SIGNAL(toggled(bool)),this,SLOT(toggledVisualizeWhitespace(bool)));
 
     connect(m_moveLineUpAction,SIGNAL(triggered()),m_editorWidget,SLOT(moveLineUp()));
     connect(m_moveLineDownAction,SIGNAL(triggered()),m_editorWidget,SLOT(moveLineDown()));
@@ -638,6 +614,13 @@ void LiteEditor::createMenu()
     m_editMenu->addAction(m_selectAllAct);
     m_editMenu->addSeparator();
 
+    m_editMenu->addAction(m_codeCompleteAct);
+    m_editMenu->addSeparator();
+    m_editMenu->addAction(m_commentAct);
+    m_editMenu->addAction(m_blockCommentAct);
+    m_editMenu->addAction(m_autoIndentAct);
+    m_editMenu->addSeparator();
+
     QMenu *subMenu = m_editMenu->addMenu(tr("Advanced"));
     subMenu->addAction(m_duplicateAct);
     subMenu->addAction(m_copyLineAct);
@@ -655,14 +638,6 @@ void LiteEditor::createMenu()
     subMenu->addSeparator();
     subMenu->addAction(m_selectBlockAct);
 
-#ifndef QT_NO_PRINTER
-    subMenu->addSeparator();
-    subMenu->addAction(m_exportPdfAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_filePrintPreviewAct);
-    subMenu->addAction(m_filePrintAct);
-#endif
-
     subMenu = m_editMenu->addMenu(tr("Go To"));
 
     subMenu->addAction(m_gotoLineAct);
@@ -672,13 +647,13 @@ void LiteEditor::createMenu()
     subMenu->addAction(m_gotoNextBlockAct);
 
 
-    subMenu = m_editMenu->addMenu(tr("Convert Case"));
+    subMenu = m_editMenu->addMenu(tr("Convert Text"));
     subMenu->addAction(m_convertCaseTitleAct);
     subMenu->addAction(m_convertCaseUpperAct);
     subMenu->addAction(m_convertCaseLowerAct);
     subMenu->addAction(m_convertCaseSwapAct);
 
-    subMenu = m_editMenu->addMenu(tr("Convert Tab"));
+    subMenu->addSeparator();
     subMenu->addAction(m_convertTabToSpaces);
     subMenu->addAction(m_convertSpacesToTab);
 
@@ -689,11 +664,6 @@ void LiteEditor::createMenu()
     subMenu->addAction(m_unfoldAllAct);
 
     subMenu = m_editMenu->addMenu(tr("Document Options"));
-    subMenu->addAction(m_visualizeWhitespaceAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_mimeLineWrapAct);
-    subMenu->addAction(m_mimeTabToSpacesAct);
-    subMenu->addSeparator();
     subMenu->addAction(m_increaseFontSizeAct);
     subMenu->addAction(m_decreaseFontSizeAct);
     subMenu->addAction(m_resetFontSizeAct);
@@ -701,45 +671,12 @@ void LiteEditor::createMenu()
     subMenu->addAction(m_lineEndingWindowAct);
     subMenu->addAction(m_lineEndingUnixAct);
 
-    m_editMenu->addSeparator();
-    m_editMenu->addAction(m_codeCompleteAct);
-    m_editMenu->addSeparator();
-    m_editMenu->addAction(m_commentAct);
-    m_editMenu->addAction(m_blockCommentAct);
-    m_editMenu->addAction(m_autoIndentAct);
-
     //context menu
     m_contextMenu->addAction(m_cutAct);
     m_contextMenu->addAction(m_copyAct);
     m_contextMenu->addAction(m_pasteAct);
     m_contextMenu->addSeparator();
 
-    subMenu = m_contextMenu->addMenu(tr("Advanced"));
-    subMenu->addAction(m_duplicateAct);
-    subMenu->addAction(m_copyLineAct);
-    subMenu->addAction(m_deleteLineAct);
-    subMenu->addAction(m_cutLineAct);
-    subMenu->addAction(m_moveLineUpAction);
-    subMenu->addAction(m_moveLineDownAction);
-    subMenu->addAction(m_copyLineUpAction);
-    subMenu->addAction(m_copyLineDownAction);
-    subMenu->addAction(m_joinLinesAction);
-    subMenu->addAction(m_insertLineBeforeAct);
-    subMenu->addAction(m_insertLineAfterAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_cleanWhitespaceAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_selectBlockAct);
-    subMenu->addAction(m_selectAllAct);
-
-    subMenu = m_contextMenu->addMenu(tr("Go To"));
-    subMenu->addAction(m_gotoLineAct);
-    subMenu->addAction(m_gotoMatchBraceAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_gotoPrevBlockAct);
-    subMenu->addAction(m_gotoNextBlockAct);
-
-    m_contextMenu->addSeparator();
     m_contextMenu->addAction(m_commentAct);
     m_contextMenu->addAction(m_blockCommentAct);
     m_contextMenu->addAction(m_autoIndentAct);
@@ -935,7 +872,6 @@ QByteArray LiteEditor::utf8Data() const {
 void LiteEditor::setLineWrap(bool wrap)
 {
     m_editorWidget->setLineWrap(wrap);
-    m_mimeLineWrapAct->setChecked(wrap);
 }
 
 bool LiteEditor::isLineWrap() const
@@ -1092,7 +1028,6 @@ void LiteEditor::applyOption(QString id)
 
     this->setTabOption(tabWidth,tabToSpace);
     this->setLineWrap(linewrap);
-    m_visualizeWhitespaceAct->setChecked(visualizeWhitespace);
 }
 
 void LiteEditor::updateTip(const QString &func,const QString &kind,const QString &info)
@@ -1128,32 +1063,6 @@ void LiteEditor::printPreview(QPrinter *printer)
     m_editorWidget->print(printer);
     m_editorWidget->setLineWrapMode(mode);
 #endif
-}
-
-void LiteEditor::exportHtml()
-{
-    QString title;
-    if (m_file) {
-        title = QFileInfo(m_file->filePath()).completeBaseName();
-    }
-    QString fileName = QFileDialog::getSaveFileName(m_widget, tr("Export HTML"),
-                                                    title, "*.html");
-    if (!fileName.isEmpty()) {
-        if (QFileInfo(fileName).suffix().isEmpty())
-            fileName.append(".html");
-        QFile file(fileName);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            QMessageBox::critical(m_widget,
-                                  tr("Export Failed"),
-                                  QString(tr("Could not open %1 for writing.")).arg(fileName)
-                                  );
-            return;
-        }
-        QTextCursor cur = m_editorWidget->textCursor();
-        cur.select(QTextCursor::Document);
-        file.write(m_editorWidget->cursorToHtml(cur).toUtf8());
-        file.close();
-    }
 }
 
 void LiteEditor::exportPdf()
@@ -1368,7 +1277,6 @@ void LiteEditor::setTabOption(int tabSize, bool tabToSpace)
     if (m_syntax) {
         m_syntax->setTabSize(tabSize);
     }
-    m_mimeTabToSpacesAct->setChecked(tabToSpace);
 }
 
 void LiteEditor::setEnableAutoIndentAction(bool b)
@@ -1493,26 +1401,6 @@ void LiteEditor::blockComment()
 void LiteEditor::autoIndent()
 {
     m_editorWidget->autoIndent();
-}
-
-void LiteEditor::toggledTabToSpaces(bool b)
-{
-    m_liteApp->settings()->setValue(MIMETYPE_TABTOSPACE+this->mimeType(),b);
-    m_liteApp->optionManager()->emitApplyOption(OPTION_LITEEDITOR);
-    //m_editorWidget->setTabToSpaces(b);
-}
-
-void LiteEditor::toggledVisualizeWhitespace(bool b)
-{
-    m_liteApp->settings()->setValue(EDITOR_VISUALIZEWHITESPACE,b);
-    m_liteApp->optionManager()->emitApplyOption(OPTION_LITEEDITOR);
-    //m_editorWidget->setVisualizeWhitespace(b);
-}
-
-void LiteEditor::toggledLineWrapMode(bool b)
-{
-    m_liteApp->settings()->setValue(MIMETYPE_LINEWRAP+this->mimeType(),b);
-    m_liteApp->optionManager()->emitApplyOption(OPTION_LITEEDITOR);
 }
 
 void LiteEditor::triggeredLineEnding(QAction *action)

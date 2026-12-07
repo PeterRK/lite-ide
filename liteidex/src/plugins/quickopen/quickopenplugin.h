@@ -40,16 +40,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<QuickOpenPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.QuickOpenPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/QuickOpen");
-        m_info->setVer("X36");
-        m_info->setName("QuickOpen");
-        m_info->setAuthor("visualfc");
-        m_info->setInfo("QuickOpen");
-        m_info->setMustLoad(true);
-        //m_info->appendDepend("plugin/liteenv");
-    }
 };
 
 

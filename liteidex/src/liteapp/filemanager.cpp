@@ -155,24 +155,6 @@ FileManager::~FileManager()
     delete m_folderWindow;
 }
 
-bool FileManager::findProjectTargetInfo(const QString &fileName, QMap<QString,QString>& targetInfo) const
-{
-    QString mimeType = m_liteApp->mimeTypeManager()->findMimeTypeByFile(fileName);
-    if (m_liteApp->projectManager()->mimeTypeList().contains(mimeType)) {
-        QList<IProjectFactory*> factoryList = m_liteApp->projectManager()->factoryList();
-        foreach(LiteApi::IProjectFactory *factory, factoryList) {
-            if (factory->mimeTypes().contains(mimeType)) {
-                bool ret = factory->findTargetInfo(fileName,mimeType,targetInfo);
-                if (ret) {
-                    return true;
-                }
-            }
-        }
-    }
-    return false;
-}
-
-
 QString FileManager::openAllTypeFilter() const
 {
     QStringList types;
@@ -254,7 +236,9 @@ void FileManager::addFolderList(const QString &folder)
 IApplication* FileManager::openFolderInNewWindow(const QString &folder)
 {
     IApplication *app = m_liteApp->newInstance("dir:"+QDir(folder).dirName());
-    app->fileManager()->setFolderList(QStringList() << folder);
+    if (app) {
+        app->fileManager()->setFolderList(QStringList() << folder);
+    }
     return app;
 }
 

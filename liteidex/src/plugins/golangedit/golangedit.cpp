@@ -22,25 +22,19 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "golangedit.h"
+#include "liteapi/liteids.h"
 #include "golangtextlexer.h"
 #include "golangedit_global.h"
-#include "qtc_editutil/uncommentselection.h"
-#include "litebuildapi/litebuildapi.h"
 #include "golangdocapi/golangdocapi.h"
 #include "fileutil/fileutil.h"
 #include "processex/processex.h"
 #include "goaddtagsdialog.h"
 #include "goremovetagsdialog.h"
-#include "quickopenapi/quickopenapi.h"
-#include "liteapi/liteqt.h"
 
 #include <QMenu>
 #include <QToolBar>
 #include <QAction>
-#include <QTextStream>
 #include <QApplication>
-#include <QToolTip>
-#include <QRegExp>
 #include <QToolButton>
 
 //lite_memory_check_begin
@@ -53,38 +47,8 @@
 #endif
 //lite_memory_check_end
 
-//type gotools.s struct{}
-//type command.Command struct{Run func(cmd *Command, args []string);Short string;Long string;Flag flag.FlagSet;CustomFlags bool}
-static QString formatInfo(const QString &info)
-{
-    if (!info.startsWith("type")) {
-        return info;
-    }
-    QRegExp re("([\\w\\s\\.]+)\\{(.+)\\}");
-    if (re.indexIn(info) == 0) {
-        if (re.matchedLength() == info.length()) {
-            QString str = re.cap(1)+" {\n";
-            foreach (QString item, re.cap(2).split(";",qtSkipEmptyParts)) {
-                str += "\t"+item.trimmed()+"\n";
-            }
-            str += "}";
-            return str;
-        }
-    }
-    return info;
-}
-
-static QString getGocode(LiteApi::IApplication *app)
-{
-#ifdef Q_OS_WIN
-    return app->toolPath()+"/gocode.exe";
-#else
-    return app->toolPath()+"/gocode";
-#endif
-}
-
 GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
-    QObject(parent), m_liteApp(app), m_gorootSourceReadOnly(false), m_useGoModule(false)
+    QObject(parent), m_liteApp(app), m_gorootSourceReadOnly(false)
 {
     LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(this,"GolangEdit");
 
@@ -103,68 +67,24 @@ GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
     m_renameSymbolAct = new QAction(tr("Rename Symbol Under Cursor"),this);
     actionContext->regAction(m_renameSymbolAct,"RenameSymbol","CTRL+SHIFT+R");
 
-    m_findAllUseSkipGorootAct = new QAction(QString("%1 (Module/GOPATH)").arg(tr("Find Usages")),this);
-    actionContext->regAction(m_findAllUseSkipGorootAct,"FindAllUsagesSkipGOROOT","CTRL+ALT+U");
+    auto *find = app->actionManager()->loadMenu(ID_MENU_FIND);
+    m_navigationMenu = find->addMenu(QCoreApplication::translate("OptionsBrowser", "Go Navigation"));
+    m_navigationMenu->menuAction()->setVisible(false);
+    m_navigationMenu->addActions({m_jumpDeclAct, m_findUseAct});
+    auto *implementation = app->actionManager()->actionContextForName("Gopls")->actionInfo("Implementation");
+    m_navigationMenu->addAction(implementation->action);
+    m_navigationMenu->addActions({m_findInfoAct, m_viewGodocAct});
+    connect(m_navigationMenu, &QMenu::aboutToShow, this, &GolangEdit::aboutToShowContextMenu);
 
-    m_findAllUseSkipTestsAct = new QAction(QString("%1 (Module/GOPATH) skip tests").arg(tr("Find Usages")),this);
-    actionContext->regAction(m_findAllUseSkipTestsAct,"FindAllUsagesSkipTests","");
-
-    m_findAllUseWithGorootAct = new QAction(QString(tr("%1 (Module/GOPATH) with GOROOT")).arg(tr("Find Usages")),this);
-    actionContext->regAction(m_findAllUseWithGorootAct,"FindAllUsagesWithGOROOT","");
-
-    m_renameAllSymbolWithGorootAct = new QAction(QString(tr("%1 (Module/GOPATH) with GOROOT")).arg(tr("Rename Symbol Under Cursor")),this);
-    actionContext->regAction(m_renameAllSymbolWithGorootAct,"RenameAllSymbolWithGOROOT","");
-
-    m_renameAllSymbolSkipGorootAct = new QAction(QString("%1 (Module/GOPATH)").arg(tr("Rename Symbol Under Cursor")),this);
-    actionContext->regAction(m_renameAllSymbolSkipGorootAct,"RenameAllSymbolSkipGOROOT","");
-
-
-    m_fileSearch = new GolangFileSearch(app,m_liteApp);
-    LiteApi::IFileSearchManager *manager = LiteApi::getFileSearchManager(app);
-    if (manager) {
-        manager->addFileSearch(m_fileSearch);
-    }
     m_envManager = LiteApi::getEnvManager(m_liteApp);
     if (m_envManager) {
         connect(m_envManager,SIGNAL(currentEnvChanged(LiteApi::IEnv*)),this,SLOT(currentEnvChanged(LiteApi::IEnv*)));
     }
 
-    m_findDefProcess = new Process(this);
-    m_findInfoProcess = new Process(this);
-    m_findLinkProcess = new Process(this);
-    m_enableMouseUnderInfo = true;
-    m_enableMouseNavigation = true;
-    m_useGocodeInfo = true;
-
-
     connect(m_liteApp->editorManager(),SIGNAL(editorCreated(LiteApi::IEditor*)),this,SLOT(editorCreated(LiteApi::IEditor*)));
     connect(m_liteApp->editorManager(),SIGNAL(currentEditorChanged(LiteApi::IEditor*)),this,SLOT(currentEditorChanged(LiteApi::IEditor*)));
 
     connect(m_viewGodocAct,SIGNAL(triggered()),this,SLOT(editorViewGodoc()));
-    connect(m_findInfoAct,SIGNAL(triggered()),this,SLOT(editorFindInfo()));
-    connect(m_jumpDeclAct,SIGNAL(triggered()),this,SLOT(editorJumpToDecl()));
-    connect(m_findUseAct,SIGNAL(triggered()),this,SLOT(editorFindUsages()));
-    connect(m_renameSymbolAct,SIGNAL(triggered()),this,SLOT(editorRenameSymbol()));
-    connect(m_findAllUseWithGorootAct,SIGNAL(triggered()),this,SLOT(editorFindUsagesGlobal()));
-    connect(m_findAllUseSkipGorootAct,SIGNAL(triggered()),this,SLOT(editorFindUsagesSkipGoroot()));
-    connect(m_findAllUseSkipTestsAct,SIGNAL(triggered()),this,SLOT(editorFindUsagesSkipTests()));
-    connect(m_renameAllSymbolWithGorootAct,SIGNAL(triggered()),this,SLOT(editorRenameSymbolGlobal()));
-    connect(m_renameAllSymbolSkipGorootAct,SIGNAL(triggered()),this,SLOT(editorRenameSymbolSkipGoroot()));
-    connect(m_findDefProcess,SIGNAL(started()),this,SLOT(findDefStarted()));
-    //connect(m_findDefProcess,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(findDefOutput(QByteArray,bool)));
-    connect(m_findDefProcess,SIGNAL(finished(int,QProcess::ExitStatus)),this,SLOT(findDefFinish(int,QProcess::ExitStatus)));
-    connect(m_findInfoProcess,SIGNAL(started()),this,SLOT(findInfoStarted()));
-    //connect(m_findInfoProcess,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(findInfoOutput(QByteArray,bool)));
-    connect(m_findInfoProcess,SIGNAL(finished(int,QProcess::ExitStatus)),this,SLOT(findInfoFinish(int,QProcess::ExitStatus)));
-    connect(m_findLinkProcess,SIGNAL(started()),this,SLOT(findLinkStarted()));
-    connect(m_findLinkProcess,SIGNAL(finished(int,QProcess::ExitStatus)),this,SLOT(findLinkFinish(int,QProcess::ExitStatus)));
-
-    //connect(&m_findInfoGopher,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(findInfoGopherOutput(QByteArray,bool)));
-
-    if (m_fileSearch) {
-        connect(m_fileSearch,SIGNAL(searchTextChanged(QString)),this,SLOT(searchTextChanged(QString)));
-    }
-
     connect(m_liteApp->optionManager(),SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
 
 
@@ -182,103 +102,30 @@ GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
     this->applyOption(OPTION_GOLANGEDIT);
 
     connect(m_liteApp, &LiteApi::IApplication::loaded, this, [this] {
-        for (const auto *name : {"LiteApi.GoplsReferencesAction", "LiteApi.GoplsRenameAction"}) {
-            if (auto *action = LiteApi::findExtensionObject<QAction*>(m_liteApp, name)) {
-                connect(action, &QAction::changed, this, &GolangEdit::updateUsageActions);
+        auto bind = [this](QAction *entry, const char *name) {
+            auto *action = LiteApi::findExtensionObject<QAction*>(m_liteApp, name);
+            entry->setEnabled(action && action->isEnabled());
+            if (action) {
+                connect(entry, &QAction::triggered, action, &QAction::trigger);
+                connect(action, &QAction::changed, entry, [entry, action] { entry->setEnabled(action->isEnabled()); });
             }
-        }
-        updateUsageActions();
+        };
+        bind(m_jumpDeclAct, "LiteApi.GoplsDefinitionAction");
+        bind(m_findInfoAct, "LiteApi.GoplsHoverAction");
+        bind(m_findUseAct, "LiteApi.GoplsReferencesAction");
+        bind(m_renameSymbolAct, "LiteApi.GoplsRenameAction");
     });
     currentEnvChanged(nullptr);
 }
 
-//bool GolangEdit::eventFilter(QObject *obj, QEvent *event)
-//{
-//    if (obj == m_plainTextEdit && event->type() == QEvent::ShortcutOverride) {
-//        QKeyEvent *keyEvent = static_cast<QKeyEvent*>(event);
-////        int key = keyEvent->key();
-////        Qt::KeyboardModifiers modifiers = keyEvent->modifiers();
-////        if (modifiers & Qt::ShiftModifier) {
-////            key += Qt::SHIFT;
-////        }
-////        if (modifiers & Qt::ControlModifier) {
-////            key += Qt::CTRL;
-////        }
-////        if (modifiers & Qt::AltModifier) {
-////            key += Qt::ALT;
-////        }
-////        QKeySequence ks(key);
-////        if (m_findInfoAct->shortcuts().contains(ks)) {
-////            event->accept();
-////        }
-//        if ((mouseEvent->modifiers() & Qt::ControlModifier)) {
-//            //findEditorCursorInfo(m_editor,this->textCursorForPos(QCursor::pos()));
-//            return true;
-//        }
-//    }
-//    return QObject::eventFilter(obj,event);
-//}
-
-QTextCursor GolangEdit::textCursorForPos(const QPoint &globalPos)
-{
-    QPoint pos = m_plainTextEdit->viewport()->mapFromGlobal(globalPos);
-    QTextCursor cur = m_plainTextEdit->textCursor();
-    QRect rc = m_plainTextEdit->cursorRect(cur);
-    if (rc.contains(pos)) {
-        return cur;
-    }
-    return m_plainTextEdit->cursorForPosition(pos);
-}
-
 void GolangEdit::currentEnvChanged(LiteApi::IEnv *)
 {
-    m_hasLegacyUsages = !FileUtil::findExecute(LiteApi::getGotools(m_liteApp)).isEmpty();
-    updateUsageActions();
     QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
     const bool hasTagTool = !FileUtil::lookupGoBin("gomodifytags", m_liteApp, env, true).isEmpty();
     for (auto *action : {m_goAddTagsAct, m_goRemoveTagAct}) {
         action->setVisible(hasTagTool);
         action->setEnabled(hasTagTool);
     }
-    if (!env.contains("GO111MODULE")) {
-        return;
-    }
-    QString value = env.value("GO111MODULE");
-    bool b = value.toLower() != "off";
-    if (b == m_useGoModule) {
-        return;
-    }
-    m_useGoModule = b;
-    if (!m_useGoModule) {
-        m_findAllUseSkipGorootAct->setText(QString("%1 (Module/GOPATH)").arg(tr("Find Usages")));
-        m_findAllUseSkipTestsAct->setText(QString("%1 (Module/GOPATH) skip tests").arg(tr("Find Usages")));
-        m_findAllUseWithGorootAct->setText(QString(tr("%1 (Module/GOPATH) with GOROOT")).arg(tr("Find Usages")));
-        m_renameAllSymbolWithGorootAct->setText(QString(tr("%1 (Module/GOPATH) with GOROOT")).arg(tr("Rename Symbol Under Cursor")));
-        m_renameAllSymbolSkipGorootAct->setText(QString("%1 (Module/GOPATH)").arg(tr("Rename Symbol Under Cursor")));
-    } else {
-        m_findAllUseSkipGorootAct->setText(QString("%1 (Module)").arg(tr("Find Usages")));
-        m_findAllUseSkipTestsAct->setText(QString("%1 (Module) skip tests").arg(tr("Find Usages")));
-        m_findAllUseWithGorootAct->setText(QString(tr("%1 (Module) and GOROOT")).arg(tr("Find Usages")));
-        m_renameAllSymbolWithGorootAct->setText(QString(tr("%1 (Module) and GOROOT")).arg(tr("Rename Symbol Under Cursor")));
-        m_renameAllSymbolSkipGorootAct->setText(QString("%1 (Module)").arg(tr("Rename Symbol Under Cursor")));
-    }
-    m_renameAllSymbolWithGorootAct->setVisible(m_hasLegacyUsages && !m_useGoModule);
-}
-
-void GolangEdit::updateUsageActions()
-{
-    for (auto *action : {m_findAllUseWithGorootAct, m_findAllUseSkipGorootAct,
-                         m_findAllUseSkipTestsAct, m_renameAllSymbolSkipGorootAct}) {
-        action->setVisible(m_hasLegacyUsages);
-        action->setEnabled(m_hasLegacyUsages);
-    }
-    m_renameAllSymbolWithGorootAct->setVisible(m_hasLegacyUsages && !m_useGoModule);
-    m_renameAllSymbolWithGorootAct->setEnabled(m_hasLegacyUsages);
-
-    const auto *references = LiteApi::findExtensionObject<QAction*>(m_liteApp, "LiteApi.GoplsReferencesAction");
-    const auto *rename = LiteApi::findExtensionObject<QAction*>(m_liteApp, "LiteApi.GoplsRenameAction");
-    m_findUseAct->setEnabled(m_hasLegacyUsages || (references && references->isEnabled()));
-    m_renameSymbolAct->setEnabled(m_hasLegacyUsages || (rename && rename->isEnabled()));
 }
 
 void GolangEdit::applyOption(const QString &option)
@@ -286,8 +133,6 @@ void GolangEdit::applyOption(const QString &option)
     if (option != OPTION_GOLANGEDIT) {
         return;
     }
-    m_enableMouseUnderInfo = m_liteApp->settings()->value(GOLANGEDIT_MOUSEINFO,true).toBool();
-    m_enableMouseNavigation = m_liteApp->settings()->value(GOLANGEDIT_MOUSENAVIGATIOIN,true).toBool();
     bool gorootSourceReadOnly = m_liteApp->settings()->value(GOLANGEDIT_GOROOTSOURCEREADONLY,false).toBool();
     if (gorootSourceReadOnly != m_gorootSourceReadOnly) {
         m_gorootSourceReadOnly = gorootSourceReadOnly;
@@ -331,32 +176,27 @@ void GolangEdit::editorCreated(LiteApi::IEditor *editor)
         return;
     }
 
-    //editor->widget()->addAction(m_commentAct);
-    for (auto *menu : {LiteApi::getEditMenu(editor), LiteApi::getContextMenu(editor)}) {
-        if (!menu) {
-            continue;
-        }
+    if (auto *menu = LiteApi::getEditMenu(editor)) {
         menu->addSeparator();
-        auto *navigation = menu->addMenu(QCoreApplication::translate("OptionsBrowser", "Go Navigation"));
-        navigation->addActions({m_jumpDeclAct, m_findUseAct, m_findAllUseSkipGorootAct,
-                                m_findAllUseSkipTestsAct, m_findAllUseWithGorootAct,
-                                m_findInfoAct, m_viewGodocAct});
         auto *refactor = menu->addMenu(tr("Refactor"));
-        refactor->addActions({m_renameSymbolAct, m_goAddTagsAct, m_goRemoveTagAct});
+        auto *imports = m_liteApp->actionManager()->actionContextForName("Gopls")->actionInfo("OrganizeImports");
+        refactor->addActions({m_renameSymbolAct, imports->action, m_goAddTagsAct, m_goRemoveTagAct});
     }
-    m_editor = LiteApi::getLiteEditor(editor);
-    if (m_editor) {
-        m_editor->setTextLexer(new GolangTextLexer());
-        connect(m_editor,SIGNAL(updateLink(QTextCursor,QPoint,bool)),this,SLOT(updateLink(QTextCursor,QPoint,bool)));
+    if (auto *menu = LiteApi::getContextMenu(editor)) {
+        auto *first = menu->actions().value(0);
+        menu->insertActions(first, {m_jumpDeclAct, m_findUseAct, m_renameSymbolAct});
+        menu->insertSeparator(first);
+    }
+    if (auto *goEditor = LiteApi::getLiteEditor(editor)) {
+        goEditor->setTextLexer(new GolangTextLexer());
         //new go src for unix line end
-        if (m_editor->document()->isEmpty()) {
-            m_editor->setLineEndUnix(true);
+        if (goEditor->document()->isEmpty()) {
+            goEditor->setLineEndUnix(true);
         }
     }
     QToolBar *toolBar = LiteApi::getEditToolBar(editor);
     if (toolBar) {
         toolBar->addSeparator();
-        //toolBar->addAction(m_jumpDeclAct);
         QToolButton *btn = new QToolButton(toolBar);
         btn->setDefaultAction(m_jumpDeclAct);
         btn->setIcon(QIcon("icon:liteeditor/images/goto.png"));
@@ -367,8 +207,9 @@ void GolangEdit::editorCreated(LiteApi::IEditor *editor)
 void GolangEdit::currentEditorChanged(LiteApi::IEditor *editor)
 {
     if (!editor || editor->mimeType() != "text/x-gosrc") {
-        return;
+        editor = nullptr;
     }
+    m_navigationMenu->menuAction()->setVisible(editor != nullptr);
     m_editor = LiteApi::getLiteEditor(editor);
     m_plainTextEdit = LiteApi::getPlainTextEdit(editor);
 }
@@ -399,108 +240,6 @@ QString parser_import(const QString &text)
 }
 
 
-void GolangEdit::updateLink(const QTextCursor &cursor, const QPoint &pos, bool nav)
-{
-    if (nav) {
-        if (!m_enableMouseNavigation) {
-            return;
-        }
-        QObject *gopls = m_liteApp->extension()->findObject("LiteApi.IGoplsService");
-        if (gopls && gopls->property("liteideGoplsActive").toBool()) {
-            m_lastLink.clear();
-            return;
-        }
-    } else {
-        if (!m_enableMouseUnderInfo) {
-            return;
-        }
-    }
-
-    QString text = cursor.selectedText();
-    //hack
-    if (text == "(") {
-        text.clear();
-    }
-    if (text.isEmpty()) {
-        m_lastLink.clear();
-        m_editor->clearLink();
-        return;
-    }
-
-    int linkStart = cursor.selectionStart();
-    int linkEnd = cursor.selectionEnd();
-
-    LiteApi::ITextLexer *textLexer = LiteApi::getTextLexer(m_editor);
-    if (textLexer && textLexer->isInImport(cursor)) {
-        int start = -1;
-        int end = -1;
-        QTextBlock block = cursor.block();
-        QString pkg = parserImport(block.text(),start,end);
-        if (!pkg.isEmpty()) {
-            int pkgStart = block.position()+start;
-            int pkgEnd = block.position()+end;
-            if (pkgStart <= linkStart && pkgEnd >= end) {
-                linkStart = pkgStart;
-                linkEnd = pkgEnd;
-            }
-        }
-    }
-
-    if (m_lastLink.linkTextStart == linkStart &&
-            m_lastLink.linkTextEnd == linkEnd) {
-        if (m_lastLink.hasValidTarget() && m_lastLink.text == text) {           
-            m_lastLink.cursorPos = pos;
-            m_lastLink.showTip = true;
-            m_lastLink.showNav = nav;
-            m_lastLink.keepLastLine = nav;
-            m_editor->showLink(m_lastLink);
-            return;
-        }
-    }
-    if (!m_findLinkProcess->isStop()) {
-        m_findLinkProcess->stopAndWait(100,200);
-    }
-
-    m_lastLink.clear();
-    m_lastLink.showTip = true;
-    m_lastLink.showNav = nav;
-    m_lastLink.keepLastLine = nav;
-    m_lastLink.linkTextStart = linkStart;
-    m_lastLink.linkTextEnd = linkEnd;
-    m_lastLink.cursorPos = pos;
-    m_lastLink.text = text;
-
-    m_srcData = m_editor->utf8Data();
-    int offset = m_editor->utf8Position(false,cursor.selectionStart());
-    QFileInfo info(m_editor->filePath());
-
-    QString cmd;
-    QStringList args;
-    if (m_useGocodeInfo) {
-        cmd  = getGocode(m_liteApp);
-        args << "liteide_typesinfo" << info.fileName() << QString("%1").arg(offset) << selectionUnderCursor(cursor);
-    } else {
-        cmd = LiteApi::getGotools(m_liteApp);
-        args << "types";
-        QString tags = LiteApi::getGoBuildFlagsArgument(m_liteApp,m_editor,"-tags");
-        if (!tags.isEmpty()) {
-            args << "-tags";
-            args << tags;
-        }
-        args << "-b";
-        args << "-pos";
-        args << QString("%1:%2").arg(info.fileName()).arg(offset);
-        args << "-stdin";
-        args << "-info";
-        args << "-def";
-        args << "-doc";
-        args << ".";
-    }
-    m_findLinkProcess->setEnvironment(LiteApi::getCustomGoEnvironment(m_liteApp,m_editor).toStringList());
-    m_findLinkProcess->setWorkingDirectory(info.path());
-    m_findLinkProcess->startEx(cmd,args);
-}
-
 void GolangEdit::aboutToShowContextMenu()
 {
     LiteApi::ITextLexer *textLexer = LiteApi::getTextLexer(m_editor);
@@ -528,485 +267,15 @@ void GolangEdit::editorViewGodoc()
     if (pkg.isEmpty()) {
         return;
     }
-    QString pkgPath = pkg;
-    QString addin;
-    //check mod and vendor pkg
-    const QString gotools = FileUtil::findExecute(LiteApi::getGotools(m_liteApp));
-    if (!gotools.isEmpty()) {
-        QProcess process(this);
-        QFileInfo info(m_editor->filePath());
-        process.setEnvironment(LiteApi::getCustomGoEnvironment(m_liteApp,m_editor).toStringList());
-        process.setWorkingDirectory(info.path());
-        QStringList args;
-        args << "pkgcheck" << "-pkg" << pkg;
-        process.start(gotools,args);
-        if (!process.waitForFinished(3000)) {
-            process.kill();
-        }
-        QByteArray ar = process.readAllStandardOutput();
-        QString pkgs = QString::fromUtf8(ar).trimmed();
-        if (!pkgs.isEmpty()) {
-            QStringList pkgInfo = pkgs.split(",");
-            //vendor_path,vendor
-            //mod_fullpath,mod
-            //pkg_path,pkg
-            if (pkgInfo.size() == 2 && !pkgInfo[0].isEmpty()) {
-                pkgPath = pkgInfo[0];
-            }
-            if (pkgInfo[1] == "vendor" || pkgInfo[1] == "mod")  {
-                addin = pkg;
-            }
-        }
-    }
-
     LiteApi::IGolangDoc *doc = LiteApi::getGolangDoc(m_liteApp);
     if (!doc) {
         return;
     }
     QUrl url;
     url.setScheme("pdoc");
-    url.setPath(pkgPath);
-    doc->openUrl(url,addin);
+    url.setPath(pkg);
+    doc->openUrl(url);
     doc->activeBrowser();
-}
-
-void GolangEdit::editorJumpToDecl()
-{
-    QObject *gopls = m_liteApp->extension()->findObject("LiteApi.IGoplsService");
-    if (gopls && gopls->property("liteideGoplsActive").toBool()) {
-        auto *definition = LiteApi::findExtensionObject<QAction*>(m_liteApp, "LiteApi.GoplsDefinitionAction");
-        if (definition) {
-            definition->trigger();
-            return;
-        }
-    }
-
-    bool moveLeft = false;
-    int selectStart = 0;
-    QString text = LiteApi::wordUnderCursor(m_plainTextEdit->textCursor(),&moveLeft,&selectStart);
-    if (text.isEmpty() || text.contains(" ")) {
-        return;
-    }
-
-    if (!m_findDefProcess->isStop()) {
-        m_findDefProcess->stopAndWait(100,200);
-    }
-
-    m_lastCursor = m_plainTextEdit->textCursor();
-    int offset = m_editor->utf8Position(false,selectStart);
-    m_srcData = m_editor->utf8Data();
-    QFileInfo info(m_editor->filePath());
-
-    QString cmd = FileUtil::findExecute(LiteApi::getGotools(m_liteApp));
-    QStringList args;
-    if (cmd.isEmpty()) {
-        cmd  = getGocode(m_liteApp);
-        args << "liteide_typesinfo" << info.fileName() << QString("%1").arg(offset) << selectionUnderCursor(m_lastCursor,moveLeft);
-    } else {
-        args << "types";
-        QString tags = LiteApi::getGoBuildFlagsArgument(m_liteApp,m_editor,"-tags");
-        if (!tags.isEmpty()) {
-            args << "-tags";
-            args << tags;
-        }
-        args << "-pos";
-        args << QString("%1:%2").arg(info.fileName()).arg(offset);
-        args << "-stdin";
-        args << "-def";
-        args << ".";
-    }
-
-    m_findDefProcess->setEnvironment(LiteApi::getCustomGoEnvironment(m_liteApp,m_editor).toStringList());
-    m_findDefProcess->setWorkingDirectory(info.path());
-    m_findDefProcess->startEx(cmd,args);
-}
-
-void GolangEdit::editorFindUsages()
-{
-    if (!m_hasLegacyUsages) {
-        if (auto *action = LiteApi::findExtensionObject<QAction*>(m_liteApp, "LiteApi.GoplsReferencesAction")) {
-            action->trigger();
-        }
-        return;
-    }
-    QTextCursor cursor = m_plainTextEdit->textCursor();
-    m_fileSearch->findUsages(m_editor,cursor,false,false,false,false);
-}
-
-void GolangEdit::editorFindUsagesGlobal()
-{
-    QTextCursor cursor = m_plainTextEdit->textCursor();
-    m_fileSearch->findUsages(m_editor,cursor,true,false,false,false);
-}
-
-void GolangEdit::editorFindUsagesSkipGoroot()
-{
-    QTextCursor cursor = m_plainTextEdit->textCursor();
-    m_fileSearch->findUsages(m_editor,cursor,true,true,false,false);
-}
-
-void GolangEdit::editorFindUsagesSkipTests()
-{
-    QTextCursor cursor = m_plainTextEdit->textCursor();
-    m_fileSearch->findUsages(m_editor,cursor,true,true,true,false);
-}
-
-void GolangEdit::editorRenameSymbol()
-{
-    if (!m_hasLegacyUsages) {
-        if (auto *action = LiteApi::findExtensionObject<QAction*>(m_liteApp, "LiteApi.GoplsRenameAction")) {
-            action->trigger();
-        }
-        return;
-    }
-    QTextCursor cursor = m_plainTextEdit->textCursor();
-    m_fileSearch->findUsages(m_editor,cursor,false,false,false,true);
-}
-
-void GolangEdit::editorRenameSymbolGlobal()
-{
-    QTextCursor cursor = m_plainTextEdit->textCursor();
-    m_fileSearch->findUsages(m_editor,cursor,true,false,false,true);
-}
-
-void GolangEdit::editorRenameSymbolSkipGoroot()
-{
-    QTextCursor cursor = m_plainTextEdit->textCursor();
-    m_fileSearch->findUsages(m_editor,cursor,true,true,false,true);
-}
-
-void GolangEdit::editorComment()
-{
-    LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
-    if (!editor) {
-        return;
-    }
-    QPlainTextEdit *textEdit = LiteApi::findExtensionObject<QPlainTextEdit*>(editor,"LiteApi.QPlainTextEdit");
-    if (!textEdit) {
-        return;
-    }
-    Utils::CommentDefinition cd;
-    cd.setAfterWhiteSpaces(false);
-    Utils::unCommentSelection(textEdit,Utils::AutoComment,cd);
-}
-
-void GolangEdit::editorFindInfo()
-{
-    m_srcData = m_editor->utf8Data();
-    QFileInfo info(m_editor->filePath());
-    bool moveLeft = false;
-    int selectStart = 0;
-    QString text = LiteApi::wordUnderCursor(m_plainTextEdit->textCursor(),&moveLeft,&selectStart);
-    if (text.isEmpty() || text.contains(" ")) {
-        return;
-    }
-
-    m_lastCursor = m_plainTextEdit->textCursor();
-    int offset = m_editor->utf8Position(false,selectStart);
-
-    QString cmd;
-    QStringList args;
-    if (m_useGocodeInfo) {
-        cmd  = getGocode(m_liteApp);
-        args << "liteide_typesinfo" << info.fileName() << QString("%1").arg(offset) << selectionUnderCursor(m_lastCursor,moveLeft);
-    } else {
-        cmd = LiteApi::getGotools(m_liteApp);
-        args << "types";
-        QString tags = LiteApi::getGoBuildFlagsArgument(m_liteApp,m_editor,"-tags");
-        if (!tags.isEmpty()) {
-            args << "-tags";
-            args << tags;
-        }
-        args << "-pos";
-        args << QString("%1:%2").arg(info.fileName()).arg(offset);
-        args << "-stdin";
-        args << "-info";
-        args << "-def";
-        args << "-doc";
-        args << ".";
-    }
-
-    if (!m_findInfoProcess->isStop()) {
-        m_findInfoProcess->stopAndWait(100,200);
-    }
-    m_findInfoProcess->setEnvironment(LiteApi::getCustomGoEnvironment(m_liteApp,m_editor).toStringList());
-    m_findInfoProcess->setWorkingDirectory(info.path());
-    m_findInfoProcess->startEx(cmd,args);
-}
-
-void GolangEdit::findDefStarted()
-{
-    m_findDefProcess->write(m_srcData);
-    m_findDefProcess->closeWriteChannel();
-}
-
-void GolangEdit::findDefFinish(int code,QProcess::ExitStatus status)
-{
-    if (code != 0) {
-        QString err = ProcessEx::exitStatusText(code,status);
-        m_liteApp->appendLog("find def error",err,true);
-        return;
-    }
-    QByteArray data = m_findDefProcess->readAllStandardOutput();
-    if (data.isEmpty()) {
-        QByteArray data = m_findDefProcess->readAllStandardError();
-        if (!data.isEmpty()) {
-            m_liteApp->appendLog("GolangEdit",QString::fromUtf8(data),true);
-        }
-        return;
-    }
-
-    QStringList infos = QString::fromUtf8(data).trimmed().split("\n");
-    QString info = infos.at(0);
-    QRegExp reg(":(\\d+):(\\d+)");
-    int pos = reg.lastIndexIn(info);
-    if (pos >= 0) {
-        //:fname:fpath:dir
-        if(info.length() > (pos+reg.matchedLength()) ) {
-            QStringList extra = info.mid(pos+reg.matchedLength()).split("::",qtSkipEmptyParts);
-            if (extra.size() == 3) {
-                QString targetOpenDir = extra[2];
-                QString targetOpenDirInfo = QString(tr("Below files in package %1").arg(extra[1]));
-                if (!targetOpenDir.isEmpty()) {
-                    LiteApi::IQuickOpenManager *mgr = LiteApi::getQuickOpenManager(m_liteApp);
-                    if (mgr) {
-                        LiteApi::IQuickOpenFileSystem *fileSystem = LiteApi::getQuickOpenFileSystem(mgr);
-                        if (fileSystem) {
-                            fileSystem->setRootPath(targetOpenDir);
-                            fileSystem->setPlaceholderText(targetOpenDirInfo);
-                            mgr->setCurrentFilter(fileSystem);
-                            mgr->showPopup();
-                            return;
-                        }
-                    }
-                }
-            }
-        }
-        QString fileName = info.left(pos);
-        int line = reg.cap(1).toInt();
-        int col = reg.cap(2).toInt();
-        col = byteOffsetToColumn(fileName,line,col);
-        LiteApi::gotoLine(m_liteApp,fileName,line-1,col-1,true,true);
-    }
-}
-
-void GolangEdit::findInfoStarted()
-{
-    m_findInfoProcess->write(m_srcData);
-    m_findInfoProcess->closeWriteChannel();
-}
-
-void GolangEdit::findInfoFinish(int code, QProcess::ExitStatus)
-{
-    if (code != 0) {
-        return;
-    }
-    QByteArray data = m_findInfoProcess->readAllStandardOutput();
-    if (data.isEmpty()) {
-        return;
-    }
-    if ( m_editor == m_liteApp->editorManager()->currentEditor()) {
-        if (m_plainTextEdit->textCursor() == m_lastCursor) {
-            QStringList lines = QString::fromUtf8(data).trimmed().split("\n");
-            QString info;
-            if (lines.size() >= 2) {
-                info = formatInfo(lines[1]);
-                if (lines.size() >= 3) {
-                    info += "\n";
-                    for (int i = 2; i < lines.size(); i++) {
-                        info += "\n"+lines.at(i);
-                    }
-                }
-            }
-            QRect rc = m_plainTextEdit->cursorRect(m_lastCursor);
-            QPoint pt = m_plainTextEdit->mapToGlobal(rc.topRight());
-            m_editor->showToolTipInfo(pt,info);
-        }
-    }
-}
-
-void GolangEdit::findInfoGopherOutput(const QByteArray &data, bool bError)
-{
-    qDebug() << bError << data;
-}
-
-void GolangEdit::findLinkStarted()
-{
-    m_findLinkProcess->write(m_srcData);
-    m_findLinkProcess->closeWriteChannel();
-}
-
-static QStringList FindSourceInfo(LiteApi::IApplication *app, const QString &fileName, int line, int maxLine) {
-    QStringList lines;
-    LiteApi::IEditor *edit = app->editorManager()->findEditor(fileName,true);
-    int digits = 2;
-    int max = line+maxLine;
-    while (max >= 100) {
-        max /= 10;
-        ++digits;
-    }
-    if (edit) {
-        QPlainTextEdit *ed = LiteApi::getPlainTextEdit(edit);
-        if (ed) {
-            QTextBlock block = ed->document()->findBlockByLineNumber(line);
-            int index = 0;
-            while (block.isValid() && index < maxLine) {
-                index++;
-                lines.append(QString("%1 %2").arg(line+index,digits).arg(block.text()));
-                block = block.next();
-            }
-        }
-    } else {
-        QFile f(fileName);
-        if (f.open(QFile::ReadOnly)) {
-            QTextStream stream(&f);
-            qtSetUtf8Encoding(stream);
-            int curLine = 0;
-            QString text;
-            while(!stream.atEnd() && (curLine < (line+maxLine)) ) {
-                text = stream.readLine();
-                if (curLine >= line) {
-                    lines.append(QString("%1 %2").arg(curLine + 1,digits).arg(text));
-                }
-                curLine++;
-            }
-        }
-    }
-    return lines;
-}
-
-static QString FindSourceBlock(LiteApi::IApplication *app, const QString &fileName, int blockNumber) {
-    QString lines;
-    LiteApi::IEditor *edit = app->editorManager()->findEditor(fileName,true);
-    if (edit) {
-        QPlainTextEdit *ed = LiteApi::getPlainTextEdit(edit);
-        if (ed) {
-            QTextBlock block = ed->document()->findBlockByNumber(blockNumber);
-            if (block.isValid()) {
-                lines = block.text();
-            }
-        }
-    } else {
-        QFile f(fileName);
-        if (f.open(QFile::ReadOnly)) {
-            QTextStream stream(&f);
-            qtSetUtf8Encoding(stream);
-            int curLine = 0;
-            QString text;
-            while(!stream.atEnd()) {
-                text = stream.readLine();
-                if (curLine == blockNumber) {
-                    lines = text;
-                    break;
-                }
-                curLine++;
-            }
-        }
-    }
-    return lines;
-}
-
-
-int GolangEdit::byteOffsetToColumn(const QString &fileName, int line, int col)
-{
-    QString block = FindSourceBlock(m_liteApp,fileName,line-1);
-    if (!block.isEmpty()) {
-        QByteArray line = block.toUtf8();
-        if (col > 0) {
-            return QString::fromUtf8(line.left(col)).length();
-        }
-    }
-    return col;
-}
-
-void GolangEdit::findLinkFinish(int code,QProcess::ExitStatus)
-{
-    if (code != 0) {
-        return;
-    }
-    QByteArray data = m_findLinkProcess->readAllStandardOutput();
-    if ( m_editor == m_liteApp->editorManager()->currentEditor()) {
-        if (m_lastLink.hasValidLinkText()) {
-            QStringList info = QString::fromUtf8(data).trimmed().split("\n");
-            if (info.size() >= 2) {
-                if (info[0] != "-") {
-                    QString fileInfo = info[0];
-                    QRegExp reg(":(\\d+):(\\d+)");
-                    int pos = reg.lastIndexIn(fileInfo);
-                    if (pos >= 0) {
-                        QString fileName = fileInfo.left(pos);
-                        int line = reg.cap(1).toInt();
-                        int col = reg.cap(2).toInt();
-                        col = byteOffsetToColumn(fileName,line,col);
-
-                        bool importExtra = false;
-                        //parser import line extra info
-                        if(fileInfo.length() > (pos+reg.matchedLength()) ) {
-                            QStringList extra = fileInfo.mid(pos+reg.matchedLength()).split("::",qtSkipEmptyParts);
-                            //:fname:fpath:dir
-                            if (extra.size() == 3) {
-                                importExtra = true;
-                                m_lastLink.targetOpenDir = extra[2];
-                                m_lastLink.targetOpenDirInfo = QString(tr("Below files in package %1").arg(extra[1]));
-                                m_lastLink.targetInfo = formatInfo(info[1]);
-                                m_lastLink.sourceInfo = QString("%1\n\n> %2").arg(formatInfo(info[1])).arg(extra[2]);
-                            }
-                        }
-                        m_lastLink.targetFileName = fileName;
-                        m_lastLink.targetLine = line-1;
-                        m_lastLink.targetColumn = col-1;
-                        if (!importExtra) {
-                            m_lastLink.targetInfo = formatInfo(info[1]);
-                            m_lastLink.sourceInfo = formatInfo(info[1]);
-                        }
-                        if (m_lastLink.showNav) {
-                            int n = 7;
-                            if (info.size() >= 3) {
-                                for (int i = 2; i < info.size(); i++) {
-                                    m_lastLink.sourceInfo += "\n// "+info.at(i);
-                                    n--;
-                                    if (i >= 5) {
-                                        if (i+1 < info.size()) {
-                                            m_lastLink.sourceInfo += "\t...";
-                                        }
-                                        break;
-                                    }
-                                }
-                            }
-                            if (!importExtra) {
-                                m_lastLink.sourceInfo += "\n\n";
-                                m_lastLink.sourceInfo += FindSourceInfo(m_liteApp,fileName,line-1,n).join("\n").replace("\t","    ");
-                            }
-                            m_lastLink.sourceInfo += QString("\n\n> %1:%2").arg(fileName).arg(line);
-                        }
-                        // show doc
-                        if (m_lastLink.showTip && (info.size() >= 3) ) {
-                            m_lastLink.targetInfo += "\n";
-                            for (int i = 2; i < info.size(); i++) {
-                                m_lastLink.targetInfo += "\n"+info.at(i);
-                            }
-                        }
-                        m_editor->showLink(m_lastLink);
-                    }
-                } else if (info[0] == "-") {
-                    QString infos = info[1];
-                    if (infos == "nil") {
-                        infos = "zero value nil";
-                    }
-                    m_lastLink.targetInfo = infos;
-                    m_lastLink.sourceInfo = infos;
-                    m_editor->showLink(m_lastLink);
-                } else {
-                    m_editor->clearLink();
-                }
-            }
-        }
-    }
-}
-
-void GolangEdit::searchTextChanged(const QString &/*word*/)
-{
-
 }
 
 QString GolangEdit::getGoModifyTagsInfo() const
@@ -1087,6 +356,9 @@ void GolangEdit::execGoModifyTags(const QString &args)
 
 void GolangEdit::goAddTags()
 {
+    if (!m_editor || !m_plainTextEdit) {
+        return;
+    }
     if (m_editor->isModified()) {
         m_liteApp->editorManager()->saveEditor(m_editor);
     }
@@ -1106,6 +378,9 @@ void GolangEdit::goAddTags()
 
 void GolangEdit::goRemoveTags()
 {
+    if (!m_editor || !m_plainTextEdit) {
+        return;
+    }
     if (m_editor->isModified()) {
         m_liteApp->editorManager()->saveEditor(m_editor);
     }

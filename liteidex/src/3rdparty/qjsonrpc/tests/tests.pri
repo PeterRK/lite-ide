@@ -1,5 +1,4 @@
 INCLUDEPATH += $${QJSONRPC_INCLUDEPATH} \
-               $${QJSONRPC_INCLUDEPATH}/json \
                $${PWD}/common
                
 LIBS += -L$${DEPTH}/src $${QJSONRPC_LIBS}

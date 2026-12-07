@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns='http://www.freedesktop.org/standards/shared-mime-info'>
+	<mime-type type="text/x-gosrc" id="go tool" work="$(BUILD_DIR_PATH)" lock="dir" ver="2">
+
+		<config id="Go" name="GO" value="go"/>
+		<config id="ErrRegex" name="ERRREGEX" value="^[ \t]*((?:[a-zA-Z]:)?[^: \t\r\n][^:\r\n]*):(\d+)\b"/>
+		<custom id="TargetBaseName" name="TARGETBASENAME" value="$(BUILD_DIR_NAME)"/>
+		<custom id="TargetName" name = "TARGETNAME" value="$(BUILD_DIR_PATH)/$(TARGETBASENAME)$(GOEXE)" readonly="true" escaped="true"/>
+		<custom id="TargetArgs" name="TARGETARGS" value=""/>
+		<custom id="TargetWorkDir" name = "TARGTWORKDIR" value="$(BUILD_DIR_PATH)"/>
+		<custom id="BuildFlags" name="BUILDFLAGS" value=""/>
+		<custom id="BuildArgs" name="BUILDARGS" value="" shared-value="$(BUILDFLAGS)"/>
+		<custom id="ForceBuildArgs" name="FORCEBUILDARGS" value="-a -v" shared-value="$(BUILDFLAGS)"/>
+		<custom id="InstallArgs" name="INSTALLARGS" value="-v" shared-value="$(BUILDFLAGS)"/>
+		<custom id="TestArgs" name="TESTARGS" value="-v" shared-value="$(BUILDFLAGS)"/>
+		<custom id="BenchmarkArgs" name="BENCHMARKARGS" value="-test.bench=.* " shared-value="$(BUILDFLAGS)"/>
+		<custom id="TestBuildArgs" name="TESTBUILDARGS" value="-c -gcflags &quot;-N -l&quot;" shared-value="$(BUILDFLAGS)"/>
+		<custom id="TestCoverArgs" name="TESTCOVERARGS" value="-coverprofile cover.out" shared-value="$(BUILDFLAGS)"/>
+		<custom id="ToolCoverArgs" name="TOOLCOVERARGS" value="-func=cover.out"/>
+		<custom id="ToolCoverHtmlArgs" name="TOOLCOVERHTMLARGS" value="-html=cover.out"/>
+		<custom id="VetArgs" name="VETARGS" value="-v" shared-value="$(BUILDFLAGS)"/>
+		<custom id="GenerateArgs" name="GENERATEARGS" value="-v" shared-value="$(BUILDFLAGS)"/>
+		<custom id="DebugName" name = "DEBUGNAME" value="$(BUILD_DIR_PATH)/$(TARGETBASENAME).debug$(GOEXE)" readonly="true" escaped="true"/>
+		<custom id="DebugTestName" name = "DEBUGTESTNAME" value="$(BUILD_DIR_PATH)/$(TARGETBASENAME).test$(GOEXE)" readonly="true" escaped="true"/>
+		<custom id="DebugWorkDir" name = "DEBUGWORKDIR" value="$(TARGTWORKDIR)"/>
+		<custom id="DebugBuildArgs" name = "DEBUGBUILDARGS" value="$(LITEIDE_DEBUG_GCFLAGS) -v -o $(DEBUGNAME)"/>
+		<custom id="DebugTestBuildArgs" name="DEBUGTESTBUILDARGS" value="$(LITEIDE_DEBUG_GCFLAGS) -c -o $(DEBUGTESTNAME)"/>
+		<custom id="Makefile" name="MAKEFILE" value="Makefile" />
+		<custom id="MakeArgs" name="MAKEARGS" value="" />
+		<action id="BuildAndRun" img="buildrun.png" key="Ctrl+R;Ctrl+F7" task="BuildForRun;Run" killold="true"/>
+		<action id="Build" img="build.png" key="Ctrl+B;F7" cmd="$(GO)" args="build $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="BuildForRun" hidden="true" func="go-build-for-run" cmd="$(GO)" args="build -o $(TARGETNAME) $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="Test" img="test.png" key = "Ctrl+T" cmd="$(GO)" args="test $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
+		<action id="RunOptions" folder="true" img="run.png"/>
+		<action id="Run" menu="RunOptions" img="run.png" key="Ctrl+Alt+R;Ctrl+F5" cmd="$(TARGETNAME)" args="$(TARGETARGS)" output="true" codec="utf-8" readline="true" work="$(TARGTWORKDIR)"/>
+		<action id="RunTerm" menu="RunOptions" img="runterm.png" key="Ctrl+Shift+F5" func="go-run-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME) $(TARGETARGS)" output="false" readline="true" work="$(TARGTWORKDIR)"/>
+		<action id="RunTerm" menu="RunOptions" os="macosx" img="runterm.png" key="Ctrl+Shift+F5" func="go-open-mac-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME)" output="false" readline="true" work="$(TARGTWORKDIR)"/>
+		<action id="FileRun" menu="RunOptions" img="filerun.png" key="Shift+Alt+R;Alt+F6" cmd="$(GO)" args="run $(EDITOR_FILE_NAME)" save="editor" output="true" codec="utf-8" readline="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="BuildOptions" folder="true" img="build.png"/>
+		<action id="BuildAll" menu="BuildOptions" img="buildall.png" key="" cmd="$(GO)" args="build -v ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="ForceBuild" menu="BuildOptions" img="rebuild.png" key="Ctrl+Alt+B" cmd="$(GO)" args="build $(FORCEBUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="FileBuild" menu="BuildOptions" img="filebuild.png" key="Shift+Alt+B;Alt+F7" cmd="$(GO)" args="build $(EDITOR_FILE_NAME)" save="editor" output="true" codec="utf-8" readline="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="Install" menu="BuildOptions" img="install.png" key="Ctrl+F8" cmd="$(GO)" args="install $(INSTALLARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="Clean" menu="BuildOptions" img="clean.png" cmd="$(GO)" args="clean" save="all" output="true"/>
+		<action id="TestOptions" folder="true" img="test.png"/>
+		<action id="TestAll" menu="TestOptions" img="test.png" key = "Ctrl+Alt+T" cmd="$(GO)" args="test $(TESTARGS) ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
+		<action id="FileTest" menu="TestOptions" img="filetest.png" key = "Alt+Shift+T" func="go-test-file" cmd="$(GO)" args="test $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
+		<action id="TestBench" menu="TestOptions" img="testbench.png" cmd="$(GO)" args="test $(BENCHMARKARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="TestBuild" menu="TestOptions" img="buildtest.png" cmd="$(GO)" args="test $(TESTBUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)"/>
+		<action id="TestCover" menu="TestOptions" img="testcover.png" key="" task="Cover;ToolCover" killold="true"/>
+		<action id="TestCoverHtml" menu="TestOptions" img="testcover.png" key="" task="Cover;ToolCoverHtml" killold="true"/>
+		<action id="Utils" folder="true" img="utils.png"/>
+		<action id="GoFmt" menu="Utils" img="fmt.png" cmd="$(GO)" args="fmt" save="all" output="true" regex="$(ERRREGEX)" navigate="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="GoVet" menu="Utils" img="vet.png" cmd="$(GO)" args="vet $(VETARGS)" save="all" output="true" regex="$(ERRREGEX)" navigate="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="GoGenerate" menu="Utils" img="get.png" cmd="$(GO)" args="generate $(GENERATEARGS)" save="all" output="true" regex="$(ERRREGEX)" takeall="true" navigate="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="Make" menu="Utils" key="" img="module.png" cmd="make" args="-f $(MAKEFILE) $(MAKEARGS)" save="editor" output="true" codec="utf-8" regex="$(ERRREGEX)" readline="true" />
+		<action id="Module" folder="true" img="module.png"/>
+		<action id="Go Module Init" menu="Module" img="module.png" cmd="$(GO)" args="mod init $(BUILD_DIR_NAME)" save="all" output="true" regex="$(ERRREGEX)" navigate="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="Go Module Tidy" menu="Module" img="tidy.png" cmd="$(GO)" args="mod tidy" save="all" output="true" regex="$(ERRREGEX)" navigate="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="Go Module Verify" menu="Module" img="ver.png" cmd="$(GO)" args="mod verify" save="all" output="true" regex="$(ERRREGEX)" navigate="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="Go Module Graph" menu="Module" img="graph.png" cmd="$(GO)" args="mod graph" save="all" output="true" regex="$(ERRREGEX)" navigate="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="Go Module Vendor" menu="Module" img="ver.png" cmd="$(GO)" args="mod vendor -v" save="all" output="true" regex="$(ERRREGEX)" navigate="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="Cover" hidden="true" img="cover.png" key = "" cmd="$(GO)" args="test $(TESTCOVERARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="ToolCover" hidden="true" img="cover.png" key = "" cmd="$(GO)" args="tool cover $(TOOLCOVERARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="ToolCoverHtml" hidden="true" img="cover.png" key = "" cmd="$(GO)" args="tool cover $(TOOLCOVERHTMLARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="buildDebug" hidden="true" cmd="$(GO)" args="build $(DEBUGBUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="runDebug" hidden="true" debug="true" cmd="$(DEBUGNAME)" args="$(TARGETARGS)" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true" work="$(DEBUGWORKDIR)"/>
+		<action id="buildDebugTest" hidden="true" cmd="$(GO)" args="test $(DEBUGTESTBUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="runDebugTest" hidden="true" debug="true" cmd="$(DEBUGTESTNAME)" args="" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="Debug" hidden="true" img="debug.png" debug="true" key="" task="buildDebug;runDebug" killold="true"/>
+		<action id="DebugTest" hidden="true" img="test.png" debug="true" key="" task="buildDebugTest;runDebugTest" killold="true"/>
+		<target id="Target" cmd="$(TARGETNAME)" debug="$(DEBUGNAME)" args="$(TARGETARGS)" build="$(DEBUGDEBUGARGS)" work="$(BUILD_DIR_PATH)"/>
+	</mime-type>
+</mime-info>

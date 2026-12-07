@@ -33,10 +33,7 @@ namespace Ui {
     class BuildConfigDialog;
 }
 
-class QAbstractItemModel;
-class QTableView;
 class QStandardItemModel;
-class QAbstractButton;
 class BuildConfigDialog : public QDialog
 {
     Q_OBJECT
@@ -44,32 +41,19 @@ class BuildConfigDialog : public QDialog
 public:
     explicit BuildConfigDialog(LiteApi::IApplication *app, QWidget *parent = 0);
     virtual ~BuildConfigDialog();
-    void setBuild(LiteApi::IBuild *build, const QString &buildPath, const QMap<QString,QString> &liteEnvMap);
-    void saveBuild();
-protected:
-    void saveGopath();
-    void saveCustom();
-    void saveAction();
-    void updateBuildConfigHelp(LiteApi::IBuild *build, const QString &buildRootPath, const QMap<QString,QString> &liteEnvMap, QStandardItemModel *liteideModel, QStandardItemModel *configModel, QStandardItemModel *customModel, QStandardItemModel *actionModel);
-public slots:
-    void editCustomeTabView(QModelIndex);
-    void buttonBoxClicked(QAbstractButton *button);
-protected:
-    void resizeTableView(QTableView *tableView);
+    void setBuild(LiteApi::IBuild *build, const QString &buildPath);
 private slots:
     void on_customGopathClear_clicked();
     void on_customResetAllButton_clicked();
-    void updat_gopath_info();
 private:
+    void saveBuild();
+    void showAdvancedParameters(bool show);
+
     LiteApi::IApplication *m_liteApp;
     Ui::BuildConfigDialog *ui;
     bool m_clearGopath = false;
     QString                m_buildPath;
-    QStandardItemModel *m_liteideModel;
-    QStandardItemModel *m_configModel;
     QStandardItemModel *m_customModel;
-    QStandardItemModel *m_actionModel;
-    static int s_lastViewIndex;
 };
 
 #endif // BUILDCONFIGDIALOG_H

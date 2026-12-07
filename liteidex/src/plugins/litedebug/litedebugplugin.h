@@ -45,17 +45,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<LiteDebugPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.LiteDebugPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/LiteDebug");
-        m_info->setName("LiteDebug");
-        m_info->setAuthor("visualfc");
-        m_info->setVer("X38.2");
-        m_info->setInfo("Core Debug Manager");
-        m_info->appendDepend("plugin/litebuild");
-        m_info->appendDepend("plugin/litefind");
-        m_info->setMustLoad(true);
-    }
 };
 
 #endif // LITEDEBUGPLUGIN_H

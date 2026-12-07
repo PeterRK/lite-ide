@@ -22,6 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "litebuild.h"
+#include <cerrno>
 #include "litebuild_global.h"
 #include "buildmanager.h"
 #include "liteapi/liteapi.h"
@@ -35,7 +36,6 @@
 #include "litedebugapi/litedebugapi.h"
 #include "liteeditorapi/liteeditorapi.h"
 #include "qtc_texteditor/basetextdocumentlayout.h"
-#include "../liteeditor/liteeditor_global.h"
 #include <QToolBar>
 #include <QComboBox>
 #include <QAction>
@@ -48,8 +48,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QStandardItemModel>
-#include <QStandardItem>
 #include <QLabel>
 #include <QCheckBox>
 #include <QToolButton>
@@ -100,8 +98,6 @@ enum {
 };
 
 enum {
-    ID_CMD = 0,
-    ID_ARGS = 1,
     ID_CODEC = 2,
     ID_MIMETYPE = 3,
     ID_TASKLIST = 4,
@@ -134,10 +130,8 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     LiteApi::ILiteBuild(parent),
     m_liteApp(app),
     m_buildManager(new BuildManager(this)),
-    m_build(0),
-    m_envManager(0)
+    m_build(0)
 {
-    m_bDynamicBuild = true;
     m_bLockBuildRoot = false;
     m_bFirstRunOutput = false;
     m_nullMenu = new QMenu;
@@ -266,45 +260,14 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     m_buildMenu->addAction(m_stopAct);
     m_buildMenu->addSeparator();
 
-    //m_liteApp->outputManager()->addOutuput(m_output,tr("Build Output"));
-    m_outputLineWrapAct = new QAction(tr("Line Wrap"),this);
-    m_outputLineWrapAct->setCheckable(true);
-    connect(m_outputLineWrapAct,SIGNAL(toggled(bool)),this,SLOT(setOutputLineWrap(bool)));
-
-    m_outputAutoClearAct = new QAction(tr("Auto Clear"),this);
-    m_outputAutoClearAct->setCheckable(true);
-    connect(m_outputAutoClearAct,SIGNAL(triggered(bool)),this,SLOT(setOutputAutoClear(bool)));
-
-    m_outputAutoPosCursorAct = new QAction(tr("Automatic positioning cursor"),this);
-    m_outputAutoPosCursorAct->setCheckable(true);
-    connect(m_outputAutoPosCursorAct,SIGNAL(triggered(bool)),this,SLOT(setOutputAutoPosCursor(bool)));
-
-    bool bLineWrap = m_liteApp->settings()->value(LITEBUILD_OUTPUTLINEWRAP,false).toBool();
-    m_bOutputAutoClear = m_liteApp->settings()->value(LITEBUILD_OUTPUTAUTOCLEAR,true).toBool();
-
-    bool bAutoPosCursor = m_liteApp->settings()->value(LITEBUILD_OUTPUTAUTOPOSCURSOR,true).toBool();
-
-    m_output->setLineWrap(bLineWrap);
-    m_outputLineWrapAct->setChecked(bLineWrap);
-    m_outputAutoClearAct->setChecked(m_bOutputAutoClear);
-    m_outputAutoPosCursorAct->setChecked(bAutoPosCursor);
-    m_output->setAutoPosCursor(bAutoPosCursor);
-
-    m_outputMenu = new QMenu(tr("Setup"));
-    m_outputMenu->setIcon(QIcon(":/images/setup.png"));
-    m_outputMenu->addAction(m_outputAutoClearAct);
-    m_outputMenu->addAction(m_outputLineWrapAct);
-    m_outputMenu->addAction(m_outputAutoPosCursorAct);
-
+    applyOption(LITEBUILD_OPTION);
     m_outputAct = m_liteApp->toolWindowManager()->addToolWindow(Qt::BottomDockWidgetArea,
                                                                 m_output,"BuildOutput",
                                                                 tr("Build Output"),
                                                                 false,
-                                                                QList<QAction*>() << m_stopAct << m_clearAct << m_outputMenu->menuAction());
+                                                                QList<QAction*>() << m_stopAct << m_clearAct);
 
-    connect(m_liteApp,SIGNAL(loaded()),this,SLOT(appLoaded()));
     connect(m_liteApp->optionManager(),SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
-    //connect(m_liteApp->projectManager(),SIGNAL(currentProjectChanged(LiteApi::IProject*)),this,SLOT(currentProjectChanged(LiteApi::IProject*)));
     connect(m_liteApp->editorManager(),SIGNAL(editorCreated(LiteApi::IEditor*)),this,SLOT(editorCreated(LiteApi::IEditor*)));
     connect(m_liteApp->editorManager(),SIGNAL(currentEditorChanged(LiteApi::IEditor*)),this,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(m_process,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(extOutput(QByteArray,bool)));
@@ -349,11 +312,8 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
         }
     }    
 
-    m_envManager = LiteApi::getEnvManager(m_liteApp);
-    if (m_envManager) {
-        connect(m_envManager,SIGNAL(currentEnvChanged(LiteApi::IEnv*)),this,SLOT(currentEnvChanged(LiteApi::IEnv*)));
-    }
-    applyOption(OPTION_LITEEDITOR);
+    connect(LiteApi::getEnvManager(m_liteApp), &LiteApi::IEnvManager::currentEnvChanged,
+            this, &LiteBuild::currentEnvChanged);
 }
 
 LiteBuild::~LiteBuild()
@@ -361,7 +321,6 @@ LiteBuild::~LiteBuild()
     qDeleteAll(m_buildBarInfoMap);
     stopAction();
     delete m_output;
-    delete m_outputMenu;
     if (!m_nullMenu->parent()) {
         delete m_nullMenu;
     }
@@ -468,26 +427,16 @@ void LiteBuild::appendOutput(const QString &str, const QBrush &brush, bool activ
     m_output->append(str,brush);
 }
 
-void LiteBuild::appLoaded()
-{
-}
-
-void LiteBuild::debugBefore()
-{
-}
-
 void LiteBuild::config()
 {
     if (!m_build) {
         return;
     }
 
-    BuildConfigDialog dlg(m_liteApp);
-    dlg.setBuild(m_build,m_buildRootPath, this->liteideEnvMap());
+    BuildConfigDialog dlg(m_liteApp, m_liteApp->mainWindow());
+    dlg.setBuild(m_build,m_buildRootPath);
 
-    if (dlg.exec() == QDialog::Accepted) {
-        updateBuildConfig(m_build);
-    }
+    dlg.exec();
 }
 
 void LiteBuild::aboutToShowFolderContextMenu(QMenu *menu, LiteApi::FILESYSTEM_CONTEXT_FLAG flag, const QFileInfo &info,const QString &context)
@@ -596,8 +545,8 @@ void LiteBuild::fmctxGoBuildConfigure()
         return;
     }
 
-    BuildConfigDialog dlg(m_liteApp);
-    dlg.setBuild(build,buildPath, this->liteideEnvMap());
+    BuildConfigDialog dlg(m_liteApp, m_liteApp->mainWindow());
+    dlg.setBuild(build,buildPath);
 
     dlg.exec();
 }
@@ -660,13 +609,14 @@ void LiteBuild::fmctxGodoc()
     }
 }
 
-void LiteBuild::applyOption(QString /*opt*/)
+void LiteBuild::applyOption(const QString &option)
 {
-//    if (opt == OPTION_LITEEDITOR) {
-//        QFont font = m_output->font();
-//        font.setFamily(m_liteApp->settings()->value(EDITOR_FAMILY,font.family()).toString());
-//        m_output->setFont(font);
-//    }
+    if (option == LITEBUILD_OPTION) {
+        auto *settings = m_liteApp->settings();
+        m_bOutputAutoClear = settings->value(LITEBUILD_OUTPUTAUTOCLEAR, true).toBool();
+        m_output->setLineWrap(settings->value(LITEBUILD_OUTPUTLINEWRAP, false).toBool());
+        m_output->setAutoPosCursor(settings->value(LITEBUILD_OUTPUTAUTOPOSCURSOR, true).toBool());
+    }
 }
 
 void LiteBuild::lockBuildRoot(bool b)
@@ -675,24 +625,6 @@ void LiteBuild::lockBuildRoot(bool b)
     if (!b) {
         this->currentEditorChanged(m_liteApp->editorManager()->currentEditor());
     }
-}
-
-void LiteBuild::setOutputLineWrap(bool b)
-{
-    m_output->setLineWrap(b);
-    m_liteApp->settings()->setValue(LITEBUILD_OUTPUTLINEWRAP,b);
-}
-
-void LiteBuild::setOutputAutoClear(bool b)
-{
-    m_bOutputAutoClear = b;
-    m_liteApp->settings()->setValue(LITEBUILD_OUTPUTAUTOCLEAR,b);
-}
-
-void LiteBuild::setOutputAutoPosCursor(bool b)
-{
-    m_liteApp->settings()->setValue(LITEBUILD_OUTPUTAUTOPOSCURSOR,b);
-    m_output->setAutoPosCursor(b);
 }
 
 bool LiteBuild::isLockBuildRoot() const
@@ -707,136 +639,14 @@ QString LiteBuild::currentBuildPath() const
 
 void LiteBuild::currentEnvChanged(LiteApi::IEnv*)
 {
-    LiteApi::IEnv *ienv = m_envManager->currentEnv();
-    if (!ienv) {
-        return;
-    }
-    QProcessEnvironment env =  LiteApi::getGoEnvironment(m_liteApp);
-//    if (!LiteApi::hasGoEnv(env)) {
-//        return;
-//    }
-    m_liteApp->appendLog("LiteBuild","go environment changed");
-    m_process->setEnvironment(env.toStringList());
-
-    m_output->updateExistsTextColor();
-
-    bool b = m_liteApp->settings()->value(LITEBUILD_ENVCHECK,true).toBool();
-    if (!b) {
-        return;
-    }
-
-    QString go = FileUtil::lookupGoBin("go",m_liteApp,env,false);
-    QString goroot = env.value("GOROOT");
-    QString goarch = env.value("GOARCH");
-    QString goos = env.value("GOOS");
-    if (!go.isEmpty()) {
-        m_output->append("Found go bin at "+QDir::toNativeSeparators(go));
-    } else {
-        m_output->append("Could not find go bin, (hint: is Go installed?)",Qt::red);
-    }
-    m_output->append("\nGOROOT="+goroot);
-    m_output->append("\nGOARCH="+goarch);
-    m_output->append("\nGOOS="+goos);
-    m_output->append("\n");
-}
-
-void LiteBuild::loadProjectInfo(const QString &filePath)
-{    
-    m_projectInfo.clear();
-    if (filePath.isEmpty()) {
-        return;
-    }
-    QFileInfo info(filePath);
-    /*
-PROJECT_NAME
-PROJECT_PATH
-PROJECT_DIR
-PROJECT_DIRNAME
-PROJECT_TARGETNAME
-PROJECT_TARGETATH
-    */
-    if (info.isDir()) {
-        m_projectInfo.insert("PROJECT_NAME",info.fileName());
-        m_projectInfo.insert("PROJECT_PATH",info.filePath());
-        m_projectInfo.insert("PROJECT_DIR",info.filePath());
-        m_projectInfo.insert("PROJECT_DIRNAME",info.fileName());
-    } else {
-        m_projectInfo.insert("PROJECT_NAME",info.fileName());
-        m_projectInfo.insert("PROJECT_PATH",info.filePath());
-        m_projectInfo.insert("PROJECT_DIR",info.path());
-        m_projectInfo.insert("PROJECT_DIRNAME",QFileInfo(info.path()).fileName());
-    }
-}
-
-LiteApi::IBuild *LiteBuild::findProjectBuild(LiteApi::IProject *project)
-{
-    if (!project) {
-        return 0;
-    }
-    LiteApi::IBuild *build = m_buildManager->findBuild(project->mimeType());
-    return build;
-}
-
-void LiteBuild::reloadProject()
-{
-    LiteApi::IProject *project = (LiteApi::IProject*)sender();
-    if (project) {
-        loadProjectInfo(project->filePath());
-        m_targetInfo = project->targetInfo();
-    }
-}
-
-void LiteBuild::currentProjectChanged(LiteApi::IProject */*project*/)
-{
-    return;
-//    m_buildRootPath.clear();
-//    m_projectInfo.clear();
-//    m_targetInfo.clear();
-//    m_bProjectBuild = false;
-//    if (project) {
-//        connect(project,SIGNAL(reloaded()),this,SLOT(reloadProject()));
-//        loadProjectInfo(project->filePath());
-//        m_targetInfo = project->targetInfo();
-//        m_buildRootPath = project->filePath();
-//        LiteApi::IBuild *build = findProjectBuild(project);
-//        if (build) {
-//            m_bProjectBuild = true;
-//            setCurrentBuild(build);
-//        } else {
-//            currentEditorChanged(m_liteApp->editorManager()->currentEditor());
-//        }
-//    } else {
-//        LiteApi::IBuild *build = findProjectBuildByEditor(m_liteApp->editorManager()->currentEditor());
-//        if (build) {
-//            m_bProjectBuild = true;
-//        }
-//        setCurrentBuild(build);
-//    }
+    m_process->setProcessEnvironment(LiteApi::getGoEnvironment(m_liteApp));
 }
 
 QMap<QString,QString> LiteBuild::liteideEnvMap() const
 {
     QMap<QString,QString> env = m_liteAppInfo;
-    QMapIterator<QString,QString> p(m_projectInfo);
-    while(p.hasNext()) {
-        p.next();
-        env.insert(p.key(),p.value());
-    }
-    QMapIterator<QString,QString> b(m_buildInfo);
-    while(b.hasNext()) {
-        b.next();
-        env.insert(b.key(),b.value());
-    }
-    QMapIterator<QString,QString> e(m_editorInfo);
-    while(e.hasNext()) {
-        e.next();
-        env.insert(e.key(),e.value());
-    }
-    QMapIterator<QString,QString> t(m_targetInfo);
-    while(t.hasNext()) {
-        t.next();
-        env.insert(t.key(),t.value());
-    }
+    env.insert(m_buildInfo);
+    env.insert(m_editorInfo);
     return env;
 }
 
@@ -935,170 +745,8 @@ QMap<QString,QString> LiteBuild::buildEnvMap(LiteApi::IBuild *build, const QStri
 QMap<QString,QString> LiteBuild::buildEnvMap() const
 {
     return buildEnvMap(m_build,m_buildRootPath);
-    /*
-    LiteApi::IBuild *build = m_build;
-    QString buildFilePath = m_buildFilePath;
-    if (!build) {
-        LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
-        if (editor && !editor->filePath().isEmpty()) {
-            build = m_manager->findBuild(editor->mimeType());
-            buildFilePath = QFileInfo(editor->filePath()).path();
-        }
-    }
-    return buildEnvMap(build,buildFilePath);
-    */
-    /*
-    QMap<QString,QString> env = liteideEnvMap();
-    QMapIterator<QString,QString> i(m_configMap);
-    while(i.hasNext()) {
-        i.next();
-        QString k = i.key();
-        QString v = i.value();
-        QMapIterator<QString,QString> m(env);
-        while(m.hasNext()) {
-            m.next();
-            v.replace("$("+m.key()+")",m.value());
-        }
-        env.insert(k,v);
-    }
-    QMapIterator<QString,QString> c(m_customMap);
-    while(c.hasNext()) {
-        c.next();
-        QString k = c.key();
-        QString v = c.value();
-        QMapIterator<QString,QString> m(env);
-        while(m.hasNext()) {
-            m.next();
-            v.replace("$("+m.key()+")",m.value());
-        }
-        env.insert(k,v);
-    }    
-    QMapIterator<QString,QString> p(m_projectInfo);
-    while(p.hasNext()) {
-        p.next();
-        env.insert(p.key(),p.value());
-    }
-    QMapIterator<QString,QString> e(m_editorInfo);
-    while(e.hasNext()) {
-        e.next();
-        env.insert(e.key(),e.value());
-    }
-    QMapIterator<QString,QString> t(m_targetInfo);
-    while(t.hasNext()) {
-        t.next();
-        env.insert(t.key(),t.value());
-    }
-    return env;
-    */
 }
 
-void LiteBuild::updateBuildConfigHelp(LiteApi::IBuild *build, const QString &buildRootPath, QStandardItemModel *liteideModel, QStandardItemModel *configModel, QStandardItemModel *customModel, QStandardItemModel *actionModel)
-{
-    liteideModel->removeRows(0,liteideModel->rowCount());
-    QMapIterator<QString,QString> i(this->liteideEnvMap());
-    while (i.hasNext()) {
-        i.next();
-        liteideModel->appendRow(QList<QStandardItem*>()
-                                 << new QStandardItem(i.key())
-                                 << new QStandardItem(i.value()));
-    }
-    if (build) {
-        configModel->removeRows(0,configModel->rowCount());
-        customModel->removeRows(0,customModel->rowCount());
-        actionModel->removeRows(0,actionModel->rowCount());
-        QString customkey;
-        if (!buildRootPath.isEmpty()) {
-            customkey = "litebuild-custom/"+buildRootPath;
-        }
-        QString configkey = "litebuild-config/"+build->id();
-        foreach(LiteApi::BuildCustom *cf, build->customList()) {
-            QString name = cf->name();
-            QString value = cf->value();
-            QString sharedValue = cf->sharedValue();
-            bool sharedChecked = cf->hasShared();
-            if (!customkey.isEmpty()) {
-                value = m_liteApp->settings()->value(customkey+"#"+cf->id(),value).toString();
-                sharedChecked = m_liteApp->settings()->value(customkey+"#"+cf->id()+"#shared",true).toBool();
-            }
-            QStandardItem *nameItem = new QStandardItem(name);
-            QStandardItem *valueItem = new QStandardItem(value);
-            if (cf->isReadOnly()) {
-                valueItem->setEnabled(false);
-            }
-            QStandardItem *sharedItem = new QStandardItem(sharedValue);
-            sharedItem->setEnabled(cf->hasShared());
-            if (cf->hasShared()) {
-                sharedItem->setCheckable(true);
-                sharedItem->setCheckState(sharedChecked ? Qt::Checked : Qt::Unchecked);
-            }
-            nameItem->setData(cf->id());
-            valueItem->setData(cf->value());
-            sharedItem->setData(cf->hasShared());
-            customModel->appendRow(QList<QStandardItem*>()
-                                     << nameItem
-                                     << valueItem
-                                     << sharedItem );
-
-        }
-        foreach(LiteApi::BuildConfig *cf, build->configList()) {
-            QString name = cf->name();
-            QString value = cf->value();
-            if (!configkey.isEmpty()) {
-                value = m_liteApp->settings()->value(configkey+"#"+cf->id(),value).toString();
-            }
-            QStandardItem *item = new QStandardItem(name);
-            item->setData(cf->id());
-            configModel->appendRow(QList<QStandardItem*>()
-                                     << item
-                                     << new QStandardItem(value));
-        }
-        foreach (LiteApi::BuildAction *ba, build->actionList()) {
-            QString id = ba->id();
-            QString cmd = ba->cmd();
-            QString args = ba->args();
-            QStandardItem *item = new QStandardItem(id);
-            actionModel->appendRow(QList<QStandardItem*>()
-                                   << item
-                                   << new QStandardItem(cmd)
-                                   << new QStandardItem(args));
-        }
-    }
-}
-
-void LiteBuild::updateBuildConfig(IBuild */*build*/)
-{
-}
-
-void LiteBuild::setCurrentBuild(LiteApi::IBuild *build)
-{
-    //update buildconfig
-    if (build) {
-        updateBuildConfig(build);
-    }
-
-    if (m_build == build) {
-         return;
-    }
-
-    m_build = build;
-    m_buildManager->setCurrentBuild(build);
-
-    m_outputRegex.clear();
-}
-/*
-BUILD_DIR_PATH
-BUILD_DIR_NAME
-BUILD_DIR_BASENAME
-
-EDITOR_FILE_PATH
-EDITOR_FILE_NAME
-EDITOR_FILE_BASENAME
-EDITOR_FILE_SUFFIX
-
-EDITOR_DIR_PATH
-EDITOR_DIR_NAME
-EDITOR_DIR_BASENAME
-*/
 void LiteBuild::loadEditorInfo(const QString &filePath)
 {
     m_editorInfo.clear();
@@ -1119,7 +767,6 @@ void LiteBuild::loadBuildPath(const QString &buildPath, const QString &buildName
 {
     m_buildInfo.clear();
     m_buildRootPath = buildPath;
-    m_buildRootName = buildName;
     if (buildName.isEmpty()) {
         m_checkBoxLockBuild->setEnabled(false);
         m_checkBoxLockBuild->setText("");
@@ -1139,78 +786,9 @@ void LiteBuild::loadBuildPath(const QString &buildPath, const QString &buildName
     m_buildInfo.insert("BUILD_DIR_BASENAME",info.baseName());
 }
 
-void LiteBuild::loadTargetInfo(LiteApi::IBuild *build)
-{
-    m_targetInfo.clear();
-    if (!build) {
-        return;
-    }
-    QList<BuildTarget*> lists = build->targetList();
-    if (!lists.isEmpty()) {
-        BuildTarget *target = lists.first();
-        QString cmd = this->envValue(build,target->cmd());
-        QString args = this->envValue(build,target->args());
-        QString work = this->envValue(build,target->work());
-        m_targetInfo.insert("TARGET_CMD",cmd);
-        m_targetInfo.insert("TARGET_ARGS",args);
-        m_targetInfo.insert("TARGET_WORK",work);
-    }
-}
-
-LiteApi::IBuild *LiteBuild::findProjectBuildByEditor(IEditor *editor)
-{
-    m_buildRootPath.clear();
-    m_projectInfo.clear();
-    m_targetInfo.clear();
-
-    if (!editor) {
-        return 0;
-    }
-    QString filePath = editor->filePath();
-    if (filePath.isEmpty()) {
-        return 0;
-    }
-    QString workDir = QFileInfo(filePath).path();
-    LiteApi::IBuild *build = m_buildManager->findBuild(editor->mimeType());
-    LiteApi::IBuild *projectBuild = 0;
-    QString projectPath;
-    if (build != 0) {
-        foreach (LiteApi::BuildLookup *lookup,build->lookupList()) {
-            QDir dir(workDir);
-            for (int i = 0; i <= lookup->top(); i++) {
-                QFileInfoList infos = dir.entryInfoList(QStringList() << lookup->file(),QDir::Files);
-                if (infos.size() >= 1) {
-                    projectBuild = m_buildManager->findBuild(lookup->mimeType());
-                    if (projectBuild != 0) {
-                        projectPath = infos.at(0).filePath();
-                        m_buildRootPath = projectPath;
-                        break;
-                    }
-                }
-                dir.cdUp();
-            }
-        }
-    }
-    if (!projectBuild) {
-        return 0;
-    }
-    loadProjectInfo(projectPath);
-    QMap<QString,QString> targetInfo;
-    if (m_liteApp->fileManager()->findProjectTargetInfo(projectPath,targetInfo)) {
-        m_targetInfo = targetInfo;
-    }
-    return projectBuild;
-}
-
-void LiteBuild::setDynamicBuild()
-{
-    m_bDynamicBuild = true;
-}
-
 void LiteBuild::loadBuildType(const QString &mimeType)
 {
     LiteApi::IBuild *build = m_buildManager->findBuild(mimeType);
-    updateBuildConfig(build);
     if (build == m_build) {
         return;
     }
@@ -1413,7 +991,7 @@ void LiteBuild::extOutput(const QByteArray &data, bool bError)
     }
     m_bFirstRunOutput = false;
 
-    QString codecName = m_process->userData(2).toString();
+    QString codecName = m_process->userData(ID_CODEC).toString();
     QTextCodec *codec = QTextCodec::codecForLocale();
     if (!codecName.isEmpty()) {
         codec = QTextCodec::codecForName(codecName.toLatin1());
@@ -1720,8 +1298,6 @@ void LiteBuild::execCommand(const QString &cmd1, const QString &args, const QStr
     QString cmd = cmd1.trimmed();
     m_output->setReadOnly(false);
     m_process->setEnvironment(sysenv.toStringList());
-    m_process->setUserData(ID_CMD,cmd);
-    m_process->setUserData(ID_ARGS,args);
     m_process->setUserData(ID_CODEC,"utf-8");
     m_process->setUserData(ID_INPUTTYPE,command ? INPUT_COMMAND: INPUT_ACTION);
     m_process->setUserData(ID_NAVIGATE,navigate);
@@ -1977,11 +1553,14 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
     const bool isMacTerminalRun = ba->func() == "go-open-mac-terminal" && cmd == "/usr/bin/open"
         && QProcess::splitCommand(envToValue("$(LITEIDE_EXECOPT)", env, sysenv)) == QStringList{"-a", "Terminal"};
     QString helper;
-    if ((isFileTest || isTerminalRun || isMacTerminalRun)
-        && !m_liteApp->settings()->contains("litebuild-config/" + build->id() + "#GoTools")) {
+    if (isFileTest || isTerminalRun || isMacTerminalRun) {
         helper = FileUtil::findExecute(m_liteApp->applicationPath() + "/liteide-go");
+        if (helper.isEmpty()) {
+            appendOutput(QStringLiteral("liteide-go: ") + qt_error_string(ENOENT) + '\n', Qt::red, true, true);
+            return;
+        }
     }
-    if (!helper.isEmpty() && isFileTest) {
+    if (isFileTest) {
         cmd = FileUtil::lookupGoBin(envToValue("$(GO)", env, sysenv), m_liteApp, sysenv, false);
         if (cmd.isEmpty()) {
             appendOutput(tr("Could not find the Go executable.") + '\n', Qt::red, true, true);
@@ -2007,7 +1586,7 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
         commandArguments.insert(end, "-run=" + pattern);
         commandArguments.prepend(QStringLiteral("test"));
         args = commandArguments.join(' ');
-    } else if (!helper.isEmpty() && isTerminalRun) {
+    } else if (isTerminalRun) {
         const auto terminalOptions = QProcess::splitCommand(envToValue("$(LITEIDE_EXECOPT)", env, sysenv));
         const auto targetArguments = QProcess::splitCommand(envToValue("$(TARGETNAME) $(TARGETARGS)", env, sysenv));
         commandArguments = terminalOptions;
@@ -2025,7 +1604,7 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
         commandArguments.append(QStringLiteral("run-terminal"));
         commandArguments.append(targetArguments);
         args = commandArguments.join(' ');
-    } else if (!helper.isEmpty() && isMacTerminalRun) {
+    } else if (isMacTerminalRun) {
         cmd = helper;
         commandArguments = QProcess::splitCommand(envToValue("$(TARGETNAME) $(TARGETARGS)", env, sysenv));
         commandArguments.prepend(QStringLiteral("open-mac-terminal"));
@@ -2149,8 +1728,6 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
 void LiteBuild::startBuildProcess(const QString &cmd, const QString &args,
                                   const QStringList &commandArguments, const QString &codec)
 {
-    m_process->setUserData(ID_CMD,cmd);
-    m_process->setUserData(ID_ARGS,args);
     m_process->setUserData(ID_CODEC,codec);
     m_process->setUserData(ID_INPUTTYPE,INPUT_ACTION);
 
@@ -2174,7 +1751,7 @@ void LiteBuild::enterTextBuildOutput(QString text)
         return;
     }
     QTextCodec *codec = QTextCodec::codecForLocale();
-    QString codecName = m_process->userData(2).toString();
+    QString codecName = m_process->userData(ID_CODEC).toString();
     if (!codecName.isEmpty()) {
         codec = QTextCodec::codecForName(codecName.toLatin1());
     }

@@ -66,10 +66,6 @@ public slots:
     virtual void activeBrowser();
 public slots:
     void currentEnvChanged(LiteApi::IEnv*);
-    void listCmd();
-    void listPkg();
-    void findOutput(QByteArray,bool);
-    void findFinish(bool,int,QString);
     void godocFindPackage(QString name);
     void godocOutput(QByteArray,bool);
     void godocFinish(bool,int,QString);
@@ -78,9 +74,6 @@ public slots:
 protected:
     void loadGoroot();
     QUrl parserUrl(const QUrl &url);
-    void openUrlList(const QUrl &url);
-    void openUrlFind(const QUrl &url);
-    void openUrlPdoc(const QUrl &url);
     void openSdkDoc(const QUrl &url);
     void openUrlFile(const QUrl &url);
     void updateTextDoc(const QUrl &url, const QByteArray &ba, const QString &header);
@@ -93,13 +86,11 @@ protected:
     QString m_lastPath;
     DocumentBrowser *m_docBrowser;
     QComboBox *m_godocFindComboBox;
-    ProcessEx  *m_findProcess;
     ProcessEx  *m_godocProcess;
     QAction *m_browserAct;
     QString m_goroot;
     QString m_goEditorDirectory;
     QByteArray  m_godocData;
-    QByteArray  m_findData;
     QString  m_templateData;
     LiteApi::IEnvManager *m_envManager;
     //QString m_godocCmd;

@@ -110,12 +110,9 @@ int main(int argc, char *argv[])
     //init load file or folder list
     QStringList fileList;
 
-    // --select-env is accepted when importing settings from a legacy installation.
     //liteide --reset-setting   reset current setting
     //liteide --local-setting   force user local setting
     //liteide --user-setting    force use user setting
-    QString flagSelectEnv = "--select-env";
-    QString argSelectEnv;
     QString flagResetSetting = "--reset-setting";
     QString flagLocalSetting = "--local-setting";
     QString flagUserSetting = "--user-setting";
@@ -125,14 +122,7 @@ int main(int argc, char *argv[])
     for(int i = 1; i < arguments.size(); i++) {
         QString arg = arguments[i];
         if (arg.startsWith("-")) {
-            if (arg.indexOf(flagSelectEnv+"=") == 0) {
-                argSelectEnv = arg.mid(flagSelectEnv.length()+1);
-            } else if (arg == flagSelectEnv) {
-                i++;
-                if (i < arguments.size()) {
-                    argSelectEnv = arguments[i];
-                }
-            } else if (arg == flagResetSetting) {
+            if (arg == flagResetSetting) {
                 argResetSetting = true;
             } else if (arg == flagLocalSetting) {
                 argLocalSetting = true;
@@ -145,9 +135,6 @@ int main(int argc, char *argv[])
     }
 
     //save to global
-    if (!argSelectEnv.isEmpty()) {
-        LiteApp::s_cookie.insert(flagSelectEnv,argSelectEnv);
-    }
     if (argLocalSetting) {
         LiteApp::s_cookie.insert(flagLocalSetting,true);
     }
@@ -211,6 +198,9 @@ int main(int argc, char *argv[])
     }
 
     IApplication *liteApp = LiteApp::NewApplication("default",0);
+    if (!liteApp) {
+        return 1;
+    }
 
 #ifdef Q_OS_MACOS
     app.liteApp = liteApp;

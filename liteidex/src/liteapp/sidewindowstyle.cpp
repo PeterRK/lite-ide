@@ -69,14 +69,10 @@ void SideDockWidget::createMenu(Qt::DockWidgetArea area)
 
     m_menu = new QMenu(this);
 
-    QToolButton *btn = new QToolButton(m_toolBar);
-    btn->setPopupMode(QToolButton::InstantPopup);
-    btn->setIcon(QIcon("icon:images/movemenu.png"));
-    btn->setMenu(m_menu);
-    btn->setText(tr("SideBar"));
-    btn->setToolTip(tr("Show SideBar"));
-    btn->setStyleSheet("QToolButton::menu-indicator {image: none;}");
-    m_toolBar->insertWidget(m_closeAct,btn);
+    m_menu->setIcon(QIcon("icon:images/movemenu.png"));
+    m_menu->setTitle(tr("SideBar"));
+    m_menu->menuAction()->setToolTip(tr("Show SideBar"));
+    setToolMenu(m_menu);
 }
 
 void SideDockWidget::moveAction()

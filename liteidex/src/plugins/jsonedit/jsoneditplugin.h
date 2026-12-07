@@ -42,15 +42,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<JsonEditPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.JsonEditPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/JsonEdit");
-        m_info->setVer("X27");
-        m_info->setName("JsonEdit");
-        m_info->setAuthor("visualfc");
-        m_info->setInfo("Json Edit Support");
-        m_info->appendDepend("plugin/liteeditor");
-    }
 };
 
 

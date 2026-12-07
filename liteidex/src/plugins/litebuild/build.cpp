@@ -50,7 +50,6 @@ Build::Build(QObject *parent)
 
 Build::~Build()
 {
-    qDeleteAll(m_lookupList);
     qDeleteAll(m_actionList);
     qDeleteAll(m_configList);
     qDeleteAll(m_customList);
@@ -81,11 +80,6 @@ QString Build::lock() const
 QList<BuildAction*> Build::actionList() const
 {
     return m_actionList;
-}
-
-QList<BuildLookup*> Build::lookupList() const
-{
-    return m_lookupList;
 }
 
 QList<BuildConfig*> Build::configList() const
@@ -299,11 +293,6 @@ void Build::appendAction(BuildAction *act)
     m_actionList.append(act);
 }
 
-void Build::appendLookup(BuildLookup *lookup)
-{
-    m_lookupList.append(lookup);
-}
-
 void Build::appendConfig(BuildConfig *config)
 {
     m_configList.append(config);
@@ -337,7 +326,6 @@ bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev, const QSt
     QDir dir = QFileInfo(fileName).absoluteDir();
     Build *build = 0;
     BuildAction *act = 0;
-    BuildLookup *lookup = 0;
     BuildConfig *config = 0;
     BuildCustom *custom = 0;
     BuildTarget  *target = 0;
@@ -354,11 +342,6 @@ bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev, const QSt
                     build->setWork(attrs.value("work").toString());
                     build->setLock(attrs.value("lock").toString());
                 }
-            } else if (reader.name() == "lookup" && lookup == 0 && build != 0) {
-                lookup = new BuildLookup;
-                lookup->setMimeType(attrs.value("mime-type").toString());
-                lookup->setFile(attrs.value("file").toString());
-                lookup->setTop(attrs.value("top").toString());
             } else if (reader.name() == "action" && act == 0 && build != 0) {
                 act = new BuildAction;
                 act->setId(attrs.value("id").toString());
@@ -432,11 +415,6 @@ bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev, const QSt
                     build->appendAction(act);
                 }
                 act = 0;
-            } else if (reader.name() == "lookup") {
-                if (build && lookup) {
-                    build->appendLookup(lookup);
-                }
-                lookup = 0;
             } else if (reader.name() == "config") {
                 if (build && config) {
                     build->appendConfig(config);

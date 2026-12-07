@@ -16,6 +16,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QHelpEvent>
+#include <QMouseEvent>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -104,10 +105,8 @@ GoplsPlugin::~GoplsPlugin()
 bool GoplsPlugin::load(LiteApi::IApplication *app)
 {
     m_liteApp = app;
-    m_useFeatures = app->settings()->value(GOPLS_USE_FEATURES, false).toBool();
+    m_useFeatures = app->settings()->value(GOPLS_USE_FEATURES, true).toBool();
     m_showDiagnostics = app->settings()->value(GOPLS_SHOW_DIAGNOSTICS,false).toBool();
-    const QSettings package(app->resourcePath() + "/liteapp/config/go-tools.ini", QSettings::IniFormat);
-    m_coreGoTools = package.value("package/profile").toString() == QStringLiteral("core");
     app->optionManager()->addFactory(new GoplsOptionFactory(app,this));
     m_client = new GoplsClient(this);
     m_searchResults = new GoplsSearchResults(this);
@@ -128,6 +127,16 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     actions->regAction(m_renameAction,"Rename","");
     actions->regAction(m_formatAction,"Format","");
     actions->regAction(m_organizeImportsAction,"OrganizeImports","");
+    m_hoverAction = new QAction(this);
+    connect(m_hoverAction, &QAction::triggered, this, [this] {
+        auto *editor = m_liteApp->editorManager()->currentEditor();
+        if (auto *view = LiteApi::getPlainTextEdit(editor)) {
+            auto cursor = view->textCursor();
+            LiteApi::selectWordUnderCursor(cursor);
+            requestHover(editor, cursor, view->viewport()->mapToGlobal(view->cursorRect(cursor).bottomLeft()));
+        }
+    });
+    app->extension()->addObject("LiteApi.GoplsHoverAction",m_hoverAction);
     setServerActionsEnabled(false);
     connect(m_definitionAction,SIGNAL(triggered()),this,SLOT(goToDefinition()));
     connect(m_referencesAction,SIGNAL(triggered()),this,SLOT(findReferences()));
@@ -165,31 +174,56 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
             navigateToDefinition(fileName, line, column);
         }
     }, Qt::DirectConnection);
-    LiteApi::IEnvManager *envManager = LiteApi::getEnvManager(app);
-    m_environmentReady = !envManager;
-    if (envManager) {
-        connect(envManager,SIGNAL(currentEnvChanged(LiteApi::IEnv*)),this,SLOT(environmentChanged(LiteApi::IEnv*)));
-    }
-    if (auto *goEnvManager = LiteApi::getGoEnvManager(app)) {
-        connect(goEnvManager, &LiteApi::IGoEnvManger::customGOPATHChanged, this, [this] {
-            if (m_environmentReady) {
-                environmentChanged(nullptr);
-            }
-        });
-    }
+    auto *environment = LiteApi::getEnvManager(app);
+    connect(environment, &LiteApi::IEnvManager::currentEnvChanged, this, &GoplsPlugin::environmentChanged);
+    connect(environment, &LiteApi::IEnvManager::projectEnvironmentChanged, this, [this] {
+        if (m_environmentReady) {
+            environmentChanged(nullptr);
+        }
+    });
     return true;
 }
 
-QStringList GoplsPlugin::dependPluginList() const
-{
-    return QStringList() << "plugin/liteenv" << "plugin/litefind";
-}
 
 bool GoplsPlugin::eventFilter(QObject *object, QEvent *event)
 {
     LiteApi::IEditor *editor = m_hoverViewports.value(object);
-    if (!m_useFeatures || !m_ready || !editor || event->type() != QEvent::ToolTip) {
-        return LiteApi::IPlugin::eventFilter(object,event);
+    if (!editor || !m_useFeatures || !m_ready) {
+        return false;
+    }
+    if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonRelease) {
+        auto *mouse = static_cast<QMouseEvent *>(event);
+        if (mouse->button() != Qt::LeftButton) {
+            return false;
+        }
+        const bool modified = mouse->modifiers() == Qt::ControlModifier || mouse->modifiers() == Qt::MetaModifier;
+        const QPoint pos = mouse->position().toPoint();
+        if (event->type() == QEvent::MouseButtonPress) {
+            m_clickViewport = modified ? object : nullptr;
+            m_clickPosition = pos;
+            if (modified) {
+                // Resolve the clicked symbol independently of any hover preview.
+                if (auto *liteEditor = LiteApi::getLiteEditor(editor)) {
+                    liteEditor->clearLink();
+                }
+            }
+        } else {
+            const bool click = m_clickViewport == object && modified
+                && (pos - m_clickPosition).manhattanLength() < QApplication::startDragDistance();
+            m_clickViewport.clear();
+            if (click && editor == m_liteApp->editorManager()->currentEditor()
+                && m_liteApp->settings()->value(GOPLS_MOUSE_NAVIGATION, true).toBool()) {
+                auto *view = LiteApi::getPlainTextEdit(editor);
+                if (view && !view->textCursor().hasSelection()) {
+                    view->setTextCursor(view->cursorForPosition(pos));
+                    goToDefinition();
+                }
+            }
+        }
+        return false;
+    }
+    if (event->type() != QEvent::ToolTip || !m_liteApp->settings()->value(GOPLS_MOUSE_INFO, true).toBool()) {
+        return false;
     }
     if (QApplication::keyboardModifiers() & (Qt::ControlModifier | Qt::MetaModifier)) {
         return true;
@@ -317,9 +351,6 @@ bool GoplsPlugin::isDependencySource(LiteApi::IEditor *editor) const
 void GoplsPlugin::appLoaded()
 {
     m_appLoaded = true;
-    if (m_useFeatures) {
-        setLegacyCompletionEnabled(false);
-    }
     currentEditorChanged(m_liteApp->editorManager()->currentEditor());
 }
 
@@ -342,7 +373,6 @@ void GoplsPlugin::startForCurrentEditor()
     QProcessEnvironment environment = LiteApi::getGoEnvironment(m_liteApp);
     QString program = FileUtil::lookupGoBin("gopls",m_liteApp,environment,true);
     if (program.isEmpty()) {
-        setLegacyCompletionEnabled(true);
         setStartFailed(true);
         clientLog("gopls was not found in the LiteIDE installation or on PATH",true);
         return;
@@ -351,7 +381,6 @@ void GoplsPlugin::startForCurrentEditor()
         m_loggedProgram = true;
     }
     setStartFailed(false);
-    setLegacyCompletionEnabled(false);
 
     if (key != m_workspaceKey) {
         m_dependencySourceDirs.clear();
@@ -489,7 +518,7 @@ void GoplsPlugin::startClient(const QString &program, const QProcessEnvironment 
     }
     m_dependencySourceDirs = dependencySourceDirs;
     auto serverEnvironment = environment;
-    if (m_coreGoTools && !serverEnvironment.contains("GOGC") && !serverEnvironment.contains("GOMEMLIMIT")) {
+    if (!serverEnvironment.contains("GOGC") && !serverEnvironment.contains("GOMEMLIMIT")) {
         const QString bundledGopls = FileUtil::findExecute(QDir(m_liteApp->applicationPath()).filePath("gopls"));
         if (program == bundledGopls) {
             // Keep the language server's heap smaller for the core package.
@@ -501,7 +530,6 @@ void GoplsPlugin::startClient(const QString &program, const QProcessEnvironment 
         m_dependencySourceDirs.clear();
         m_previousDependencySourceDirs.clear();
         m_dependencyDefinitionFiles.clear();
-        setLegacyCompletionEnabled(true);
         setStartFailed(true);
     }
 }
@@ -569,11 +597,10 @@ void GoplsPlugin::clientStopped()
     m_navigationPositions.clear();
     m_navigationStarts.clear();
     m_navigationEnds.clear();
-    m_navigationHoverText.clear();
+    m_clickViewport.clear();
     m_metadataWarnings.clear();
     if (!m_restartClient && m_appLoaded) {
         const bool goEditor = isGoEditor(m_liteApp->editorManager()->currentEditor());
-        setLegacyCompletionEnabled(!m_useFeatures || goEditor);
         setStartFailed(m_useFeatures && goEditor);
     }
     emit documentSymbolsAvailabilityChanged();
@@ -600,7 +627,7 @@ void GoplsPlugin::applyOption(const QString &option)
             clearDiagnostics();
         }
     }
-    const bool enabled = m_liteApp->settings()->value(GOPLS_USE_FEATURES, false).toBool();
+    const bool enabled = m_liteApp->settings()->value(GOPLS_USE_FEATURES, true).toBool();
     if (enabled == m_useFeatures) {
         if (diagnosticsChanged && m_ready) {
             sendGoplsSettings();
@@ -615,7 +642,6 @@ void GoplsPlugin::applyOption(const QString &option)
         cancelWorkspaceEnvironmentQuery();
         m_client->stop();
     }
-    setLegacyCompletionEnabled(!enabled);
     currentEditorChanged(m_liteApp->editorManager()->currentEditor());
 }
 
@@ -646,7 +672,7 @@ void GoplsPlugin::clientLog(const QString &message, bool error)
 
 void GoplsPlugin::setServerActionsEnabled(bool enabled)
 {
-    for (QAction *action : {m_definitionAction, m_referencesAction, m_implementationAction,
+    for (QAction *action : {m_hoverAction, m_definitionAction, m_referencesAction, m_implementationAction,
                             m_renameAction, m_formatAction, m_organizeImportsAction}) {
         action->setEnabled(enabled);
     }
@@ -661,17 +687,6 @@ void GoplsPlugin::clearDiagnostics()
         if (auto *liteEditor = LiteApi::getLiteEditor(editor)) {
             liteEditor->clearAllNavigateMark(LiteApi::EditorNavigateBad, "gopls");
         }
-    }
-}
-
-void GoplsPlugin::setLegacyCompletionEnabled(bool enabled)
-{
-    if (!m_liteApp || !m_liteApp->extension()) {
-        return;
-    }
-    QObject *golangCode = m_liteApp->extension()->findObject("LiteApi.GolangCode");
-    if (golangCode) {
-        QMetaObject::invokeMethod(golangCode,"setGocodeEnabled",Qt::DirectConnection,Q_ARG(bool,enabled));
     }
 }
 
@@ -1019,7 +1034,6 @@ void GoplsPlugin::editorSaved(LiteApi::IEditor *editor)
 void GoplsPlugin::editorAboutToClose(LiteApi::IEditor *editor)
 {
     m_dependencyDefinitionFiles.remove(editor);
-    m_navigationHoverText.remove(editor);
     if (m_openDocuments.remove(editor)) {
         m_client->notify("textDocument/didClose",QJsonObject{{"textDocument",QJsonObject{{"uri",documentUri(editor)}}}});
     }
@@ -1254,12 +1268,12 @@ void GoplsPlugin::handleLocationResponse(int id, const QJsonValue &result, const
             }
             QJsonObject start = range.value("start").toObject();
             if (navigationEditor) {
-                QString hoverText = m_navigationHoverText.take(navigationEditor);
-                if (hoverText.isEmpty()) {
-                    LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(navigationEditor);
-                    if (liteEditor) {
-                        liteEditor->clearLink();
-                    }
+                auto *liteEditor = LiteApi::getLiteEditor(navigationEditor);
+                if (!liteEditor) {
+                    return;
+                }
+                if (uri.isEmpty() || !m_liteApp->settings()->value(GOPLS_MOUSE_NAVIGATION, true).toBool()) {
+                    liteEditor->clearLink();
                     return;
                 }
                 LiteApi::Link link;
@@ -1267,22 +1281,26 @@ void GoplsPlugin::handleLocationResponse(int id, const QJsonValue &result, const
                 link.linkTextEnd = navigationEnd;
                 link.cursorPos = navigationPosition;
                 link.showNav = true;
-                link.keepLastLine = true;
                 link.targetFileName = QUrl(uri).toLocalFile();
                 link.targetLine = start.value("line").toInt();
                 link.targetColumn = start.value("character").toInt();
-                QString location = QString("> %1:%2:%3")
-                    .arg(link.targetFileName).arg(link.targetLine + 1).arg(link.targetColumn + 1);
-                link.sourceInfo = hoverText + "\n\n";
-                link.sourceInfo += location;
-                link.targetInfo = link.sourceInfo;
-                LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(navigationEditor);
-                if (liteEditor) {
-                    liteEditor->showLink(link);
+                liteEditor->showLink(link);
+                if (m_liteApp->settings()->value(GOPLS_MOUSE_INFO, true).toBool()) {
+                    auto *view = LiteApi::getPlainTextEdit(navigationEditor);
+                    if (view && navigationEnd < view->document()->characterCount()) {
+                        QTextCursor cursor(view->document());
+                        cursor.setPosition(navigationStart);
+                        cursor.setPosition(navigationEnd, QTextCursor::KeepAnchor);
+                        const QString location = QString("> %1:%2:%3")
+                            .arg(link.targetFileName).arg(link.targetLine + 1).arg(link.targetColumn + 1);
+                        requestHover(navigationEditor, cursor, view->viewport()->mapToGlobal(navigationPosition), location);
+                    }
                 }
                 return;
             }
-            navigateToDefinition(QUrl(uri).toLocalFile(), start.value("line").toInt(), start.value("character").toInt());
+            if (!uri.isEmpty()) {
+                navigateToDefinition(QUrl(uri).toLocalFile(), start.value("line").toInt(), start.value("character").toInt());
+            }
         }
         else if (navigationEditor) {
             LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(navigationEditor);
@@ -1311,18 +1329,23 @@ void GoplsPlugin::navigateToDefinition(const QString &fileName, int line, int co
 void GoplsPlugin::handleHintResponse(int id, const QString &method, const QJsonValue &result, const QJsonObject &error)
 {
     LiteApi::IEditor *editor = m_hintEditors.take(id);
-    QPoint position = m_hintPositions.take(id);
+    const auto hint = m_hintPositions.take(id);
     if (method == "textDocument/hover") {
         if (!editor || m_pendingHovers.value(editor) != id) {
             return;
         }
         m_pendingHovers.remove(editor);
     }
+    if (!hint.location.isEmpty() && (editor != m_liteApp->editorManager()->currentEditor()
+        || !m_liteApp->settings()->value(GOPLS_MOUSE_INFO, true).toBool()
+        || !m_liteApp->settings()->value(GOPLS_MOUSE_NAVIGATION, true).toBool())) {
+        return;
+    }
     if (!editor || !error.isEmpty() || result.isNull()) {
         if (editor && method == "textDocument/hover") {
             LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(editor);
             if (liteEditor) {
-                liteEditor->showToolTipInfo(position,QString());
+                liteEditor->showToolTipInfo(hint.position,hint.location);
             }
         }
         return;
@@ -1330,7 +1353,9 @@ void GoplsPlugin::handleHintResponse(int id, const QString &method, const QJsonV
     QString text;
     if (method == "textDocument/hover") {
         text = markupText(result.toObject().value("contents"));
-        m_navigationHoverText.insert(editor,text);
+        if (!hint.location.isEmpty()) {
+            text = text.isEmpty() ? hint.location : text + "\n\n" + hint.location;
+        }
     } else {
         QJsonArray signatures = result.toObject().value("signatures").toArray();
         if (!signatures.isEmpty()) {
@@ -1344,7 +1369,7 @@ void GoplsPlugin::handleHintResponse(int id, const QString &method, const QJsonV
     }
     LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(editor);
     if (liteEditor) {
-        liteEditor->showToolTipInfo(position,text);
+        liteEditor->showToolTipInfo(hint.position,text,!hint.location.isEmpty());
     }
 }
 
@@ -1408,17 +1433,9 @@ void GoplsPlugin::addEditorActions(LiteApi::IEditor *editor)
     if (!isGoEditor(editor)) {
         return;
     }
-    QMenu *editMenu = LiteApi::getEditMenu(editor);
-    QMenu *contextMenu = LiteApi::getContextMenu(editor);
-    foreach (QMenu *menu, QList<QMenu*>() << editMenu << contextMenu) {
-        if (menu) {
-            menu->addSeparator();
-            auto *languageServer = menu->addMenu(QCoreApplication::translate("OptionsBrowser", "Language Server"));
-            languageServer->addActions({m_definitionAction, m_referencesAction, m_implementationAction});
-            languageServer->addSeparator();
-            languageServer->addActions({m_renameAction, m_formatAction, m_organizeImportsAction});
-        }
-    }
+    // Keep the backend commands available to custom shortcuts on Go documents.
+    editor->widget()->addActions({m_definitionAction, m_referencesAction, m_renameAction,
+                                  m_formatAction, m_organizeImportsAction});
 }
 
 void GoplsPlugin::requestLocations(const QString &method)
@@ -1496,6 +1513,9 @@ void GoplsPlugin::hoverRequested(const QTextCursor &cursor, const QPoint &positi
         return;
     }
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
+    if (!m_liteApp->settings()->value(navigation ? GOPLS_MOUSE_NAVIGATION : GOPLS_MOUSE_INFO, true).toBool()) {
+        return;
+    }
     if (navigation) {
         if (!isGoEditor(editor)) {
             return;
@@ -1503,12 +1523,6 @@ void GoplsPlugin::hoverRequested(const QTextCursor &cursor, const QPoint &positi
         QTextCursor requestCursor = cursor;
         requestCursor.setPosition(cursor.selectionStart());
         changeDocument(editor);
-        QPoint hoverPosition = position;
-        QPlainTextEdit *plainTextEdit = LiteApi::getPlainTextEdit(editor);
-        if (plainTextEdit) {
-            hoverPosition = plainTextEdit->viewport()->mapToGlobal(position);
-        }
-        requestHover(editor,cursor,hoverPosition);
         QJsonObject params{{"textDocument",QJsonObject{{"uri",documentUri(editor)}}},
                            {"position",QJsonObject{{"line",requestCursor.blockNumber()},
                                                     {"character",requestCursor.positionInBlock()}}}};
@@ -1525,7 +1539,7 @@ void GoplsPlugin::hoverRequested(const QTextCursor &cursor, const QPoint &positi
 }
 
 void GoplsPlugin::requestHover(LiteApi::IEditor *editor, const QTextCursor &cursor,
-                               const QPoint &position)
+                               const QPoint &position, const QString &location)
 {
     if (!isGoEditor(editor) || cursor.selectedText().trimmed().isEmpty()) {
         int oldId = m_pendingHovers.take(editor);
@@ -1549,7 +1563,7 @@ void GoplsPlugin::requestHover(LiteApi::IEditor *editor, const QTextCursor &curs
     }
     int id = m_client->request("textDocument/hover",params);
     m_hintEditors.insert(id,editor);
-    m_hintPositions.insert(id,position);
+    m_hintPositions.insert(id,{position, location});
     m_pendingHovers.insert(editor,id);
 }
 
@@ -1568,7 +1582,7 @@ void GoplsPlugin::requestSignatureHelp(LiteApi::IEditor *editor)
         position = plainTextEdit->mapToGlobal(plainTextEdit->cursorRect().bottomLeft());
     }
     m_hintEditors.insert(id,editor);
-    m_hintPositions.insert(id,position);
+    m_hintPositions.insert(id,{position, {}});
 }
 
 void GoplsPlugin::clientNotification(const QString &method, const QJsonValue &paramsValue)

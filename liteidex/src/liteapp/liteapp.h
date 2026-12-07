@@ -32,7 +32,6 @@
 using namespace LiteApi;
 
 class MainWindow;
-class PluginManager;
 class EditorManager;
 class FileManager;
 class ProjectManager;
@@ -59,7 +58,6 @@ public:
     static QString getResoucePath();
     static QString getStoragePath();
     static IApplication* NewApplication(const QString &sessionName, IApplication *base = 0);
-    static PluginManager *pluginManager();
     static QList<IApplication*> appList();
 public:
     LiteApp();    
@@ -95,7 +93,6 @@ public:
     virtual QString ideName() const;
     virtual QString ideCopyright() const;
 
-    virtual QList<IPlugin*> pluginList() const;
 
     virtual void loadSession(const QString &session);
     virtual void saveSession(const QString &session);
@@ -108,24 +105,18 @@ public:
     virtual void appendLog(const QString &model, const QString &log = QString(), bool error = false);
     virtual void sendBroadcast(const QString &module, const QString &id, const QVariant &param = QVariant());
 public:
-    void load(const QString &sessionName, IApplication *baseApp);
+    bool load(const QString &sessionName, IApplication *baseApp);
     void createActions();
     void createMenus();
     void createToolBars();
-    void loadPlugins();
     void loadMimeType();
-    void initPlugins();
-    void setPluginPath(const QString &path); 
-    void setResourcePath(const QString &path);
+    bool initComponents();
 protected slots:
     void goproxyDone(const QByteArray &reply);
     void dbclickLogOutput(QTextCursor);
-    void projectReloaded();
-    void currentProjectChanged(LiteApi::IProject *project);
     void currentEditorChanged(LiteApi::IEditor *editor);
     void editorModifyChanged(bool);
     void cleanup();
-    void aboutPlugins();
     void escape();
     void newWindow();
     void closeWindow();
@@ -169,16 +160,12 @@ protected:
     QAction     *m_closeWindow;
     QAction     *m_closeAct;
     QAction     *m_closeAllAct;
-    QAction     *m_openProjectAct;
-    QAction     *m_saveProjectAct;
-    QAction     *m_closeProjectAct;
     QAction     *m_saveAct;
     QAction     *m_saveAsAct;
     QAction     *m_saveAllAct;
     QAction     *m_exitAct;
     QAction     *m_optionAct;
     QAction     *m_aboutAct;
-    QAction     *m_aboutPluginsAct;
     QAction     *m_fullScreent;
     QToolBar    *m_stdToolBar;
     QMenu       *m_fileMenu;

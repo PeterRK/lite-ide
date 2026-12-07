@@ -48,6 +48,5 @@ private:
     Ui::DlvDebuggerOption *ui;
 };
 
-bool isGdbDebuggerUseTty(LiteApi::IApplication *app);
 
 #endif // DLVDEBUGGEROPTION_H

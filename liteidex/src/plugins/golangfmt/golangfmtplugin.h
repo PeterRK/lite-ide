@@ -35,7 +35,6 @@ class GolangFmtPlugin : public LiteApi::IPlugin
 public:
     GolangFmtPlugin();
     virtual bool load(LiteApi::IApplication *app);
-    virtual QStringList dependPluginList() const;
 protected slots:
     void editorCreated(LiteApi::IEditor*);
 protected:
@@ -49,15 +48,6 @@ class PluginFactory : public LiteApi::PluginFactoryT<GolangFmtPlugin>
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
     Q_PLUGIN_METADATA(IID "liteidex.GolangFmtPlugin")
-public:
-    PluginFactory() {
-        m_info->setId("plugin/golangfmt");
-        m_info->setName("GolangFmt");
-        m_info->setAuthor("visualfc");
-        m_info->setVer("X33.1");
-        m_info->setInfo("Golang Format Support");
-        m_info->appendDepend("plugin/liteenv");
-    }
 };
 
 #endif // GOLANGFMTPLUGIN_H

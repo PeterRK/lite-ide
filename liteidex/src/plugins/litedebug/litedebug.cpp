@@ -162,17 +162,18 @@ LiteDebug::LiteDebug(LiteApi::IApplication *app, QObject *parent) :
             test->setEnabled(action && action->isDebug() && m_debugger && !m_debugger->isRunning());
         });
     }
-    m_debugMenu->addAction(m_startDebugExternal);
     m_debugMenu->addAction(m_continueAct);
     m_debugMenu->addAction(m_stopDebugAct);
     m_debugMenu->addSeparator();
+    m_debugMenu->addAction(m_switchBreakAct);
     m_debugMenu->addAction(m_showLineAct);
     m_debugMenu->addAction(m_stepIntoAct);
     m_debugMenu->addAction(m_stepOverAct);
     m_debugMenu->addAction(m_stepOutAct);
     m_debugMenu->addAction(m_runToLineAct);
-    auto *breakpoints = m_debugMenu->addMenu(tr("Breakpoints"));
-    breakpoints->addActions({m_switchBreakAct, m_removeAllBreakAct});
+    m_debugMenu->addSeparator();
+    m_debugMenu->addAction(m_removeAllBreakAct);
+    m_debugMenu->addAction(m_startDebugExternal);
 
     connect(m_manager,SIGNAL(currentDebuggerChanged(LiteApi::IDebugger*)),this,SLOT(setDebugger(LiteApi::IDebugger*)));
     connect(m_liteApp,SIGNAL(loaded()),this,SLOT(appLoaded()));

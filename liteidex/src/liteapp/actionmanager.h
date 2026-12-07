@@ -83,7 +83,6 @@ protected:
     QMap<QString, QMap<QString,QAction*> > m_idMenuSepMap;
     QMenu *m_viewMenu;
     QMenu *m_toolbarsMenu;
-    QMenu *m_toolWindowsMenu;
     QMap<QObject*,IActionContext*> m_objContextMap;
 };
 

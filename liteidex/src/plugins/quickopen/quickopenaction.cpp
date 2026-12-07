@@ -27,6 +27,8 @@
 #include <QModelIndex>
 #include <QSortFilterProxyModel>
 #include <QMenu>
+#include <QSet>
+#include <QMainWindow>
 #include <QAction>
 #include <QTimer>
 //lite_memory_check_begin
@@ -46,7 +48,7 @@ QuickOpenAction::QuickOpenAction(LiteApi::IApplication *app, QObject *parent)
     m_proxyModel = new QSortFilterProxyModel(this);
     m_proxyModel->setSourceModel(m_model);
     m_proxyModel->setFilterCaseSensitivity(Qt::CaseInsensitive);
-    m_proxyModel->setFilterKeyColumn(0);
+    m_proxyModel->setFilterKeyColumn(-1);
 }
 
 QString QuickOpenAction::id() const
@@ -99,7 +101,19 @@ void QuickOpenAction::updateModel()
     m_proxyModel->setFilterFixedString("");
 
     LiteApi::IActionManager *manager = m_liteApp->actionManager();
-    // ("menu/build", "menu/debug", "menu/edit", "menu/file", "menu/find", "menu/help", "menu/recent", "menu/view")
+    QSet<QAction *> listed;
+    const auto appendCommand = [&](QAction *action, const QString &group) {
+        if (!action->isVisible() || !action->isEnabled() || action->isSeparator() ||
+            action->menu() || listed.contains(action)) return;
+        const QString id = action->data().toString();
+        if (id.isEmpty()) return;
+        listed.insert(action);
+        auto *item = new QStandardItem(group.isEmpty() ? id : group + "." + id);
+        auto *info = new QStandardItem(id == action->text() ? QString() : action->text());
+        auto *shortcut = new QStandardItem(action->shortcut().toString(QKeySequence::NativeText));
+        m_model->appendRow({item, info, shortcut});
+        m_itemActionMap.insert(item, action);
+    };
     foreach (QString idMenu, manager->menuList()) {
         if (idMenu == "menu/recent") {
             continue;
@@ -116,47 +130,19 @@ void QuickOpenAction::updateModel()
         if (!realMenu) {
             continue;
         }
-        QList<QAction*> actionList;
-        QString menuName = makeMenuName(idMenu);
-        foreach (QAction *act, realMenu->actions()) {
-            if (!act->isVisible() || act->isSeparator()) {
-                continue;
-            }
-            QMenu *childMenu = act->menu();
-            if (childMenu) {
-                foreach (QAction *act, childMenu->actions()) {
-                    if (!act->isVisible() || act->isSeparator()) {
-                        continue;
-                    }
-                    if (act->menu() != 0) {
-                        continue;
-                    }
-                    actionList << act;
-                }
+        const QString group = makeMenuName(idMenu);
+        for (auto *action : realMenu->actions()) {
+            if (!action->isVisible() || !action->isEnabled()) continue;
+            if (auto *submenu = action->menu()) {
+                for (auto *child : submenu->actions()) appendCommand(child, group);
             } else {
-                actionList << act;
+                appendCommand(action, group);
             }
         }
-        foreach (QAction *act, actionList) {
-            if (!act->isEnabled()) {
-                continue;
-            }
-            if (act->data().isNull()) {
-                continue;
-            }
-            QString text = act->data().toString();
-            if (text.isEmpty()) {
-                continue;
-            }
-            QStandardItem *item = new QStandardItem(menuName+"."+text);
-            QStandardItem *info = new QStandardItem();
-            if (text != act->text()) {
-                info->setText(act->text());
-            }
-            QStandardItem *shortcut = new QStandardItem(act->shortcut().toString(QKeySequence::NativeText));
-            m_model->appendRow(QList<QStandardItem*>() << item << info << shortcut);
-            m_itemActionMap.insert(item,act);
-        }
+    }
+    for (auto *action : m_liteApp->mainWindow()->actions()) appendCommand(action, QString());
+    if (auto *editor = m_liteApp->editorManager()->currentEditor()) {
+        for (auto *action : editor->widget()->actions()) appendCommand(action, QString());
     }
 }
 

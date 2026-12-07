@@ -1,0 +1,502 @@
+// Runs inside the packaged IDE against the local protocol fixture in assistant.py.
+#include "liteapi/liteapi.h"
+#include "liteapi/liteids.h"
+
+#include <QAction>
+#include <QClipboard>
+#include <QFileDialog>
+#include <QListWidget>
+#include <QTemporaryDir>
+#include <QApplication>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QFile>
+#include <QFontComboBox>
+#include <QInputMethodEvent>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QMenu>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QSlider>
+#include <QTabBar>
+#include <QSpinBox>
+#include <QKeyEvent>
+#include <QTextBrowser>
+#include <QTimer>
+#include <QTreeWidget>
+#include <QToolButton>
+#include <functional>
+
+namespace {
+bool waitUntil(const std::function<bool()> &condition)
+{
+    QElapsedTimer timeout;
+    timeout.start();
+    while (!condition() && timeout.elapsed() < 5000) {
+        QEventLoop loop;
+        QTimer::singleShot(10, &loop, &QEventLoop::quit);
+        loop.exec();
+    }
+    return condition();
+}
+
+QPushButton *button(QWidget *parent, const char *label)
+{
+    for (auto *control : parent->findChildren<QPushButton *>()) {
+        if (control->text() == QCoreApplication::translate("AssistantPanel", label) ||
+            control->accessibleName() == QCoreApplication::translate("AssistantPanel", label))
+            return control;
+    }
+    return nullptr;
+}
+}
+
+QByteArray verifyAssistant(LiteApi::IApplication *app)
+{
+    auto *window = app->mainWindow();
+    const auto action = [app]() -> QAction * {
+        auto *menu = app->actionManager()->loadMenu(ID_MENU_VIEW);
+        for (auto *entry : menu->actions()) {
+            if (entry->objectName() == "AiAssistant" && entry->isVisible())
+                return entry;
+        }
+        return nullptr;
+    };
+    if (action()) return "missing executable should hide the panel";
+    bool settingsOk = false;
+    QTimer::singleShot(0, [&] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        auto *path = dialog->findChild<QLineEdit *>("assistantExecutable");
+        auto *key = dialog->findChild<QLineEdit *>("assistantKey");
+        auto *tree = dialog->findChild<QTreeWidget *>("navigation");
+        auto *buttons = dialog->findChild<QDialogButtonBox *>();
+        if (!path || !key || !tree || !buttons || !tree->currentItem() || tree->currentItem()->parent()) {
+            dialog->reject();
+            return;
+        }
+        if (qEnvironmentVariable("LITEIDE_ASSISTANT_LOCALE") == "zh_CN") {
+            const auto chineseHeading = [](QLineEdit *field, const QString &text) {
+                for (auto *label : field->parentWidget()->findChildren<QLabel *>())
+                    if (label->buddy() == field && label->text() == text) return true;
+                return false;
+            };
+            if (tree->currentItem()->text(0) != QStringLiteral("AI 助手") ||
+                tree->findItems(QStringLiteral("常规"), Qt::MatchExactly).isEmpty() ||
+                !chineseHeading(path, QStringLiteral("Codex 可执行文件")) ||
+                !chineseHeading(key, QStringLiteral("DeepSeek API 密钥"))) {
+                dialog->reject();
+                return;
+            }
+        }
+        path->setText(qEnvironmentVariable("LITEIDE_ASSISTANT_FIXTURE"));
+        key->setText("test-session-key");
+        buttons->button(QDialogButtonBox::Ok)->click();
+        settingsOk = true;
+    });
+    app->optionManager()->exec("option/assistant");
+    if (!settingsOk) return "AI Assistant settings did not open at the top level";
+    if (!action()) return "applying executable did not activate panel";
+    if (QFile::exists(qEnvironmentVariable("LITEIDE_ASSISTANT_TRACE"))) return "app-server started before opening the panel";
+    auto *edge = window->findChild<QTabBar *>("rightPanelTabs");
+    if (!edge || !edge->isVisible()) return "Collapsed assistant tab is unavailable";
+    edge->tabBarClicked(0);
+    auto *panel = window->findChild<QWidget *>("assistantPanel");
+    if (!panel || !waitUntil([&] { return panel->isVisible() && !edge->isVisible(); }))
+        return "panel did not open";
+    auto *folderAction = app->actionManager()->actionInfo("ToolWindow_Folders");
+    auto *folders = window->findChild<QTabBar *>("leftPanelTabs");
+    if (!folders || !folderAction || !folderAction->action) return "Folder panel action missing";
+    folderAction->action->setChecked(false);
+    if (!panel->isVisible() || !folders->isVisible()) return "Collapsing folders also closed the assistant";
+    action()->trigger();
+    if (!edge->isVisible() || !folders->isVisible()) return "Collapsed side tabs missing";
+    edge->tabBarClicked(0);
+    if (!panel->isVisible() || !folders->isVisible()) return "Reopening the assistant also opened folders";
+    app->toolWindowManager()->moveToolWindow(Qt::RightDockWidgetArea, Qt::LeftDockWidgetArea, action(), false);
+    if (folders->count() != 2 || !folders->isVisible() || edge->isVisible() || !panel->isVisible())
+        return "Assistant did not share the left sidebar";
+    folders->tabBarClicked(0);
+    if (panel->isVisible()) return "Folder tab did not switch away from the assistant";
+    folders->tabBarClicked(1);
+    if (!panel->isVisible() || window->findChild<QWidget *>("assistantPanel") != panel)
+        return "Switching sidebar tabs lost the assistant instance";
+    auto *provider = panel->findChild<QComboBox *>("assistantConnection");
+    auto *model = panel->findChild<QComboBox *>("assistantModel");
+    auto *speed = panel->findChild<QToolButton *>("assistantSpeed");
+    auto *picker = panel->findChild<QToolButton *>("assistantModelPicker");
+    auto *popup = panel->findChild<QFrame *>("assistantModelPopup");
+    auto *composer = panel->findChild<QFrame *>("assistantComposer");
+    auto *add = panel->findChild<QToolButton *>("assistantAttachButton");
+    auto *history = panel->findChild<QScrollArea *>("assistantHistory");
+    auto *effort = panel->findChild<QSlider *>("assistantEffort");
+    auto *reviewer = panel->findChild<QComboBox *>("assistantReviewer");
+    const auto reply = [panel]() { return panel->findChild<QTextBrowser *>("assistantReply"); };
+    const auto containsReply = [panel](const QString &text) {
+        for (auto *view : panel->findChildren<QTextBrowser *>("assistantReply"))
+            if (view->toPlainText().contains(text)) return true;
+        return false;
+    };
+    auto *prompt = panel->findChild<QPlainTextEdit *>("assistantPrompt");
+    if (!picker || !popup || !composer || !add || !provider || !model || !speed || !history || !effort || !reviewer || !prompt) return "missing controls";
+    if (!waitUntil([&] {
+        for (auto *label : panel->findChildren<QLabel *>())
+            if (label->text().contains("test initialization failure")) return true;
+        return false;
+    })) return "startup error missing from panel";
+    button(panel, "Connect")->click();
+    if (!waitUntil([&] { return model->count() == 2 && picker->isEnabled(); })) return "missing model picker";
+    auto *send = button(panel, "Send");
+    if (!send || popup->isVisible()) return "unexpected initial toolbar";
+    const auto singleRow = [&] {
+        int lastRight = -1;
+        const int center = send->geometry().center().y();
+        for (QWidget *control : QList<QWidget *>{add, reviewer, picker, send}) {
+            const auto rect = control->geometry();
+            if (!control->isVisible() || !composer->rect().contains(rect) ||
+                rect.height() != send->height() || qAbs(rect.center().y() - center) > 1 ||
+                rect.left() <= lastRight) return false;
+            lastRight = rect.right();
+        }
+        return true;
+    };
+    if (!waitUntil(singleRow)) return "composer controls do not fit in one row";
+    if (add->size() != send->size() || add->width() != add->height()) return "composer button sizes differ";
+    if (provider->itemText(provider->findData("deepseek")) != "DeepSeek") return "unexpected DeepSeek label";
+    for (auto *selector : {provider, reviewer}) {
+        const int initialIndex = selector->currentIndex();
+        selector->showPopup();
+        auto *list = selector->view();
+        if (!waitUntil([&] { return list->isVisible(); })) return "selector list did not open";
+        int longest = 0;
+        for (int i = 0; i < selector->count(); ++i) {
+            longest = qMax(longest, list->fontMetrics().horizontalAdvance(selector->itemText(i)));
+            const int height = list->visualRect(selector->model()->index(i, 0)).height();
+            if (height < list->fontMetrics().height() || height > list->fontMetrics().height() + 6)
+                return "selector rows clip text or have excessive padding";
+        }
+        if (list->viewport()->width() < longest ||
+            list->window()->width() > qMax(selector->width(), longest + 20))
+            return "selector popup clips text or reserves an empty column";
+        QKeyEvent dismiss(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QApplication::sendEvent(list, &dismiss);
+        if (list->isVisible() || selector->currentIndex() != initialIndex) return "cannot dismiss selector list";
+    }
+    const int initialReviewer = reviewer->currentIndex();
+    for (int i = 0; i < reviewer->count(); ++i) {
+        reviewer->setCurrentIndex(i);
+        QApplication::processEvents();
+        const int extra = reviewer->width() - reviewer->fontMetrics().horizontalAdvance(reviewer->currentText());
+        if (extra < 8 || extra > 28) return "approval selector does not fit its current label";
+    }
+    reviewer->setCurrentIndex(initialReviewer);
+    const int narrowWidth = add->width() + reviewer->sizeHint().width() + send->width() +
+                            picker->minimumSizeHint().width() + 45;
+    composer->setFixedWidth(narrowWidth);
+    QApplication::processEvents();
+    if (!singleRow() || picker->width() >= picker->sizeHint().width() ||
+        !picker->accessibleName().contains(model->currentText())) return "narrow composer lost model or actions";
+    composer->setMinimumWidth(0);
+    composer->setMaximumWidth(QWIDGETSIZE_MAX);
+    QApplication::processEvents();
+    picker->click();
+    if (!popup->isVisible() || !speed->isVisible() || !effort->isVisible()) return "model popup missing controls";
+    auto *level = popup->findChild<QLabel *>("assistantEffortLevel");
+    const auto inPopup = [popup](QWidget *control) { return QRect(control->mapTo(popup, QPoint()), control->size()); };
+    if (!level || inPopup(model).right() >= inPopup(speed).left() ||
+        qAbs(inPopup(model).center().y() - inPopup(speed).center().y()) > 1 ||
+        inPopup(effort).top() <= inPopup(model).bottom() || inPopup(effort).right() >= inPopup(level).left() ||
+        qAbs(inPopup(effort).center().y() - inPopup(level).center().y()) > 1)
+        return "model popup controls do not fit in two rows";
+    const int twoRowHeight = popup->height();
+    if (provider->findData("default") >= 0 || provider->currentData() != "chatgpt" ||
+        reviewer->currentData() != "auto_review" || effort->value() != 0 || effort->maximum() != 2 ||
+        !speed->isChecked()) return "Codex settings did not resolve to concrete choices";
+    model->setCurrentIndex(1);
+    if (speed->isVisible() || effort->isVisible() || level->isVisible() || popup->height() >= twoRowHeight ||
+        reviewer->findData("user") >= 0)
+        return "unsupported controls for model";
+    model->setCurrentIndex(0);
+    if (effort->value() != 0 || reviewer->findData("user") < 0) return "missing model or approval defaults";
+    QKeyEvent end(QEvent::KeyPress, Qt::Key_End, Qt::NoModifier);
+    QApplication::sendEvent(effort, &end);
+    if (!picker->text().contains(QCoreApplication::translate("AssistantPanel", "Maximum")))
+        return "reasoning slider did not update the toolbar";
+    QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QApplication::sendEvent(popup, &escape);
+    if (popup->isVisible()) return "Escape did not dismiss model popup";
+    auto *attachments = panel->findChild<QListWidget *>("assistantAttachments");
+    if (add->menu() || !add->isEnabled() || !attachments) return "expected direct attachment button";
+    QImage picture(24, 24, QImage::Format_RGB32);
+    picture.fill(Qt::blue);
+    QApplication::clipboard()->setImage(picture);
+    prompt->paste();
+    if (attachments->count() != 1) return "clipboard screenshot not attached";
+    model->setCurrentIndex(1);
+    if (!add->isEnabled() || button(panel, "Send")->isEnabled()) return "image accepted by text-only model";
+    model->setCurrentIndex(0);
+    picker->click();
+    if (effort->value() != 2) return "effort lost on model switch";
+    speed->click();
+    if (picker->text().contains(QStringLiteral("⚡"))) return "fast indicator stuck on";
+    speed->click();
+    if (!picker->text().contains(QStringLiteral("⚡"))) return "missing fast indicator";
+    popup->hide();
+    reviewer->setCurrentIndex(reviewer->findData("user"));
+    emit reviewer->activated(reviewer->currentIndex());
+    const auto pressEnter = [prompt](Qt::Key key, Qt::KeyboardModifiers modifiers, bool repeat = false) {
+        QKeyEvent press(QEvent::KeyPress, key, modifiers, QStringLiteral("\r"), repeat);
+        QApplication::sendEvent(prompt, &press);
+    };
+    prompt->setFocus();
+    prompt->setPlainText("draft");
+    prompt->moveCursor(QTextCursor::End);
+    pressEnter(Qt::Key_Return, Qt::NoModifier);
+    if (prompt->toPlainText() != "draft\n" || !send->isEnabled()) return "Enter did not insert a newline";
+    pressEnter(Qt::Key_Return, Qt::ControlModifier);
+    pressEnter(Qt::Key_Return, Qt::ShiftModifier, true);
+    QInputMethodEvent composing(QStringLiteral("ni"), {});
+    QApplication::sendEvent(prompt, &composing);
+    pressEnter(Qt::Key_Return, Qt::ShiftModifier);
+    if (!send->isEnabled()) return "assistant sent a draft during editing";
+    QInputMethodEvent endComposition;
+    QApplication::sendEvent(prompt, &endComposition);
+    prompt->setPlainText("review");
+    pressEnter(Qt::Key_Return, Qt::ShiftModifier);
+    if (!waitUntil([&] { return panel->findChild<QMessageBox *>() != nullptr; })) return "missing command approval";
+    auto *approval = panel->findChild<QMessageBox *>();
+    if (!approval->informativeText().contains("go test ./...") ||
+        !approval->informativeText().contains(QFileInfo(app->editorManager()->currentEditor()->filePath()).absolutePath())) return "missing approval command or project";
+    approval->button(QMessageBox::No)->click();
+    const auto pending = [panel](const QString &detail) -> QMessageBox * {
+        for (auto *box : panel->findChildren<QMessageBox *>()) {
+            if (box->isVisible() && box->informativeText().contains(detail))
+                return box;
+        }
+        return nullptr;
+    };
+    if (!waitUntil([&] { return pending("+example"); })) return "missing proposed file diff";
+    pending("+example")->button(QMessageBox::Yes)->click();
+    if (!waitUntil([&] { return pending("network"); })) return "missing permission prompt";
+    pending("network")->button(QMessageBox::No)->click();
+    if (!waitUntil([&] { return containsReply("hello world") && button(panel, "View changes")->isVisible(); }))
+        return "streamed reply or diff missing";
+    bool diffOk = false;
+    QTimer::singleShot(0, [&] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (dialog) {
+            auto *diff = dialog->findChild<QPlainTextEdit *>();
+            diffOk = diff && diff->toPlainText() == "test.diff";
+            dialog->accept();
+        }
+    });
+    button(panel, "View changes")->click();
+    if (!diffOk) return "aggregate diff did not open";
+    if (attachments->count() || !history->findChild<QLabel *>("assistantSentImage")) return "missing sent thumbnail";
+    if (!reply() || panel->findChildren<QTextBrowser *>("assistantReply").size() != 1)
+        return "duplicate assistant message";
+    const auto bold = reply()->document()->find("hello world");
+    if (bold.isNull() || bold.charFormat().fontWeight() < QFont::Bold || reply()->toPlainText().contains("**"))
+        return "Markdown did not render";
+    emit reply()->anchorClicked(QUrl("main.go#L2"));
+    auto *editor = LiteApi::getTextEditor(app->editorManager()->currentEditor());
+    if (!editor || editor->textCursor().blockNumber() != 1) return "reply source link did not navigate";
+    const auto insertSelection = [prompt] {
+        bool offered = false;
+        QTimer::singleShot(0, [&offered] {
+            auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            if (!menu) return;
+            for (auto *item : menu->actions()) {
+                if (item->text() == QCoreApplication::translate("AssistantPanel", "Insert editor selection")) {
+                    offered = true;
+                    item->trigger();
+                    break;
+                }
+            }
+            menu->close();
+        });
+        emit prompt->customContextMenuRequested(prompt->cursorRect().center());
+        return offered;
+    };
+    if (insertSelection()) return "selection command offered with no selection";
+    auto *source = LiteApi::getPlainTextEdit(app->editorManager()->currentEditor());
+    auto cursor = source->textCursor();
+    cursor.select(QTextCursor::LineUnderCursor);
+    source->setTextCursor(cursor);
+    if (!insertSelection() || !prompt->toPlainText().contains("main.go\nfunc main() {}"))
+        return "source selection not inserted from prompt menu";
+    auto *toggle = history->findChild<QToolButton *>("assistantActivity");
+    if (!toggle || toggle->isChecked()) return "tool output should be collapsed";
+    auto *output = toggle->parentWidget()->findChild<QTextBrowser *>();
+    toggle->click();
+    if (!output || !output->isVisible() || !output->toPlainText().contains("tool output")) return "tool output missing";
+    if (prompt->font().pointSize() != 14) return "saved assistant font size was not loaded";
+    const int chatSize = 9;
+    QString chatFamily;
+    bool fontSaved = false;
+    bool fontColumnsAligned = false;
+    QTimer::singleShot(0, [&] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        auto *size = dialog->findChild<QSpinBox *>("assistantFontSize");
+        auto *family = dialog->findChild<QFontComboBox *>("assistantFontFamily");
+        auto *buttons = dialog->findChild<QDialogButtonBox *>();
+        if (!size || !family || !size->isVisible() || !family->isVisible() || !buttons) {
+            dialog->reject();
+            return;
+        }
+        fontColumnsAligned = true;
+        for (const auto *name : {"editorFontGroup", "outputFontGroup", "terminalFontGroup"}) {
+            auto *group = dialog->findChild<QWidget *>(name);
+            if (!group) continue;
+            auto *font = group->findChild<QComboBox *>(QStringLiteral("fontComboBox"));
+            if (!font) font = group->findChild<QComboBox *>(QStringLiteral("familyComboBox"));
+            auto *pointSize = group->findChild<QComboBox *>(QStringLiteral("sizeComboBox"));
+            if (!font || !pointSize || font->width() != family->width() || pointSize->width() != size->width() ||
+                font->mapTo(dialog, QPoint()).x() != family->mapTo(dialog, QPoint()).x() ||
+                pointSize->mapTo(dialog, QPoint()).x() != size->mapTo(dialog, QPoint()).x()) {
+                fontColumnsAligned = false;
+                break;
+            }
+        }
+        family->setCurrentIndex((family->currentIndex() + 1) % family->count());
+        chatFamily = family->currentFont().family();
+        size->setValue(chatSize);
+        buttons->button(QDialogButtonBox::Ok)->click();
+        fontSaved = true;
+    });
+    const auto draft = prompt->toPlainText();
+    app->optionManager()->exec("appearance/assistantfont");
+    if (fontSaved && !fontColumnsAligned) return "font family and size columns are misaligned";
+    if (!fontSaved || prompt->font().pointSize() != chatSize || prompt->font().family() != chatFamily ||
+        prompt->toPlainText() != draft ||
+        !reply() || reply()->document()->defaultFont().pointSize() != chatSize ||
+        output->document()->defaultFont().pointSize() != chatSize || !toggle->isChecked())
+        return "assistant font did not apply to the open conversation";
+    toggle->click();
+    reviewer->setCurrentIndex(reviewer->findData("auto_review"));
+    emit reviewer->activated(reviewer->currentIndex());
+    prompt->setPlainText("wait");
+    pressEnter(Qt::Key_Enter, Qt::ShiftModifier | Qt::KeypadModifier);
+    if (!waitUntil([&] { return button(panel, "Stop")->isVisible() && button(panel, "Stop")->isEnabled(); })) return "cannot interrupt turn";
+    if (button(panel, "Stop")->height() != reviewer->height()) return "stop button height differs from approval selector";
+    button(panel, "Stop")->click();
+    if (!waitUntil([&] { return provider->isEnabled(); })) return "turn did not stop";
+    reviewer->setCurrentIndex(reviewer->findData("never"));
+    emit reviewer->activated(reviewer->currentIndex());
+    QTemporaryDir directory;
+    const QString filename = directory.filePath("file image.png");
+    if (!picture.save(filename)) return "cannot create picture fixture";
+    const auto chooseFile = [add](const QString &path) {
+        QTimer::singleShot(0, [path] {
+            if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+                dialog->selectFile(path);
+                static_cast<QDialog *>(dialog)->accept();
+            }
+        });
+        add->click();
+    };
+    chooseFile(filename);
+    if (attachments->count() != 1 || attachments->item(0)->text() != "file image.png") return "file image not attached";
+    prompt->paste();
+    if (attachments->count() != 2) return "cannot attach multiple images";
+    panel->findChild<QToolButton *>("assistantRemoveAttachment")->click();
+    if (attachments->count() != 1 || !button(panel, "Send")->isEnabled()) return "cannot remove or send image alone";
+    button(panel, "Send")->click();
+    if (!waitUntil([&] { return containsReply("picture received") && provider->isEnabled(); })) return "image-only turn failed";
+    auto *recent = panel->findChild<QTreeWidget *>("assistantSessions");
+    auto *fresh = panel->findChild<QToolButton *>("assistantNewChat");
+    if (!recent || !fresh || provider->toolTip() != "test") return "missing history or account tooltip";
+    for (auto *label : panel->findChildren<QLabel *>())
+        if (label->isVisible() && label->text().contains("ChatGPT test")) return "persistent account row";
+    fresh->click();
+    if (!waitUntil([&] { return recent->isVisible() && recent->topLevelItemCount() == 1; })) return "recent chats missing";
+    emit recent->itemActivated(recent->topLevelItem(0), 0);
+    if (!waitUntil([&] { return provider->isEnabled(); })) return "failed resume locked panel";
+    auto *more = button(panel, "Show more");
+    if (!more || !more->isVisible()) return "missing older chats";
+    more->click();
+    if (!waitUntil([&] { return recent->topLevelItemCount() == 2; })) return "older chats missing";
+    emit recent->itemActivated(recent->topLevelItem(1), 0);
+    if (!waitUntil([&] { return containsReply("restored answer") && provider->isEnabled(); })) return "resume failed";
+    auto *question = history->findChild<QTextBrowser *>("assistantUserMessage");
+    if (!question || question->toPlainText() != "restored question" ||
+        question->document()->defaultFont().pointSize() != chatSize) return "restored message text or font differs";
+    prompt->setPlainText("continue");
+    button(panel, "Send")->click();
+    if (!waitUntil([&] { return containsReply("continued reply") && provider->isEnabled(); })) return "could not continue";
+    const QString first = QFileInfo(app->editorManager()->currentEditor()->filePath()).absolutePath();
+    const QString second = QFileInfo(first + "/../Other project").canonicalFilePath();
+    app->fileManager()->addFolderList(first);
+    app->fileManager()->addFolderList(second);
+    auto *projectPicker = panel->findChild<QComboBox *>("assistantProject");
+    auto selectProject = [projectPicker](const QString &path) {
+        projectPicker->showPopup();
+        int index = projectPicker->findData(path);
+        projectPicker->hidePopup();
+        if (index < 0) return false;
+        projectPicker->setCurrentIndex(index);
+        emit projectPicker->activated(index);
+        return true;
+    };
+    app->fileManager()->openEditor(second + "/main.go");
+    if (!projectPicker || projectPicker->currentData() != first) return "changing editor switched assistant project";
+    prompt->setPlainText("unsent draft");
+    QTimer::singleShot(0, [] {
+        if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+            box->button(QMessageBox::Cancel)->click();
+    });
+    if (!selectProject(second) || projectPicker->currentData() != first || prompt->toPlainText() != "unsent draft")
+        return "cancelling a project switch lost the draft or project";
+    prompt->clear();
+    if (!selectProject(second) || !waitUntil([&] { return recent->parentWidget()->isVisible() && add->isEnabled(); }))
+        return "could not switch project";
+    if (recent->topLevelItemCount() || containsReply("continued reply")) return "history leaked into another project";
+    app->fileManager()->openEditor(first + "/main.go");
+    prompt->setPlainText("project B");
+    button(panel, "Send")->click();
+    if (!waitUntil([&] { return containsReply("B reply") && provider->isEnabled(); })) return "wrong project for new chat";
+    if (!selectProject(first) || !waitUntil([&] { return recent->isVisible() && recent->topLevelItemCount() > 0; }))
+        return "could not return to initial project";
+    provider->setCurrentIndex(provider->findData("deepseek"));
+    if (!waitUntil([&] { return model->findData("deepseek-v4-pro") >= 0; })) return "DeepSeek models missing";
+    picker->click();
+    if (speed->isVisible() || !effort->isVisible() || containsReply("hello world")) return "cross-provider state leak";
+    popup->hide();
+    if (model->currentData() != "deepseek-flash") return "wrong initial DeepSeek model";
+    if (!add->isEnabled()) return "Flash vision unavailable";
+    prompt->paste();
+    const QDir project(QFileInfo(app->editorManager()->currentEditor()->filePath()).absolutePath());
+    const auto sourcePath = project.filePath("lib/example.go");
+    chooseFile(sourcePath);
+    if (attachments->count() != 2) return "mixed attachments not accepted";
+    prompt->setPlainText("flash");
+    button(panel, "Send")->click();
+    if (!waitUntil([&] { return containsReply("flash reply") && provider->isEnabled(); })) return "Flash turn failed";
+    model->setCurrentIndex(model->findData("deepseek-v4-pro"));
+    effort->setValue(effort->minimum());
+    if (!add->isEnabled()) return "text-only model has no file picker";
+    chooseFile(filename);
+    chooseFile(project.filePath("binary.dat"));
+    if (attachments->count()) return "text-only model accepted image or binary";
+    chooseFile(sourcePath);
+    chooseFile(project.filePath("../build output.log"));
+    if (attachments->count() != 2 || !button(panel, "Send")->isEnabled()) return "text-only attachment turn unavailable";
+    button(panel, "Send")->click();
+    if (!waitUntil([&] { return containsReply("deep reply") && provider->isEnabled(); })) return "DeepSeek turn failed";
+    if (history->findChildren<QLabel *>("assistantSentFile").count() != 3) return "sent file labels missing";
+    provider->setCurrentIndex(provider->findData("chatgpt"));
+    if (!waitUntil([&] { return button(panel, "Sign in with ChatGPT")->isVisible(); })) return "missing sign-in entry";
+    button(panel, "Sign in with ChatGPT")->click();
+    if (!waitUntil([&] {
+        for (auto *label : panel->findChildren<QLabel *>())
+            if (label->text().contains("login fixture")) return true;
+        return false;
+    })) return "login error did not reach panel";
+    return {};
+}

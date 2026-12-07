@@ -26,6 +26,7 @@
 #include <QLocale>
 #include <QLibraryInfo>
 #include <QDir>
+#include <QFile>
 #include <QSettings>
 #include <QSplashScreen>
 #include <QTextCodec>
@@ -48,6 +49,19 @@
      #define new DEBUG_NEW
 #endif
 //lite_memory_check_end
+
+static bool loadAppTranslation(QTranslator &translator, QByteArray &catalog, const QString &locale, const QString &directory)
+{
+    // Let Qt resolve regional fallbacks, then keep the bytes independent of installation updates.
+    QTranslator lookup;
+    if (!lookup.load(QStringLiteral("liteide_") + locale, directory))
+        return false;
+    QFile file(lookup.filePath());
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    catalog = file.readAll();
+    return translator.load(reinterpret_cast<const uchar *>(catalog.constData()), catalog.size(), directory);
+}
 
 #ifdef Q_OS_MACOS
 class LiteIDEApplication : public QApplication {
@@ -143,6 +157,7 @@ int main(int argc, char *argv[])
     }
 
     //QFont::insertSubstitution(".Lucida Grande UI", "Lucida Grande");
+    QByteArray translationCatalog; // The in-memory QTranslator borrows this storage.
     QTranslator translator;
     QTranslator qtTranslator;
 
@@ -176,7 +191,7 @@ int main(int argc, char *argv[])
 
     if (!locale.isEmpty()) {
         const QString &liteideTrPath = resPath+"/translations";
-        if (translator.load(QLatin1String("liteide_") + locale, liteideTrPath)) {
+        if (loadAppTranslation(translator, translationCatalog, locale, liteideTrPath)) {
             const QString qtTrPath = QLibraryInfo::location(QLibraryInfo::TranslationsPath);
             const QLocale qtLocale(locale);
             app.installTranslator(&translator);

@@ -51,7 +51,7 @@ signals:
     void applyOption(QString);
 
 private:
-    enum Category { General, Appearance, Editing, Environment, Build, Other };
+    enum Category { General, Appearance, Editing, Environment, Build, Assistant, Other };
 
     void createPages();
     struct Section {
@@ -59,8 +59,8 @@ private:
         QWidget *widget;
         bool advanced = false;
     };
-    void addPage(Category category, const QString &title, const QString &id,
-                 std::initializer_list<Section> sections);
+    QWidget *addPage(Category category, const QString &title, const QString &id,
+                     std::initializer_list<Section> sections);
     void loadPage(QWidget *page);
     void watchChanges(LiteApi::IOption *option);
     void buttonClicked(QAbstractButton *button);

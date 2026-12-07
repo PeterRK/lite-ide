@@ -23,7 +23,7 @@ mkdir -p "$out/obj"
 cd "$out/obj"
 set -- "$src" CONFIG+=release
 if [ "$host" = Darwin ]; then
-    set -- "$@" -spec macx-clang 'QMAKE_LIBS_OPENGL=-framework OpenGL' 'QMAKE_CXXFLAGS+=-include arm_acle.h'
+    set -- "$@" -spec macx-clang 'QMAKE_LIBS_OPENGL=-framework OpenGL'
 fi
 "$QMAKE" "$@"
 make

@@ -165,11 +165,6 @@ LiteIDE sade, açık kaynaklı ve platform bağımsız bir geliştirme ortamıd�
         <translation>&amp;Göster</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/actionmanager.cpp" line="74"/>
-        <source>&amp;Tools</source>
-        <translation>A&amp;raçlar</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/actionmanager.cpp" line="75"/>
         <source>&amp;Build</source>
         <translation>&amp;Derle</translation>
@@ -1109,6 +1104,11 @@ Diskteki dosyayı yeniden yüklemek istermisiniz?</translation>
         <source>Open Directory</source>
         <translation>Klasör Aç</translation>
     </message>
+    <message>
+        <location filename="../src/plugins/litefind/filesearch.cpp" line="262"/>
+        <source>Directory:</source>
+        <translation>Klasör:</translation>
+    </message>
 </context>
 <context>
     <name>FileSearchManager</name>
@@ -1899,8 +1899,8 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
     </message>
     <message>
         <location filename="../src/plugins/golangfmt/golangfmtoption.ui" line="29"/>
-        <source>Enable update imports line, adding missing ones and removing unreferenced ones.</source>
-        <translation>Güncelleme içe aktarım satırını etkinleştirin, eksik olanları ekleyin ve referans verilmeyenleri kaldırın.</translation>
+        <source>Add missing imports and remove unused ones</source>
+        <translation>Eksik içe aktarmaları ekle ve kullanılmayanları kaldır</translation>
     </message>
     <message>
         <location filename="../src/plugins/golangfmt/golangfmtoption.ui" line="46"/>
@@ -2061,9 +2061,9 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Proje Aç</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="287"/>
-        <source>Options</source>
-        <translation>Ayarlar</translation>
+        <location filename="../src/liteapp/liteapp.cpp" line="738"/>
+        <source>Settings...</source>
+        <translation>Ayarlar…</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteapp.cpp" line="733"/>
@@ -2309,8 +2309,8 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="544"/>
-        <source>Enable mouse extra &apos;Back&apos; button and &apos;Forward&apos; button for go back and forward</source>
-        <translation>Geri ve ileri gitmek için farenin ekstra &apos;Geri&apos; düğmesini ve &apos;İleri&apos; düğmesini etkinleştirin</translation>
+        <source>Navigate with mouse Back and Forward buttons</source>
+        <translation>Farenin Geri ve İleri düğmeleriyle gezin</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="568"/>
@@ -4119,12 +4119,17 @@ Değiştirmek istiyor musun?</translation>
         <source>Build and Output</source>
         <translation>Derleme ve çıktı</translation>
     </message>
+    <message>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="151"/>
+        <source>AI Assistant</source>
+        <translation>Yapay zekâ asistanı</translation>
+    </message>
 </context>
 <context>
     <name>OptionsWidget</name>
     <message>
-        <location filename="../src/liteapp/optionswidget.ui" line="14"/>
-        <source>Options</source>
+        <location filename="../src/liteapp/optionswidget.ui" line="6"/>
+        <source>Settings</source>
         <translation>Ayarlar</translation>
     </message>
     <message>
@@ -4467,9 +4472,9 @@ Değiştirmek istiyor musun?</translation>
         <translation>Hızlı Sembol Açma</translation>
     </message>
     <message>
-        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="85"/>
-        <source>Quick Open Command</source>
-        <translation>Hızlı Komut Açma</translation>
+        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
+        <source>Command Palette...</source>
+        <translation>Komut Paleti…</translation>
     </message>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
@@ -4641,6 +4646,22 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/liteapp/sidewindowstyle.cpp" line="586"/>
         <source>Output Windows</source>
         <translation>Çıktı Penceresi</translation>
+    </message>
+    <message>
+        <source>Move to Left</source>
+        <translation>Sola taşı</translation>
+    </message>
+    <message>
+        <source>Move to Right</source>
+        <translation>Sağa taşı</translation>
+    </message>
+    <message>
+        <source>Move to Bottom</source>
+        <translation>Alta taşı</translation>
+    </message>
+    <message>
+        <source>Restore Default Layout</source>
+        <translation>Varsayılan düzeni geri yükle</translation>
     </message>
 </context>
 <context>
@@ -4979,6 +5000,358 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/plugins/gopls/goplsoption.cpp" line="15"/>
         <source>Go to definition with %1+click</source>
         <translation>%1+tıklama ile tanıma git</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantOptions</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="39"/>
+        <source>Find codex on PATH</source>
+        <translation>codex'i PATH içinde ara</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="41"/>
+        <source>Browse…</source>
+        <translation>Göz at…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="43"/>
+        <source>Detect</source>
+        <translation>Yeniden algıla</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="63"/>
+        <source>Codex executable</source>
+        <translation>Codex çalıştırılabilir dosyası</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="58"/>
+        <source>Use stored key or DEEPSEEK_API_KEY</source>
+        <translation>Kayıtlı anahtarı veya DEEPSEEK_API_KEY kullan</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="59"/>
+        <source>DeepSeek API key</source>
+        <translation>DeepSeek API anahtarı</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="60"/>
+        <source>Remember this key</source>
+        <translation>Bu anahtarı hatırla</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="77"/>
+        <source>AI Assistant</source>
+        <translation>Yapay zekâ asistanı</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="95"/>
+        <source>Credential store unavailable. The key will be used for this session.</source>
+        <translation>Kimlik bilgisi deposu kullanılamıyor. Anahtar bu oturumda kullanılacak.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="106"/>
+        <source>Codex executable not found.</source>
+        <translation>Codex çalıştırılabilir dosyası bulunamadı.</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantSettings</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="179"/>
+        <source>AI Assistant</source>
+        <translation>Yapay zekâ asistanı</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantPanel</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="45"/>
+        <source>ChatGPT account</source>
+        <translation>ChatGPT hesabı</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="391"/>
+        <source>New chat</source>
+        <translation>Yeni sohbet</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="54"/>
+        <source>AI Assistant settings</source>
+        <translation>Yapay zekâ asistanı ayarları</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="64"/>
+        <source>Connect</source>
+        <translation>Bağlan</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="65"/>
+        <source>Sign in with ChatGPT</source>
+        <translation>ChatGPT ile oturum aç</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="66"/>
+        <source>View changes</source>
+        <translation>Değişiklikleri göster</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="76"/>
+        <source>Ask about this project…</source>
+        <translation>Bu proje hakkında soru sorun…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="84"/>
+        <source>Model</source>
+        <translation>Model</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="89"/>
+        <source>Speed</source>
+        <translation>Hız</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="93"/>
+        <source>Insert editor selection</source>
+        <translation>Düzenleyicide seçili metni ekle</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="104"/>
+        <source>Send</source>
+        <translation>Gönder</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
+        <source>Stop</source>
+        <translation>Durdur</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="122"/>
+        <source>Changes in this turn</source>
+        <translation>Bu turdaki değişiklikler</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="216"/>
+        <source>Codex executable not found.</source>
+        <translation>Codex çalıştırılabilir dosyası bulunamadı.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="224"/>
+        <source>Enter a DeepSeek API key in AI Assistant settings.</source>
+        <translation>Asistan ayarlarına DeepSeek API anahtarını girin.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
+        <source>Connecting to Codex…</source>
+        <translation>Codex bağlantısı kuruluyor…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="278"/>
+        <source>Codex connected</source>
+        <translation>Codex bağlandı</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="343"/>
+        <source>Standard</source>
+        <translation>Standart</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="344"/>
+        <source>Fast</source>
+        <translation>Hızlı</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="387"/>
+        <source>Select project folder</source>
+        <translation>Proje klasörünü seç</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="400"/>
+        <source>Invalid response from Codex.</source>
+        <translation>Codex geçersiz bir yanıt verdi.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="450"/>
+        <source>Open the login URL in your browser: %1</source>
+        <translation>Oturum açma adresini tarayıcınızda açın: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="538"/>
+        <source>Codex approval</source>
+        <translation>Codex onayı</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="539"/>
+        <source>Allow these permissions for this turn?</source>
+        <translation>Bu izinler bu tur için verilsin mi?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="540"/>
+        <source>Allow this command?</source>
+        <translation>Bu komuta izin verilsin mi?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="540"/>
+        <source>Allow these file changes?</source>
+        <translation>Bu dosya değişikliklerine izin verilsin mi?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="98"/>
+        <source>Reasoning effort</source>
+        <translation>Akıl yürütme düzeyi</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="121"/>
+        <source>Approval mode</source>
+        <translation>Onay modu</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="368"/>
+        <source>Ask me</source>
+        <translation>Bana sor</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="369"/>
+        <source>Auto-review</source>
+        <translation>Otomatik inceleme</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Off</source>
+        <translation>Kapalı</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Minimal</source>
+        <translation>En düşük</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Low</source>
+        <translation>Düşük</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Medium</source>
+        <translation>Orta</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>High</source>
+        <translation>Yüksek</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Extra high</source>
+        <translation>Çok yüksek</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Maximum</source>
+        <translation>En yüksek</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="588"/>
+        <source>Exit %1 · %2</source>
+        <translation>Çıkış kodu %1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="231"/>
+        <source>Choose a model that supports images.</source>
+        <translation>Görselleri destekleyen bir model seçin.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
+        <source>Screenshot</source>
+        <translation>Ekran görüntüsü</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="143"/>
+        <source>Could not read image.</source>
+        <translation>Görsel okunamadı.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="133"/>
+        <source>Attach context</source>
+        <translation>Bağlam ekle</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="452"/>
+        <source>No escalation</source>
+        <translation>Ek izin isteme</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="92"/>
+        <source>Remove selected attachment</source>
+        <translation>Seçili eki kaldır</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="142"/>
+        <source>Attach files…</source>
+        <translation>Dosya ekle…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="148"/>
+        <source>Unsupported file type or text encoding.</source>
+        <translation>Dosya türü veya metin kodlaması desteklenmiyor.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="149"/>
+        <source>Could not read file.</source>
+        <translation>Dosya okunamadı.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="22"/>
+        <source>Recent chats</source>
+        <translation>Son sohbetler</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="38"/>
+        <source>Show more</source>
+        <translation>Daha fazla göster</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="78"/>
+        <source>No recent chats</source>
+        <translation>Son sohbet yok</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="203"/>
+        <source>Image</source>
+        <translation>Görsel</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="43"/>
+        <source>Discard the unsent message?</source>
+        <translation>Gönderilmemiş ileti silinsin mi?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="564"/>
+        <source>No approval prompts</source>
+        <translation>Onay isteme</translation>
+    </message>
+</context>
+<context>
+    <name>CodexClient</name>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="12"/>
+        <source>Codex did not complete initialization.</source>
+        <translation>Codex başlatma işlemini tamamlayamadı.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="68"/>
+        <source>Codex exited (%1).</source>
+        <translation>Codex sonlandı (%1).</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="122"/>
+        <source>Codex timed out during %1.</source>
+        <translation>%1 sırasında Codex zaman aşımına uğradı.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="145"/>
+        <source>Invalid response from Codex.</source>
+        <translation>Codex geçersiz bir yanıt verdi.</translation>
     </message>
 </context>
 </TS>

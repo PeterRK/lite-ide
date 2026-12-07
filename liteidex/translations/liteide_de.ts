@@ -167,11 +167,6 @@ LiteIDE ist eine einfache, quelloffene, plattformunabhängige IDE.</translation>
         <translation>&amp;Ansicht</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/actionmanager.cpp" line="74"/>
-        <source>&amp;Tools</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/actionmanager.cpp" line="75"/>
         <source>&amp;Build</source>
         <translation type="unfinished">Ausführen</translation>
@@ -1155,6 +1150,11 @@ Do you want to reload the file from disk?</source>
         <source>Open Directory</source>
         <translation>Öffne Ordner</translation>
     </message>
+    <message>
+        <location filename="../src/plugins/litefind/filesearch.cpp" line="262"/>
+        <source>Directory:</source>
+        <translation>Ordner:</translation>
+    </message>
 </context>
 <context>
     <name>FileSearchManager</name>
@@ -1943,8 +1943,8 @@ Want to replace to all the search items to whitespace?</source>
     </message>
     <message>
         <location filename="../src/plugins/golangfmt/golangfmtoption.ui" line="29"/>
-        <source>Enable update imports line, adding missing ones and removing unreferenced ones.</source>
-        <translation type="unfinished"></translation>
+        <source>Add missing imports and remove unused ones</source>
+        <translation>Fehlende Importe ergänzen und ungenutzte entfernen</translation>
     </message>
     <message>
         <location filename="../src/plugins/golangfmt/golangfmtoption.ui" line="46"/>
@@ -2191,9 +2191,9 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Projekt öffnen</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="291"/>
-        <source>Options</source>
-        <translation type="unfinished">Optionen</translation>
+        <location filename="../src/liteapp/liteapp.cpp" line="738"/>
+        <source>Settings...</source>
+        <translation>Einstellungen…</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteapp.cpp" line="737"/>
@@ -2440,8 +2440,8 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="544"/>
-        <source>Enable mouse extra &apos;Back&apos; button and &apos;Forward&apos; button for go back and forward</source>
-        <translation type="unfinished"></translation>
+        <source>Navigate with mouse Back and Forward buttons</source>
+        <translation>Mit den Maustasten Vor und Zurück navigieren</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="568"/>
@@ -4250,13 +4250,18 @@ Soll es ersetzt werden?</translation>
         <source>Build and Output</source>
         <translation>Build und Ausgabe</translation>
     </message>
+    <message>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="151"/>
+        <source>AI Assistant</source>
+        <translation>KI-Assistent</translation>
+    </message>
 </context>
 <context>
     <name>OptionsWidget</name>
     <message>
-        <location filename="../src/liteapp/optionswidget.ui" line="14"/>
-        <source>Options</source>
-        <translation>Optionen</translation>
+        <location filename="../src/liteapp/optionswidget.ui" line="6"/>
+        <source>Settings</source>
+        <translation>Einstellungen</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionswidget.ui" line="56"/>
@@ -4598,9 +4603,9 @@ Soll es ersetzt werden?</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="85"/>
-        <source>Quick Open Command</source>
-        <translation type="unfinished"></translation>
+        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
+        <source>Command Palette...</source>
+        <translation>Befehlspalette…</translation>
     </message>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
@@ -4772,6 +4777,22 @@ Soll es ersetzt werden?</translation>
         <location filename="../src/liteapp/sidewindowstyle.cpp" line="587"/>
         <source>Output Windows</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to Left</source>
+        <translation>Nach links verschieben</translation>
+    </message>
+    <message>
+        <source>Move to Right</source>
+        <translation>Nach rechts verschieben</translation>
+    </message>
+    <message>
+        <source>Move to Bottom</source>
+        <translation>Nach unten verschieben</translation>
+    </message>
+    <message>
+        <source>Restore Default Layout</source>
+        <translation>Standardlayout wiederherstellen</translation>
     </message>
 </context>
 <context>
@@ -5138,6 +5159,358 @@ Soll es ersetzt werden?</translation>
         <source>Welcome</source>
         <oldsource>Home</oldsource>
         <translation>Willkommen</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantOptions</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="39"/>
+        <source>Find codex on PATH</source>
+        <translation>codex im PATH suchen</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="41"/>
+        <source>Browse…</source>
+        <translation>Durchsuchen…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="43"/>
+        <source>Detect</source>
+        <translation>Erneut suchen</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="63"/>
+        <source>Codex executable</source>
+        <translation>Codex-Programm</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="58"/>
+        <source>Use stored key or DEEPSEEK_API_KEY</source>
+        <translation>Gespeicherten Schlüssel oder DEEPSEEK_API_KEY verwenden</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="59"/>
+        <source>DeepSeek API key</source>
+        <translation>DeepSeek-API-Schlüssel</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="60"/>
+        <source>Remember this key</source>
+        <translation>Diesen Schlüssel merken</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="77"/>
+        <source>AI Assistant</source>
+        <translation>KI-Assistent</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="95"/>
+        <source>Credential store unavailable. The key will be used for this session.</source>
+        <translation>Schlüsselbund nicht verfügbar. Der Schlüssel gilt für diese Sitzung.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="106"/>
+        <source>Codex executable not found.</source>
+        <translation>Codex-Programm nicht gefunden.</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantSettings</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="179"/>
+        <source>AI Assistant</source>
+        <translation>KI-Assistent</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantPanel</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="45"/>
+        <source>ChatGPT account</source>
+        <translation>ChatGPT-Konto</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="391"/>
+        <source>New chat</source>
+        <translation>Neuer Chat</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="54"/>
+        <source>AI Assistant settings</source>
+        <translation>KI-Assistent einrichten</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="64"/>
+        <source>Connect</source>
+        <translation>Verbinden</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="65"/>
+        <source>Sign in with ChatGPT</source>
+        <translation>Mit ChatGPT anmelden</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="66"/>
+        <source>View changes</source>
+        <translation>Änderungen anzeigen</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="76"/>
+        <source>Ask about this project…</source>
+        <translation>Frage zu diesem Projekt stellen…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="84"/>
+        <source>Model</source>
+        <translation>Modell</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="89"/>
+        <source>Speed</source>
+        <translation>Geschwindigkeit</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="93"/>
+        <source>Insert editor selection</source>
+        <translation>Markierten Text einfügen</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="104"/>
+        <source>Send</source>
+        <translation>Senden</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
+        <source>Stop</source>
+        <translation>Stoppen</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="122"/>
+        <source>Changes in this turn</source>
+        <translation>Änderungen in dieser Runde</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="216"/>
+        <source>Codex executable not found.</source>
+        <translation>Codex-Programm nicht gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="224"/>
+        <source>Enter a DeepSeek API key in AI Assistant settings.</source>
+        <translation>DeepSeek-API-Schlüssel in den Assistenteneinstellungen eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
+        <source>Connecting to Codex…</source>
+        <translation>Verbindung zu Codex wird hergestellt…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="278"/>
+        <source>Codex connected</source>
+        <translation>Mit Codex verbunden</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="343"/>
+        <source>Standard</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="344"/>
+        <source>Fast</source>
+        <translation>Schnell</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="387"/>
+        <source>Select project folder</source>
+        <translation>Projektordner auswählen</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="400"/>
+        <source>Invalid response from Codex.</source>
+        <translation>Ungültige Antwort von Codex.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="450"/>
+        <source>Open the login URL in your browser: %1</source>
+        <translation>Anmelde-URL im Browser öffnen: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="538"/>
+        <source>Codex approval</source>
+        <translation>Codex-Freigabe</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="539"/>
+        <source>Allow these permissions for this turn?</source>
+        <translation>Diese Berechtigungen für diese Runde erteilen?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="540"/>
+        <source>Allow this command?</source>
+        <translation>Diesen Befehl zulassen?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="540"/>
+        <source>Allow these file changes?</source>
+        <translation>Diese Dateiänderungen zulassen?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="98"/>
+        <source>Reasoning effort</source>
+        <translation>Denkaufwand</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="121"/>
+        <source>Approval mode</source>
+        <translation>Freigabemodus</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="368"/>
+        <source>Ask me</source>
+        <translation>Mich fragen</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="369"/>
+        <source>Auto-review</source>
+        <translation>Automatisch prüfen</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Minimal</source>
+        <translation>Minimal</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Low</source>
+        <translation>Niedrig</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Medium</source>
+        <translation>Mittel</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>High</source>
+        <translation>Hoch</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Extra high</source>
+        <translation>Sehr hoch</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Maximum</source>
+        <translation>Maximal</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="588"/>
+        <source>Exit %1 · %2</source>
+        <translation>Exitcode %1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="231"/>
+        <source>Choose a model that supports images.</source>
+        <translation>Ein Modell mit Bildunterstützung auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
+        <source>Screenshot</source>
+        <translation>Bildschirmfoto</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="143"/>
+        <source>Could not read image.</source>
+        <translation>Bild konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="133"/>
+        <source>Attach context</source>
+        <translation>Kontext hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="452"/>
+        <source>No escalation</source>
+        <translation>Keine zusätzlichen Rechte</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="92"/>
+        <source>Remove selected attachment</source>
+        <translation>Ausgewählten Anhang entfernen</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="142"/>
+        <source>Attach files…</source>
+        <translation>Dateien anhängen…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="148"/>
+        <source>Unsupported file type or text encoding.</source>
+        <translation>Dateityp oder Textkodierung wird nicht unterstützt.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="149"/>
+        <source>Could not read file.</source>
+        <translation>Datei konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="22"/>
+        <source>Recent chats</source>
+        <translation>Letzte Chats</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="38"/>
+        <source>Show more</source>
+        <translation>Mehr anzeigen</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="78"/>
+        <source>No recent chats</source>
+        <translation>Keine letzten Chats</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="203"/>
+        <source>Image</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="43"/>
+        <source>Discard the unsent message?</source>
+        <translation>Ungesendete Nachricht verwerfen?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="564"/>
+        <source>No approval prompts</source>
+        <translation>Keine Genehmigungsanfragen</translation>
+    </message>
+</context>
+<context>
+    <name>CodexClient</name>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="12"/>
+        <source>Codex did not complete initialization.</source>
+        <translation>Codex konnte die Initialisierung nicht abschließen.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="68"/>
+        <source>Codex exited (%1).</source>
+        <translation>Codex wurde beendet (%1).</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="122"/>
+        <source>Codex timed out during %1.</source>
+        <translation>Zeitüberschreitung bei %1 in Codex.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="145"/>
+        <source>Invalid response from Codex.</source>
+        <translation>Ungültige Antwort von Codex.</translation>
     </message>
 </context>
 </TS>

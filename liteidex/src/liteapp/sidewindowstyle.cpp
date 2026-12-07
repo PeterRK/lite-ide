@@ -22,776 +22,449 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "sidewindowstyle.h"
-#include "tooldockwidget.h"
-#include "rotationtoolbutton.h"
 #include "liteapp_global.h"
 #include "liteapi/liteids.h"
-#include <QStatusBar>
-#include <QDebug>
-#include <algorithm>
+#include <QLabel>
+#include <QKeyEvent>
+#include <QMouseEvent>
+#include <QTimer>
+#include <QTabBar>
+#include <utility>
+#include <QToolButton>
+#include <QVBoxLayout>
+#include <QWidgetAction>
 
-//lite_memory_check_begin
-#if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
-     #define _CRTDBG_MAP_ALLOC
-     #include <stdlib.h>
-     #include <crtdbg.h>
-     #define DEBUG_NEW new( _NORMAL_BLOCK, __FILE__, __LINE__ )
-     #define new DEBUG_NEW
-#endif
-//lite_memory_check_end
-
-SideDockWidget::SideDockWidget(QSize iconSize, QWidget *parent) :
-    BaseDockWidget(iconSize,parent)
+namespace {
+void addPanelControls(QToolBar *bar, const QList<QAction *> &controls)
 {
-}
-
-void SideDockWidget::createMenu(Qt::DockWidgetArea area)
-{
-    m_area = area;
-    m_moveMenu = new QMenu(tr("Move To"),this);
-
-    QAction *sideAct = new QAction(this);
-    if (area == Qt::LeftDockWidgetArea) {
-        sideAct->setText(tr("RightSideBar"));
-        sideAct->setData(Qt::RightDockWidgetArea);
-        m_areaInfo = tr("LeftDockWidgt");
-    } else {
-        sideAct->setText(tr("LeftSideBar"));
-        sideAct->setData(Qt::LeftDockWidgetArea);
-        m_areaInfo = tr("RightDockWidget");
-    }
-    m_moveMenu->addAction(sideAct);
-    QAction *outAct = new QAction(tr("OutputBar"),this);
-    outAct->setData(Qt::BottomDockWidgetArea);
-    m_moveMenu->addAction(outAct);
-    connect(sideAct,SIGNAL(triggered()),this,SLOT(moveAction()));
-    connect(outAct,SIGNAL(triggered()),this,SLOT(moveAction()));
-
-    m_menu = new QMenu(this);
-
-    m_menu->setIcon(QIcon("icon:images/movemenu.png"));
-    m_menu->setTitle(tr("SideBar"));
-    m_menu->menuAction()->setToolTip(tr("Show SideBar"));
-    setToolMenu(m_menu);
-}
-
-void SideDockWidget::moveAction()
-{
-    QAction *action = static_cast<QAction*>(sender());
-    if (!action) {
-        return;
-    }
-    this->setFloatingWindow(false);
-    Qt::DockWidgetArea area = (Qt::DockWidgetArea)action->data().toInt();
-    emit moveActionTo(m_area,area,current);
-}
-
-void SideDockWidget::actionChanged()
-{
-
-}
-
-void SideDockWidget::activeComboBoxIndex(int index)
-{
-    if (index < 0 || index >= m_comboBox->count()) {
-        return;
-    }
-    QString objName = m_comboBox->itemData(index).toString();
-    foreach(QAction *act, m_actions) {
-        if (act->objectName() == objName) {
-            QAction *org = current.data();
-            current = act;
-            emit currenActionChanged(org,act);
-            break;
+    for (auto *action : controls) {
+        bar->addAction(action);
+        if (action->menu()) {
+            if (auto *button = qobject_cast<QToolButton *>(bar->widgetForAction(action)))
+                button->setPopupMode(QToolButton::InstantPopup);
         }
     }
 }
 
-void SideDockWidget::topLevelChanged(bool b)
+QAction *hideButton(QToolBar *bar)
 {
-    BaseDockWidget::topLevelChanged(b);
-    if (b) {
-        m_comboBox->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
-        m_spacer->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Minimum);
-    } else {
-        m_comboBox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
-        m_spacer->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
-    }
+    return bar->addAction(QIcon("icon:images/hidetool.png"),
+                          QCoreApplication::translate("BaseDockWidget", "Hide Tool Window"));
 }
 
+constexpr auto left = Qt::LeftDockWidgetArea;
+constexpr auto right = Qt::RightDockWidgetArea;
+constexpr auto bottom = Qt::BottomDockWidgetArea;
 
-void SideDockWidget::setCheckedAction(QAction *action)
+// QTabBar emits tabBarClicked for secondary clicks too. Opening a context
+// menu on an inactive tab must not activate it (a terminal may start a shell).
+class SideTabs final : public QTabBar
 {
-    current = action;
-    for (int i = 0; i < m_comboBox->count(); i++) {
-        if (m_comboBox->itemData(i).toString() == action->objectName()) {
-            m_comboBox->setCurrentIndex(i);
-            //m_titleLabel->setText(m_comboBox->currentText());
-            break;
+public:
+    using QTabBar::QTabBar;
+protected:
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton)
+            QTabBar::mousePressEvent(event);
+    }
+    void keyPressEvent(QKeyEvent *event) override
+    {
+        const int previous = currentIndex();
+        if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter || event->key() == Qt::Key_Space) {
+            emit tabBarClicked(previous);
+            return;
         }
+        QTabBar::keyPressEvent(event);
+        if (currentIndex() != previous) emit tabBarClicked(currentIndex());
     }
+};
+
+QString selectionKey(Qt::DockWidgetArea area)
+{
+    return "liteapp/panelSelection/" + QString::number(area);
 }
 
-static bool actionThan(const QAction *s1, const QAction *s2)
+QString extentKey(Qt::DockWidgetArea area)
 {
-    return s1->text() < s2->text();
+    return "liteapp/panelExtent/" + QString::number(area);
 }
 
-
-void SideDockWidget::setActions(const QMap<QAction *, SideActionState *> &m)
+Qt::DockWidgetArea savedArea(QSettings *settings, const QString &id, Qt::DockWidgetArea home)
 {
-    m_actions = m.keys();
-    m_comboBox->clear();
-    int cur = 0;
-    int index = 0;
-    m_menu->clear();
-//    QMapIterator<QAction *, SideActionState *> i(m);
-    QList<QAction*> keys = m.keys();
-    std::sort(keys.begin(), keys.end(), actionThan);
-    for (int i = 0; i < keys.size(); i++) {
-        QAction *act = keys[i];
-        m_comboBox->addItem(m.value(act)->title,act->objectName());
-        m_menu->addAction(act);
-        if (current && (current->objectName() == act->objectName())) {
-            cur = index;
-        }
-        index++;
+    QString prefix = "liteapp/panelArea/";
+    if (!settings->contains(selectionKey(bottom)) && !settings->contains("liteapp/activeOutput")) {
+        prefix = settings->value("LiteApp/WindowStyle").toString() == "splitter" ? "split_area/" : "sidebar_area/";
     }
-//    while(i.hasNext()) {
-//        i.next();
-//        QAction *act = i.key();
-//        m_comboBox->addItem(i.value()->title,act->objectName());
-//        m_menu->addAction(act);
-//        if (current && (current->objectName() == act->objectName())) {
-//            cur = index;
-//        }
-//        index++;
-//    }
-    m_menu->addSeparator();
-    m_menu->addAction(m_floatAct);
-    m_menu->addMenu(m_moveMenu);
-    m_comboBox->setCurrentIndex(cur);
+    const auto area = Qt::DockWidgetArea(settings->value(prefix + id, home).toInt());
+    if (area == Qt::TopDockWidgetArea) return bottom;
+    return area == left || area == right || area == bottom ? area : home;
+}
 }
 
-void SideDockWidget::setWindowTitle(const QString &text)
+SideWindowStyle::SideWindowStyle(LiteApi::IApplication *app, QMainWindow *window)
+    : IWindowStyle(window), m_app(app), m_window(window)
 {
-    BaseDockWidget::setWindowTitle(m_areaInfo+"  -  "+text);
-}
+    auto *editor = window->takeCentralWidget();
+    auto *center = new QWidget(window);
+    auto *workspace = new QHBoxLayout(center);
+    workspace->setContentsMargins(0, 0, 0, 0);
+    workspace->setSpacing(0);
+    auto *column = new QVBoxLayout;
+    column->setSpacing(0);
+    column->addWidget(editor, 1);
+    workspace->addLayout(column, 1);
+    window->setCentralWidget(center);
 
-SideActionBar::SideActionBar(QSize iconSize, QMainWindow *window, Qt::DockWidgetArea area)
-    : BaseActionBar(window), m_iconSize(iconSize), m_window(window),m_area(area), m_bHideToolBar(false)
-{
-    m_toolBar = new QToolBar;
-    m_toolBar->hide();
-    m_toolBar->setObjectName(QString("side_tool_%1").arg(m_area));
-    m_toolBar->setMovable(false);
-
-//    QWidget *spacer = new QWidget;
-//    spacer->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
-//    spacerAct = toolBar->addWidget(spacer);
-//    toolBar->addSeparator();
-}
-
-SideActionBar::~SideActionBar()
-{
-    qDeleteAll(m_actionStateMap);
-}
-
-void SideActionBar::addAction(QAction *action, QWidget *widget, const QString &id, const QString &title, QList<QAction *> widgetActions, QList<QWidget *> widgetList)
-{
-    SideDockWidget *dock = new SideDockWidget(m_iconSize, m_window);
-    dock->setObjectName(dockWidgetObjName(id));
-    dock->setWindowTitle(title);
-    dock->setAllowedAreas(m_area);
-    dock->setFeatures(QDockWidget::DockWidgetClosable);
-    dock->hide();
-    dock->createMenu(m_area);
-
-    m_window->addDockWidget(m_area,dock);
-
-    connect(dock,SIGNAL(visibilityChanged(bool)),this,SLOT(dockVisible(bool)));
-    connect(dock,SIGNAL(moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*)),this,SIGNAL(moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*)));
-    connect(dock,SIGNAL(currenActionChanged(QAction*,QAction*)),this,SLOT(currenActionChanged(QAction*,QAction*)));
-
-    SideActionState *state = new SideActionState;
-    state->tabAction = RotationToolButton::addToolWindowTab(m_toolBar, action, m_area);
-    state->widget = widget;
-    state->id = id;
-    state->title = title;
-    state->widgetActions = widgetActions;
-    state->widgetList = widgetList;
-    m_actionStateMap.insert(action,state);
-    dock->setCheckedAction(action);
-    if (!m_bHideToolBar) {
-        m_toolBar->show();
-    }
-    m_dockList.append(dock);
-    connect(action,SIGNAL(toggled(bool)),this,SLOT(toggledAction(bool)));
-    //update actions
-    foreach(SideDockWidget *dock, m_dockList) {
-        dock->setActions(m_actionStateMap);
-    }
-}
-
-void SideActionBar::removeAction(QAction *action)
-{
-    for (int i = 0; i < m_dockList.size(); i++) {
-        SideDockWidget *dock = m_dockList[i];
-        if (dock->checkedAction() == action) {
-            dock->hide();
-            m_window->removeDockWidget(dock);
-            m_dockList.removeAt(i);
-            dock->deleteLater();
-            break;
-        }
-    }
-
-    SideActionState *state = m_actionStateMap.value(action);
-    if (state) {
-        delete state->tabAction;
-    }
-    m_actionStateMap.remove(action);
-    delete state;
-
-    foreach(SideDockWidget *dock, m_dockList) {
-        dock->setActions(m_actionStateMap);
-    }
-    if (m_toolBar->actions().isEmpty()) {
-        m_toolBar->hide();
-    }
-}
-
-QAction *SideActionBar::findToolAction(QWidget *widget) const
-{
-    QMapIterator<QAction*,SideActionState*> i(m_actionStateMap);
-    while (i.hasNext()) {
-        i.next();
-        if (i.value()->widget == widget) {
-            return i.key();
-        }
-    }
-    return 0;
-}
-
-void SideActionBar::dockVisible(bool b)
-{
-    SideDockWidget *dock = (SideDockWidget*)sender();
-    QAction *action = dock->checkedAction();
-    if (action) {
-        action->setChecked(dock->isVisible());
-    } else if (b && !dock->actions().isEmpty()) {
-        dock->actions().first()->setChecked(true);
-    }
-}
-
-QString SideActionBar::dockWidgetObjName(const QString &id) const
-{
-    return QString("side_dock_x_%1").arg(id);
-}
-
-void SideActionBar::updateAction(QAction *action)
-{
-    SideActionState *state = m_actionStateMap.value(action);
-    foreach (SideDockWidget *dock, m_dockList) {
-        if (dock->checkedAction() == action) {
-            if (action->isChecked()) {
-                if (dock->isHidden()) {
-                    dock->show();
-                }
-                dock->setWidget(state->widget);
-                if (!state->widgetList.isEmpty()) {
-                    dock->setWidgetList(state->widgetList);
-                } else {
-                    dock->setWidgetActions(state->widgetActions);
-                }
-                dock->setObjectName(dockWidgetObjName(state->id));
-                dock->setWindowTitle(state->title);
-                state->widget->setVisible(true);
-            } else {
-                dock->hide();
-                state->widget->setVisible(false);
-            }
-            break;
-        }
-    }
-}
-
-void SideActionBar::setShowToolBar(bool visible)
-{
-    m_bHideToolBar = !visible;
-    m_toolBar->setVisible(visible && !m_toolBar->actions().isEmpty());
-}
-
-
-void SideActionBar::toggledAction(bool)
-{
-    QAction *action = (QAction*)sender();
-    updateAction(action);
-}
-
-void SideActionBar::currenActionChanged(QAction *org, QAction *act)
-{
-    if (org == act) {
-        return;
-    }
-    SideDockWidget *curDock = (SideDockWidget*)sender();
-    foreach (SideDockWidget *dock, m_dockList) {
-        if ((dock->checkedAction() == act) && (dock != curDock)) {
-            dock->setCheckedAction(org);
-            org->setChecked(act->isChecked());
-            updateAction(org);
-            break;
-        }
-    }
-    curDock->setCheckedAction(act);
-    act->setChecked(true);
-    updateAction(act);
-}
-
-
-OutputActionBar::OutputActionBar(QSize iconSize, QMainWindow *window, Qt::DockWidgetArea _area)
-    : BaseActionBar(window), m_area(_area)
-{
-    m_toolBar = new QToolBar;
-    m_toolBar->hide();
-    m_toolBar->setObjectName(QString("side_tool_%1").arg(m_area));
-    m_toolBar->setMovable(false);
-
-//    QWidget *spacer = new QWidget;
-//    spacer->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
-//    spacerAct = toolBar->addWidget(spacer);
-//    toolBar->addSeparator();
-
-    m_dock = new OutputDockWidget(iconSize, window);
-    m_dock->setObjectName(QString("side_dock_%1").arg(m_area));
-    m_dock->setWindowTitle(QString("side_dock_%1").arg(m_area));
-    m_dock->setFeatures(QDockWidget::DockWidgetClosable);
-    m_dock->hide();
-    m_dock->createMenu(m_area);
-
-    window->addDockWidget(m_area,m_dock);
-
-    connect(m_dock,SIGNAL(visibilityChanged(bool)),this,SLOT(dockVisible(bool)));
-    connect(m_dock,SIGNAL(moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*)),this,SIGNAL(moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*)));
-}
-
-OutputActionBar::~OutputActionBar()
-{
-    qDeleteAll(m_actionStateMap);
-}
-
-OutputDockWidget *OutputActionBar::dockWidget() const
-{
-    return m_dock;
-}
-
-void OutputActionBar::addAction(QAction *action, QWidget *widget, const QString &id, const QString &title, QList<QAction *> widgetActions, QList<QWidget *> widgetList)
-{
-    SideActionState *state = new SideActionState;
-    state->tabAction = RotationToolButton::addToolWindowTab(m_toolBar, action, m_area);
-    state->widget = widget;
-    state->id = id;
-    state->title = title;
-    state->widgetActions = widgetActions;
-    state->widgetList = widgetList;
-    m_actionStateMap.insert(action,state);
-    m_dock->addAction(action,title);
-    m_toolBar->show();
-    connect(action,SIGNAL(toggled(bool)),this,SLOT(toggledAction(bool)));
-}
-
-void OutputActionBar::removeAction(QAction *action)
-{
-    if (action->isChecked()) {
-        action->setChecked(false);
-    }
-    SideActionState *state = m_actionStateMap.value(action);
-    if (state) {
-        delete state->tabAction;
-    }
-    m_dock->removeAction(action);
-    m_actionStateMap.remove(action);
-    delete state;
-    if (m_toolBar->actions().isEmpty()) {
-        m_toolBar->hide();
-    }
-}
-
-QAction *OutputActionBar::findToolAction(QWidget *widget) const
-{
-    QMapIterator<QAction*,SideActionState*> i(m_actionStateMap);
-    while (i.hasNext()) {
-        i.next();
-        if (i.value()->widget == widget) {
-            return i.key();
-        }
-    }
-    return 0;
-}
-
-void OutputActionBar::dockVisible(bool b)
-{
-    QAction *action = m_dock->checkedAction();
-    if (action) {
-        action->setChecked(m_dock->isVisible());
-    } else if (b && !m_dock->actions().isEmpty()) {
-       // m_dock->actions().first()->setChecked(true)
-        int index = m_dock->currentIndex();
-        if (index >= 0 && index < m_dock->actions().size()) {
-            m_dock->actions()[index]->setChecked(true);
-        }
-    }
-}
-
-void OutputActionBar::toggledAction(bool)
-{
-    QAction *action = (QAction*)sender();
-    SideActionState *state = m_actionStateMap.value(action);
-    if (!state) {
-        return;
-    }
-    if (action->isChecked()) {
-        if (m_dock->isHidden()) {
-            m_dock->show();
-        }
-        m_dock->setWidget(state->widget);
-        if (!state->widgetList.isEmpty()) {
-            m_dock->setWidgetList(state->widgetList);
+    for (auto area : {left, right, bottom}) {
+        auto &region = m_regions[area];
+        region.dock = new QDockWidget(window);
+        // Preserve the dock names used by QMainWindow's existing size records.
+        region.dock->setObjectName(area == left ? "side_dock_x_Folders" :
+                                   area == right ? "side_dock_x_AiAssistant" : "side_dock_8");
+        region.dock->setAllowedAreas(area);
+        region.dock->setFeatures(QDockWidget::NoDockWidgetFeatures);
+        auto *body = new QWidget(region.dock);
+        region.body = new QVBoxLayout(body);
+        region.body->setContentsMargins(0, 0, 0, 0);
+        region.dock->setWidget(body);
+        region.header = new QToolBar;
+        region.header->setIconSize(QSize(16, 16));
+        if (area == bottom) {
+            auto *empty = new QWidget(region.dock);
+            empty->setFixedHeight(0);
+            region.dock->setTitleBarWidget(empty);
+            region.header->setObjectName("outputSelector");
+            column->addWidget(region.header);
+            auto *space = new QWidget(region.header);
+            space->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            region.spacer = region.header->addWidget(space);
         } else {
-            m_dock->setWidgetActions(state->widgetActions);
+            region.header->setObjectName("toolWindowHeader");
+            region.dock->setTitleBarWidget(region.header);
+            region.title = new QLabel(region.header);
+            region.title->setObjectName("toolWindowTitle");
+            region.title->setContentsMargins(6, 0, 2, 0);
+            region.title->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            region.header->addWidget(region.title);
+            auto *tabs = new SideTabs(center);
+            tabs->setObjectName(area == left ? "leftPanelTabs" : "rightPanelTabs");
+            tabs->setShape(area == left ? QTabBar::RoundedWest : QTabBar::RoundedEast);
+            tabs->setExpanding(false);
+            workspace->insertWidget(area == left ? 0 : workspace->count(), tabs, 0, Qt::AlignTop);
+            region.tabs = tabs;
+            connect(tabs, &QTabBar::tabBarClicked, this, [tabs](int index) {
+                if (auto *action = tabs->tabData(index).value<QAction *>()) action->trigger();
+            });
+            tabs->setContextMenuPolicy(Qt::CustomContextMenu);
+            connect(tabs, &QWidget::customContextMenuRequested, this, [this, tabs](const QPoint &pos) {
+                showMoveMenu(tabs->tabData(tabs->tabAt(pos)).value<QAction *>(), tabs->mapToGlobal(pos));
+            });
         }
-        m_dock->setWindowTitle(state->title);
-        state->widget->setVisible(true);
-    } else {
-        if (!m_dock->checkedAction()) {
-            m_dock->hide();
-            state->widget->setVisible(false);
-        }
+        region.hide = hideButton(region.header);
+        connect(region.hide, &QAction::triggered, this, [this, area] {
+            if (auto *action = m_regions[area].selected) action->setChecked(false);
+        });
+        auto *header = region.header;
+        header->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(header, &QWidget::customContextMenuRequested, this, [this, area, header](const QPoint &pos) {
+            auto *action = header->actionAt(pos);
+            showMoveMenu(m_panels.contains(action) ? action : m_regions[area].selected, header->mapToGlobal(pos));
+        });
+        window->addDockWidget(area, region.dock);
+        region.dock->hide();
+        updateSelector(area);
     }
-}
-
-SideWindowStyle::SideWindowStyle(LiteApi::IApplication *app, QMainWindow *window, QObject *parent)
-    : IWindowStyle(parent),m_liteApp(app),m_mainWindow(window)
-{
-    QSize iconSize = LiteApi::getToolBarIconSize(app);
-    m_leftSideBar = new SideActionBar(iconSize,window,Qt::LeftDockWidgetArea);
-    m_rightSideBar = new SideActionBar(iconSize,window,Qt::RightDockWidgetArea);
-    m_outputBar = new OutputActionBar(iconSize,window,Qt::BottomDockWidgetArea);
-    connect(m_leftSideBar,SIGNAL(moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*)),this,SLOT(moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*)));
-    connect(m_rightSideBar,SIGNAL(moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*)),this,SLOT(moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*)));
-    connect(m_outputBar,SIGNAL(moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*)),this,SLOT(moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*)));
-
-    m_actionBarMap[Qt::LeftDockWidgetArea] = m_leftSideBar;
-    m_actionBarMap[Qt::RightDockWidgetArea] = m_rightSideBar;
-    m_actionBarMap[Qt::BottomDockWidgetArea] = m_outputBar;
-
-    m_mainWindow->addToolBar(Qt::LeftToolBarArea,m_leftSideBar->toolBar());
-    m_mainWindow->addToolBar(Qt::RightToolBarArea,m_rightSideBar->toolBar());
-    m_mainWindow->addDockWidget(Qt::BottomDockWidgetArea,m_outputBar->dockWidget());
-
-    m_mainWindow->setDockNestingEnabled(true);
-    m_mainWindow->setDockOptions(QMainWindow::AllowNestedDocks);
-
-    m_statusBar = new QStatusBar;
-
-    m_hideSideAct = new QAction(tr("Hide SideBar"),this);
-    m_hideSideAct->setIcon(QIcon("icon:images/hidesidebar.png"));
-    m_hideSideAct->setCheckable(true);
-
-    QToolButton *btn = new QToolButton;
-    btn->setDefaultAction(m_hideSideAct);
-    btn->setStyleSheet("QToolButton {border:0}"
-                       "QToolButton:checked {background : qlineargradient(spread:pad, x1:0, y1:1, x2:1, y2:0, stop:0 rgba(55, 57, 59, 255), stop:1 rgba(255, 255, 255, 255));}");
-    m_statusBar->addWidget(btn);
-
-    m_statusBar->setContentsMargins(0,0,0,0);
-
-    m_statusBar->addWidget(m_outputBar->toolBar(),1);
-
-    m_mainWindow->setStatusBar(m_statusBar);
-    //m_mainWindow->addToolBar(Qt::BottomToolBarArea,m_outputBar->toolBar);
-
-    m_sideMenu = 0;
-    m_outputMenu = 0;
-
-    connect(m_hideSideAct,SIGNAL(toggled(bool)),this,SLOT(hideSideBar(bool)));
-
-    m_useShortcuts = m_liteApp->settings()->value(LITEAPP_TOOLWINDOW_SHORTCUTS,true).toBool();
-}
-
-SideWindowStyle::~SideWindowStyle()
-{
-    delete m_sideMenu;
-    delete m_outputMenu;
-    delete m_leftSideBar;
-    delete m_rightSideBar;
 }
 
 void SideWindowStyle::createToolWindowMenu()
 {
-    QMenu *menu = m_liteApp->actionManager()->loadMenu(ID_MENU_VIEW);
-    if (menu) {
-        menu->addAction(m_hideSideAct);
+    m_sideMenu = m_app->actionManager()->loadMenu(ID_MENU_VIEW);
+    m_outputMenu = m_app->actionManager()->loadMenu(ID_MENU_OUTPUT);
+    if (m_sideMenu) {
+        auto *reset = m_sideMenu->addAction(tr("Restore Default Layout"), this, &SideWindowStyle::resetLayout);
+        reset->setObjectName("restoreDefaultPanelLayout");
     }
-    if (auto *windows = m_liteApp->actionManager()->loadMenu(ID_MENU_TOOL_WINDOWS)) {
-        m_sideMenu = windows->addMenu(tr("SideBar Windows"));
-        m_outputMenu = windows->addMenu(tr("Output Windows"));
-        windows->addSeparator();
-    }
-    LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(m_liteApp,"App");
-    actionContext->regAction(m_hideSideAct,"HideSideBar",LiteApi::UseMacShortcuts?"Ctrl+Alt+0":"Alt+0");
 }
 
-void SideWindowStyle::restoreHideToolWindows()
+QAction *SideWindowStyle::addToolWindow(LiteApi::IApplication *app, Qt::DockWidgetArea area,
+                                        QWidget *widget, const QString &id, const QString &title,
+                                        bool, QList<QAction *> controls, QList<QWidget *> widgets)
 {
-    foreach(QAction *action,m_hideActionList) {
-        action->setChecked(true);
+    if (!m_regions.contains(area)) area = bottom;
+    auto *action = new QAction(title, this);
+    action->setCheckable(true);
+    action->setObjectName(id);
+    for (auto *control : widgets) {
+        auto *item = new QWidgetAction(action);
+        item->setDefaultWidget(control);
+        controls.append(item);
     }
-    m_hideActionList.clear();
+    m_panels.insert(action, {widget, area, Qt::NoDockWidgetArea, controls});
+    m_order.append(action);
+    placePanel(action, savedArea(app->settings(), id, area));
+    connect(action, &QAction::toggled, this, [this, action](bool checked) { selectPanel(action, checked); });
+    connect(action, &QAction::changed, this, [this, action] { updateSelector(m_panels[action].area); });
+    if (area == bottom && m_outputMenu) m_outputMenu->addAction(action);
+    if (area != bottom && m_sideMenu) m_sideMenu->insertAction(m_outputMenu->menuAction(), action);
+    int index = 0;
+    for (const auto &panel : std::as_const(m_panels))
+        if ((panel.home == bottom) == (area == bottom)) ++index;
+    if (index <= 9 && app->settings()->value(LITEAPP_TOOLWINDOW_SHORTCUTS, true).toBool()) {
+        QString prefix = area == bottom ? (LiteApi::UseMacShortcuts ? "Ctrl+Meta+" : "Ctrl+Shift+") : "Ctrl+Alt+";
+        app->actionManager()->getActionContext(app, "App")->regAction(action, "ToolWindow_" + id,
+                                                                      prefix + QString::number(index));
+    }
+    if (!m_restored && area == left) action->setChecked(true);
+    if (m_restored) {
+        // The assistant can register after startup. Let its owner connect first.
+        QTimer::singleShot(0, action, [this, action] {
+            const auto area = m_panels[action].area;
+            if (!m_regions[area].selected && action->isVisible() &&
+                m_app->settings()->value(selectionKey(area)).toString() == action->objectName())
+                action->setChecked(true);
+        });
+    }
+    return action;
 }
 
-void SideWindowStyle::restoreHideSideToolWindows()
+void SideWindowStyle::updateSelector(Qt::DockWidgetArea area)
 {
-    foreach(QAction *action,m_hideSideActionList) {
-        action->setChecked(true);
-    }
-    m_hideSideActionList.clear();
-    m_leftSideBar->setShowToolBar(true);
-    m_rightSideBar->setShowToolBar(true);
-}
-
-void SideWindowStyle::hideSideToolWindows()
-{
-    m_hideSideActionList.clear();
-
-    foreach(QAction *action, m_leftSideBar->actionMap().keys()) {
-        if (action->isChecked()) {
-            m_hideSideActionList.append(action);
-            action->setChecked(false);
+    auto &region = m_regions[area];
+    region.hide->setVisible(region.selected);
+    int visible = 0;
+    for (int i = 0; i < region.actions.size(); ++i) {
+        auto *action = region.actions.at(i);
+        if (action->isVisible()) ++visible;
+        if (region.tabs) {
+            region.tabs->setTabVisible(i, action->isVisible());
+            region.tabs->setTabEnabled(i, action->isEnabled());
+            region.tabs->setTabToolTip(i, action->toolTip());
+            if (action == region.selected) region.tabs->setCurrentIndex(i);
         }
     }
-    foreach(QAction *action, m_rightSideBar->actionMap().keys()) {
-        if (action->isChecked()) {
-            m_hideSideActionList.append(action);
+    if (region.tabs) region.tabs->setVisible(visible > 1 || (visible == 1 && !region.selected));
+    else region.header->setVisible(visible > 0);
+}
+
+void SideWindowStyle::placePanel(QAction *action, Qt::DockWidgetArea area)
+{
+    auto &panel = m_panels[action];
+    if (panel.area == area) return;
+    if (panel.area != Qt::NoDockWidgetArea) {
+        auto &old = m_regions[panel.area];
+        const int index = old.actions.indexOf(action);
+        old.actions.removeAt(index);
+        if (old.tabs) old.tabs->removeTab(index);
+        else old.header->removeAction(action);
+        updateSelector(panel.area);
+    }
+    panel.area = area;
+    auto &region = m_regions[area];
+    // Registration order also restores the default tab order after a reset.
+    int index = 0;
+    for (auto *entry : m_order) {
+        if (entry == action) break;
+        if (m_panels[entry].area == area) ++index;
+    }
+    if (region.tabs) {
+        region.tabs->insertTab(index, action->text());
+        region.tabs->setTabData(index, QVariant::fromValue(action));
+    } else {
+        region.header->insertAction(region.actions.value(index, region.spacer), action);
+    }
+    region.actions.insert(index, action);
+    panel.widget->hide();
+    panel.widget->setParent(region.dock->widget());
+    updateSelector(area);
+}
+
+void SideWindowStyle::selectPanel(QAction *action, bool checked)
+{
+    const auto &panel = m_panels[action];
+    auto &region = m_regions[panel.area];
+    if (checked && region.selected == action) return;
+    if (!checked && region.selected != action) return;
+    if (checked && region.selected) region.selected->setChecked(false);
+    region.selected = checked ? action : nullptr;
+    if (checked) {
+        region.body->addWidget(panel.widget);
+        panel.widget->show();
+        region.header->removeAction(region.hide);
+        addPanelControls(region.header, panel.controls);
+        region.header->addAction(region.hide);
+        if (region.title) region.title->setText(action->text());
+        region.dock->setWindowTitle(action->text());
+    } else {
+        if (region.dock->isVisible())
+            region.extent = region.tabs ? region.dock->width() : region.dock->height();
+        for (auto *control : panel.controls) region.header->removeAction(control);
+        region.body->removeWidget(panel.widget);
+        panel.widget->hide();
+    }
+    region.dock->setVisible(checked);
+    updateSelector(panel.area);
+    if (checked && region.extent > 0)
+        m_window->resizeDocks({region.dock}, {region.extent}, region.tabs ? Qt::Horizontal : Qt::Vertical);
+}
+
+void SideWindowStyle::moveToolWindow(QAction *action, Qt::DockWidgetArea area)
+{
+    if (!m_panels.contains(action) || !m_regions.contains(area) || m_panels[action].area == area) return;
+    const bool selected = action->isChecked();
+    if (selected) selectPanel(action, false);
+    placePanel(action, area);
+    if (selected) selectPanel(action, true);
+}
+
+void SideWindowStyle::showMoveMenu(QAction *action, const QPoint &position)
+{
+    if (!action || !action->isVisible()) return;
+    QMenu menu(m_window);
+    const auto current = m_panels[action].area;
+    for (auto area : {left, right, bottom}) {
+        if (area == current) continue;
+        const auto label = area == left ? tr("Move to Left") : area == right ? tr("Move to Right") : tr("Move to Bottom");
+        menu.addAction(label, this, [this, action, area] { moveToolWindow(action, area); })->setData(int(area));
+    }
+    menu.exec(position);
+}
+
+QAction *SideWindowStyle::findToolWindow(QWidget *widget)
+{
+    for (auto it = m_panels.cbegin(); it != m_panels.cend(); ++it)
+        if (it->widget == widget) return it.key();
+    return nullptr;
+}
+
+void SideWindowStyle::removeToolWindow(QAction *action)
+{
+    if (!m_panels.contains(action)) return;
+    action->setChecked(false);
+    auto &panel = m_panels[action];
+    auto &region = m_regions[panel.area];
+    const int index = region.actions.indexOf(action);
+    region.actions.removeAt(index);
+    if (region.tabs) region.tabs->removeTab(index);
+    else region.header->removeAction(action);
+    panel.widget->setParent(nullptr);
+    updateSelector(panel.area);
+    m_hiddenPanels.removeAll(action);
+    m_order.removeAll(action);
+    m_panels.remove(action);
+    delete action;
+}
+
+void SideWindowStyle::saveToolState() const
+{
+    auto *settings = m_app->settings();
+    for (auto *action : m_order)
+        settings->setValue("liteapp/panelArea/" + action->objectName(), int(m_panels[action].area));
+    for (auto it = m_regions.cbegin(); it != m_regions.cend(); ++it) {
+        settings->setValue(selectionKey(it.key()), it->selected ? it->selected->objectName() : QString());
+        int extent = it->extent;
+        if (it->selected && it->dock->isVisible()) extent = it->tabs ? it->dock->width() : it->dock->height();
+        settings->setValue(extentKey(it.key()), extent);
+    }
+    settings->remove("liteapp/hiddenSidePanels");
+    settings->remove("side_side_hide");
+    settings->remove("split_side_hide");
+}
+
+void SideWindowStyle::restoreToolsState()
+{
+    auto *settings = m_app->settings();
+    for (auto *action : m_order) {
+        const auto &panel = m_panels[action];
+        const auto target = savedArea(settings, action->objectName(), panel.home);
+        if (panel.area != target) {
             action->setChecked(false);
+            placePanel(action, target);
         }
     }
-    m_leftSideBar->setShowToolBar(false);
-    m_rightSideBar->setShowToolBar(false);
+    const bool legacySplit = !settings->contains(selectionKey(bottom)) && !settings->contains("liteapp/activeOutput") &&
+                             settings->value("LiteApp/WindowStyle").toString() == "splitter";
+    const bool legacySidesHidden = settings->value(legacySplit ? "split_side_hide" : "side_side_hide").toBool();
+    QMap<Qt::DockWidgetArea, QAction *> selected;
+    for (auto *action : m_order) {
+        const auto panel = m_panels[action];
+        const auto id = action->objectName();
+        const auto key = selectionKey(panel.area);
+        bool checked;
+        if (settings->contains(key)) checked = settings->value(key).toString() == id;
+        else if (panel.area != bottom && legacySidesHidden) checked = false;
+        else if (legacySplit) checked = settings->value("split_check/" + id, panel.home == left).toBool();
+        else if (panel.area == bottom) {
+            const auto fallback = m_regions[bottom].dock->isHidden() ? "" : "BuildOutput";
+            checked = settings->value("liteapp/activeOutput", fallback).toString() == id;
+        } else checked = !m_regions[panel.area].dock->isHidden();
+        if (checked && action->isVisible() && !selected.contains(panel.area)) selected[panel.area] = action;
+    }
+    m_hiddenPanels.clear();
+    for (auto area : {left, right, bottom}) {
+        auto &region = m_regions[area];
+        if (region.dock->isFloating()) region.dock->setFloating(false);
+        if (m_window->dockWidgetArea(region.dock) != area) m_window->addDockWidget(area, region.dock);
+        if (region.selected && region.selected != selected.value(area)) region.selected->setChecked(false);
+        region.extent = settings->value(extentKey(area)).toInt();
+        if (auto *action = selected.value(area)) action->setChecked(true);
+        region.dock->setVisible(region.selected);
+        updateSelector(area);
+        if (region.selected && region.extent > 0)
+            m_window->resizeDocks({region.dock}, {region.extent}, region.tabs ? Qt::Horizontal : Qt::Vertical);
+    }
+    m_restored = true;
+    updateConer();
+}
+
+void SideWindowStyle::resetLayout()
+{
+    m_hiddenPanels.clear();
+    auto *settings = m_app->settings();
+    settings->remove("liteapp/panelArea");
+    settings->remove("liteapp/panelSelection");
+    for (auto *action : m_order) {
+        action->setChecked(false);
+        placePanel(action, m_panels[action].home);
+    }
+    m_regions[left].extent = m_window->width() / 4;
+    m_regions[right].extent = m_window->width() / 3;
+    m_regions[bottom].extent = m_window->height() / 3;
+    for (auto *action : m_order)
+        if (m_panels[action].home == left && action->isVisible()) action->setChecked(true);
+    saveToolState();
+}
+
+void SideWindowStyle::updateConer()
+{
+    m_window->setCorner(Qt::BottomLeftCorner, Qt::LeftDockWidgetArea);
+    m_window->setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
 }
 
 void SideWindowStyle::hideAllToolWindows()
 {
-    m_hideActionList.clear();
-
-    foreach(QAction *action, m_leftSideBar->actionMap().keys()) {
-        if (action->isChecked()) {
-            m_hideActionList.append(action);
-            action->setChecked(false);
+    m_hiddenPanels.clear();
+    for (auto &region : m_regions) {
+        if (region.selected) {
+            m_hiddenPanels.append(region.selected);
+            region.selected->setChecked(false);
         }
-    }
-    foreach(QAction *action, m_rightSideBar->actionMap().keys()) {
-        if (action->isChecked()) {
-            m_hideActionList.append(action);
-            action->setChecked(false);
-        }
-    }
-    foreach(QAction *action, m_outputBar->actionMap().keys()) {
-        if (action->isChecked()) {
-            m_hideActionList.append(action);
-            action->setChecked(false);
-        }
-    }
-}
-
-void SideWindowStyle::hideSideBar(bool b)
-{
-    if (b) {
-        hideSideToolWindows();
-    } else {
-        restoreHideSideToolWindows();
-    }
-}
-
-void SideWindowStyle::toggledSideBar(bool b)
-{
-    if (b) {
-        m_hideSideAct->setChecked(false);
     }
 }
 
 void SideWindowStyle::showOrHideToolWindow()
 {
-    bool hide = false;
-    foreach(QAction *action, m_leftSideBar->actionMap().keys()) {
-        if (action->isChecked()) {
-            hide = true;
-            break;
+    for (const auto &region : std::as_const(m_regions)) {
+        if (region.selected) {
+            hideAllToolWindows();
+            return;
         }
     }
-    foreach(QAction *action, m_rightSideBar->actionMap().keys()) {
-        if (action->isChecked()) {
-            hide = true;
-            break;
-        }
-    }
-    if (hide) {
-        hideAllToolWindows();
-    } else {
-        restoreHideToolWindows();
-    }
+    for (auto *action : std::exchange(m_hiddenPanels, {}))
+        if (action->isVisible()) action->setChecked(true);
 }
 
 void SideWindowStyle::hideOutputWindow()
 {
-    foreach(QAction *act, m_outputBar->actionMap().keys()) {
-        if (act->isChecked()) {
-            act->setChecked(false);
-        }
-    }
-}
-
-void SideWindowStyle::saveToolState() const
-{
-    m_liteApp->settings()->setValue("side_side_hide",m_hideSideAct->isChecked());
-}
-
-void SideWindowStyle::restoreToolsState()
-{
-    m_hideSideAct->setChecked(m_liteApp->settings()->value("side_side_hide").toBool());
-    m_leftSideBar->setShowToolBar(!m_hideSideAct->isChecked());
-    m_rightSideBar->setShowToolBar(!m_hideSideAct->isChecked());
-}
-
-void SideWindowStyle::updateConer()
-{
-    m_mainWindow->setCorner(Qt::BottomLeftCorner,Qt::LeftDockWidgetArea);
-    m_mainWindow->setCorner(Qt::BottomRightCorner,Qt::RightDockWidgetArea);
-}
-
-void SideWindowStyle::moveToolWindow(Qt::DockWidgetArea from, Qt::DockWidgetArea to, QAction *action, bool /*split*/)
-{
-    if (from == to) {
-        return;
-    }
-    BaseActionBar *fromBar = m_actionBarMap[from];
-    BaseActionBar *toBar = m_actionBarMap[to];
-    if (!fromBar || !toBar) {
-        return;
-    }
-    SideActionState *state = fromBar->actionMap().value(action);
-    QWidget *widget = state->widget;
-    QString id = state->id;
-    QString title = state->title;
-    QList<QAction*> widgetActions = state->widgetActions;
-    QWidgetList  widgetList = state->widgetList;
-    fromBar->removeAction(action);
-    toBar->addAction(action,widget,id,title,widgetActions,widgetList);
-    action->setChecked(true);
-    //save
-    m_liteApp->settings()->setValue("sidebar_area/"+action->objectName(),to);
-
-    if (from == Qt::BottomDockWidgetArea && to != Qt::BottomDockWidgetArea) {
-        m_outputMenu->removeAction(action);
-        m_sideMenu->addAction(action);
-        action->setText(title);
-        if (m_useShortcuts) {
-            int index = m_leftSideBar->actionMap().size()+m_rightSideBar->actionMap().size();
-            if (index <= 9) {
-                QKeySequence ks(QString("Ctrl+Alt+%1").arg(index));
-                LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(m_liteApp,"App");
-                actionContext->regAction(action,"ToolWindow_"+id,ks.toString());
-            } else {
-                LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(m_liteApp,"App");
-                actionContext->regAction(action,"ToolWindow_"+id,"");
-            }
-        }
-    } else if (from != Qt::BottomDockWidgetArea && to == Qt::BottomDockWidgetArea) {
-        m_sideMenu->removeAction(action);
-        m_outputMenu->addAction(action);
-        action->setText(title);
-        if (m_useShortcuts) {
-            int index = m_outputBar->actionMap().size();
-            if (index <= 9) {
-#ifdef Q_OS_MAC
-                QKeySequence ks(QString("Ctrl+Meta+%1").arg(index));
-#else
-                QKeySequence ks(QString("Ctrl+Shift+%1").arg(index));
-#endif
-                LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(m_liteApp,"App");
-                actionContext->regAction(action,"ToolWindow_"+id,ks.toString());
-            } else {
-                LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(m_liteApp,"App");
-                actionContext->regAction(action,"ToolWindow_"+id,"");
-            }
-        }
-    }
-}
-
-void SideWindowStyle::moveActionTo(Qt::DockWidgetArea from, Qt::DockWidgetArea to, QAction *action)
-{
-    this->moveToolWindow(from,to,action,false);
-}
-
-QAction *SideWindowStyle::findToolWindow(QWidget *widget)
-{
-    QAction *act = m_leftSideBar->findToolAction(widget);
-    if (act) {
-        return act;
-    }
-    act = m_rightSideBar->findToolAction(widget);
-    if (act) {
-        return act;
-    }
-    return m_outputBar->findToolAction(widget);
-}
-
-void SideWindowStyle::removeToolWindow(QAction */*action*/)
-{
-
-}
-
-QAction *SideWindowStyle::addToolWindow(LiteApi::IApplication *app, Qt::DockWidgetArea area, QWidget *widget, const QString &id, const QString &title, bool /*split*/, QList<QAction *> widgetActions, QList<QWidget *> widgetList)
-{
-    QAction *action = new QAction(this);
-    action->setText(title);
-    action->setCheckable(true);
-    action->setObjectName(id);
-
-    area = (Qt::DockWidgetArea)m_liteApp->settings()->value("sidebar_area/"+id,area).toInt();
-
-    if (area == Qt::TopDockWidgetArea || area == Qt::BottomDockWidgetArea) {
-        m_outputBar->addAction(action,widget,id,title,widgetActions,widgetList);
-        int index = m_outputBar->actionMap().size();
-        action->setText(title);
-        if ((index <= 9) && m_useShortcuts) {
-            //QKeySequence ks(LiteApi::UseMacShortcuts?QString("Ctrl+Alt+%1").arg(index):QString("Alt+%1").arg(index));
-#ifdef Q_OS_MAC
-            QKeySequence ks(QString("Ctrl+Meta+%1").arg(index));
-#else
-            QKeySequence ks(QString("Ctrl+Shift+%1").arg(index));
-#endif
-            LiteApi::IActionContext *actionContext = app->actionManager()->getActionContext(app,"App");
-            actionContext->regAction(action,"ToolWindow_"+id,ks.toString());
-        }
-        if (m_outputMenu) {
-            m_outputMenu->addAction(action);
-        }
-    } else {
-        SideActionBar *sideBar = (area == Qt::LeftDockWidgetArea) ? m_leftSideBar : m_rightSideBar;
-        sideBar->addAction(action,widget,id,title,widgetActions,widgetList);
-        int index = m_leftSideBar->actionMap().size()+m_rightSideBar->actionMap().size();
-        action->setText(title);
-        if ((index <= 9) && m_useShortcuts) {
-            //QKeySequence ks(LiteApi::UseMacShortcuts?QString("Ctrl+Alt+%1").arg(index):QString("Ctrl+Alt+%1").arg(index));
-            QKeySequence ks(QString("Ctrl+Alt+%1").arg(index));
-            LiteApi::IActionContext *actionContext = app->actionManager()->getActionContext(app,"App");
-            actionContext->regAction(action,"ToolWindow_"+id,ks.toString());
-        }
-        connect(action,SIGNAL(toggled(bool)),this,SLOT(toggledSideBar(bool)));
-        if (m_sideMenu) {
-            m_sideMenu->addAction(action);
-        }
-    }
-    return action;
+    if (auto *action = m_regions[bottom].selected) action->setChecked(false);
 }

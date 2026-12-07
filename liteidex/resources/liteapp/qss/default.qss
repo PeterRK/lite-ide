@@ -1,1 +1,22 @@
-/* empty stylesheet */
+TabBar::close-button {
+    image: url(:/images/closetab.png);
+    width: 14px;
+    height: 14px;
+}
+
+TabBar::close-button:hover {
+    background: palette(midlight);
+    border-radius: 3px;
+}
+
+QToolBar#outputSelector QToolButton {
+    padding: 3px 5px;
+    border: none;
+    border-bottom: 2px solid transparent;
+}
+QToolBar#outputSelector QToolButton:checked {
+    border-bottom-color: palette(highlight);
+}
+QToolBar#outputSelector QToolButton:hover {
+    background: palette(midlight);
+}

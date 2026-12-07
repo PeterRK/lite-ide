@@ -22,6 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "liteeditorplugin.h"
+#include <QActionGroup>
 #include "liteeditorfilefactory.h"
 #include "liteeditor.h"
 #include "liteapi/liteids.h"
@@ -71,14 +72,14 @@ bool LiteEditorPlugin::load(LiteApi::IApplication *app)
     app->optionManager()->addFactory(new LiteEditorOptionFactory(app,this));
 
 #ifndef QT_NO_PRINTER
-    auto *file = app->actionManager()->loadMenu(ID_MENU_FILE);
-    auto *printMenu = new QMenu(tr("Print and Export"), file);
-    file->insertMenu(app->actionManager()->actionInfo("CloseFile")->action, printMenu);
+    auto *printMenu = app->actionManager()->loadMenu(ID_MENU_EXPORT);
+    auto *printActions = new QActionGroup(printMenu);
     auto *editors = app->editorManager();
     auto *commands = app->actionManager()->getActionContext(this, "LiteEditor");
     const auto addPrintCommand = [&](const QString &id, const QString &label, const QString &icon,
                                      void (LiteEditor::*run)()) {
         auto *action = printMenu->addAction(QIcon(icon), label);
+        printActions->addAction(action);
         commands->regAction(action, id, "");
         connect(action, &QAction::triggered, this, [editors, run] {
             if (auto *editor = qobject_cast<LiteEditor*>(LiteApi::getLiteEditor(editors->currentEditor()))) {
@@ -89,8 +90,8 @@ bool LiteEditorPlugin::load(LiteApi::IApplication *app)
     addPrintCommand("PrintDocument", LiteEditor::tr("Print..."), "icon:liteeditor/images/fileprint.png", &LiteEditor::filePrint);
     addPrintCommand("PrintPreview", LiteEditor::tr("Print Preview..."), "icon:liteeditor/images/fileprintpreview.png", &LiteEditor::filePrintPreview);
     addPrintCommand("ExportPdf", LiteEditor::tr("Export PDF..."), "icon:liteeditor/images/exportpdf.png", &LiteEditor::exportPdf);
-    const auto updatePrintMenu = [printMenu](LiteApi::IEditor *editor) {
-        printMenu->menuAction()->setVisible(qobject_cast<LiteEditor*>(LiteApi::getLiteEditor(editor)) != nullptr);
+    const auto updatePrintMenu = [printActions](LiteApi::IEditor *editor) {
+        printActions->setVisible(qobject_cast<LiteEditor*>(LiteApi::getLiteEditor(editor)) != nullptr);
     };
     connect(editors, &LiteApi::IEditorManager::currentEditorChanged, printMenu, updatePrintMenu);
     updatePrintMenu(editors->currentEditor());

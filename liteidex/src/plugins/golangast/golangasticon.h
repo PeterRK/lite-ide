@@ -51,10 +51,6 @@ protected:
     QIcon   iconTypeVar;
     QIcon   iconTodo;
     QIcon   iconTodos;
-public:
-    QIcon   iconGofile;
-    QIcon   iconMakefile;
-    QIcon   iconProfile;
 };
 
 class GolangAstIconPrivate

@@ -876,18 +876,11 @@ void LiteBuild::editorCreated(LiteApi::IEditor *editor)
             }
         }
         QMenu *menu = new QMenu(m_buildMenu);
-        menu->addActions(actions);
-        QAction *firstSubmenu = nullptr;
-        for (QAction *action : actions) {
-            if (action->menu()) {
-                firstSubmenu = action;
-                break;
-            }
+        for (auto *action : actions) {
+            const auto *command = build->findAction(action->objectName());
+            if (!command || !command->isFolder()) menu->addAction(action);
         }
-        menu->insertAction(firstSubmenu, m_stopAct);
-        if (firstSubmenu) {
-            menu->insertSeparator(firstSubmenu);
-        }
+        menu->addAction(m_stopAct);
         menu->addSeparator();
         menu->addAction(m_configAct);
         info->build = build;

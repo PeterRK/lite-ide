@@ -140,14 +140,11 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
     m_newTabAct = new QAction(tr("New"),this);
     m_newTabAct->setToolTip(tr("Open a new terminal"));
     connect(m_newTabAct,SIGNAL(triggered()),this,SLOT(newTerminal()));
-    m_closeTabAct = new QAction(tr("Close"),this);
-    m_closeTabAct->setToolTip(tr("Close current terminal"));
-    connect(m_closeTabAct,SIGNAL(triggered()),this,SLOT(closeCurrenTab()));
     m_closeAllTabAct = new QAction(tr("CloseAll"),this);
     m_closeAllTabAct->setToolTip(tr("Close all terminal"));
     connect(m_closeAllTabAct,SIGNAL(triggered()),this,SLOT(closeAllTab()));
 #ifndef Q_OS_WIN
-    m_loadEnvAct = new QAction(tr("LoadEnv"),this);
+    m_loadEnvAct = new QAction(QIcon("icon:images/reload.png"),tr("LoadEnv"),this);
     m_loadEnvAct->setToolTip(tr("Current terminal load environment from LiteIDE"));
     connect(m_loadEnvAct,SIGNAL(triggered()),this,SLOT(tabLoadEnv()));
 #endif
@@ -220,7 +217,7 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
         actions << m_filterMenu->menuAction();
     }
 
-    actions << m_newTabAct << m_closeTabAct << m_closeAllTabAct;
+    actions << m_newTabAct;
 #ifndef Q_OS_WIN
     actions << m_loadEnvAct;
 #endif
@@ -448,6 +445,10 @@ void Terminal::aboutToShowListMenu()
         }
     }
     m_listMenu->addActions(m_listGroup->actions());
+    if (m_tab->count() > 0) {
+        m_listMenu->addSeparator();
+        m_listMenu->addAction(m_closeAllTabAct);
+    }
 }
 
 void Terminal::triggeredListAction(QAction *act)
@@ -766,14 +767,6 @@ void Terminal::tabBarDoubleClicked(int index)
         TabInfoData data = m_tab->tabData(index).value<TabInfoData>();
         data.title = text;
         m_tab->setTabData(index,QVariant::fromValue(data));
-    }
-}
-
-void Terminal::closeCurrenTab()
-{
-    int index = m_tab->currentIndex();
-    if (index >= 0) {
-        tabCloseRequested(index);
     }
 }
 

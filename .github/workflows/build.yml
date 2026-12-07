@@ -101,9 +101,7 @@ jobs:
         run: |
           mkdir -p build/ci
           cd build/ci
-          qmake_args=(CONFIG+=release 'QMAKE_LIBS_OPENGL=-framework OpenGL')
-          qmake_args+=('QMAKE_CXXFLAGS+=-include arm_acle.h')
-          qmake ../../liteidex "${qmake_args[@]}"
+          qmake ../../liteidex CONFIG+=release 'QMAKE_LIBS_OPENGL=-framework OpenGL'
 
       - name: Configure (Windows)
         if: runner.os == 'Windows'

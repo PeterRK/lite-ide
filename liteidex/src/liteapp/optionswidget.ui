@@ -3,7 +3,7 @@
  <class>OptionsWidget</class>
  <widget class="QDialog" name="OptionsWidget">
   <property name="windowTitle">
-   <string>Options</string>
+   <string>Settings</string>
   </property>
   <property name="sizeGripEnabled">
    <bool>true</bool>

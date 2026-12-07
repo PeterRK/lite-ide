@@ -39,6 +39,7 @@ public:
                            bool split = false,
                            QList<QAction*> widgetActions = QList<QAction*>(),
                            QList<QWidget*> widgetList = QList<QWidget*>());
+    void moveToolWindow(QAction *action, Qt::DockWidgetArea area);
     void removeToolWindow(QAction *action);
     QAction *findToolWindow(QWidget *wiget);
     QByteArray saveState(int version = 0) const;
@@ -48,7 +49,6 @@ public slots:
     void showOrHideToolWindow();
     void hideOutputWindow();
     void hideAllToolWindows();
-    void moveToolWindow(Qt::DockWidgetArea from, Qt::DockWidgetArea to, QAction *action,bool split = false);
 protected:
     IWindowStyle *m_windowStyle;
 };

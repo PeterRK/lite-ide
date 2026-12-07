@@ -25,6 +25,7 @@
 #define QUICKOPENACTION_H
 
 #include "quickopenapi/quickopenapi.h"
+#include <QPointer>
 
 class QStandardItem;
 class QStandardItemModel;
@@ -49,7 +50,7 @@ protected:
     LiteApi::IApplication *m_liteApp;
     QStandardItemModel    *m_model;
     QSortFilterProxyModel *m_proxyModel;
-    QMap<QStandardItem*,QAction*> m_itemActionMap;
+    QMap<QStandardItem*,QPointer<QAction>> m_itemActionMap;
 };
 
 #endif // QUICKOPENACTION_H

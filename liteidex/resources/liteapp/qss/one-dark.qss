@@ -61,7 +61,7 @@ QPushButton:pressed {
 }
 
 QPushButton:disabled {
-  color: #282c34;
+  color: #818995;
 }
 
 QComboBox {
@@ -158,14 +158,6 @@ QToolBar#toolWindowHeader QToolButton,
 QToolBar[objectName="toolbar.tabs"] > QToolButton {
   margin: 0;
   padding: 1px 3px;
-}
-
-QToolBar#toolWindowHeader QComboBox::down-arrow {
-  image: url(:/images/listpage.png);
-  width: 10px;
-  height: 10px;
-  border: none;
-  background: transparent;
 }
 
 QToolButton:hover {
@@ -321,7 +313,7 @@ QScrollBar:horizontal {
 }
 
 QScrollBar::handle:horizontal {
-  background-color: #282c34;
+  background-color: #464c55;
   min-width: 20px;
 }
 
@@ -377,4 +369,32 @@ QGroupBox {
 QGroupBox::title {
   subcontrol-origin: margin;
   subcontrol-position: top left;
+}
+
+QToolBar#outputSelector QToolButton {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 3px 5px;
+  margin: 0;
+}
+
+QToolBar#outputSelector QToolButton:checked {
+  color: #e3e7ed;
+  border-bottom-color: #61afef;
+}
+
+QToolBar#outputSelector QToolButton:hover,
+QToolBar#toolWindowHeader QToolButton:hover {
+  background-color: #353b45;
+}
+
+QToolBar > QToolButton {
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+
+QToolBar > QToolButton:hover,
+QToolBar > QToolButton:checked {
+  background-color: #373e48;
 }

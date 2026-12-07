@@ -165,11 +165,6 @@ LiteIDE - це проста кросплатформена IDE з відкрит
         <translation>&amp;Вигляд</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/actionmanager.cpp" line="74"/>
-        <source>&amp;Tools</source>
-        <translation>&amp;Інструменти</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/actionmanager.cpp" line="75"/>
         <source>&amp;Build</source>
         <translation>З&amp;бирання</translation>
@@ -1169,6 +1164,11 @@ Do you want to reload the file from disk?</source>
         <source>Open Directory</source>
         <translation>Відкрити директорію</translation>
     </message>
+    <message>
+        <location filename="../src/plugins/litefind/filesearch.cpp" line="262"/>
+        <source>Directory:</source>
+        <translation>Директорія:</translation>
+    </message>
 </context>
 <context>
     <name>FileSearchManager</name>
@@ -1963,8 +1963,8 @@ Want to replace to all the search items to whitespace?</source>
     </message>
     <message>
         <location filename="../src/plugins/golangfmt/golangfmtoption.ui" line="29"/>
-        <source>Enable update imports line, adding missing ones and removing unreferenced ones.</source>
-        <translation>Оновлювати оголошення імпорту: додавати відсутні та видаляти невикористовувані.</translation>
+        <source>Add missing imports and remove unused ones</source>
+        <translation>Додавати відсутні імпорти й вилучати невикористані</translation>
     </message>
     <message>
         <location filename="../src/plugins/golangfmt/golangfmtoption.ui" line="46"/>
@@ -2211,9 +2211,9 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Відкрити проект...</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="291"/>
-        <source>Options</source>
-        <translation>Параметри</translation>
+        <location filename="../src/liteapp/liteapp.cpp" line="738"/>
+        <source>Settings...</source>
+        <translation>Налаштування…</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteapp.cpp" line="737"/>
@@ -2459,8 +2459,8 @@ Want to replace to all the search items to whitespace?</source>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="544"/>
-        <source>Enable mouse extra &apos;Back&apos; button and &apos;Forward&apos; button for go back and forward</source>
-        <translation type="unfinished">Використовувати додаткові кнопки миші &quot;Назад&quot; та &quot;Вперед&quot; для навігації</translation>
+        <source>Navigate with mouse Back and Forward buttons</source>
+        <translation>Навігація кнопками миші «Назад» і «Вперед»</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="568"/>
@@ -4268,13 +4268,18 @@ Do you want to replace it?</source>
         <source>Build and Output</source>
         <translation>Збирання та вивід</translation>
     </message>
+    <message>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="151"/>
+        <source>AI Assistant</source>
+        <translation>ШІ-асистент</translation>
+    </message>
 </context>
 <context>
     <name>OptionsWidget</name>
     <message>
-        <location filename="../src/liteapp/optionswidget.ui" line="14"/>
-        <source>Options</source>
-        <translation>Параметри</translation>
+        <location filename="../src/liteapp/optionswidget.ui" line="6"/>
+        <source>Settings</source>
+        <translation>Налаштування</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionswidget.ui" line="56"/>
@@ -4616,9 +4621,9 @@ Do you want to replace it?</source>
         <translation>Quick Open Символи</translation>
     </message>
     <message>
-        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="85"/>
-        <source>Quick Open Command</source>
-        <translation>Quick Open Команди</translation>
+        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
+        <source>Command Palette...</source>
+        <translation>Палітра команд…</translation>
     </message>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
@@ -4791,6 +4796,22 @@ Do you want to replace it?</source>
         <source>Output Windows</source>
         <translatorcomment>Вікна виводу?</translatorcomment>
         <translation>Вікна виведення</translation>
+    </message>
+    <message>
+        <source>Move to Left</source>
+        <translation>Перемістити ліворуч</translation>
+    </message>
+    <message>
+        <source>Move to Right</source>
+        <translation>Перемістити праворуч</translation>
+    </message>
+    <message>
+        <source>Move to Bottom</source>
+        <translation>Перемістити вниз</translation>
+    </message>
+    <message>
+        <source>Restore Default Layout</source>
+        <translation>Відновити типове компонування</translation>
     </message>
 </context>
 <context>
@@ -5157,6 +5178,358 @@ Do you want to replace it?</source>
         <source>Welcome</source>
         <oldsource>Home</oldsource>
         <translation>Ласкаво просимо</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantOptions</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="39"/>
+        <source>Find codex on PATH</source>
+        <translation>Шукати codex у PATH</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="41"/>
+        <source>Browse…</source>
+        <translation>Огляд…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="43"/>
+        <source>Detect</source>
+        <translation>Перевірити</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="63"/>
+        <source>Codex executable</source>
+        <translation>Виконуваний файл Codex</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="58"/>
+        <source>Use stored key or DEEPSEEK_API_KEY</source>
+        <translation>Використовувати збережений ключ або DEEPSEEK_API_KEY</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="59"/>
+        <source>DeepSeek API key</source>
+        <translation>Ключ API DeepSeek</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="60"/>
+        <source>Remember this key</source>
+        <translation>Запам’ятати цей ключ</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="77"/>
+        <source>AI Assistant</source>
+        <translation>ШІ-асистент</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="95"/>
+        <source>Credential store unavailable. The key will be used for this session.</source>
+        <translation>Сховище недоступне. Ключ діятиме в цьому сеансі.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="106"/>
+        <source>Codex executable not found.</source>
+        <translation>Виконуваний файл Codex не знайдено.</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantSettings</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="179"/>
+        <source>AI Assistant</source>
+        <translation>ШІ-асистент</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantPanel</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="45"/>
+        <source>ChatGPT account</source>
+        <translation>Обліковий запис ChatGPT</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="391"/>
+        <source>New chat</source>
+        <translation>Новий чат</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="54"/>
+        <source>AI Assistant settings</source>
+        <translation>Налаштування ШІ-асистента</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="64"/>
+        <source>Connect</source>
+        <translation>З’єднатися</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="65"/>
+        <source>Sign in with ChatGPT</source>
+        <translation>Увійти через ChatGPT</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="66"/>
+        <source>View changes</source>
+        <translation>Переглянути зміни</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="76"/>
+        <source>Ask about this project…</source>
+        <translation>Запитайте про цей проєкт…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="84"/>
+        <source>Model</source>
+        <translation>Модель</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="89"/>
+        <source>Speed</source>
+        <translation>Швидкість</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="93"/>
+        <source>Insert editor selection</source>
+        <translation>Вставити виділене в редакторі</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="104"/>
+        <source>Send</source>
+        <translation>Надіслати</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
+        <source>Stop</source>
+        <translation>Зупинити</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="122"/>
+        <source>Changes in this turn</source>
+        <translation>Зміни за цей хід</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="216"/>
+        <source>Codex executable not found.</source>
+        <translation>Виконуваний файл Codex не знайдено.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="224"/>
+        <source>Enter a DeepSeek API key in AI Assistant settings.</source>
+        <translation>Введіть ключ API DeepSeek у налаштуваннях ШІ-асистента.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
+        <source>Connecting to Codex…</source>
+        <translation>З’єднання з Codex…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="278"/>
+        <source>Codex connected</source>
+        <translation>Codex під’єднано</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="343"/>
+        <source>Standard</source>
+        <translation>Звичайна</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="344"/>
+        <source>Fast</source>
+        <translation>Швидка</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="387"/>
+        <source>Select project folder</source>
+        <translation>Вибрати теку проєкту</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="400"/>
+        <source>Invalid response from Codex.</source>
+        <translation>Некоректна відповідь Codex.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="450"/>
+        <source>Open the login URL in your browser: %1</source>
+        <translation>Відкрийте у браузері адресу для входу: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="538"/>
+        <source>Codex approval</source>
+        <translation>Підтвердження Codex</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="539"/>
+        <source>Allow these permissions for this turn?</source>
+        <translation>Надати ці дозволи на цей хід?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="540"/>
+        <source>Allow this command?</source>
+        <translation>Дозволити цю команду?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="540"/>
+        <source>Allow these file changes?</source>
+        <translation>Дозволити ці зміни файлів?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="98"/>
+        <source>Reasoning effort</source>
+        <translation>Глибина міркування</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="121"/>
+        <source>Approval mode</source>
+        <translation>Режим підтвердження</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="368"/>
+        <source>Ask me</source>
+        <translation>Запитувати мене</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="369"/>
+        <source>Auto-review</source>
+        <translation>Автоперевірка</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Off</source>
+        <translation>Вимк.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Minimal</source>
+        <translation>Мінімальна</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Low</source>
+        <translation>Низька</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Medium</source>
+        <translation>Середня</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>High</source>
+        <translation>Висока</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Extra high</source>
+        <translation>Дуже висока</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Maximum</source>
+        <translation>Максимальна</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="588"/>
+        <source>Exit %1 · %2</source>
+        <translation>Код виходу %1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="231"/>
+        <source>Choose a model that supports images.</source>
+        <translation>Виберіть модель з підтримкою зображень.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
+        <source>Screenshot</source>
+        <translation>Знімок екрана</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="143"/>
+        <source>Could not read image.</source>
+        <translation>Не вдалося прочитати зображення.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="133"/>
+        <source>Attach context</source>
+        <translation>Додати контекст</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="452"/>
+        <source>No escalation</source>
+        <translation>Без додаткових прав</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="92"/>
+        <source>Remove selected attachment</source>
+        <translation>Вилучити вибране вкладення</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="142"/>
+        <source>Attach files…</source>
+        <translation>Додати файли…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="148"/>
+        <source>Unsupported file type or text encoding.</source>
+        <translation>Непідтримуваний тип файлу або кодування тексту.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="149"/>
+        <source>Could not read file.</source>
+        <translation>Не вдалося прочитати файл.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="22"/>
+        <source>Recent chats</source>
+        <translation>Нещодавні чати</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="38"/>
+        <source>Show more</source>
+        <translation>Показати більше</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="78"/>
+        <source>No recent chats</source>
+        <translation>Немає нещодавніх чатів</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="203"/>
+        <source>Image</source>
+        <translation>Зображення</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="43"/>
+        <source>Discard the unsent message?</source>
+        <translation>Відкинути ненадіслане повідомлення?</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="564"/>
+        <source>No approval prompts</source>
+        <translation>Без запитів на схвалення</translation>
+    </message>
+</context>
+<context>
+    <name>CodexClient</name>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="12"/>
+        <source>Codex did not complete initialization.</source>
+        <translation>Codex не завершив ініціалізацію.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="68"/>
+        <source>Codex exited (%1).</source>
+        <translation>Codex завершив роботу (%1).</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="122"/>
+        <source>Codex timed out during %1.</source>
+        <translation>Вичерпано час очікування %1 у Codex.</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="145"/>
+        <source>Invalid response from Codex.</source>
+        <translation>Некоректна відповідь Codex.</translation>
     </message>
 </context>
 </TS>

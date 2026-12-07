@@ -22,6 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "liteapp.h"
+#include "ai/assistantsettings.h"
 #include "filemanager.h"
 #include "editormanager.h"
 #include "projectmanager.h"
@@ -41,7 +42,6 @@
 #ifdef Q_OS_MAC
 #include "macsupport.h"
 #endif
-#include "splitwindowstyle.h"
 #include "sidewindowstyle.h"
 #include "idletimer.h"
 #include "iconutil/iconutil.h"
@@ -199,14 +199,7 @@ LiteApp::LiteApp()
 
     m_mainwindow = new MainWindow(this);
 
-    QString style = this->settings()->value(LITEAPP_STYLE,"sidebar").toString();
-    if (style == "splitter") {
-        SplitWindowStyle *style = new SplitWindowStyle(this,m_mainwindow);
-        m_mainwindow->setWindowStyle(style);
-    } else {
-        SideWindowStyle *style = new SideWindowStyle(this,m_mainwindow);
-        m_mainwindow->setWindowStyle(style);
-    }
+    m_mainwindow->setWindowStyle(new SideWindowStyle(this, m_mainwindow));
 
     m_toolWindowManager = new ToolWindowManager;
     m_htmlWidgetManager = new HtmlWidgetManager;
@@ -278,12 +271,6 @@ LiteApp::LiteApp()
     //m_outputManager->addOutuput(m_logOutput,tr("Console"));
     m_logAct = m_toolWindowManager->addToolWindow(Qt::BottomDockWidgetArea,m_logOutput,"EventLog",tr("Event Log"),true);
     connect(m_logOutput,SIGNAL(dbclickEvent(QTextCursor)),this,SLOT(dbclickLogOutput(QTextCursor)));
-
-    m_optionAct = new QAction(loadIcon("icon:images/options.png"),tr("Options"),this);
-    m_optionAct->setMenuRole(QAction::PreferencesRole);
-    m_actionManager->loadMenu(ID_MENU_TOOLS)->addAction(m_optionAct);
-
-    connect(m_optionAct,SIGNAL(triggered()),m_optionManager,SLOT(exec()));
 
     this->appendLog("LiteApp","Initializing");
     this->appendLog("Load Setting",m_settings->fileName());
@@ -370,6 +357,7 @@ bool LiteApp::load(const QString &sessionName, IApplication *baseApp)
     }
 
     qApp->processEvents();
+    new AssistantSettings(this);
     loadState();
     if (baseApp) {
         if (baseApp->mainWindow()->isMaximized()) {
@@ -739,6 +727,10 @@ void LiteApp::createActions()
     m_saveAllAct = new QAction(loadIcon("icon:images/saveall.png"),tr("Save All Files"),m_mainwindow);
     actionContext->regAction(m_saveAllAct,"SaveAllFiles","");
 
+    m_optionAct = new QAction(loadIcon("icon:images/options.png"), tr("Settings..."), m_mainwindow);
+    m_optionAct->setMenuRole(QAction::PreferencesRole);
+    actionContext->regAction(m_optionAct, "Settings", "");
+
     m_exitAct = new QAction(tr("Exit"),m_mainwindow);
 #ifdef Q_OS_WIN
     actionContext->regAction(m_exitAct,"Exit","Ctrl+Q");
@@ -767,6 +759,7 @@ void LiteApp::createActions()
     connect(m_saveAct,SIGNAL(triggered()),m_editorManager,SLOT(saveEditor()));
     connect(m_saveAsAct,SIGNAL(triggered()),m_editorManager,SLOT(saveEditorAs()));
     connect(m_saveAllAct,SIGNAL(triggered()),m_editorManager,SLOT(saveAllEditors()));
+    connect(m_optionAct,SIGNAL(triggered()),m_optionManager,SLOT(exec()));
     connect(m_exitAct,SIGNAL(triggered()),this,SLOT(exit()));
     connect(m_aboutAct,SIGNAL(triggered()),m_mainwindow,SLOT(about()));
     connect(m_fullScreent,SIGNAL(toggled(bool)),m_mainwindow,SLOT(setFullScreen(bool)));
@@ -786,6 +779,7 @@ void LiteApp::createMenus()
     m_fileMenu->addAction(m_saveAct);
     m_fileMenu->addAction(m_saveAsAct);
     m_fileMenu->addAction(m_saveAllAct);
+    m_fileMenu->addMenu(m_actionManager->loadMenu(ID_MENU_EXPORT));
     m_fileMenu->addSeparator();
     m_fileMenu->addAction(m_closeAct);
     m_fileMenu->addAction(m_closeAllAct);
@@ -794,6 +788,7 @@ void LiteApp::createMenus()
     auto *windows = m_fileMenu->addMenu(tr("Window"));
     windows->addActions({m_newWindow, m_openFolderNewWindowAct, m_closeWindow});
     m_fileMenu->addSeparator();
+    m_fileMenu->addAction(m_optionAct);
     m_fileMenu->addAction(m_exitAct);
 
 #ifdef Q_OS_MAC

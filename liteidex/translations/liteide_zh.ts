@@ -164,11 +164,6 @@ LiteIDE is a simple, open source, cross-platform IDE.</oldsource>
         <translation>查看(&amp;V)</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/actionmanager.cpp" line="74"/>
-        <source>&amp;Tools</source>
-        <translation>工具(&amp;T)</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/actionmanager.cpp" line="75"/>
         <source>&amp;Build</source>
         <translation>编译(&amp;B)</translation>
@@ -1165,6 +1160,11 @@ Do you want to reload the file from disk?</source>
         <source>Open Directory</source>
         <translation>打开目录</translation>
     </message>
+    <message>
+        <location filename="../src/plugins/litefind/filesearch.cpp" line="262"/>
+        <source>Directory:</source>
+        <translation>当前目录:</translation>
+    </message>
 </context>
 <context>
     <name>FileSearchManager</name>
@@ -1952,8 +1952,8 @@ Want to replace to all the search items to whitespace?</source>
     </message>
     <message>
         <location filename="../src/plugins/golangfmt/golangfmtoption.ui" line="29"/>
-        <source>Enable update imports line, adding missing ones and removing unreferenced ones.</source>
-        <translation>允许更新import行，增加缺少的pkg和移除未引用的pkg.</translation>
+        <source>Add missing imports and remove unused ones</source>
+        <translation>添加缺少的导入并移除未使用的导入</translation>
     </message>
     <message>
         <location filename="../src/plugins/golangfmt/golangfmtoption.ui" line="46"/>
@@ -2205,9 +2205,9 @@ Want to replace to all the search items to whitespace?</source>
         <translation>打开项目</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="291"/>
-        <source>Options</source>
-        <translation>选项</translation>
+        <location filename="../src/liteapp/liteapp.cpp" line="738"/>
+        <source>Settings...</source>
+        <translation>设置…</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteapp.cpp" line="737"/>
@@ -2453,8 +2453,8 @@ Want to replace to all the search items to whitespace?</source>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="544"/>
-        <source>Enable mouse extra &apos;Back&apos; button and &apos;Forward&apos; button for go back and forward</source>
-        <translation>启用鼠标“Back”和“Forward”按键支持前进和后退</translation>
+        <source>Navigate with mouse Back and Forward buttons</source>
+        <translation>使用鼠标前进、后退键导航</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="568"/>
@@ -4260,13 +4260,18 @@ Do you want to replace it?</source>
         <source>Build and Output</source>
         <translation>构建与输出</translation>
     </message>
+    <message>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="151"/>
+        <source>AI Assistant</source>
+        <translation>AI 助手</translation>
+    </message>
 </context>
 <context>
     <name>OptionsWidget</name>
     <message>
-        <location filename="../src/liteapp/optionswidget.ui" line="14"/>
-        <source>Options</source>
-        <translation>选项</translation>
+        <location filename="../src/liteapp/optionswidget.ui" line="6"/>
+        <source>Settings</source>
+        <translation>设置</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionswidget.ui" line="56"/>
@@ -4608,9 +4613,9 @@ Do you want to replace it?</source>
         <translation>快速跳转符号</translation>
     </message>
     <message>
-        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="85"/>
-        <source>Quick Open Command</source>
-        <translation>快速打开命令</translation>
+        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
+        <source>Command Palette...</source>
+        <translation>命令面板…</translation>
     </message>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
@@ -4782,6 +4787,22 @@ Do you want to replace it?</source>
         <location filename="../src/liteapp/sidewindowstyle.cpp" line="587"/>
         <source>Output Windows</source>
         <translation>输出窗口</translation>
+    </message>
+    <message>
+        <source>Move to Left</source>
+        <translation>移至左侧</translation>
+    </message>
+    <message>
+        <source>Move to Right</source>
+        <translation>移至右侧</translation>
+    </message>
+    <message>
+        <source>Move to Bottom</source>
+        <translation>移至底部</translation>
+    </message>
+    <message>
+        <source>Restore Default Layout</source>
+        <translation>恢复默认布局</translation>
     </message>
 </context>
 <context>
@@ -5148,6 +5169,358 @@ Do you want to replace it?</source>
         <source>Welcome</source>
         <oldsource>Home</oldsource>
         <translation>欢迎</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantOptions</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="39"/>
+        <source>Find codex on PATH</source>
+        <translation>在 PATH 中查找 codex</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="41"/>
+        <source>Browse…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="43"/>
+        <source>Detect</source>
+        <translation>重新检测</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="63"/>
+        <source>Codex executable</source>
+        <translation>Codex 可执行文件</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="58"/>
+        <source>Use stored key or DEEPSEEK_API_KEY</source>
+        <translation>使用已保存的密钥或 DEEPSEEK_API_KEY</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="59"/>
+        <source>DeepSeek API key</source>
+        <translation>DeepSeek API 密钥</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="60"/>
+        <source>Remember this key</source>
+        <translation>记住此密钥</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="77"/>
+        <source>AI Assistant</source>
+        <translation>AI 助手</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="95"/>
+        <source>Credential store unavailable. The key will be used for this session.</source>
+        <translation>系统凭据库不可用，密钥仅在本次会话中使用。</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="106"/>
+        <source>Codex executable not found.</source>
+        <translation>找不到 Codex 可执行文件。</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantSettings</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsettings.cpp" line="179"/>
+        <source>AI Assistant</source>
+        <translation>AI 助手</translation>
+    </message>
+</context>
+<context>
+    <name>AssistantPanel</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="45"/>
+        <source>ChatGPT account</source>
+        <translation>ChatGPT 账号</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="391"/>
+        <source>New chat</source>
+        <translation>新对话</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="54"/>
+        <source>AI Assistant settings</source>
+        <translation>AI 助手设置</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="64"/>
+        <source>Connect</source>
+        <translation>连接</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="65"/>
+        <source>Sign in with ChatGPT</source>
+        <translation>使用 ChatGPT 账号登录</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="66"/>
+        <source>View changes</source>
+        <translation>查看更改</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="76"/>
+        <source>Ask about this project…</source>
+        <translation>询问有关此项目的问题…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="84"/>
+        <source>Model</source>
+        <translation>模型</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="89"/>
+        <source>Speed</source>
+        <translation>速度</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="93"/>
+        <source>Insert editor selection</source>
+        <translation>插入编辑器选中的文本</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="104"/>
+        <source>Send</source>
+        <translation>发送</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="122"/>
+        <source>Changes in this turn</source>
+        <translation>本轮更改</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="216"/>
+        <source>Codex executable not found.</source>
+        <translation>找不到 Codex 可执行文件。</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="224"/>
+        <source>Enter a DeepSeek API key in AI Assistant settings.</source>
+        <translation>请在 AI 助手设置中填写 DeepSeek API 密钥。</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
+        <source>Connecting to Codex…</source>
+        <translation>正在连接 Codex…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="278"/>
+        <source>Codex connected</source>
+        <translation>已连接 Codex</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="343"/>
+        <source>Standard</source>
+        <translation>标准</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="344"/>
+        <source>Fast</source>
+        <translation>快速</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="387"/>
+        <source>Select project folder</source>
+        <translation>选择项目目录</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="400"/>
+        <source>Invalid response from Codex.</source>
+        <translation>Codex 返回了无效响应。</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="450"/>
+        <source>Open the login URL in your browser: %1</source>
+        <translation>请在浏览器中打开登录地址：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="538"/>
+        <source>Codex approval</source>
+        <translation>Codex 操作确认</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="539"/>
+        <source>Allow these permissions for this turn?</source>
+        <translation>允许在本轮对话中使用这些权限？</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="540"/>
+        <source>Allow this command?</source>
+        <translation>允许执行这条命令？</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="540"/>
+        <source>Allow these file changes?</source>
+        <translation>允许这些文件更改？</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="98"/>
+        <source>Reasoning effort</source>
+        <translation>思考力度</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="121"/>
+        <source>Approval mode</source>
+        <translation>审批方式</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="368"/>
+        <source>Ask me</source>
+        <translation>由我审批</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="369"/>
+        <source>Auto-review</source>
+        <translation>帮我审批</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Off</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Minimal</source>
+        <translation>最低</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="380"/>
+        <source>Low</source>
+        <translation>低</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Medium</source>
+        <translation>中</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>High</source>
+        <translation>高</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Extra high</source>
+        <translation>超高</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="381"/>
+        <source>Maximum</source>
+        <translation>最高</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="588"/>
+        <source>Exit %1 · %2</source>
+        <translation>退出码 %1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="231"/>
+        <source>Choose a model that supports images.</source>
+        <translation>请选择支持图片的模型。</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
+        <source>Screenshot</source>
+        <translation>截图</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="143"/>
+        <source>Could not read image.</source>
+        <translation>无法读取图片。</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="133"/>
+        <source>Attach context</source>
+        <translation>添加上下文</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="452"/>
+        <source>No escalation</source>
+        <translation>不申请额外权限</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="92"/>
+        <source>Remove selected attachment</source>
+        <translation>移除所选附件</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="142"/>
+        <source>Attach files…</source>
+        <translation>添加文件…</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="148"/>
+        <source>Unsupported file type or text encoding.</source>
+        <translation>不支持此文件类型或文本编码。</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="149"/>
+        <source>Could not read file.</source>
+        <translation>无法读取文件。</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="22"/>
+        <source>Recent chats</source>
+        <translation>最近对话</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="38"/>
+        <source>Show more</source>
+        <translation>显示更多</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="78"/>
+        <source>No recent chats</source>
+        <translation>暂无最近对话</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="203"/>
+        <source>Image</source>
+        <translation>图片</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantsessions.cpp" line="43"/>
+        <source>Discard the unsent message?</source>
+        <translation>丢弃尚未发送的消息？</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="564"/>
+        <source>No approval prompts</source>
+        <translation>无需审批</translation>
+    </message>
+</context>
+<context>
+    <name>CodexClient</name>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="12"/>
+        <source>Codex did not complete initialization.</source>
+        <translation>Codex 未能完成初始化。</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="68"/>
+        <source>Codex exited (%1).</source>
+        <translation>Codex 已退出（%1）。</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="122"/>
+        <source>Codex timed out during %1.</source>
+        <translation>Codex 等待 %1 超时。</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/codexclient.cpp" line="145"/>
+        <source>Invalid response from Codex.</source>
+        <translation>Codex 返回了无效响应。</translation>
     </message>
 </context>
 </TS>

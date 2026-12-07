@@ -21,6 +21,8 @@
 // Module: markdownplugin.cpp
 // Creator: visualfc <visualfc@gmail.com>
 
+#include <QMenu>
+#include "liteapi/liteids.h"
 #include "markdownplugin.h"
 #include "markdownedit.h"
 #include "markdownbatchbrowser.h"
@@ -45,7 +47,7 @@ bool MarkdownPlugin::load(LiteApi::IApplication *app)
     m_liteApp = app;
 
     QAction *act = m_liteApp->editorManager()->registerBrowser(new MarkdownBatchBrowser(m_liteApp,this));
-    m_liteApp->actionManager()->insertViewMenu(LiteApi::ViewMenuBrowserPos,act);
+    m_liteApp->actionManager()->loadMenu(ID_MENU_EXPORT)->addAction(act);
 
     connect(m_liteApp->editorManager(),SIGNAL(editorCreated(LiteApi::IEditor*)),this,SLOT(editorCreated(LiteApi::IEditor*)));
 

@@ -25,156 +25,65 @@
 #define SIDEWINDOWSTYLE_H
 
 #include "windowstyle.h"
-#include "tooldockwidget.h"
+#include <QDockWidget>
+#include <QToolBar>
 
-class SideDockWidget;
-class OutputDockWidget;
-class QToolButton;
-
-struct SideActionState
-{
-    QAction *tabAction;
-    QWidget *widget;
-    QList<QWidget*> widgetList;
-    QList<QAction*> widgetActions;
-    QString id;
-    QString title;
-};
-
-class SideDockWidget : public BaseDockWidget
-{
-    Q_OBJECT
-public:
-    explicit SideDockWidget(QSize iconSize, QWidget *parent = 0);
-    void createMenu(Qt::DockWidgetArea area);
-    void setCheckedAction(QAction *action);
-    void setActions(const QMap<QAction*,SideActionState*> &m);
-    virtual void setWindowTitle(const QString &text);
-signals:
-    void moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea, QAction*);
-    void currenActionChanged(QAction *org, QAction *act);
-protected slots:
-    void moveAction();
-    void actionChanged();
-    virtual void activeComboBoxIndex(int);
-    virtual void topLevelChanged(bool b);
-protected:
-    QMenu *m_menu;
-    QMenu *m_moveMenu;
-    Qt::DockWidgetArea m_area;
-    QString m_areaInfo;
-};
-
-class BaseActionBar : public QObject
-{
-    Q_OBJECT
-public:
-    BaseActionBar(QObject *parent) : QObject(parent)
-    {}
-    virtual void addAction(QAction *action, QWidget *widget, const QString &id, const QString &title, QList<QAction*> widgetActions, QList<QWidget*> widgetList) = 0;
-    virtual void removeAction(QAction *action) = 0;
-    virtual QAction *findToolAction(QWidget *widget) const = 0;
-    virtual QToolBar *toolBar() const = 0;
-    virtual QMap<QAction*,SideActionState*> actionMap() const = 0;
-};
-
-class SideActionBar : public BaseActionBar
-{
-    Q_OBJECT
-public:
-    SideActionBar(QSize iconSize, QMainWindow *window, Qt::DockWidgetArea area);
-    virtual ~SideActionBar();
-    void addAction(QAction *action, QWidget *widget, const QString &id, const QString &title, QList<QAction*> widgetActions, QList<QWidget*> widgetList);
-    void removeAction(QAction *action);
-    QAction *findToolAction(QWidget *widget) const;
-    virtual QToolBar *toolBar() const { return m_toolBar; }
-    virtual QMap<QAction*,SideActionState*> actionMap() const { return m_actionStateMap; }
-    void updateAction(QAction *action);
-    void setShowToolBar(bool visible);
-signals:
-    void moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*);
-protected slots:
-    void dockVisible(bool);
-    void toggledAction(bool b);
-    void currenActionChanged(QAction *org, QAction *act);
-protected:
-    QSize m_iconSize;
-    QMainWindow *m_window;
-    Qt::DockWidgetArea m_area;
-    QToolBar *m_toolBar;
-    //QAction  *spacerAct;
-    QList<SideDockWidget*> m_dockList;
-    QMap<QAction*,SideActionState*> m_actionStateMap;
-    bool m_bHideToolBar;
-    QString dockWidgetObjName(const QString &id) const;
-};
-
-
-class OutputActionBar : public BaseActionBar
-{
-    Q_OBJECT
-public:
-    OutputActionBar(QSize iconSize, QMainWindow *window, Qt::DockWidgetArea m_area = Qt::BottomDockWidgetArea);
-    virtual ~OutputActionBar();
-    OutputDockWidget *dockWidget() const;
-    void addAction(QAction *action, QWidget *widget, const QString &id, const QString &title, QList<QAction*> widgetActions, QList<QWidget*> widgetList);
-    void removeAction(QAction *action);
-    virtual QAction *findToolAction(QWidget *widget) const;
-    virtual QToolBar *toolBar() const { return m_toolBar; }
-    virtual QMap<QAction*,SideActionState*> actionMap() const { return m_actionStateMap; }
-signals:
-    void moveActionTo(Qt::DockWidgetArea,Qt::DockWidgetArea,QAction*);
-protected slots:
-    void dockVisible(bool);
-    void toggledAction(bool b);
-protected:
-    Qt::DockWidgetArea m_area;
-    QToolBar *m_toolBar;
-   // QAction  *spacerAct;
-    OutputDockWidget *m_dock;
-    QMap<QAction*,SideActionState*> m_actionStateMap;
-};
+class QTabBar;
+class QLabel;
+class QVBoxLayout;
 
 class SideWindowStyle : public IWindowStyle
 {
     Q_OBJECT
 public:
-    SideWindowStyle(LiteApi::IApplication *app, QMainWindow *window, QObject *parent = 0);
-    ~SideWindowStyle();
-    virtual void createToolWindowMenu();
-    virtual QAction *addToolWindow(LiteApi::IApplication *app, Qt::DockWidgetArea area, QWidget *widget, const QString &id, const QString &title, bool split = false,
-                                   QList<QAction*> widgetActions = QList<QAction*>(),
-                                   QList<QWidget*> widgetList = QList<QWidget*>());
-    virtual void removeToolWindow(QAction *action);
-    virtual QAction *findToolWindow(QWidget *widget);
-    virtual void moveToolWindow(Qt::DockWidgetArea from, Qt::DockWidgetArea to, QAction *action, bool split);
-    virtual void saveToolState() const;
-    virtual void restoreToolsState();
-    virtual void updateConer();
-    void restoreHideToolWindows();
-    void restoreHideSideToolWindows();
-    void hideSideToolWindows();
-public slots:
-    void moveActionTo(Qt::DockWidgetArea from, Qt::DockWidgetArea to, QAction*action);
-    virtual void hideOutputWindow();
-    virtual void showOrHideToolWindow();
-    virtual void hideAllToolWindows();
-    void hideSideBar(bool);
-    void toggledSideBar(bool);
-protected:
-    LiteApi::IApplication *m_liteApp;
-    QMainWindow *m_mainWindow;
-    SideActionBar *m_leftSideBar;
-    SideActionBar *m_rightSideBar;
-    OutputActionBar *m_outputBar;
-    QMap<Qt::DockWidgetArea, BaseActionBar*> m_actionBarMap;
-    QStatusBar  *m_statusBar;
-    QAction     *m_hideSideAct;
-    QList<QAction*> m_hideActionList;
-    QList<QAction*> m_hideSideActionList;
-    QMenu       *m_sideMenu;
-    QMenu       *m_outputMenu;
-    bool         m_useShortcuts;
-};
+    SideWindowStyle(LiteApi::IApplication *app, QMainWindow *window);
+    void createToolWindowMenu() override;
+    QAction *addToolWindow(LiteApi::IApplication *app, Qt::DockWidgetArea area, QWidget *widget,
+                           const QString &id, const QString &title, bool split,
+                           QList<QAction *> actions, QList<QWidget *> widgets) override;
+    void moveToolWindow(QAction *action, Qt::DockWidgetArea area) override;
+    void removeToolWindow(QAction *action) override;
+    QAction *findToolWindow(QWidget *widget) override;
+    void saveToolState() const override;
+    void restoreToolsState() override;
+    void updateConer() override;
+    void hideOutputWindow() override;
+    void showOrHideToolWindow() override;
+    void hideAllToolWindows() override;
 
-#endif // SIDEWINDOWSTYLE_H
+private:
+    struct Panel {
+        QWidget *widget;
+        Qt::DockWidgetArea home;
+        Qt::DockWidgetArea area;
+        QList<QAction *> controls;
+    };
+    struct Region {
+        QDockWidget *dock = nullptr;
+        QToolBar *header = nullptr;
+        QVBoxLayout *body = nullptr;
+        QAction *hide = nullptr;
+        QAction *spacer = nullptr;
+        QLabel *title = nullptr;
+        QTabBar *tabs = nullptr;
+        QList<QAction *> actions;
+        QAction *selected = nullptr;
+        int extent = 0;
+    };
+    void placePanel(QAction *action, Qt::DockWidgetArea area);
+    void selectPanel(QAction *action, bool checked);
+    void updateSelector(Qt::DockWidgetArea area);
+    void showMoveMenu(QAction *action, const QPoint &position);
+    void resetLayout();
+
+    LiteApi::IApplication *m_app;
+    QMainWindow *m_window;
+    QMap<Qt::DockWidgetArea, Region> m_regions;
+    QMenu *m_sideMenu = nullptr;
+    QMenu *m_outputMenu = nullptr;
+    QMap<QAction *, Panel> m_panels;
+    QList<QAction *> m_order;
+    bool m_restored = false;
+    QList<QAction *> m_hiddenPanels;
+};
+#endif

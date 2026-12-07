@@ -621,57 +621,20 @@ void LiteEditor::createMenu()
     m_editMenu->addAction(m_autoIndentAct);
     m_editMenu->addSeparator();
 
-    QMenu *subMenu = m_editMenu->addMenu(tr("Advanced"));
-    subMenu->addAction(m_duplicateAct);
-    subMenu->addAction(m_copyLineAct);
-    subMenu->addAction(m_deleteLineAct);
-    subMenu->addAction(m_cutLineAct);
-    subMenu->addAction(m_moveLineUpAction);
-    subMenu->addAction(m_moveLineDownAction);
-    subMenu->addAction(m_copyLineUpAction);
-    subMenu->addAction(m_copyLineDownAction);
-    subMenu->addAction(m_joinLinesAction);
-    subMenu->addAction(m_insertLineBeforeAct);
-    subMenu->addAction(m_insertLineAfterAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_cleanWhitespaceAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_selectBlockAct);
+    m_editMenu->addAction(m_gotoLineAct);
 
-    subMenu = m_editMenu->addMenu(tr("Go To"));
+    const QList<QAction *> editorCommands = {
+        m_duplicateAct, m_copyLineAct, m_deleteLineAct, m_cutLineAct,
+        m_moveLineUpAction, m_moveLineDownAction, m_copyLineUpAction, m_copyLineDownAction,
+        m_joinLinesAction, m_insertLineBeforeAct, m_insertLineAfterAct, m_cleanWhitespaceAct,
+        m_selectBlockAct, m_gotoMatchBraceAct, m_gotoPrevBlockAct, m_gotoNextBlockAct,
+        m_convertCaseTitleAct, m_convertCaseUpperAct, m_convertCaseLowerAct, m_convertCaseSwapAct,
+        m_convertTabToSpaces, m_convertSpacesToTab, m_foldAct, m_unfoldAct, m_foldAllAct, m_unfoldAllAct,
+        m_increaseFontSizeAct, m_decreaseFontSizeAct, m_resetFontSizeAct, m_lineEndingWindowAct, m_lineEndingUnixAct
+    };
+    setActionsShortcutContext(editorCommands, Qt::WidgetWithChildrenShortcut);
+    m_widget->addActions(editorCommands);
 
-    subMenu->addAction(m_gotoLineAct);
-    subMenu->addAction(m_gotoMatchBraceAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_gotoPrevBlockAct);
-    subMenu->addAction(m_gotoNextBlockAct);
-
-
-    subMenu = m_editMenu->addMenu(tr("Convert Text"));
-    subMenu->addAction(m_convertCaseTitleAct);
-    subMenu->addAction(m_convertCaseUpperAct);
-    subMenu->addAction(m_convertCaseLowerAct);
-    subMenu->addAction(m_convertCaseSwapAct);
-
-    subMenu->addSeparator();
-    subMenu->addAction(m_convertTabToSpaces);
-    subMenu->addAction(m_convertSpacesToTab);
-
-    subMenu = m_editMenu->addMenu(tr("Code Folding"));
-    subMenu->addAction(m_foldAct);
-    subMenu->addAction(m_unfoldAct);
-    subMenu->addAction(m_foldAllAct);
-    subMenu->addAction(m_unfoldAllAct);
-
-    subMenu = m_editMenu->addMenu(tr("Document Options"));
-    subMenu->addAction(m_increaseFontSizeAct);
-    subMenu->addAction(m_decreaseFontSizeAct);
-    subMenu->addAction(m_resetFontSizeAct);
-    subMenu->addSeparator();
-    subMenu->addAction(m_lineEndingWindowAct);
-    subMenu->addAction(m_lineEndingUnixAct);
-
-    //context menu
     m_contextMenu->addAction(m_cutAct);
     m_contextMenu->addAction(m_copyAct);
     m_contextMenu->addAction(m_pasteAct);

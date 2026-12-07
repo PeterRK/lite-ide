@@ -42,8 +42,7 @@
 ActionManager::ActionManager(QObject *parent) :
     IActionManager(parent),
     m_viewMenu(0),
-    m_toolbarsMenu(nullptr),
-    m_toolWindowsMenu(nullptr)
+    m_toolbarsMenu(nullptr)
 {
 }
 
@@ -66,15 +65,20 @@ bool ActionManager::initWithApp(IApplication *app)
     auto *recentMenu = new QMenu(tr("Open &Recent"), fileMenu);
     recentMenu->setObjectName(ID_MENU_RECENT);
     m_idMenuMap.insert(ID_MENU_RECENT, recentMenu);
+    auto *exports = new QMenu(QCoreApplication::translate("LiteEditorPlugin", "Print and Export"), fileMenu);
+    exports->setObjectName(ID_MENU_EXPORT);
+    m_idMenuMap.insert(ID_MENU_EXPORT, exports);
+    connect(fileMenu, &QMenu::aboutToShow, exports, [exports] {
+        exports->menuAction()->setVisible(!exports->isEmpty());
+    });
     insertMenu(ID_MENU_EDIT,tr("&Edit"));
     insertMenu(ID_MENU_FIND,tr("F&ind"));
     m_viewMenu = insertMenu(ID_MENU_VIEW,tr("&View"));
-    m_toolbarsMenu = m_viewMenu->addMenu(tr("Toolbars"));
-    m_toolWindowsMenu = m_viewMenu->addMenu(tr("Tool Windows"));
-    m_toolWindowsMenu->setObjectName(ID_MENU_TOOL_WINDOWS);
-    m_idMenuMap.insert(m_toolWindowsMenu->objectName(), m_toolWindowsMenu);
+    auto *outputs = m_viewMenu->addMenu(QCoreApplication::translate("SideWindowStyle", "Output Windows"));
+    outputs->setObjectName(ID_MENU_OUTPUT);
+    m_idMenuMap.insert(ID_MENU_OUTPUT, outputs);
     m_viewMenu->addSeparator();
-    insertMenu(ID_MENU_TOOLS,tr("&Tools"));
+    m_toolbarsMenu = m_viewMenu->addMenu(tr("Toolbars"));
     insertMenu(ID_MENU_BUILD,tr("&Build"));
     insertMenu(ID_MENU_DEBUG,tr("&Debug"));
     insertMenu(ID_MENU_HELP,tr("&Help"));
@@ -197,8 +201,6 @@ void ActionManager::insertViewMenu(VIEWMENU_ACTION_POS pos, QAction *act)
 {
     if (pos == ViewMenuToolBarPos) {
         m_toolbarsMenu->addAction(act);
-    } else if(pos == ViewMenuBrowserPos){
-        m_toolWindowsMenu->addAction(act);
     } else {
         m_viewMenu->addAction(act);
     }

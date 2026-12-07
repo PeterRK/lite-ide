@@ -21,6 +21,7 @@
 // Module: litedebugplugin.cpp
 // Creator: visualfc <visualfc@gmail.com>
 
+#include "liteapi/liteids.h"
 #include "litedebugplugin.h"
 #include "litedebug.h"
 #include "litedebugoptionfactory.h"
@@ -60,7 +61,7 @@ bool LiteDebugPlugin::load(LiteApi::IApplication *app)
     connect(m_viewDebug,SIGNAL(triggered(bool)),m_liteDebug->widget(),SLOT(setVisible(bool)));
     connect(m_liteDebug,SIGNAL(debugVisible(bool)),m_viewDebug,SLOT(setChecked(bool)));
 
-    app->actionManager()->insertViewMenu(LiteApi::ViewMenuBrowserPos,m_viewDebug);
+    app->actionManager()->loadMenu(ID_MENU_DEBUG)->addAction(m_viewDebug);
 
     return true;
 }

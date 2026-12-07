@@ -80,6 +80,14 @@ int FileSystemModelEx::columnCount(const QModelIndex &parent) const
 }
 QVariant FileSystemModelEx::data(const QModelIndex &index, int role) const
 {
+    if (role == Qt::DecorationRole && index.isValid() && index.column() == 0) {
+        const QFileInfo info = fileInfo(index);
+        if (!info.isSymLink() && !info.isRoot()) {
+            static const QIcon folder("icon:images/folderitem.png");
+            static const QIcon file("icon:images/fileitem.png");
+            return info.isDir() ? folder : file;
+        }
+    }
     if (role == Qt::ToolTipRole) {
         if (this->isDir(index)) {
             return QDir::toNativeSeparators(this->filePath(index));

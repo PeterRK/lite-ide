@@ -98,7 +98,6 @@ public slots:
     void tabCloseRequested(int index);
     void tabCurrentChanged(int index);
     void tabBarDoubleClicked(int index);
-    void closeCurrenTab();
     void closeAllTab();
     void triggeredCmd(QAction* act);
     void toggledLoginMode(bool checked);
@@ -116,7 +115,6 @@ protected:
     QMenu *m_filterMenu;
     QAction *m_toolWindowAct;
     QAction *m_newTabAct;
-    QAction *m_closeTabAct;
     QAction *m_closeAllTabAct;
     QAction *m_loadEnvAct;
     QAction *m_loginModeAct;

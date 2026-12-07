@@ -61,10 +61,9 @@ package() {
   cd "$srcdir/liteide-x$pkgver"
 
   msg2 'Packaging desktop shortcut...'
-  install -Dm644 "$pkgname.desktop" \
+  install -Dm644 packaging/linux/liteide.desktop \
     "$pkgdir/usr/share/applications/$pkgname.desktop"
-  install -d "$pkgdir/usr/share/pixmaps"
-  ln -s /usr/share/liteide/welcome/images/liteide400.png \
+  install -Dm644 packaging/linux/liteide.png \
     "$pkgdir/usr/share/pixmaps/$pkgname.png"
 
   msg2 'Cleaning up...'

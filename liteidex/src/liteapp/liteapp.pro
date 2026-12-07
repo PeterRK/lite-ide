@@ -56,6 +56,11 @@ componentName = $$qtLibraryName(component)
 equals(componentName, componentd): DEFINES += LITEIDE_COMPONENT_SUFFIX=\\\"d\\\"
 equals(componentName, component_debug): DEFINES += LITEIDE_COMPONENT_SUFFIX=\\\"_debug\\\"
 
+SOURCES += ai/assistantpanel.cpp ai/assistantsessions.cpp ai/assistantmodelpicker.cpp ai/assistanttranscript.cpp ai/assistantattachments.cpp ai/assistantsettings.cpp ai/codexclient.cpp ai/keystore.cpp
+HEADERS += ai/assistantpanel.h ai/assistantmodelpicker.h ai/assistanttranscript.h ai/assistantattachments.h ai/assistantsettings.h ai/codexclient.h ai/keystore.h
+win32: LIBS += -ladvapi32
+macx: LIBS += -framework Security
+
 SOURCES += environment/environmentsettings.cpp \
     environment/envmanager.cpp \
     environment/liteenvoption.cpp \
@@ -81,15 +86,12 @@ SOURCES += main.cpp\
     liteappoption.cpp \
     liteappoptionfactory.cpp \
     toolmainwindow.cpp \
-    tooldockwidget.cpp \
-    rotationtoolbutton.cpp \
     toolwindowmanager.cpp \
     folderproject.cpp \
     folderprojectfactory.cpp \
     goproxy.cpp \
     htmlwidgetmanager.cpp \
     textbrowserhtmlwidget.cpp \
-    splitwindowstyle.cpp \
     sidewindowstyle.cpp \
     outputoption.cpp \
     idletimer.cpp \
@@ -112,8 +114,6 @@ HEADERS  += mainwindow.h \
     liteappoption.h \
     liteappoptionfactory.h \
     toolmainwindow.h \
-    tooldockwidget.h \
-    rotationtoolbutton.h \
     toolwindowmanager.h \
     folderproject.h \
     folderprojectfactory.h \
@@ -122,7 +122,6 @@ HEADERS  += mainwindow.h \
     htmlwidgetmanager.h \
     textbrowserhtmlwidget.h \
     windowstyle.h \
-    splitwindowstyle.h \
     sidewindowstyle.h \
     outputoption.h \
     idletimer.h \
@@ -149,10 +148,11 @@ contains(DEFINES, LITEAPP_LIBRARY) {
     win32 {
         target.path = /bin
         INSTALLS += target
-        RC_FILE += liteapp.rc
+        RC_FILE += ../liteide/liteide.rc
+        RC_INCLUDEPATH += $$PWD/../liteide
     } else:macx {
-        ICON = images/liteide.icns
-        QMAKE_INFO_PLIST = Info.plist
+        ICON = $$PWD/../liteide/liteide.icns
+        QMAKE_INFO_PLIST = $$PWD/../liteide/Info.plist
     } else {
         target.path  = $$LIBPREFIX
         INSTALLS    += target

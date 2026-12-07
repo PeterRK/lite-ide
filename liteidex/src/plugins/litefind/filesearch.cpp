@@ -259,7 +259,7 @@ FileSearch::FileSearch(LiteApi::IApplication *app, QObject *parent) :
     dirLayout->addWidget(currentBtn);
     dirLayout->addWidget(browserBtn);
 
-    topLayout->addWidget(new QLabel("Directory:"),2,0);
+    topLayout->addWidget(new QLabel(tr("Directory:")),2,0);
     topLayout->addLayout(dirLayout,2,1);
 
     m_filterCombo = new QComboBox;

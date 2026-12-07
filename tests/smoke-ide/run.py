@@ -243,6 +243,7 @@ def run(archive, plugin, directory):
     if is_appimage:
         cases.append(("AppImage runtime", True))
     for label, expect_gopls in cases:
+        print(f"Testing {archive.name} ({label})", flush=True)
         case = directory / label
         case.mkdir()
         project = create_fixture(case)

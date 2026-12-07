@@ -71,10 +71,7 @@ GolangAstIconPublic::GolangAstIconPublic() :
     iconTypeFactor(QIcon("icon:golangast/images/type_factor.png")),
     iconTypeVar(QIcon("icon:golangast/images/type_var.png")),
     iconTodo(QIcon("icon:golangast/images/todo.png")),
-    iconTodos(QIcon("icon:golangast/images/todos.png")),
-    iconGofile(QIcon("icon:golangast/images/gofile.png")),
-    iconMakefile(QIcon("icon:golangast/images/makefile.png")),
-    iconProfile(QIcon("icon:golangast/images/project.png"))
+    iconTodos(QIcon("icon:golangast/images/todos.png"))
 {
 
 }

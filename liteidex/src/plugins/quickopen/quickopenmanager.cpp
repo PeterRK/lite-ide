@@ -83,7 +83,7 @@ bool QuickOpenManager::initWithApp(IApplication *app)
     m_quickOpenAct = new QAction(tr("Quick Open File"),this);
     m_quickOpenEditAct = new QAction(tr("Quick Open Editor"),this);
     m_quickOpenSymbolAct = new QAction(tr("Quick Open Symbol"),this);
-    m_quickOpenActionAct = new QAction(tr("Quick Open Command"),this);
+    m_quickOpenActionAct = new QAction(tr("Command Palette..."),this);
     m_quickOpenHelpAct = new QAction(tr("Show All Quick Open Actions"),this);
 
     LiteApi::IActionContext *context = m_liteApp->actionManager()->getActionContext(m_liteApp,"App");
@@ -92,17 +92,12 @@ bool QuickOpenManager::initWithApp(IApplication *app)
     context->regAction(m_quickOpenActionAct,"QuickOpenCommand","CTRL+SHIFT+P");
     context->regAction(m_quickOpenSymbolAct,"QuickOpenSymbol","CTRL+SHIFT+O");
     context->regAction(m_quickOpenHelpAct,"QuickOpenHelp","");
-    m_liteApp->mainWindow()->addAction(m_quickOpenHelpAct);
-
+    m_liteApp->mainWindow()->addActions({m_quickOpenAct, m_quickOpenEditAct, m_quickOpenSymbolAct, m_quickOpenHelpAct});
     auto *menus = m_liteApp->actionManager();
-    auto *file = menus->loadMenu(ID_MENU_FILE);
-    file->insertAction(menus->loadMenu(ID_MENU_RECENT)->menuAction(), m_quickOpenAct);
-    menus->insertViewMenuAction(m_quickOpenEditAct, "sep/nav");
-    auto *find = menus->loadMenu(ID_MENU_FIND);
-    find->addSeparator();
-    find->addAction(m_quickOpenSymbolAct);
-    auto *tools = menus->loadMenu(ID_MENU_TOOLS);
-    tools->insertAction(tools->actions().value(0), m_quickOpenActionAct);
+    auto *view = menus->loadMenu(ID_MENU_VIEW);
+    auto *first = view->actions().value(0);
+    view->insertAction(first, m_quickOpenActionAct);
+    view->insertSeparator(first);
 
     connect(m_quickOpenAct,SIGNAL(triggered(bool)),this,SLOT(quickOpen()));
     connect(m_quickOpenEditAct,SIGNAL(triggered(bool)),this,SLOT(quickOpenEditor()));

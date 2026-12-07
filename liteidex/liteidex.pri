@@ -20,7 +20,11 @@ isEmpty(IDE_LIBRARY_BASENAME) {
 
 !equals(QT_MAJOR_VERSION, 6): error("LiteIDE requires Qt 6. Use qmake6 or qmake from a Qt 6 SDK.")
 win32:!win32-msvc*: error("The Windows build requires the MSVC Qt 6 kit.")
-macx: QMAKE_APPLE_DEVICE_ARCHS = arm64
+macx {
+    QMAKE_APPLE_DEVICE_ARCHS = arm64
+    # Qt 6.10.2 uses __yield in qyieldcpu.h before including its ARM declaration.
+    QMAKE_CXXFLAGS += -include arm_acle.h
+}
 QT += widgets printsupport core5compat
 
 DEFINES += LITEAPP_LIBRARY

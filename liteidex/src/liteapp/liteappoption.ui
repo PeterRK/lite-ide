@@ -96,16 +96,6 @@
            </property>
            <layout class="QHBoxLayout" name="horizontalLayout_6">
             <item>
-             <widget class="QLabel" name="label_6">
-              <property name="text">
-               <string>Style:</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QComboBox" name="styleComboBox"/>
-            </item>
-            <item>
              <widget class="QLabel" name="label_4">
               <property name="text">
                <string>Theme:</string>
@@ -534,7 +524,7 @@
           <item>
            <widget class="QCheckBox" name="editorMouseExtNavigateCheckBox">
             <property name="text">
-             <string>Enable mouse extra 'Back' button and 'Forward' button for go back and forward</string>
+             <string>Navigate with mouse Back and Forward buttons</string>
             </property>
            </widget>
           </item>
@@ -579,14 +569,14 @@
         <widget class="QTreeView" name="keysTreeView"/>
        </item>
        <item>
+        <widget class="QCheckBox" name="standardCheckBox">
+         <property name="text">
+          <string>Hide standard commands</string>
+         </property>
+        </widget>
+       </item>
+       <item>
         <layout class="QHBoxLayout" name="horizontalLayout_7">
-         <item>
-          <widget class="QCheckBox" name="standardCheckBox">
-           <property name="text">
-            <string>Hide standard commands</string>
-           </property>
-          </widget>
-         </item>
          <item>
           <widget class="QPushButton" name="resetButton">
            <property name="text">

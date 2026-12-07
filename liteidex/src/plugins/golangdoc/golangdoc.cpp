@@ -21,6 +21,7 @@
 // Module: golangdoc.cpp
 // Creator: visualfc <visualfc@gmail.com>
 
+#include "liteapi/liteids.h"
 #include "golangdoc.h"
 #include "litebuildapi/litebuildapi.h"
 #include "processex/processex.h"
@@ -100,7 +101,8 @@ GolangDoc::GolangDoc(LiteApi::IApplication *app, QObject *parent) :
     m_docBrowser->toolBar()->addWidget(m_godocFindComboBox);
 
     m_browserAct = m_liteApp->editorManager()->registerBrowser(m_docBrowser);
-    m_liteApp->actionManager()->insertViewMenu(LiteApi::ViewMenuBrowserPos,m_browserAct);
+    auto *menus = m_liteApp->actionManager();
+    menus->loadMenu(ID_MENU_HELP)->insertAction(menus->actionInfo("About")->action, m_browserAct);
 
 
     connect(m_docBrowser,SIGNAL(requestUrl(QUrl)),this,SLOT(openUrl(QUrl)));

@@ -36,9 +36,9 @@ public:
                                    bool split = false,
                                    QList<QAction*> widgetActions = QList<QAction*>(),
                                    QList<QWidget*> widgetList = QList<QWidget*>()) = 0;
+    virtual void moveToolWindow(QAction *action, Qt::DockWidgetArea area) = 0;
     virtual void removeToolWindow(QAction *action) = 0;
     virtual QAction *findToolWindow(QWidget *wiget) = 0;
-    virtual void moveToolWindow(Qt::DockWidgetArea from, Qt::DockWidgetArea to,QAction *action,bool split) = 0;
     virtual void saveToolState() const = 0;
     virtual void restoreToolsState() = 0;
     virtual void updateConer() = 0;

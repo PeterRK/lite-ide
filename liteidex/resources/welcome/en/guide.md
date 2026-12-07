@@ -2,19 +2,21 @@
 
 # LiteIDE Feature Guide
 
-## Window Style Setup
-LiteIDE now support splitter style and side style.
+On macOS, open Settings from the LiteIDE application menu.
 
-Tools > Options > Appearance > Theme and Layout
+## Workspace layout
+
+Folders occupy the left side and the AI Assistant opens on the right when Codex is available. Switch between build output, search results, logs, debug output and terminal below the editor. Reopen hidden panels from the View menu.
 
 ## Go Environment Variables
 
-Open **Tools > Options > Environment Variables > Go**. Add a name and value for each override. For example, set `GOROOT` to your Go installation and `GOMODCACHE` to the module cache directory. Multiple GOPATH directories use the platform path separator (`:` on Unix or `;` on Windows). Remove a row to inherit the environment or Go default. If you used a LiteEnv profile, enter the overrides you still need here. Use the adjacent LiteIDE page for LiteIDE variables.
+Open **File > Settings > Environment Variables > Go**. Add a name and value for each override. For example, set `GOROOT` to your Go installation and `GOMODCACHE` to the module cache directory. Multiple GOPATH directories use the platform path separator (`:` on Unix or `;` on Windows). Remove a row to inherit the environment or Go default. If you used a LiteEnv profile, enter the overrides you still need here. Use the adjacent LiteIDE page for LiteIDE variables.
 
 LiteIDE terminal and external command overrides such as `LITEIDE_EXEC` are under **Environment Variables > LiteIDE**. Existing overrides are imported automatically when upgrading. Linux selects an available terminal, macOS uses Terminal, and Windows uses the system command interpreter (`ComSpec`).
 
 ## Quick Open
 
+* View > Command Palette... (Ctrl+Shift+P) searches commands by name or ID.
 * QuickOpen Ctrl+P
 * QuickOpenEditor Ctrl+Alt+P or QuickOpen window input ~
 * QuickOpenSymbol Ctrl+Shift+O or QuickOpen window input @
@@ -29,18 +31,18 @@ Set the target operating system (`GOOS`) and architecture (`GOARCH`) in **Enviro
 Automatic formatting when saving.
 
 ### Goimports
-LiteIDE Tools > Options > Editor > Editing and Saving-> Use goimports instead of gofmt, for code format
+LiteIDE File > Settings > Editor > Editing and Saving-> Use goimports instead of gofmt, for code format
 
 This tool updates your Go import lines, adding missing ones and
 removing unreferenced ones.
 
 ## Go code assistance
 
-Go to **Tools → Options → Editor → Code Assistance** to enable gopls. In a Go module or workspace it provides completion, go to definition, find references and rename.
+Go to **File → Settings → Editor → Code Assistance** to enable gopls. In a Go module or workspace it provides completion, go to definition, find references and rename.
 
 ## Editor display and file types
 
-Set the default word wrap and whitespace display under `Tools > Options > Editor > Display and Navigation`. Under **File Types**, each type can inherit the default wrap setting or override it. Tab width and indentation with spaces are also set there. **Edit > Convert Text** changes the document's text. To print the current text document or export it as PDF, use **File > Print and Export**.
+Set the default word wrap and whitespace display under `File > Settings > Editor > Display and Navigation`. Under **File Types**, each type can inherit the default wrap setting or override it. Tab width and indentation with spaces are also set there. **Edit > Convert Text** changes the document's text. To print the current text document or export it as PDF, use **File > Print and Export**.
 
 ## Build System
 LiteIDE's build system is highly configurable, allowing you to define your own custom build actions using XML files.
@@ -48,7 +50,7 @@ LiteIDE's build system is highly configurable, allowing you to define your own c
 ### Configuring Build Actions
 Use `Build > Build Configuration` to change a project's executable name, arguments, and build flags. Select **Show advanced parameters** for commands such as debugging and coverage.
 
-Use `Tools > Options > Build and Run > Build and Output` for output wrapping, scrolling, clearing, and line limits. Expand **Advanced settings** to open an XML command template. Restart LiteIDE after editing a template.
+Use `File > Settings > Build and Run > Build and Output` for output wrapping, scrolling, clearing, and line limits. Expand **Advanced settings** to open an XML command template. Restart LiteIDE after editing a template.
 
 LiteIDE includes build definitions for [Go source files](../../litebuild/gosrc.xml)
 and [Go modules](../../litebuild/gomod.xml).
@@ -71,7 +73,7 @@ Search functionality is also provided for the filesystem through `Find > File Se
 LiteIDE uses Delve for Go debugging. Set debugger flags in **Build and Run > Debug**.
 
 ## Keybord Mapping Scheme
-You can modify the shortcut keys used for all of LiteIDE's features.  Open `Tools > Options > General > Keyboard Shortcuts` to modify the hotkeys.  Double click on the shortcut in the list to edit it, and press `Apply` to apply the changes.
+You can modify the shortcut keys used for all of LiteIDE's features.  Open `File > Settings > General > Keyboard Shortcuts` to modify the hotkeys.  Double click on the shortcut in the list to edit it, and press `Apply` to apply the changes.
 
 Shortcut keys must follow a specific format.  You can separate items using a comma (`,`) to form an AND relationship (i.e. both shortcuts must be pressed to activate the item).  Separate items with a semicolon (`;`) to form an OR relationship (i.e. any of the shortcuts will activate the item).  This is normally what you want.
 

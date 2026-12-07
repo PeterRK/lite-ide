@@ -37,7 +37,7 @@ cd ..
 mkdir ptyqt-build
 cd ptyqt-build
 
-%CMAKE_PATH% ../ptyqt "-DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake" "-DVCPKG_TARGET_TRIPLET=%TRIPLET%" "-DNO_BUILD_EXAMPLES=1"
+%CMAKE_PATH% ../ptyqt "-DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake" "-DVCPKG_TARGET_TRIPLET=%TRIPLET%"
 %CMAKE_PATH% --build . --target winpty
 %CMAKE_PATH% --build .
 ```
@@ -163,32 +163,7 @@ int main(int argc, char *argv[])
 }
 ```
 
-## Examples
-### XtermJS
-- build and run example from cmd.exe
-- install nodejs (your prefer way)
-- open console and run:
-```sh
-cd ptyqt/examples/xtermjs
-npm install xterm
-npm install http-server -g
-http-server ./
-```
-- open http://127.0.0.1:8080/ in Web browser
-- use your terminal, for example install and run 'Midnight Commander' or 'Far' for test pseduo-graphic interface
-
-**IMPORTANT**
-- do not use Git Bash for run 'xtermjs_sample.exe' on Windows, it has some issues: https://github.com/git-for-windows/git/wiki/FAQ#some-native-console-programs-dont-work-when-run-from-git-bash-how-to-fix-it
-- Only Far manager >= 3.0 supported by XTermJS, all old versioans are unsupported
-- ConPty requires to run your application from existing terminal session, in another case it just not work. For example in Qt Creator on Windows check "Run in Terminal" in project run settings before run examples or tests
-
-### QVTerminal
-This is very-very-very basic implementation of VT100 terminal + Pty-Qt.
-It's just forked repository from https://github.com/sebcaux/QVTerminal and used for this example with connection to real PTY.
-So, you can see basic sample howto make VT100-like terminal from scratch.
-Just build project and run executable of this example.
-
-Also, you can find for example projects like https://github.com/lxqt/qterminal, they all based on QTermWidget and they all not-crossplatform and support only UNIX. But QTermWidget is support full VT100 protocol because it's fork from Linux/KDE/Konsole application.
+The standalone terminal examples are available in the [upstream Pty-Qt repository](https://github.com/kafeg/ptyqt/tree/master/examples).
 
 ## More information
 Resources used to develop this library:
@@ -200,9 +175,3 @@ Resources used to develop this library:
   - https://devblogs.microsoft.com/commandline/windows-command-line-introducing-the-windows-pseudo-console-conpty/
   - https://devblogs.microsoft.com/commandline/windows-command-line-backgrounder/
   - https://github.com/sebcaux/QVTerminal
-
-## XtermJS + PTY-Qt + C++ sample screenshots
-
-![Midnight Commander](https://github.com/kafeg/ptyqt/raw/master/examples/xtermjs/screens/midnight_commander_bash_unix.png)
-
-![Far Manager](https://github.com/kafeg/ptyqt/raw/master/examples/xtermjs/screens/far_manager_cmd_windows.png)

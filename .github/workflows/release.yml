@@ -118,11 +118,9 @@ jobs:
           cd build/release
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             qmake -spec win32-msvc ../../liteidex CONFIG+=release CONFIG-=precompile_header
-            nmake /f Makefile
+            nmake
           elif [[ "$RUNNER_OS" == "macOS" ]]; then
-            qmake_args=(CONFIG+=release 'QMAKE_LIBS_OPENGL=-framework OpenGL')
-            qmake_args+=('QMAKE_CXXFLAGS+=-include arm_acle.h')
-            qmake ../../liteidex "${qmake_args[@]}"
+            qmake ../../liteidex CONFIG+=release 'QMAKE_LIBS_OPENGL=-framework OpenGL'
             make -j2
           else
             qmake ../../liteidex CONFIG+=release
@@ -236,7 +234,7 @@ jobs:
             cd build/release/smoke-ide
             qmake ../../../tests/smoke-ide/smoke-ide.pro CONFIG+=release CONFIG-=precompile_header
             case "$RUNNER_OS" in
-              Windows) nmake /f Makefile ;;
+              Windows) nmake ;;
               *) make -j2 ;;
             esac
           )

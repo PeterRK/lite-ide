@@ -54,6 +54,7 @@ bool GolangFmtPlugin::load(LiteApi::IApplication *app)
     m_fmt = new GolangFmt(app,this);
     m_gofmtAct = new QAction(QIcon("icon:golangfmt/images/gofmt.png"),tr("Format Code"),this);
     m_goimportsAct = new QAction(QIcon("icon:golangfmt/images/gofmt.png"),tr("Format Code (Adjusts Imports)"),this);
+    m_goimportsAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
 
     LiteApi::IActionContext *actionContext = app->actionManager()->getActionContext(this,"GoFmt");
 
@@ -84,9 +85,10 @@ void GolangFmtPlugin::editorCreated(LiteApi::IEditor *editor)
                 break;
             }
         }
-        menu->insertActions(firstSubmenu, {m_gofmtAct, m_goimportsAct});
+        menu->insertAction(firstSubmenu, m_gofmtAct);
         menu->insertSeparator(firstSubmenu);
     }
+    editor->widget()->addAction(m_goimportsAct);
     if (auto *menu = LiteApi::getContextMenu(editor)) {
         menu->addSeparator();
         menu->addAction(m_gofmtAct);

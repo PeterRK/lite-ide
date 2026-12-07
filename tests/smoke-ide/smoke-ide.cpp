@@ -1,10 +1,13 @@
 #include "liteapi/liteapi.h"
+#include "liteapi/liteids.h"
 #include "liteeditorapi/liteeditorapi.h"
 #include "liteenvapi/liteenvapi.h"
+#include "quickopenapi/quickopenapi.h"
 
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QDir>
+#include <QDockWidget>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
@@ -12,17 +15,22 @@
 #include <QHelpEvent>
 #include <QLabel>
 #include <QMouseEvent>
+#include <QMenu>
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QPluginLoader>
 #include <QPushButton>
 #include <QSettings>
+#include <QTabBar>
 #include <QTextBlock>
 #include <QTextLayout>
 #include <QTimer>
+#include <QToolBar>
 #include <QToolTip>
 #include <functional>
 #include <memory>
+
+QByteArray verifyAssistant(LiteApi::IApplication *app);
 
 static bool waitFor(const std::function<bool()> &ready)
 {
@@ -44,6 +52,26 @@ static QByteArray fileContents(const QString &path)
     QFile file(path);
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
+
+// A headless window system can dismiss a tooltip before the next waitFor poll.
+class ShownToolTips final : public QObject
+{
+public:
+    ShownToolTips() { qApp->installEventFilter(this); }
+    QStringList texts;
+
+private:
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        if (event->type() == QEvent::Show) {
+            auto *label = qobject_cast<QLabel *>(object);
+            if (label && label->windowType() == Qt::ToolTip) {
+                texts.append(label->text());
+            }
+        }
+        return false;
+    }
+};
 
 class SmokeTest final : public LiteApi::IPlugin
 {
@@ -76,7 +104,13 @@ public:
             }
             timer->stop();
             const bool expectGopls = qEnvironmentVariable("LITEIDE_SMOKE_GOPLS") == QStringLiteral("true");
-            const QByteArray error = opened ? verify(app, editor, expectGopls) : QByteArray("Go source file did not open");
+            QByteArray error;
+            if (!opened)
+                error = "Go source file did not open";
+            else if (qEnvironmentVariableIsSet("LITEIDE_ASSISTANT_FIXTURE"))
+                error = verifyAssistant(app);
+            else
+                error = verify(app, editor, expectGopls);
             QFile result(resultPath);
             QByteArray report = error.isEmpty() ? QByteArray("passed\n") : error + '\n';
             if (!error.isEmpty()) {
@@ -224,12 +258,13 @@ private:
         return {};
     }
 
-    static void sendMouse(QWidget *viewport, const QPoint &pos, QEvent::Type type)
+    static void sendMouse(QWidget *viewport, const QPoint &pos, QEvent::Type type,
+                          Qt::KeyboardModifiers modifiers = Qt::ControlModifier)
     {
         const auto button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
         const auto buttons = type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton;
         QMouseEvent event(type, QPointF(pos), QPointF(viewport->mapToGlobal(pos)),
-                          button, buttons, Qt::ControlModifier);
+                          button, buttons, modifiers);
         QApplication::sendEvent(viewport, &event);
     }
 
@@ -340,6 +375,100 @@ private:
 
     static QByteArray verify(LiteApi::IApplication *app, LiteApi::IEditor *editor, bool expectGopls)
     {
+        auto *quick = LiteApi::getQuickOpenManager(app);
+        auto *palette = quick ? quick->findById("quickopen/command") : nullptr;
+        auto *documents = quick ? quick->findById("quickopen/editor") : nullptr;
+        if (!palette || !documents) return "Command palette or document switcher missing";
+        documents->updateModel();
+        if (!documents->filterChanged(QFileInfo(editor->filePath()).fileName()).isValid())
+            return "Document switcher could not find the current file by name";
+        palette->updateModel();
+        QStringList commands;
+        auto *model = palette->model();
+        for (int row = 0; row < model->rowCount(); ++row)
+            commands.append(model->index(row, 0).data().toString().section('.', -1));
+        for (const auto *id : {"QuickOpen", "QuickOpenEditor", "QuickOpenSymbol", "UpperCase",
+                               "GoImports", "TestBench", "ToolWindow_BuildOutput"}) {
+            if (commands.count(QLatin1String(id)) != 1)
+                return QByteArray("Missing or duplicated palette command: ") + id;
+        }
+        // An output must be reachable from the strip while collapsed and must
+        // restore its own content when reopening the saved workspace.
+        auto *window = app->mainWindow();
+        auto *tabs = window->findChild<QToolBar *>("outputSelector");
+        auto *output = window->findChild<QDockWidget *>("side_dock_8");
+        auto *folders = window->findChild<QDockWidget *>("side_dock_x_Folders");
+        auto *build = action(app, "ToolWindow_BuildOutput");
+        auto *results = action(app, "ToolWindow_SearchResult");
+        if (!tabs || !output || !folders || !build || !results ||
+            window->dockWidgetArea(folders) != Qt::LeftDockWidgetArea ||
+            !tabs->actions().contains(build) || !tabs->actions().contains(results))
+            return "Workspace panels or output selectors missing";
+        auto *folderTab = window->findChild<QTabBar *>("leftPanelTabs");
+        auto *folderAction = action(app, "ToolWindow_Folders");
+        auto *menus = app->actionManager();
+        auto *view = menus->loadMenu(ID_MENU_VIEW);
+        auto *outputs = menus->loadMenu(ID_MENU_OUTPUT);
+        if (!view || !outputs || !view->actions().contains(outputs->menuAction()) ||
+            !outputs->actions().contains(build) || !outputs->actions().contains(results) ||
+            !view->actions().contains(folderAction) || menus->actionInfo("HideSideBar"))
+            return "View menu does not expose the individual panels and output group";
+        if (!folderAction || !folderTab) return "Collapsed folder tab missing";
+        folderAction->setChecked(true);
+        auto *header = qobject_cast<QToolBar *>(folders->titleBarWidget());
+        if (!header || header->actions().isEmpty()) return "Folder header missing";
+        header->actions().last()->trigger();
+        if (!folderTab->isVisible() || folders->isVisible() || folderAction->isChecked())
+            return "Closing folders did not expose its edge tab";
+        results->setChecked(true);
+        app->saveState();
+        build->setChecked(true);
+        if (results->isChecked() || !output->isVisible()) return "Output switch failed";
+        build->setChecked(false);
+        if (output->isVisible() || !tabs->isVisible()) return "Collapsed output selector unavailable";
+        app->loadState();
+        if (!results->isChecked() || build->isChecked() || !output->isVisible() || !folderTab->isVisible())
+            return "Active output was not restored";
+        const auto tabCenter = folderTab->tabRect(0).center();
+        sendMouse(folderTab, tabCenter, QEvent::MouseButtonPress, Qt::NoModifier);
+        sendMouse(folderTab, tabCenter, QEvent::MouseButtonRelease, Qt::NoModifier);
+        if (!folders->isVisible() || folderTab->isVisible() || !results->isChecked())
+            return "Clicking the collapsed folder tab did not restore the panel independently";
+
+        // Move the inactive terminal via the output tab's real context menu.
+        auto *terminal = action(app, "ToolWindow_Terminal");
+        auto *rightTabs = window->findChild<QTabBar *>("rightPanelTabs");
+        auto *rightDock = window->findChild<QDockWidget *>("side_dock_x_AiAssistant");
+        if (!terminal || !rightTabs || !rightDock) return "Terminal layout controls missing";
+        bool moved = false;
+        QTimer::singleShot(0, [&] {
+            auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            if (!menu) return;
+            for (auto *entry : menu->actions()) {
+                if (entry->data().toInt() == Qt::RightDockWidgetArea) {
+                    entry->trigger();
+                    moved = true;
+                    break;
+                }
+            }
+            menu->close();
+        });
+        tabs->customContextMenuRequested(tabs->actionGeometry(terminal).center());
+        if (!moved || tabs->actions().contains(terminal) || terminal->isChecked() || !results->isChecked())
+            return "Moving an inactive terminal changed the visible output";
+        terminal->setChecked(true);
+        if (!rightDock->isVisible() || !output->isVisible()) return "Terminal and search cannot open side by side";
+        app->saveState();
+        app->toolWindowManager()->moveToolWindow(Qt::RightDockWidgetArea, Qt::LeftDockWidgetArea, terminal, false);
+        app->loadState();
+        if (!terminal->isChecked() || !rightDock->isVisible() || !folderAction->isChecked() || !results->isChecked())
+            return "Restoring the workspace did not restore terminal placement";
+        auto *reset = window->findChild<QAction *>("restoreDefaultPanelLayout");
+        if (!reset) return "Default layout action missing";
+        reset->trigger();
+        if (!tabs->actions().contains(terminal) || !folders->isVisible() || rightDock->isVisible() || output->isVisible())
+            return "Default panel layout was not restored";
+
         auto *text = LiteApi::getPlainTextEdit(editor);
         if (!text || editor->mimeType() != QStringLiteral("text/x-gosrc") ||
             !waitFor([&] {
@@ -474,11 +603,12 @@ private:
         app->settings()->setValue(QStringLiteral("golangedit/mousenavigation"), true);
         QPoint click = text->cursorRect(cursor).center();
         auto *viewport = text->viewport();
+        ShownToolTips tips;
         sendMouse(viewport, click, QEvent::MouseMove);
         if (!waitFor([&] { return viewport->cursor().shape() == Qt::PointingHandCursor; })) {
             return "Ctrl-hover did not mark a definition with hover information disabled";
         }
-        if (QToolTip::isVisible()) {
+        if (!tips.texts.isEmpty() || QToolTip::isVisible()) {
             return "Ctrl-hover displayed a tooltip with hover information disabled";
         }
         auto *info = action(app, QStringLiteral("ViewInfo"));
@@ -486,10 +616,14 @@ private:
             return "Go expression information is unavailable";
         }
         info->trigger();
-        if (!waitFor([&] { return QToolTip::text().contains(symbol); })) {
-            return "Expression information did not identify the symbol under the cursor";
+        if (!waitFor([&] { return !tips.texts.filter(symbol).isEmpty(); })) {
+            return "Expression information did not identify the symbol under the cursor. Shown tooltips: "
+                + tips.texts.join(" | ").toUtf8();
         }
         QToolTip::hideText();
+        if (!waitFor([] { return !QToolTip::isVisible(); })) {
+            return "Expression information tooltip did not close";
+        }
         definition->trigger();
         const QString expected = QFileInfo(project.filePath(QStringLiteral("../replacement/library.go"))).canonicalFilePath();
         if (expected.isEmpty() || !waitFor([&] {
@@ -539,9 +673,10 @@ private:
         sendMouse(viewport, click, QEvent::MouseMove);
         sendMouse(viewport, click, QEvent::MouseButtonPress);
         sendMouse(viewport, click, QEvent::MouseButtonRelease);
+        tips.texts.clear();
         QHelpEvent hover(QEvent::ToolTip, click, viewport->mapToGlobal(click));
         QApplication::sendEvent(viewport, &hover);
-        if (!waitFor([&] { return QToolTip::isVisible() && QToolTip::text().contains(symbol); })
+        if (!waitFor([&] { return !tips.texts.filter(symbol).isEmpty(); })
             || editors->currentEditor() != editor || viewport->cursor().shape() == Qt::PointingHandCursor) {
             return "Hover-only mode did not show symbol information independently of navigation";
         }

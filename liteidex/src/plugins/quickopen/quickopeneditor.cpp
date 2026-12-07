@@ -83,7 +83,7 @@ void QuickOpenEditor::updateModel()
     m_model->clear();
     m_proxyModel->setFilterFixedString("");
     m_proxyModel->setFilterCaseSensitivity(m_matchCase);
-    m_proxyModel->setFilterKeyColumn(2);
+    m_proxyModel->setFilterKeyColumn(1);
 
     foreach(LiteApi::IEditor *editor, m_liteApp->editorManager()->editorList()) {
         if (editor->filePath().isEmpty()) {

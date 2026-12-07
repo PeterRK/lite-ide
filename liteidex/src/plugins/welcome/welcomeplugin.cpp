@@ -65,7 +65,8 @@ bool WelcomePlugin::load(LiteApi::IApplication *app)
 
     m_welcome = new WelcomeBrowser(app,this);
     m_welcomeAct = m_liteApp->editorManager()->registerBrowser(m_welcome);
-    m_liteApp->actionManager()->insertViewMenu(LiteApi::ViewMenuBrowserPos,m_welcomeAct);
+    auto *menus = m_liteApp->actionManager();
+    menus->loadMenu(ID_MENU_HELP)->insertAction(menus->actionInfo("About")->action, m_welcomeAct);
 
     if (m_liteApp->settings()->value(LITEAPP_WELCOMEPAGEVISIBLE,true).toBool()) {
         m_welcomeAct->toggle();

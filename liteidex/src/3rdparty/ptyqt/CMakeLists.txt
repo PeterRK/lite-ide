@@ -13,7 +13,6 @@ set(CMAKE_AUTOMOC ON)
 #params
 #available params:
 # - NO_BUILD_TESTS=1
-# - NO_BUILD_EXAMPLES=1
 # - WINPTY_LIBS=<path/to/winpty.lib> - redefine path to winpty lib for libkage and ignore included find mechanic
 # - WINPTY_DBGLIBS=<path/to/debug/winpty.lib> - redefine path to winpty lib for libkage and ignore included find mechanic
 IF("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
@@ -88,8 +87,4 @@ add_subdirectory(core)
 if (NOT "${NO_BUILD_TESTS}" STREQUAL "1")
   enable_testing()
   add_subdirectory(tests)
-endif()
-
-if (NOT "${NO_BUILD_EXAMPLES}" STREQUAL "1")
-    add_subdirectory(examples)
 endif()

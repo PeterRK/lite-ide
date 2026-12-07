@@ -68,13 +68,15 @@ OptionsBrowser::OptionsBrowser(QWidget *parent)
         if (!item) {
             return;
         }
-        if (!item->parent()) {
+        if (item->childCount()) {
             item->setExpanded(true);
             ui->navigation->setCurrentItem(m_lastChild.value(item, item->child(0)));
             return;
         }
-        item->parent()->setExpanded(true);
-        m_lastChild.insert(item->parent(), item);
+        if (item->parent()) {
+            item->parent()->setExpanded(true);
+            m_lastChild.insert(item->parent(), item);
+        }
         ui->stackedWidget->setCurrentIndex(item->data(0, Qt::UserRole).toInt());
         loadPage(ui->stackedWidget->currentWidget());
     });
@@ -98,8 +100,8 @@ void OptionsBrowser::addOption(LiteApi::IOption *option)
     watchChanges(option);
 }
 
-void OptionsBrowser::addPage(Category category, const QString &title, const QString &id,
-                             std::initializer_list<Section> sections)
+QWidget *OptionsBrowser::addPage(Category category, const QString &title, const QString &id,
+                                 std::initializer_list<Section> sections)
 {
     QList<LiteApi::IOption *> owners;
     auto *content = new QWidget;
@@ -113,7 +115,8 @@ void OptionsBrowser::addPage(Category category, const QString &title, const QStr
         if (!section.widget) {
             continue;
         }
-        if (combined && section.widget == section.owner->widget() && section.widget->layout()) {
+        if (combined && section.widget == section.owner->widget() && section.widget->layout() &&
+            !qobject_cast<QGroupBox *>(section.widget)) {
             section.widget->layout()->setContentsMargins(0, 0, 0, 0);
         }
         if (section.advanced && !advanced) {
@@ -138,7 +141,7 @@ void OptionsBrowser::addPage(Category category, const QString &title, const QStr
     }
     if (owners.isEmpty()) {
         delete content;
-        return;
+        return nullptr;
     }
     if (combined) {
         layout->addStretch();
@@ -146,7 +149,7 @@ void OptionsBrowser::addPage(Category category, const QString &title, const QStr
     auto *parent = m_categories.value(category);
     if (!parent) {
         const QStringList labels = {tr("General"), tr("Appearance"), tr("Editor"),
-                                    tr("Environment Variables"), tr("Build and Run"), tr("Other")};
+                                    tr("Environment Variables"), tr("Build and Run"), tr("AI Assistant"), tr("Other")};
         parent = new QTreeWidgetItem({labels.at(category)});
         ui->navigation->addTopLevelItem(parent);
         m_categories.insert(category, parent);
@@ -157,7 +160,7 @@ void OptionsBrowser::addPage(Category category, const QString &title, const QStr
     scroll->setWidget(content);
     scroll->setProperty("optionPage", id);
     m_pageOptions.insert(scroll, owners);
-    auto *item = new QTreeWidgetItem(parent, {title});
+    auto *item = title.isEmpty() ? parent : new QTreeWidgetItem(parent, {title});
     item->setData(0, Qt::UserRole, ui->stackedWidget->addWidget(scroll));
     m_pages.insert(id, item);
     for (auto *owner : owners) {
@@ -165,6 +168,7 @@ void OptionsBrowser::addPage(Category category, const QString &title, const QStr
             m_pages.insert(owner->mimeType(), item);
         }
     }
+    return content;
 }
 
 void OptionsBrowser::createPages()
@@ -219,9 +223,20 @@ void OptionsBrowser::createPages()
     addPage(General, tr("Keyboard Shortcuts"), "general/keyboard", {section(app, "keyboardPage")});
     addPage(Appearance, tr("Theme and Layout"), "appearance/theme", {
         theme, colors, follow, section(app, "iconSizeGroup"), advanced(section(app, "iconGroup"))});
-    addPage(Appearance, tr("Fonts"), "appearance/editor", {
+    auto *fonts = addPage(Appearance, tr("Fonts"), "appearance/editor", {
         section(editor, "editorFontGroup", tr("Editor")), section(output, "outputFontGroup", tr("Output")),
-        section(terminal, "terminalFontGroup", tr("Terminal"))});
+        section(terminal, "terminalFontGroup", tr("Terminal")), whole("appearance/assistantfont")});
+    if (fonts) {
+        const auto metrics = fonts->fontMetrics();
+        const int familyWidth = metrics.horizontalAdvance(QStringLiteral("DejaVu Sans Mono")) + 5 * metrics.height();
+        const int sizeWidth = metrics.horizontalAdvance(QStringLiteral("000")) + 3 * metrics.height();
+        for (auto *field : fonts->findChildren<QComboBox *>()) {
+            field->setFixedWidth(field->objectName() == "sizeComboBox" ? sizeWidth : familyWidth);
+        }
+        if (auto *size = fonts->findChild<QSpinBox *>("assistantFontSize")) {
+            size->setFixedWidth(sizeWidth);
+        }
+    }
     m_pages.insert("appearance/layout", m_pages.value("appearance/theme"));
 
     addPage(Editing, tr("Editing and Saving"), "option/liteeditor", {
@@ -240,15 +255,16 @@ void OptionsBrowser::createPages()
         section(build, "buildOutputGroup"), section(output, "outputDisplayGroup", tr("Output")),
         advanced(section(build, "commandFilesGroup"))});
     addPage(Build, tr("Debug"), "option/litedebug", {whole("option/litedebug"), advanced(whole("option/dlvdebugger"))});
+    addPage(Assistant, {}, "option/assistant", {whole("option/assistant")});
     for (auto *option : options) {
         addPage(Other, option->name(), option->mimeType(), {{option, option->widget()}});
     }
 
     ui->navigation->header()->setStretchLastSection(false);
     ui->navigation->expandAll();
+    ui->navigation->setIndentation(fontMetrics().height());
     ui->navigation->resizeColumnToContents(0);
-    ui->navigation->setFixedWidth(ui->navigation->columnWidth(0) +
-                                  style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 8);
+    ui->navigation->setFixedWidth(ui->navigation->columnWidth(0) + 4);
     ui->navigation->collapseAll();
 }
 

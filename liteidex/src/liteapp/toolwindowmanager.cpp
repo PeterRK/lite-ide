@@ -39,9 +39,9 @@ QAction *ToolWindowManager::addToolWindow(Qt::DockWidgetArea area, QWidget *widg
     return ((ToolMainWindow*)m_liteApp->mainWindow())->addToolWindow(m_liteApp,area,widget,id,title,split,widgetActions,widgetList);
 }
 
-void ToolWindowManager::moveToolWindow(Qt::DockWidgetArea from, Qt::DockWidgetArea to, QAction *action, bool split)
+void ToolWindowManager::moveToolWindow(Qt::DockWidgetArea, Qt::DockWidgetArea to, QAction *action, bool)
 {
-    ((ToolMainWindow*)m_liteApp->mainWindow())->moveToolWindow(from,to,action,split);
+    static_cast<ToolMainWindow *>(m_liteApp->mainWindow())->moveToolWindow(action, to);
 }
 
 QAction *ToolWindowManager::findToolWindow(QWidget *widget)

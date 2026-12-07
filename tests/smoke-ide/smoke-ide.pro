@@ -5,4 +5,4 @@ include(../../liteidex/src/liteideplugin.pri)
 
 # Keep the test plugin outside the application and its release archives.
 DESTDIR = $$OUT_PWD/plugin
-SOURCES += smoke-ide.cpp
+SOURCES += smoke-ide.cpp assistant.cpp

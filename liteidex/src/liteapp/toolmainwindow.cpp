@@ -79,6 +79,11 @@ void ToolMainWindow::updateConer()
     m_windowStyle->updateConer();
 }
 
+void ToolMainWindow::moveToolWindow(QAction *action, Qt::DockWidgetArea area)
+{
+    m_windowStyle->moveToolWindow(action, area);
+}
+
 void ToolMainWindow::removeToolWindow(QAction *action)
 {
     m_windowStyle->removeToolWindow(action);
@@ -87,11 +92,6 @@ void ToolMainWindow::removeToolWindow(QAction *action)
 QAction *ToolMainWindow::addToolWindow(LiteApi::IApplication *app, Qt::DockWidgetArea area, QWidget *widget, const QString &id, const QString &title, bool split, QList<QAction*> widgetActions, QList<QWidget *> widgetList)
 {
     return m_windowStyle->addToolWindow(app,area,widget,id,title,split,widgetActions,widgetList);
-}
-
-void ToolMainWindow::moveToolWindow(Qt::DockWidgetArea from, Qt::DockWidgetArea to, QAction *action, bool split)
-{
-    m_windowStyle->moveToolWindow(from,to,action,split);
 }
 
 void ToolMainWindow::showOrHideToolWindow()

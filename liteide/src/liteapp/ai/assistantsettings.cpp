@@ -246,7 +246,11 @@ void AssistantSettings::detect(bool changedKey)
 {
     const bool available = !program().isEmpty();
     if (!m_action && available) {
-        m_container = new QWidget(app->mainWindow());
+        auto *frame = new QFrame(app->mainWindow());
+        frame->setObjectName("assistantPanelFrame");
+        frame->setStyleSheet(QStringLiteral(
+            "QFrame#assistantPanelFrame { border: 1px solid rgba(128, 128, 128, 90); border-radius: 6px; }"));
+        m_container = frame;
         m_container->hide();
         auto *layout = new QVBoxLayout(m_container);
         layout->setContentsMargins(0, 0, 0, 0);

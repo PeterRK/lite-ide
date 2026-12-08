@@ -53,8 +53,6 @@ public:
     virtual void onActive();
 public slots:
     void scaleFactorChanged(qreal factor);
-    void toggledPlay(bool checked);
-    void frameChanged(int frameNumber);
     void broadcast(const QString &module, const QString &id, const QVariant &param);
 protected:
     LiteApi::IApplication *m_liteApp;
@@ -62,12 +60,9 @@ protected:
     ImageEditorWidget *m_imageWidget;
     QWidget *m_widget;
     QToolBar *m_toolBar;
-    QToolBar *m_mvToolBar;
     NavigateBar *m_navBar;
     QLabel *m_imageInfo;
     QLabel *m_scaleInfo;
-    QLabel *m_frameLabel;
-    QAction *m_playAct;
 };
 
 

@@ -114,31 +114,6 @@ liteide_library(libucd STATIC
     libucd/src/nsUTF8Prober.h libucd/src/prmem.h libucd/include/libucd.h
 )
 
-liteide_library(cmark STATIC
-    cmark/libcmark.cpp cmark/src/arena.c cmark/src/blocks.c cmark/src/buffer.c cmark/src/cmark.c
-    cmark/src/cmark_ctype.c cmark/src/commonmark.c cmark/src/footnotes.c
-    cmark/src/houdini_href_e.c cmark/src/houdini_html_e.c cmark/src/houdini_html_u.c
-    cmark/src/html.c cmark/src/inlines.c cmark/src/iterator.c cmark/src/latex.c
-    cmark/src/linked_list.c cmark/src/man.c cmark/src/map.c cmark/src/node.c
-    cmark/src/plaintext.c cmark/src/plugin.c cmark/src/references.c cmark/src/registry.c
-    cmark/src/render.c cmark/src/scanners.c cmark/src/syntax_extension.c cmark/src/utf8.c
-    cmark/src/xml.c cmark/extensions/autolink.c cmark/extensions/core-extensions.c
-    cmark/extensions/ext_scanners.c cmark/extensions/strikethrough.c cmark/extensions/table.c
-    cmark/extensions/tagfilter.c cmark/extensions/tasklist.c cmark/libcmark.h
-    cmark/cmark-gfm_export.h cmark/cmark-gfm_version.h cmark/src/buffer.h cmark/src/chunk.h
-    cmark/src/cmark-gfm.h cmark/src/cmark-gfm-extension_api.h cmark/src/cmark_ctype.h
-    cmark/src/footnotes.h cmark/src/houdini.h cmark/src/html.h cmark/src/inlines.h
-    cmark/src/iterator.h cmark/src/map.h cmark/src/node.h cmark/src/parser.h cmark/src/plugin.h
-    cmark/src/references.h cmark/src/registry.h cmark/src/render.h cmark/src/scanners.h
-    cmark/src/syntax_extension.h cmark/src/utf8.h cmark/extensions/autolink.h
-    cmark/extensions/cmark-gfm-core-extensions.h cmark/extensions/ext_scanners.h
-    cmark/extensions/strikethrough.h cmark/extensions/table.h cmark/extensions/tagfilter.h
-    cmark/extensions/tasklist.h
-)
-target_compile_definitions(cmark PRIVATE
-    QT_DEPRECATED_WARNINGS CMARK_GFM_STATIC_DEFINE CMARK_GFM_EXTENSIONS_STATIC_DEFINE)
-target_include_directories(cmark PRIVATE cmark cmark/src cmark/extensions)
-
 liteide_library(libvterm STATIC
     libvterm/include/vterm.h libvterm/include/vterm_keycodes.h libvterm/src/rect.h
     libvterm/src/utf8.h libvterm/src/vterm_internal.h libvterm/src/encoding.c

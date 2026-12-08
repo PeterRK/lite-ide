@@ -46,7 +46,6 @@ class QSettings;
 class QSplitter;
 class QComboBox;
 class LiteAppOptionFactory;
-class AppIdleTimer;
 
 class LiteApp : public IApplication
 {
@@ -147,7 +146,6 @@ protected:
     QAction       *m_logAct;
     LiteAppOptionFactory *m_liteAppOptionFactory;
     QList<IPlugin*> m_pluginList;
-    AppIdleTimer     *m_idleTimer;
 public:
     static QMap<QString,QVariant> s_cookie;
     static QList<IApplication*> s_appList;

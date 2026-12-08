@@ -121,90 +121,7 @@
            </layout>
           </widget>
          </item>
-         <item>
-          <widget class="QGroupBox" name="iconGroup">
-           <property name="title">
-            <string>Icon [*]</string>
-           </property>
-           <property name="checkable">
-            <bool>false</bool>
-           </property>
-           <layout class="QHBoxLayout" name="horizontalLayout_4">
-            <item>
-             <widget class="QCheckBox" name="customIconCheckBox">
-              <property name="toolTip">
-               <string>Fallback build-in icon library and liteapp/qrc/default</string>
-              </property>
-              <property name="text">
-               <string>Load the external file icon library</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QComboBox" name="iconPathComboBox"/>
-            </item>
-            <item>
-             <spacer name="horizontalSpacer_4">
-              <property name="orientation">
-               <enum>Qt::Horizontal</enum>
-              </property>
-              <property name="sizeHint" stdset="0">
-               <size>
-                <width>40</width>
-                <height>20</height>
-               </size>
-              </property>
-             </spacer>
-            </item>
-           </layout>
-          </widget>
-         </item>
         </layout>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="autoSaveGroup">
-         <property name="title">
-          <string>Automatically save documents</string>
-         </property>
-         <layout class="QHBoxLayout" name="horizontalLayout_8">
-          <item>
-           <widget class="QCheckBox" name="autoIdleSaveDocumentsCheckBox">
-            <property name="text">
-             <string>Automatically save documents when application is idle</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QSpinBox" name="autoIdleSaveDocumentsTimeSpinBox">
-            <property name="specialValueText">
-             <string/>
-            </property>
-            <property name="suffix">
-             <string>sec</string>
-            </property>
-            <property name="minimum">
-             <number>1</number>
-            </property>
-            <property name="maximum">
-             <number>120</number>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <spacer name="horizontalSpacer_5">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>20</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-         </layout>
-        </widget>
        </item>
        <item>
         <widget class="QGroupBox" name="fileChangesGroup">
@@ -390,29 +307,6 @@
        <string>Display</string>
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_2">
-       <item>
-        <widget class="QGroupBox" name="startupGroup">
-         <property name="title">
-          <string>Display [*]</string>
-         </property>
-         <layout class="QVBoxLayout" name="verticalLayout">
-          <item>
-           <widget class="QCheckBox" name="splashVisibleCheckBox">
-            <property name="text">
-             <string>Show splash screen on startup</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="welcomeVisibleCheckBox">
-            <property name="text">
-             <string>Show welcome page on startup</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </item>
        <item>
         <widget class="QGroupBox" name="iconSizeGroup">
          <property name="title">

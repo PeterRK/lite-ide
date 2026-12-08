@@ -144,14 +144,14 @@ public:
         if (resultPath.isEmpty()) {
             return false;
         }
-        QPluginLoader loader(qEnvironmentVariable("LITEIDE_SMOKE_WELCOME"));
+        QPluginLoader loader(qEnvironmentVariable("LITEIDE_SMOKE_ORIGINAL_COMPONENT"));
         auto *factory = qobject_cast<LiteApi::IPluginFactory *>(loader.instance());
-        auto *welcome = factory ? factory->createPlugin() : nullptr;
-        if (!welcome) {
+        auto *component = factory ? factory->createPlugin() : nullptr;
+        if (!component) {
             return false;
         }
-        welcome->setParent(this);
-        if (!welcome->load(app)) {
+        component->setParent(this);
+        if (!component->load(app)) {
             return false;
         }
         QElapsedTimer startup;
@@ -817,6 +817,8 @@ private:
         QSettings legacy(oldPath, QSettings::IniFormat);
         legacy.setValue(QStringLiteral("liteidex/version"), 1);
         legacy.setValue(shortcutKey, shortcut);
+        legacy.setValue(QStringLiteral("GolangEdit/FindUsages"), QStringLiteral("Ctrl+Shift+U"));
+        legacy.setValue(QStringLiteral("Gopls/References"), QStringLiteral("Ctrl+Alt+9"));
         legacy.sync();
         if (legacy.status() != QSettings::NoError) return "Could not write the legacy shortcut fixture";
 
@@ -834,7 +836,9 @@ private:
         const QSettings exported(newPath, QSettings::IniFormat);
         if (exported.value(QStringLiteral("liteide/version")).toInt() != 1 ||
             exported.contains(QStringLiteral("liteidex/version")) ||
-            exported.value(shortcutKey).toString() != shortcut) {
+            exported.value(shortcutKey).toString() != shortcut ||
+            exported.contains(QStringLiteral("Gopls/References")) ||
+            exported.value(QStringLiteral("GolangEdit/FindUsages")).toString() != QStringLiteral("Ctrl+Shift+U; Ctrl+Alt+9")) {
             return "Could not round-trip a legacy shortcut scheme under the current format key";
         }
         return {};
@@ -893,6 +897,18 @@ private:
 
     static QByteArray verify(LiteApi::IApplication *app, LiteApi::IEditor *editor, bool expectGopls)
     {
+        if (app->editorManager()->editorList().size() != 1) {
+            return "The IDE opened an extra tab on startup";
+        }
+        const auto *recentMenu = app->actionManager()->loadMenu(ID_MENU_RECENT);
+        if (!recentMenu) return "Open Recent menu is missing";
+        QStringList recentSubmenus;
+        for (const auto *entry : recentMenu->actions()) {
+            if (entry->menu()) recentSubmenus.append(entry->text());
+        }
+        if (recentSubmenus != QStringList{QStringLiteral("Files"), QStringLiteral("Folders")}) {
+            return "Open Recent must contain the file and folder history menus";
+        }
         if (qEnvironmentVariableIsSet("LITEIDE_SMOKE_VERIFY_RELEASE")) {
             const auto runtimeError = verifyBundledQt(app);
             if (!runtimeError.isEmpty()) return runtimeError;
@@ -1020,6 +1036,37 @@ private:
         }
         const QDir project = QFileInfo(editor->filePath()).absoluteDir();
         if (!expectGopls) {
+            if (!definition->shortcuts().contains(QKeySequence(QStringLiteral("Ctrl+Alt+8"))) ||
+                !definition->shortcuts().contains(QKeySequence(QStringLiteral("F2")))) {
+                return "Go command did not retain both default and legacy shortcuts";
+            }
+            if (!QFile::exists(QStringLiteral("icon:images/filter.png"))) {
+                return "The file tree cannot load its built-in icon";
+            }
+            auto *files = app->fileManager();
+            const auto previousFolders = files->folderList();
+            QTemporaryDir secondRoot;
+            if (!secondRoot.isValid()) return "Could not create a second workspace root";
+            const QStringList roots{project.absolutePath(), QDir(secondRoot.path()).canonicalPath()};
+            files->setFolderList(roots);
+            if (files->folderList() != roots) return "The file tree did not open both workspace roots";
+            files->setFolderList(previousFolders);
+
+            auto *markdown = files->openEditor(project.filePath(QStringLiteral("notes.md")));
+            auto *markdownText = LiteApi::getPlainTextEdit(markdown);
+            auto *markdownToolbar = LiteApi::getEditToolBar(markdown);
+            auto *heading = action(app, QStringLiteral("Header1"));
+            if (!markdownText || !markdownToolbar || !heading || markdownToolbar->actions().contains(heading)) {
+                return "Markdown format action is missing or still on the toolbar";
+            }
+            heading->trigger();
+            if (!markdownText->toPlainText().startsWith(QStringLiteral("# Example heading"))) {
+                return "Markdown heading format action did not update the document";
+            }
+            markdownText->undo();
+            app->editorManager()->closeEditor(markdown);
+            app->editorManager()->setCurrentEditor(editor);
+
             // The save prompt and shortcut file pickers are driven through Qt widgets.
             QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
             const auto identityError = verifyFileIdentity();
@@ -1102,6 +1149,21 @@ private:
         }
         if (!waitFor([&] { return definition->isEnabled(); })) {
             return "gopls did not initialize";
+        }
+        palette->updateModel();
+        QStringList goCommands;
+        for (int row = 0; row < model->rowCount(); ++row) {
+            goCommands.append(model->index(row, 0).data().toString().section('.', -1));
+        }
+        for (const auto *id : {"JumpToDeclaration", "FindUsages", "RenameSymbol"}) {
+            if (goCommands.count(QString::fromLatin1(id)) != 1) {
+                return QByteArray("Missing or duplicated Go palette command: ") + id;
+            }
+        }
+        for (const auto *alias : {"Definition", "References", "Rename"}) {
+            if (goCommands.contains(QString::fromLatin1(alias))) {
+                return QByteArray("Legacy Go alias still exposed in the palette: ") + alias;
+            }
         }
         const auto diagnosticError = verifyDiagnosticVersions(app, editor, service);
         if (!diagnosticError.isEmpty()) return diagnosticError;

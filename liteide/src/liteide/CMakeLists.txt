@@ -11,6 +11,8 @@ elseif(APPLE)
     set_source_files_properties(liteide.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     set_target_properties(liteide PROPERTIES
         OUTPUT_NAME LiteIDE MACOSX_BUNDLE ON
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${LITEIDE_BUNDLE_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${LITEIDE_BUNDLE_VERSION}"
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist")
 else()
     target_link_options(liteide PRIVATE "LINKER:-z,origin")

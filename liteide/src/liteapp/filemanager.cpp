@@ -25,11 +25,8 @@
 #include "newfiledialog.h"
 #include "fileutil/fileutil.h"
 #include "liteenvapi/liteenvapi.h"
-#include "folderview/folderlistview.h"
-#include "folderview/multifolderview.h"
 #include "liteapp_global.h"
 #include "multifolderwindow.h"
-#include "splitfolderwindow.h"
 
 #include <QApplication>
 #include <QMenu>
@@ -64,7 +61,7 @@ bool FileManager::initWithApp(IApplication *app)
     if (!IFileManager::initWithApp(app)) {
         return false;
     }
-   // m_folderWindow = new MultiFolderWindow(app);
+    m_folderWindow = new MultiFolderWindow(app);
 
     m_fileWatcher = new QFileSystemWatcher(this);
     connect(m_fileWatcher,SIGNAL(fileChanged(QString)),this,SLOT(fileChanged(QString)));
@@ -83,16 +80,6 @@ bool FileManager::initWithApp(IApplication *app)
     m_syncEditorAct = new QAction(QIcon("icon:images/sync.png"),tr("Synchronize with editor"),this);
     m_syncEditorAct->setCheckable(true);
 
-    m_splitModeAct = new QAction(tr("Split Mode"),this);
-    m_splitModeAct->setCheckable(true);
-    bool bSplitMode = m_liteApp->settings()->value(LITEAPP_FOLDERSPLITMODE,false).toBool();
-    if (bSplitMode) {
-        m_folderWindow = new SplitFolderWindow(app);
-    } else {
-        m_folderWindow = new MultiFolderWindow(app);
-    }
-    m_splitModeAct->setChecked(bSplitMode);
-
     bool bShowHiddenFiles = m_liteApp->settings()->value(LITEAPP_FOLDERSHOWHIDENFILES,false).toBool();
     m_showHideFilesAct->setChecked(bShowHiddenFiles);
     m_folderWindow->setShowHideFiles(bShowHiddenFiles);
@@ -108,24 +95,20 @@ bool FileManager::initWithApp(IApplication *app)
     connect(m_showHideFilesAct,SIGNAL(triggered(bool)),this,SLOT(setShowHideFiles(bool)));
     connect(m_showDetailsAct,SIGNAL(triggered(bool)),this,SLOT(setShowDetails(bool)));
     connect(m_syncEditorAct,SIGNAL(triggered(bool)),this,SLOT(setSyncEditor(bool)));
-    connect(m_splitModeAct,SIGNAL(triggered(bool)),this,SLOT(setSplitMode(bool)));
 
     QList<QAction*> actions;
     m_filterMenu = new QMenu(tr("Filter"));
     m_filterMenu->setIcon(QIcon("icon:images/filter.png"));
     m_filterMenu->addAction(m_showHideFilesAct);
     m_filterMenu->addAction(m_showDetailsAct);
-    m_filterMenu->addSeparator();
-    m_filterMenu->addAction(m_splitModeAct);
     actions << m_filterMenu->menuAction() << m_syncEditorAct;
 
-    m_folderWidget = new QWidget;
-    m_layout = new QVBoxLayout;
-    m_layout->setContentsMargins(0, 0, 0, 0);
-    m_folderWidget->setLayout(m_layout);
-    m_layout->addWidget(m_folderWindow->widget());
+    auto *folderWidget = new QWidget;
+    auto *layout = new QVBoxLayout(folderWidget);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(m_folderWindow->widget());
 
-    m_toolWindowAct = m_liteApp->toolWindowManager()->addToolWindow(Qt::LeftDockWidgetArea,m_folderWidget,"Folders",tr("Folders"),false,actions);
+    m_liteApp->toolWindowManager()->addToolWindow(Qt::LeftDockWidgetArea,folderWidget,"Folders",tr("Folders"),false,actions);
 
     return true;
 }
@@ -144,7 +127,6 @@ FileManager::~FileManager()
     m_liteApp->settings()->setValue(LITEAPP_FOLDERSSYNCEDITOR,m_syncEditorAct->isChecked());
     m_liteApp->settings()->setValue(LITEAPP_FOLDERSHOWHIDENFILES,m_showHideFilesAct->isChecked());
     m_liteApp->settings()->setValue(LITEAPP_FOLDERSHOWDETAILS,m_showDetailsAct->isChecked());
-    m_liteApp->settings()->setValue(LITEAPP_FOLDERSPLITMODE,m_splitModeAct->isChecked());
     delete m_filterMenu;
     delete m_fileWatcher;
     m_liteApp->settings()->setValue("FileManager/initpath",m_initPath);
@@ -478,26 +460,6 @@ IProject *FileManager::openProject(const QString &_fileName)
     return proj;
 }
 
-//IApplication* FileManager::openFolderEx(const QString &folder)
-//{
-//    QDir dir(folder);
-//    if (!dir.exists()) {
-//        return m_liteApp;
-//    }
-//    if (m_folderWidget->rootPathList().isEmpty()) {
-//        m_folderWidget->setRootPath(folder);
-//    } else {
-//        if (m_liteApp->settings()->value(LITEAPP_OPTNFOLDERINNEWWINDOW,true).toBool()) {
-//            return this->openFolderInNewWindow(folder);
-//        } else {
-//            m_folderWidget->setRootPath(folder);
-//        }
-//    }
-//    m_toolWindowAct->setChecked(true);
-//    addRecentFile(folder,"folder");
-//    return m_liteApp;
-//}
-
 IProject *FileManager::openProjectScheme(const QString &_fileName, const QString &scheme)
 {
     QString fileName = QDir::fromNativeSeparators(_fileName);
@@ -622,22 +584,6 @@ void FileManager::setShowDetails(bool b)
 void FileManager::setSyncEditor(bool b)
 {
     m_folderWindow->setSyncEditor(b);
-}
-
-void FileManager::setSplitMode(bool b)
-{
-    QStringList folderList = m_folderWindow->folderList();
-    delete m_folderWindow;
-    if (b) {
-        m_folderWindow = new SplitFolderWindow(m_liteApp);
-    } else {
-        m_folderWindow = new MultiFolderWindow(m_liteApp);
-    }
-    m_layout->addWidget(m_folderWindow->widget());
-    m_folderWindow->setFolderList(folderList);
-    m_folderWindow->setShowHideFiles(m_showHideFilesAct->isChecked());
-    m_folderWindow->setShowDetails(m_showDetailsAct->isChecked());
-    m_folderWindow->setSyncEditor(m_syncEditorAct->isChecked());
 }
 
 void FileManager::checkForReload()

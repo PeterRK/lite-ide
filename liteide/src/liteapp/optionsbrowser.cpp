@@ -221,7 +221,7 @@ void OptionsBrowser::createPages()
         advanced(section(app, "recentFilesGroup")), advanced(section(app, "storageGroup"))});
     addPage(General, tr("Keyboard Shortcuts"), "general/keyboard", {section(app, "keyboardPage")});
     addPage(Appearance, tr("Theme and Layout"), "appearance/theme", {
-        theme, colors, follow, section(app, "iconSizeGroup"), advanced(section(app, "iconGroup"))});
+        theme, colors, follow, section(app, "iconSizeGroup")});
     auto *fonts = addPage(Appearance, tr("Fonts"), "appearance/editor", {
         section(editor, "editorFontGroup", tr("Editor")), section(output, "outputFontGroup", tr("Output")),
         section(terminal, "terminalFontGroup", tr("Terminal")), whole("appearance/assistantfont")});
@@ -239,7 +239,7 @@ void OptionsBrowser::createPages()
     m_pages.insert("appearance/layout", m_pages.value("appearance/theme"));
 
     addPage(Editing, tr("Editing and Saving"), "option/liteeditor", {
-        section(format, "formatGroup"), section(app, "autoSaveGroup"), section(editor, "behaviorGroup"),
+        section(format, "formatGroup"), section(editor, "behaviorGroup"),
         section(app, "fileChangesGroup"), whole("option/golangedit"), advanced(section(editor, "loadFileGroup")),
         advanced(section(format, "syncGroup"))});
     addPage(Editing, tr("Display and Navigation"), "editor/navigation", {

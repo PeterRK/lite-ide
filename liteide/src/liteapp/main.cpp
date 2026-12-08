@@ -29,7 +29,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QSettings>
-#include <QSplashScreen>
 #include <QStandardPaths>
 #ifdef Q_OS_MACOS
 #include <QtConcurrent/QtConcurrent>

@@ -57,6 +57,7 @@ for %%F in (LICENSE.LGPL README.md README.zh-CN.md CONTRIBUTORS) do (
     copy /y "%REPO%\%%F" "%PACKAGE%\" || goto stage_fail
 )
 copy /y "%LITEIDE_ROOT%\LGPL_EXCEPTION.TXT" "%PACKAGE%\" || goto stage_fail
+xcopy "%REPO%\docs\*" "%PACKAGE%\docs\" /e /y /i || goto stage_fail
 for %%F in (liteide.exe liteapp.dll liteide_ctrlc_stub.exe) do (
     copy /y "%IDE_DIR%\bin\%%F" "%PACKAGE%\bin\" || goto stage_fail
 )
@@ -70,11 +71,6 @@ for /f "usebackq tokens=1" %%P in ("%LITEIDE_ROOT%\src\plugins\components.list")
 if not exist "%PLUGINS%\*.dll" goto stage_fail
 xcopy "%LITEIDE_ROOT%\resources\*" "%RESOURCES%\" /e /y /i || goto stage_fail
 copy /y "%REPO%\packaging\windows\qt.conf" "%RESOURCES%\" || goto stage_fail
-pushd "%LITEIDE_ROOT%" || goto stage_fail
-go run "%REPO%\tools\exportqrc\main.go" -root . -out "%RESOURCES%\liteapp\qrc"
-set "EXPORT_EXIT=%ERRORLEVEL%"
-popd
-if not "%EXPORT_EXIT%"=="0" goto stage_fail
 if not exist "%REPO%\scripts\retired-resources.list" goto stage_fail
 for /f "usebackq delims=" %%F in ("%REPO%\scripts\retired-resources.list") do (
     call :remove_resource "%%F" || goto stage_fail

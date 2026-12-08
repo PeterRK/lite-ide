@@ -296,6 +296,26 @@ ActionInfo *ActionManager::actionInfo(const QString &id) const
     return 0;
 }
 
+QString ActionManager::legacyGoShortcutId(const QString &id)
+{
+    static const QMap<QString, QString> aliases{
+        {"JumpToDeclaration", "Definition"},
+        {"FindUsages", "References"},
+        {"RenameSymbol", "Rename"},
+    };
+    return aliases.value(id);
+}
+
+QString ActionManager::mergeShortcuts(const QString &current, const QString &legacy)
+{
+    QStringList shortcuts;
+    for (const auto &key : toShortcuts(current) + toShortcuts(legacy)) {
+        shortcuts.append(key.toString());
+    }
+    shortcuts.removeDuplicates();
+    return shortcuts.join("; ");
+}
+
 QList<QKeySequence> ActionManager::toShortcuts(const QString &ks)
 {
     QString keyseq = ks;
@@ -428,6 +448,18 @@ void ActionContext::regAction(QAction *act, const QString &id, const QString &de
     info->standard = standard;
     info->defks = ActionManager::formatShortcutsString(defks);
     info->ks = m_liteApp->settings()->value(LITEAPP_SHORTCUTS+id,info->defks).toString();
+    const QString legacyId = ActionManager::legacyGoShortcutId(id);
+    if (!legacyId.isEmpty()) {
+        auto *settings = m_liteApp->settings();
+        const QString legacyKey = LITEAPP_SHORTCUTS + legacyId;
+        if (settings->contains(legacyKey)) {
+            info->ks = ActionManager::mergeShortcuts(info->ks, settings->value(legacyKey).toString());
+            if (info->ks != info->defks) {
+                settings->setValue(LITEAPP_SHORTCUTS + id, info->ks);
+            }
+            settings->remove(legacyKey);
+        }
+    }
     info->ks = ActionManager::formatShortcutsString(info->ks);
     info->keys = ActionManager::toShortcuts(info->ks);
     if (act) {

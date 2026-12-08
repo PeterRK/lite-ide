@@ -219,7 +219,7 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
 
     m_fmctxGoFmtAct = new QAction("GoFmt",this);
 
-    m_fmctxGodocAct = new QAction(tr("Use godoc View"),this);
+    m_fmctxGodocAct = new QAction(tr("View Package Documentation"),this);
 
     m_fmctxGoToolMenu->addAction(m_fmctxGoBuildAct);
     m_fmctxGoToolMenu->addAction(m_fmctxGoBuildAllAct);

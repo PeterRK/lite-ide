@@ -52,20 +52,24 @@ GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
 {
     LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(this,"GolangEdit");
 
-    m_viewGodocAct = new QAction(tr("View import package use godoc"),this);
+    m_viewGodocAct = new QAction(tr("View Package Documentation"),this);
     actionContext->regAction(m_viewGodocAct,"ViewGodoc","");
 
-    m_findInfoAct = new QAction(tr("View Expression Information"),this);
-    actionContext->regAction(m_findInfoAct,"ViewInfo","CTRL+SHIFT+I;F1");
-
-    m_jumpDeclAct = new QAction(tr("Jump to Declaration"),this);
-    actionContext->regAction(m_jumpDeclAct,"JumpToDeclaration","CTRL+SHIFT+J;F2");
-
-    m_findUseAct = new QAction(tr("Find Usages"),this);
-    actionContext->regAction(m_findUseAct,"FindUsages","CTRL+SHIFT+U");
-
-    m_renameSymbolAct = new QAction(tr("Rename Symbol Under Cursor"),this);
-    actionContext->regAction(m_renameSymbolAct,"RenameSymbol","CTRL+SHIFT+R");
+    const auto registerNavigation = [this, actionContext](const char *extension, const QString &label,
+                                                          const char *id, const char *shortcuts) {
+        auto *action = LiteApi::findExtensionObject<QAction*>(m_liteApp, extension);
+        action->setText(label);
+        actionContext->regAction(action, id, shortcuts);
+        return action;
+    };
+    m_findInfoAct = registerNavigation("LiteApi.GoplsHoverAction", tr("View Expression Information"),
+                                       "ViewInfo", "Ctrl+Shift+I;F1");
+    m_jumpDeclAct = registerNavigation("LiteApi.GoplsDefinitionAction", tr("Jump to Declaration"),
+                                       "JumpToDeclaration", "Ctrl+Shift+J;F2");
+    m_findUseAct = registerNavigation("LiteApi.GoplsReferencesAction", tr("Find Usages"),
+                                      "FindUsages", "Ctrl+Shift+U");
+    m_renameSymbolAct = registerNavigation("LiteApi.GoplsRenameAction", tr("Rename Symbol Under Cursor"),
+                                           "RenameSymbol", "Ctrl+Shift+R");
 
     auto *find = app->actionManager()->loadMenu(ID_MENU_FIND);
     m_navigationMenu = find->addMenu(QCoreApplication::translate("OptionsBrowser", "Go Navigation"));
@@ -101,20 +105,6 @@ GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
 
     this->applyOption(OPTION_GOLANGEDIT);
 
-    connect(m_liteApp, &LiteApi::IApplication::loaded, this, [this] {
-        auto bind = [this](QAction *entry, const char *name) {
-            auto *action = LiteApi::findExtensionObject<QAction*>(m_liteApp, name);
-            entry->setEnabled(action && action->isEnabled());
-            if (action) {
-                connect(entry, &QAction::triggered, action, &QAction::trigger);
-                connect(action, &QAction::changed, entry, [entry, action] { entry->setEnabled(action->isEnabled()); });
-            }
-        };
-        bind(m_jumpDeclAct, "LiteApi.GoplsDefinitionAction");
-        bind(m_findInfoAct, "LiteApi.GoplsHoverAction");
-        bind(m_findUseAct, "LiteApi.GoplsReferencesAction");
-        bind(m_renameSymbolAct, "LiteApi.GoplsRenameAction");
-    });
     currentEnvChanged(nullptr);
 }
 

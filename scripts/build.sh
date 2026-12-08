@@ -30,6 +30,7 @@ stage_package() (
 
     cp "$src/LGPL_EXCEPTION.TXT" "$repo/LICENSE.LGPL" "$repo/README.md" \
         "$repo/README.zh-CN.md" "$repo/CONTRIBUTORS" "$pkg/"
+    cp -R "$repo/docs" "$pkg/"
     plugin_source=$ide/lib/liteide/plugins
     extension=so
     case "$host" in
@@ -56,7 +57,7 @@ stage_package() (
             cp -P "$ide/lib/liteide/"libliteapp.so* "$plugins/../"
             if [ "$prefix" != "$pkg" ]; then
                 mkdir -p "$prefix/share/pixmaps"
-                cp "$src/resources/welcome/images/"liteide-logo*.png "$prefix/share/pixmaps/"
+                cp "$src/src/liteapp/images/"liteide-logo*.png "$prefix/share/pixmaps/"
             fi
             ;;
     esac
@@ -69,7 +70,6 @@ stage_package() (
     done < "$src/src/plugins/components.list"
     cp -R "$src/resources/." "$resources/"
     if [ "$host" = Linux ]; then cp "$repo/packaging/linux/qt.conf" "$resources/"; fi
-    (cd "$src" && go run "$repo/tools/exportqrc/main.go" -root . -out "$resources/liteapp/qrc")
     while IFS= read -r resource || [ -n "$resource" ]; do
         [ -n "$resource" ] || continue
         rm -rf "$resources/$resource"

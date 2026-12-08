@@ -10,130 +10,95 @@
         <translation>Über LiteIDE Y</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="156"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="131"/>
         <source>Information</source>
         <oldsource>Infomation</oldsource>
         <translation>Informationen</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="162"/>
-        <source>Welcome:</source>
-        <translation>Willkommen:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="168"/>
-        <source>Welcome to LiteIDE Y! LiteIDE is a simple, open source, cross-platform IDE.</source>
-        <oldsource>Welcome to LiteIDE Y!
-LiteIDE is a simple, open source, cross-platform IDE.</oldsource>
-        <translation>Willkommen in LiteIDE Y!
-LiteIDE ist eine einfache, quelloffene, plattformunabhängige IDE.</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="178"/>
-        <source>Project:</source>
-        <translation>Projekt:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="208"/>
-        <source>Name:</source>
-        <translation>Name:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="191"/>
-        <source>Author:</source>
-        <translation>Autor:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="222"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="152"/>
         <source>Version:</source>
         <translation>Version:</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="242"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="166"/>
         <source>Build:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="215"/>
-        <source>Based on Qt</source>
-        <oldsource>Based on Qt Version</oldsource>
-        <translation>Basierend auf Qt</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="249"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="176"/>
         <source>Source Code:</source>
         <translation>Quelltext:</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="263"/>
-        <source>Support LiteIDE:</source>
-        <oldsource>Support</oldsource>
-        <translation>Unterstütze LiteIDE:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="297"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="203"/>
         <source>Developers</source>
         <translation>Entwickler</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="400"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="306"/>
         <source>Translations</source>
         <translation>Übersetzungen</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="412"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="318"/>
         <source>Chinese</source>
         <translation>Chinesisch</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="426"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="332"/>
         <source>Japanese</source>
         <translation>Japanisch</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="440"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="346"/>
         <source>Russian</source>
         <translation>Russisch</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="454"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="360"/>
         <source>French</source>
         <translation>Französisch</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="468"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="374"/>
         <source>Traditional Chinese</source>
         <translation>Traditionelles Chinesisch</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="482"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="388"/>
         <source>German</source>
         <translation type="unfinished">Deutsch</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="513"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="419"/>
         <source>Ukrainian</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="544"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="450"/>
         <source>Thanks to...</source>
         <translation>Danke an...</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="580"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="481"/>
         <source>License</source>
         <translation>Lizenz</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="625"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="509"/>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.cpp" line="42"/>
-        <source>Based on Qt %1 (%2 bit)</source>
-        <translation type="unfinished">Basierend auf Qt %1 (%2 bit)</translation>
+        <location filename="../src/liteapp/aboutdialog.cpp" line="51"/>
+        <source>Qt %1 (%2)</source>
+        <translation>Qt %1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/aboutdialog.cpp" line="53"/>
+        <source>Based on %1, created by visualfc. Thanks to the upstream developers, translators, and contributors.</source>
+        <translation>Basiert auf %1, das von visualfc entwickelt wurde. Vielen Dank an das ursprüngliche Entwicklungs- und Übersetzungsteam sowie an alle Mitwirkenden.</translation>
     </message>
 </context>
 <context>
@@ -1031,11 +996,6 @@ Do you want to reload the file from disk?</source>
         <translation type="unfinished">Mit Editor synchronisieren</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="86"/>
-        <source>Split Mode</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/filemanager.cpp" line="114"/>
         <source>Filter</source>
         <translation type="unfinished"></translation>
@@ -1838,29 +1798,13 @@ Want to replace to all the search items to whitespace?</source>
 <context>
     <name>GolangDoc</name>
     <message>
-        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="100"/>
-        <source>Godoc Search</source>
-        <translation type="unfinished">Godoc Suche</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="92"/>
-        <source>Go Doc Search</source>
-        <oldsource>Golang Doc Search</oldsource>
-        <translation type="unfinished">Golang Doc Suche</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="111"/>
-        <source>Find Package:</source>
-        <translation type="unfinished"></translation>
+        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="41"/>
+        <source>Go Package Documentation</source>
+        <translation>Go-Paketdokumentation</translation>
     </message>
 </context>
 <context>
     <name>GolangEdit</name>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="92"/>
-        <source>View import package use godoc</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="95"/>
         <source>View Expression Information</source>
@@ -1911,6 +1855,11 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="435"/>
         <source>Refactor</source>
         <translation type="unfinished">Refaktor</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/golangedit/golangedit.cpp" line="55"/>
+        <source>View Package Documentation</source>
+        <translation>Paketdokumentation anzeigen</translation>
     </message>
 </context>
 <context>
@@ -2026,23 +1975,8 @@ Want to replace to all the search items to whitespace?</source>
 <context>
     <name>GoplsPlugin</name>
     <message>
-        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="109"/>
-        <source>Go to Definition (gopls)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="110"/>
-        <source>Find All References (gopls)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
         <source>Find All Implementations (gopls)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="112"/>
-        <source>Rename Symbol (gopls)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2096,27 +2030,6 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="70"/>
         <source>Fit to view</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="73"/>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="256"/>
-        <source>Play movie</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="77"/>
-        <source>Prev frame</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="81"/>
-        <source>Next frame</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="253"/>
-        <source>Pause movie</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2279,11 +2192,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Sprache:</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="144"/>
-        <source>Icon [*]</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteappoption.ui" line="300"/>
         <source>Reload files in session</source>
         <translation type="unfinished"></translation>
@@ -2332,32 +2240,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="153"/>
-        <source>Fallback build-in icon library and liteapp/qrc/default</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="156"/>
-        <source>Load the external file icon library</source>
-        <oldsource>Load custome icon from liteapp/qrc folder</oldsource>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="184"/>
-        <source>Automatically save documents</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="190"/>
-        <source>Automatically save documents when application is idle</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="200"/>
-        <source>sec</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteappoption.ui" line="235"/>
         <source>Auto reload or close editor buffer,if underlying file is modified/deleted.</source>
         <oldsource>Auto reload editor buffer from disk file,if underlying file is modified/deleted.</oldsource>
@@ -2389,21 +2271,6 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <location filename="../src/liteapp/liteappoption.ui" line="407"/>
         <source>Display</source>
         <translation type="unfinished">Anzeige</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="413"/>
-        <source>Display [*]</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="419"/>
-        <source>Show splash screen on startup</source>
-        <translation type="unfinished">Splash-Screen beim Start zeigen</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="426"/>
-        <source>Show welcome page on startup</source>
-        <translation type="unfinished">Willkommen-Seite beim Start zeigen</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="509"/>
@@ -2616,11 +2483,6 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/litebuild.cpp" line="231"/>
-        <source>Use godoc View</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="319"/>
         <source>Build Output</source>
         <oldsource>Build</oldsource>
@@ -2814,6 +2676,11 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <source>Vendor Dependencies</source>
         <translation>Abhängigkeiten nach vendor kopieren</translation>
     </message>
+    <message>
+        <location filename="../src/plugins/litebuild/litebuild.cpp" line="222"/>
+        <source>View Package Documentation</source>
+        <translation>Paketdokumentation anzeigen</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuildOption</name>
@@ -2982,15 +2849,6 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <source>Debug Window</source>
         <oldsource>Debug</oldsource>
         <translation type="unfinished">Debug Fenster</translation>
-    </message>
-</context>
-<context>
-    <name>LiteDoc</name>
-    <message>
-        <location filename="../src/plugins/welcome/litedoc.cpp" line="63"/>
-        <source>LiteIDE Documentation</source>
-        <oldsource>LiteIDE Document Browser</oldsource>
-        <translation type="unfinished">LiteIDE Dokumentation</translation>
     </message>
 </context>
 <context>
@@ -3698,174 +3556,6 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <location filename="../src/utils/tabwidget/litetabwidget.cpp" line="71"/>
         <source>Close Tab</source>
         <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>MarkdownBatchBrowser</name>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="142"/>
-        <source>Markdown Exporter</source>
-        <oldsource>Markdown Batch</oldsource>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="162"/>
-        <source>All Files (*)</source>
-        <translation>Alle Dateien (*)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="239"/>
-        <source>Select the folder containing your markdown files:</source>
-        <oldsource>Select Markdown Folder</oldsource>
-        <translation>Ordner auswählen der die Markdown-Dateien enthält:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="250"/>
-        <source>Select Markdown Files</source>
-        <translation>Markdown-Dateien auswählen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="298"/>
-        <source>Select the folder to contain separated markdown exports:</source>
-        <translation type="unfinished">Ordner auswählen für getrennten Markdown-Export:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="311"/>
-        <source>Export Merged HTML</source>
-        <oldsource>Export Html</oldsource>
-        <translation type="unfinished">Exportiere gemeinsames HTML</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="386"/>
-        <source>Export Merged PDF</source>
-        <oldsource>Export PDF</oldsource>
-        <translation type="unfinished">Exportiere gemeinsames PDF</translation>
-    </message>
-</context>
-<context>
-    <name>MarkdownBatchWidget</name>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="14"/>
-        <source>Form</source>
-        <translation>Formular</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="20"/>
-        <source>Markdown Source Files</source>
-        <oldsource>Markdown Files</oldsource>
-        <translation type="unfinished">Markdown Dateien</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="38"/>
-        <source>Import Folder...</source>
-        <oldsource>Import Folder</oldsource>
-        <translation>Ordner importieren...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="45"/>
-        <source>Add Files...</source>
-        <oldsource>Add Files</oldsource>
-        <translation>Dateien hinzufügen...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="52"/>
-        <source>Move Up</source>
-        <translation>Nach oben</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="59"/>
-        <source>Move Down</source>
-        <translation>Nach unten</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="66"/>
-        <source>Remove</source>
-        <translation>Entfernen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="73"/>
-        <source>Remove All</source>
-        <translation>Alle entfernen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="98"/>
-        <source>Options</source>
-        <translation>Optionen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="106"/>
-        <source>Export Folder:</source>
-        <translation>Export Ordner:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="116"/>
-        <source>Browse...</source>
-        <oldsource>Browser</oldsource>
-        <translation type="unfinished">Auswählen...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="127"/>
-        <source>Use CSS</source>
-        <translation>CSS verwenden</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="137"/>
-        <source>Insert horizontal line between merged files</source>
-        <oldsource>Merge files insert split &lt;hr&gt;</oldsource>
-        <translation>Horizontale Linie zwischen zusammengefassten Dateien einfügen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="144"/>
-        <source>Insert page break between merged files</source>
-        <oldsource>Merge files insert page break</oldsource>
-        <translation>Seitenumbruch zwischen zusammengefassten Dateien einfügen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="169"/>
-        <source>Export</source>
-        <oldsource>Export Util</oldsource>
-        <translation type="unfinished">Exportmöglichkeiten</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="175"/>
-        <source>Export Separated HTML</source>
-        <oldsource>Separate Html</oldsource>
-        <translation type="unfinished">HTML teilen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="182"/>
-        <source>Export Separated PDF</source>
-        <oldsource>Separate PDF</oldsource>
-        <translation type="unfinished">PDF teilen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="189"/>
-        <source>Export Merged HTML...</source>
-        <oldsource>Merge Html</oldsource>
-        <translation type="unfinished">HTML zusammenführen...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="196"/>
-        <source>Export Merged PDF...</source>
-        <oldsource>Merge PDF</oldsource>
-        <translation type="unfinished">PDF zusammenführen...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="203"/>
-        <source>Print Preview Merged...</source>
-        <oldsource>Merge Print Preview</oldsource>
-        <translation type="unfinished">Vorschau (zus.)...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="210"/>
-        <source>Print Merged</source>
-        <oldsource>Merge Print</oldsource>
-        <translation type="unfinished">Drucken (zus.)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="233"/>
-        <source>Log</source>
-        <translation>Log</translation>
     </message>
 </context>
 <context>
@@ -4709,14 +4399,6 @@ Soll es ersetzt werden?</translation>
     </message>
 </context>
 <context>
-    <name>SessionRecent</name>
-    <message>
-        <location filename="../src/liteapp/recentmanager.h" line="197"/>
-        <source>Sessions</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>SideDockWidget</name>
     <message>
         <location filename="../src/liteapp/sidewindowstyle.cpp" line="51"/>
@@ -5119,44 +4801,6 @@ Soll es ersetzt werden?</translation>
         <source>Open Html or Markdown File</source>
         <oldsource>Open Html or Markdown Files</oldsource>
         <translation>HTML- oder Markdown-Datei öffnen</translation>
-    </message>
-</context>
-<context>
-    <name>WelcomeBrowser</name>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="65"/>
-        <source>New</source>
-        <translation>Neu</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="66"/>
-        <source>Open</source>
-        <translation>Öffnen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="67"/>
-        <source>Open Folder</source>
-        <translation>Ordner öffnen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="68"/>
-        <source>Options</source>
-        <translation>Optionen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="207"/>
-        <source>Welcome</source>
-        <oldsource>Welcome Page</oldsource>
-        <translation>Willkommen</translation>
-    </message>
-</context>
-<context>
-    <name>WelcomePlugin</name>
-    <message>
-        <location filename="../src/plugins/welcome/welcomeplugin.cpp" line="77"/>
-        <source>Welcome</source>
-        <oldsource>Home</oldsource>
-        <translation>Willkommen</translation>
     </message>
 </context>
 <context>

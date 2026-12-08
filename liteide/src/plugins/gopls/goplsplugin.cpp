@@ -126,16 +126,13 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
         searchManager->addFileSearch(m_searchResults);
     }
     LiteApi::IActionContext *actions = app->actionManager()->getActionContext(this,"Gopls");
-    m_definitionAction = new QAction(tr("Go to Definition (gopls)"),this);
-    m_referencesAction = new QAction(tr("Find All References (gopls)"),this);
+    m_definitionAction = new QAction(this);
+    m_referencesAction = new QAction(this);
     m_implementationAction = new QAction(tr("Find All Implementations (gopls)"),this);
-    m_renameAction = new QAction(tr("Rename Symbol (gopls)"),this);
+    m_renameAction = new QAction(this);
     m_formatAction = new QAction(tr("Format Document (gopls)"),this);
     m_organizeImportsAction = new QAction(tr("Organize Imports (gopls)"),this);
-    actions->regAction(m_definitionAction,"Definition","");
-    actions->regAction(m_referencesAction,"References","");
     actions->regAction(m_implementationAction,"Implementation","");
-    actions->regAction(m_renameAction,"Rename","");
     actions->regAction(m_formatAction,"Format","");
     actions->regAction(m_organizeImportsAction,"OrganizeImports","");
     m_hoverAction = new QAction(this);
@@ -1400,7 +1397,6 @@ void GoplsPlugin::addEditorActions(LiteApi::IEditor *editor)
     if (!isGoEditor(editor)) {
         return;
     }
-    // Keep the backend commands available to custom shortcuts on Go documents.
     editor->widget()->addActions({m_definitionAction, m_referencesAction, m_renameAction,
                                   m_formatAction, m_organizeImportsAction});
 }

@@ -27,7 +27,8 @@ runs:
       shell: pwsh
       env:
         BUILD_DIRECTORY: ${{ inputs.build-directory }}
+        RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       run: |
-        cmake -S . -B "$env:BUILD_DIRECTORY" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DQt6_ROOT=$env:QT_ROOT_DIR"
+        cmake -S . -B "$env:BUILD_DIRECTORY" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DQt6_ROOT=$env:QT_ROOT_DIR" "-DLITEIDE_RELEASE_TAG=$env:RELEASE_TAG"
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         cmake --build "$env:BUILD_DIRECTORY" --parallel 2

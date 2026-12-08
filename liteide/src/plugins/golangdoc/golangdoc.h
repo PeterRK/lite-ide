@@ -24,79 +24,34 @@
 #ifndef GOLANGDOC_H
 #define GOLANGDOC_H
 
-#include "liteapi/liteapi.h"
-#include "litebuildapi/litebuildapi.h"
-#include "liteenvapi/liteenvapi.h"
-#include "liteeditorapi/liteeditorapi.h"
 #include "golangdocapi/golangdocapi.h"
-#include "qtc_editutil/fancylineedit.h"
 
+#include <QByteArray>
 #include <QUrl>
-#include <QModelIndex>
-#include <QListView>
 
-class QLabel;
-class QListView;
-class QLineEdit;
-class QStringListModel;
-class QComboBox;
-class QPushButton;
-class ProcessEx;
 class DocumentBrowser;
-class QSortFilterProxyModel;
-class GolangApi;
-
-class ListViewEx : public QListView
-{
-Q_OBJECT
-public:
-    void currentChanged(const QModelIndex &current, const QModelIndex &previous);
-signals:
-    void currentIndexChanged(QModelIndex);
-};
+class ProcessEx;
 
 class GolangDoc : public LiteApi::IGolangDoc
 {
     Q_OBJECT
 public:
-    explicit GolangDoc(LiteApi::IApplication *app, QObject *parent = 0);
-    ~GolangDoc();    
-public slots:
-    virtual void openUrl(const QUrl &url, const QVariant &addin = QVariant());
-    virtual void activeBrowser();
-public slots:
-    void currentEnvChanged(LiteApi::IEnv*);
-    void godocFindPackage(QString name);
-    void godocOutput(QByteArray,bool);
-    void godocFinish(bool,int,QString);
-    void highlighted(const QUrl &url);
-    void documentLoaded();
-protected:
-    void loadGoroot();
-    QUrl parserUrl(const QUrl &url);
-    void openSdkDoc(const QUrl &url);
-    void openUrlFile(const QUrl &url);
-    void updateTextDoc(const QUrl &url, const QByteArray &ba, const QString &header);
-    void updateHtmlDoc(const QUrl &url, const QByteArray &ba, const QString &header = QString(), bool toNav = true);
-protected:
-    LiteApi::IApplication   *m_liteApp;
-    QUrl    m_openUrl;
-    QVariant m_openUrlAddin;
-    QUrl    m_lastUrl;
-    QString m_lastPath;
+    explicit GolangDoc(LiteApi::IApplication *app, QObject *parent = nullptr);
+    ~GolangDoc() override;
+
+    void openUrl(const QUrl &url, const QVariant &addin = QVariant()) override;
+    void activeBrowser() override;
+
+private:
+    void readOutput(const QByteArray &data, bool error);
+    void showDocumentation(bool error, int exitCode);
+
+    LiteApi::IApplication *m_liteApp;
     DocumentBrowser *m_docBrowser;
-    QComboBox *m_godocFindComboBox;
-    ProcessEx  *m_godocProcess;
-    QAction *m_browserAct;
-    QString m_goroot;
+    ProcessEx *m_process;
     QString m_goEditorDirectory;
-    QByteArray  m_godocData;
-    QString  m_templateData;
-    LiteApi::IEnvManager *m_envManager;
-    //QString m_godocCmd;
-    QStringList m_targetList;
-    QMap<QString,QString> m_pathFileMap;
-    QMenu   *m_configMenu;
+    QUrl m_url;
+    QByteArray m_output;
 };
 
 #endif // GOLANGDOC_H

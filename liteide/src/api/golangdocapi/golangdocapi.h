@@ -26,15 +26,6 @@
 
 #include "liteapi/liteapi.h"
 
-/*
-openUrl(const QUrl &url);
-url scheme
-file : open html or plain file
-list : url path only [pkg|cmd]
-find : find pkg name
-pdoc : show pkg doc
-*/
-
 namespace LiteApi {
 
 enum PkgApiEnum {
@@ -70,6 +61,7 @@ class IGolangDoc : public IObject
 public:
     IGolangDoc(QObject *parent) : IObject(parent) {}
 public slots:
+    // A pdoc URL contains a Go import path or an absolute package directory.
     virtual void openUrl(const QUrl &url, const QVariant &addin = QVariant()) = 0;
     virtual void activeBrowser() = 0;
 };

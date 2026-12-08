@@ -23,6 +23,8 @@
 
 #include "aboutdialog.h"
 #include "ui_aboutdialog.h"
+#include <QFile>
+#include <QSysInfo>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -33,14 +35,27 @@
 #endif
 //lite_memory_check_end
 
+static QString licenseText(const QString &resource)
+{
+    QFile file(resource);
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()).trimmed() : QString();
+}
+
 AboutDialog::AboutDialog(LiteApi::IApplication *app,QWidget *parent) :
     QDialog(parent),
     ui(new Ui::AboutDialog)
 {
     ui->setupUi(this);
+    ui->productNameLabel->setText(app->ideName());
     ui->verLabel->setText(app->ideVersion());
-    ui->qtVerLabel->setText(QString(tr("Based on Qt %1 (%2 bit)")).arg(QLatin1String(qVersion())).
-                            arg(QString::number(QSysInfo::WordSize)));
+    ui->qtVerLabel->setText(tr("Qt %1 (%2)").arg(QString::fromLatin1(qVersion()), QSysInfo::buildCpuArchitecture()));
+    ui->upstreamCreditLabel->setText(
+        tr("Based on %1, created by visualfc. Thanks to the upstream developers, translators, and contributors.")
+            .arg(QStringLiteral("<a href=\"https://github.com/visualfc/liteide\">LiteIDE X</a>")));
+    ui->licenseBrowser->setPlainText(
+        QStringLiteral("Copyright (c) 2011-2022 LiteIDE. All rights reserved.\n\n") +
+        licenseText(QStringLiteral(":/licenses/LICENSE.LGPL")) + QStringLiteral("\n\n") +
+        licenseText(QStringLiteral(":/licenses/LGPL_EXCEPTION.TXT")));
 }
 
 AboutDialog::~AboutDialog()

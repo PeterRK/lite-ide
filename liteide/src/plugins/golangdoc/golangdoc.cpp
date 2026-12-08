@@ -21,170 +21,44 @@
 // Module: golangdoc.cpp
 // Creator: visualfc <visualfc@gmail.com>
 
-#include "liteapi/liteids.h"
 #include "golangdoc.h"
-#include "litebuildapi/litebuildapi.h"
-#include "processex/processex.h"
-#include "fileutil/fileutil.h"
-#include "htmlutil/htmlutil.h"
-#include "golangapi/golangapi.h"
 #include "documentbrowser/documentbrowser.h"
-#include <QStringDecoder>
-#include <QJsonDocument>
-#include <QJsonObject>
+#include "fileutil/fileutil.h"
+#include "liteenvapi/liteenvapi.h"
+#include "processex/processex.h"
 
-#include <QListView>
-#include <QStringListModel>
-#include <QSortFilterProxyModel>
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QLabel>
-#include <QLineEdit>
 #include <QComboBox>
-#include <QToolBar>
-#include <QStatusBar>
-#include <QPushButton>
-#include <QMenu>
-#include <QAction>
-#include <QFile>
 #include <QDir>
-#include <QTextBrowser>
-#include <QUrl>
-#include <QUrlQuery>
-#include <QPlainTextEdit>
-#include <QTextCursor>
-#include <QGroupBox>
-#include <QToolButton>
-#include <QTextCursor>
-#include <QDesktopServices>
-#include <QDomDocument>
-#include <QScrollBar>
-#include <QTextBlock>
-#include <QToolTip>
-#include <QTimer>
-#include <QDateTime>
-#include <QDebug>
-//lite_memory_check_begin
-#if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
-     #define _CRTDBG_MAP_ALLOC
-     #include <stdlib.h>
-     #include <crtdbg.h>
-     #define DEBUG_NEW new( _NORMAL_BLOCK, __FILE__, __LINE__ )
-     #define new DEBUG_NEW
-#endif
-//lite_memory_check_end
+#include <QFileInfo>
+#include <QStringDecoder>
 
-void ListViewEx::currentChanged(const QModelIndex &current, const QModelIndex&)
+GolangDoc::GolangDoc(LiteApi::IApplication *app, QObject *parent)
+    : LiteApi::IGolangDoc(parent),
+      m_liteApp(app),
+      m_docBrowser(new DocumentBrowser(app, this)),
+      m_process(new ProcessEx(this))
 {
-    emit currentIndexChanged(current);
-}
+    m_docBrowser->setName(tr("Go Package Documentation"));
+    m_docBrowser->urlComboBox()->setEditable(false);
+    app->editorManager()->registerBrowser(m_docBrowser);
 
-GolangDoc::GolangDoc(LiteApi::IApplication *app, QObject *parent) :
-    LiteApi::IGolangDoc(parent),
-    m_liteApp(app)
-{
-    m_godocProcess = new ProcessEx(this);
-
-    m_docBrowser = new DocumentBrowser(m_liteApp,this);
-    m_docBrowser->setName(tr("Godoc Search"));
-
-    QStringList paths;
-    paths << m_liteApp->resourcePath()+"/packages/go/godoc";
-    m_docBrowser->setSearchPaths(paths);
-
-    m_godocFindComboBox = new QComboBox;
-    m_godocFindComboBox->setMinimumWidth(100);
-    m_godocFindComboBox->setEditable(true);
-    //m_godocFindComboBox->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
-    m_docBrowser->toolBar()->addSeparator();
-    m_docBrowser->toolBar()->addWidget(new QLabel(tr("Find Package:")));
-    m_docBrowser->toolBar()->addWidget(m_godocFindComboBox);
-
-    m_browserAct = m_liteApp->editorManager()->registerBrowser(m_docBrowser);
-    auto *menus = m_liteApp->actionManager();
-    menus->loadMenu(ID_MENU_HELP)->insertAction(menus->actionInfo("About")->action, m_browserAct);
-
-
-    connect(m_docBrowser,SIGNAL(requestUrl(QUrl)),this,SLOT(openUrl(QUrl)));
-    connect(m_docBrowser,SIGNAL(linkHovered(QUrl)),this,SLOT(highlighted(QUrl)));
-    connect(m_docBrowser,SIGNAL(documentLoaded()),this,SLOT(documentLoaded()));
-    connect(m_godocFindComboBox,SIGNAL(textActivated(QString)),this,SLOT(godocFindPackage(QString)));
-    connect(m_godocProcess,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(godocOutput(QByteArray,bool)));
-    connect(m_godocProcess,SIGNAL(extFinish(bool,int,QString)),this,SLOT(godocFinish(bool,int,QString)));
-
-    m_envManager = LiteApi::findExtensionObject<LiteApi::IEnvManager*>(m_liteApp,"LiteApi.IEnvManager");
-    if (m_envManager) {
-        connect(m_envManager,SIGNAL(currentEnvChanged(LiteApi::IEnv*)),this,SLOT(currentEnvChanged(LiteApi::IEnv*)));
-    }
-
+    connect(m_docBrowser, &DocumentBrowser::requestUrl, this, [this](const QUrl &url) {
+        openUrl(url);
+    });
+    connect(m_process, &ProcessEx::extOutput, this, &GolangDoc::readOutput);
+    connect(m_process, &ProcessEx::extFinish, this, &GolangDoc::showDocumentation);
     connect(app->editorManager(), &LiteApi::IEditorManager::currentEditorChanged, this,
             [this](LiteApi::IEditor *editor) {
-        if (editor && editor->mimeType() == "text/x-gosrc" && !editor->filePath().isEmpty()) {
+        if (editor && editor->mimeType() == QStringLiteral("text/x-gosrc") && !editor->filePath().isEmpty()) {
             m_goEditorDirectory = QFileInfo(editor->filePath()).absolutePath();
         }
     });
-    m_liteApp->extension()->addObject("LiteApi.IGolangDoc",this);
-    //m_liteApp->extension()->addObject("LiteApi.IGolangApi",m_golangApiThread);
-
-    QString path = m_liteApp->resourcePath()+"/packages/go/godoc/godoc.html";
-    QFile file(path);
-    if (file.open(QIODevice::ReadOnly)) {
-        m_templateData = file.readAll();
-        file.close();
-    }
-    QString about = m_liteApp->resourcePath()+"/packages/go/godoc/about.html";
-    QFileInfo info(about);
-    if(info.exists()) {
-        m_templateData.replace("{about}",info.filePath());
-    }
-
-    QUrl url;
-    url.setScheme("file");
-    url.setPath(info.filePath());
-    openUrl(url);    
+    app->extension()->addObject("LiteApi.IGolangDoc", this);
 }
 
 GolangDoc::~GolangDoc()
 {
-    if (m_docBrowser) {
-        delete m_docBrowser;
-    }
-}
-
-void GolangDoc::currentEnvChanged(LiteApi::IEnv*)
-{
-    m_goroot.clear();
-    m_pathFileMap.clear();
-}
-
-void GolangDoc::loadGoroot()
-{
-    if (!m_goroot.isEmpty()) {
-        return;
-    }
-    m_goroot = LiteApi::getGOROOT(m_liteApp);
-    if (m_goroot.isEmpty()) {
-        return;
-    }
-    QDir dir(m_goroot);
-    if (dir.exists() && dir.cd("doc")) {
-        foreach(QFileInfo info, dir.entryInfoList(QStringList()<<"*.html",QDir::Files)) {
-            QFile f(info.filePath());
-            if (f.open(QFile::ReadOnly)) {
-                QByteArray line = f.read(1024);
-                int start = line.indexOf("<!--");
-                if (start == 0 ) {
-                    int end = line.indexOf("-->");
-                    if (end > start) {
-                        const auto metadata = QJsonDocument::fromJson(line.mid(start + 4, end - start - 4)).object();
-                        if (metadata.contains("Path")) {
-                            m_pathFileMap.insert(metadata.value("Path").toString(), info.filePath());
-                        }
-                    }
-                }
-            }
-        }
-    }
+    delete m_docBrowser;
 }
 
 void GolangDoc::activeBrowser()
@@ -192,492 +66,46 @@ void GolangDoc::activeBrowser()
     m_liteApp->editorManager()->activeBrowser(m_docBrowser);
 }
 
-void GolangDoc::godocFindPackage(QString pkgname)
+void GolangDoc::openUrl(const QUrl &url, const QVariant &)
 {
-    if (pkgname.isEmpty()) {
-        pkgname = m_godocFindComboBox->currentText();
-    }
-    if (pkgname.isEmpty()) {
+    if (url.scheme() != QStringLiteral("pdoc") || url.path().isEmpty()) {
         return;
     }
-    QUrl url;
-    url.setScheme("find");
-    url.setPath(pkgname);
-    openUrl(url);
-}
 
-void GolangDoc::godocOutput(QByteArray data,bool bStderr)
-{
-    if (bStderr) {
-        m_liteApp->appendLog("GolangDoc",QString::fromUtf8(data),false);
-        return;
-    }
-    m_godocData.append(data);
-}
-
-void GolangDoc::godocFinish(bool error,int code,QString /*msg*/)
-{
-    if (!error && code == 0 && m_docBrowser != 0) {
-        bool nav = true;
-        QString header;
-        if (m_openUrl.scheme() == "list") {
-            nav = false;
-            header = "Package List";
-        } else if (m_openUrl.scheme() == "find") {
-            nav = false;
-            header = "Find Package "+m_openUrl.path();
-        } else if (m_openUrl.scheme() == "pdoc") {
-            nav = false;
-            header = "Package "+m_openUrl.path();
-        }
-        if (m_godocData.indexOf("<!--") == 0) {
-            updateHtmlDoc(m_openUrl,m_godocData,header,nav);
-        } else {
-            updateTextDoc(m_openUrl,m_godocData,header);
-        }
-    }
-}
-
-void GolangDoc::updateTextDoc(const QUrl &url, const QByteArray &ba, const QString &header)
-{
-    m_lastUrl = url;
-    QStringDecoder decoder(QStringConverter::encodingForData(ba).value_or(QStringConverter::Utf8));
-    QString html = QString(decoder(ba)).toHtmlEscaped();
-    QString data = m_templateData;
-    data.replace("{header}",header.toHtmlEscaped());
-    data.replace("{nav}","");
-    data.replace("{content}",QString("<pre>%1</pre>").arg(html));
-    m_docBrowser->setUrlHtml(url,data);
-
-}
-
-void GolangDoc::updateHtmlDoc(const QUrl &url, const QByteArray &ba, const QString &header, bool toNav)
-{
-    m_lastUrl = url;
-    if (m_lastUrl.scheme() == "pdoc") {
-        m_targetList.clear();
-        QString pkgname = m_lastUrl.path();
-        loadGoroot();
-        QFileInfo i1(QFileInfo(m_goroot,"src/cmd").filePath(),pkgname);
-        if (i1.exists()) {
-            m_targetList.append(i1.filePath());
-        }
-        QFileInfo i2(QFileInfo(m_goroot,"src/pkg").filePath(),pkgname);
-        if (i2.exists()) {
-            m_targetList.append(i2.filePath());
-        } else {
-            QFileInfo i3(QFileInfo(m_goroot,"src").filePath(),pkgname);
-            m_targetList.append(i3.filePath());
-        }
-        foreach(QString path,LiteApi::getGOPATH(m_liteApp,false)) {
-            QFileInfo info(QFileInfo(path,"src").filePath(),pkgname);
-            if (info.exists()) {
-                m_targetList.append(info.filePath());
-            }
-        }
-    }
-
-    QString genHeader;
-    QString nav;
-
-    if (ba.contains("{{if $.GoogleCN}}")) {
-    }
-
-    QString content = HtmlUtil::docToNavdoc(QString::fromUtf8(ba),genHeader,nav);
-    QString data = m_templateData;
-
-    if (genHeader.isEmpty()) {
-        data.replace("{header}",header);
-    } else {
-        data.replace("{header}",genHeader);
-    }
-    if (toNav) {
-        data.replace("{nav}",nav);
-    } else {
-        data.replace("{nav}","");
-    }
-    data.replace("{content}",content);
-    data.replace("#pkg-constants","#constants");
-    data.replace("#pkg-variables","#variables");
-    data.replace("id=\"pkg-constants\"","id=\"constants\"");
-    data.replace("id=\"pkg-variables\"","id=\"variables\"");
-
-    //hard code, clean go1.11 docs.html
-    if (data.contains("{{if $.GoogleCN}}")) {
-        data.replace("{{if $.GoogleCN}}","");
-        int i = data.indexOf(" A Tour of Go");
-        if (i > 0) {
-            data.replace(i,13,"");
-        }
-        data.replace("{{if not $.GoogleCN}}","");
-        data.replace("{{else}}","");
-        data.replace("{{end}}","");
-    }
-
-    if (!m_openUrlAddin.isNull()) {
-        QString realPath = m_openUrlAddin.toString();
-        if (!realPath.isEmpty()) {
-            data.replace(QString("import \"%1\"").arg(m_lastUrl.path()),QString("import \"%1\"").arg(realPath));
-            if (data.contains("import \".\"")) {
-                QDir dir(m_lastUrl.path());
-                if (dir.exists()) {
-                    data.replace(QString("import \".\""),QString("import \"%1\"").arg(realPath));
-                }
-            }
-        }
-    }
-
-    m_docBrowser->setUrlHtml(url,data);
-}
-
-void GolangDoc::openSdkDoc(const QUrl &url)
-{
-    QString directory = m_goEditorDirectory;
-    QStringList args;
     const QString path = url.path();
-    if (url.scheme() == "list") {
-        args << "list" << (path.endsWith("cmd") ? "cmd/..." : "std");
-        directory.clear();
-    } else {
-        args << "doc" << "-all";
-        if (url.scheme() == "pdoc" && QDir::isAbsolutePath(path) && QDir(path).exists()) {
-            directory = path;
-            args << ".";
-        } else if (url.scheme() == "find") {
-            args << QProcess::splitCommand(path);
-        } else if (!path.isEmpty()) {
-            args << path;
-        }
-    }
+    const bool localPackage = QDir::isAbsolutePath(path) && QDir(path).exists();
+    const QString directory = localPackage ? path : m_goEditorDirectory;
     const auto env = LiteApi::getCustomGoEnvironment(m_liteApp, directory);
-    const QString go = FileUtil::lookupGoSdkBin("go", env);
+    const QString go = FileUtil::lookupGoSdkBin(QStringLiteral("go"), env);
     if (go.isEmpty()) {
         m_liteApp->appendLog("GolangDoc", "Cannot find go in the Go SDK or PATH", true);
         return;
     }
-    m_godocProcess->stopAndWait(100, 2000);
-    m_godocData.clear();
-    m_godocProcess->setWorkingDirectory(directory.isEmpty() ? env.value("GOROOT") : directory);
-    m_godocProcess->setProcessEnvironment(env);
-    m_godocProcess->start(go, args);
+
+    m_process->stopAndWait(100, 2000);
+    m_url = url;
+    m_output.clear();
+    m_process->setWorkingDirectory(directory.isEmpty() ? env.value(QStringLiteral("GOROOT")) : directory);
+    m_process->setProcessEnvironment(env);
+    m_process->start(go, {QStringLiteral("doc"), QStringLiteral("-all"),
+                         localPackage ? QStringLiteral(".") : path});
 }
 
-void GolangDoc::openUrlFile(const QUrl &url)
+void GolangDoc::readOutput(const QByteArray &data, bool error)
 {
-    QFileInfo info(url.toLocalFile());
-    if (!info.exists()) {
-        info.setFile(url.path());
-    }
-    QString ext = info.suffix().toLower();
-    if (ext == "html") {
-        QFile file(info.filePath());
-        if (file.open(QIODevice::ReadOnly)) {
-            QByteArray ba = file.readAll();
-            file.close();
-            if (info.fileName().compare("docs.html",Qt::CaseInsensitive) == 0) {
-                updateHtmlDoc(url,ba,info.fileName(),false);
-            } else {
-                updateHtmlDoc(url,ba,info.fileName(),true);
-            }
-        }
-    } else if (ext == "go") {
-        LiteApi::IEditor *editor = m_liteApp->editorManager()->findEditor(info.filePath(),true);
-        if (!editor) {
-            editor = m_liteApp->fileManager()->openEditor(info.filePath(),true);
-            editor->setReadOnly(true);
-        } else {
-            m_liteApp->editorManager()->setCurrentEditor(editor);
-        }
-        if (editor) {
-            QPlainTextEdit *ed = LiteApi::findExtensionObject<QPlainTextEdit*>(editor,"LiteApi.QPlainTextEdit");
-            if (ed && QUrlQuery(url).hasQueryItem("s")) {
-                QStringList pos =  QUrlQuery(url).queryItemValue("s").split(":");
-                if (pos.length() == 2) {
-                    bool ok = false;
-                    int begin = pos.at(0).toInt(&ok);
-                    if (ok) {
-                        QTextCursor cur = ed->textCursor();
-                        cur.setPosition(begin);
-                        ed->setTextCursor(cur);
-                        ed->centerCursor();
-                    }
-                }
-            }
-        }
-    } else if (ext == "pdf") {
-        QDesktopServices::openUrl(info.filePath());
+    if (error) {
+        m_liteApp->appendLog("GolangDoc", QString::fromUtf8(data));
     } else {
-        QFile file(info.filePath());
-        if (file.open(QIODevice::ReadOnly)) {
-            QByteArray ba = file.readAll();
-            updateTextDoc(url,ba,info.fileName());
-        }
+        m_output.append(data);
     }
 }
 
-QUrl GolangDoc::parserUrl(const QUrl &_url)
+void GolangDoc::showDocumentation(bool error, int exitCode)
 {
-    QUrl url = _url;
-    if (url.path().isEmpty() && !url.fragment().isEmpty()) {
-        return url;
+    if (error || exitCode != 0) {
+        return;
     }
-#ifdef Q_OS_WIN
-    //fix windows "f:/hg/zmq" -> scheme="f" path="/hg/zmq"
-    if (url.scheme().length() == 1) {
-        QString path = QDir::fromNativeSeparators(url.toString());
-        QFileInfo info(path);
-        url.setScheme("");
-        url.setPath(path);
-        if (info.exists()) {
-            if (info.isFile()) {
-                url.setScheme("file");
-            } else if (info.isDir()) {
-                url.setScheme("pdoc");
-            }
-        }
-        return url;
-    }
-#endif
-    if (!url.scheme().isEmpty()) {
-        return url;
-    }
-    if (url.isRelative() && !url.path().isEmpty()) {
-        loadGoroot();
-        if (m_pathFileMap.contains(url.path())) {
-            url.setScheme("file");
-            url.setPath(m_pathFileMap.value(url.path()));
-        } else if (url.path().compare("/src/pkg/") == 0 || url.path().compare("/pkg/") == 0) {
-            url.setScheme("list");
-            url.setPath("pkg");
-        } else if (url.path().compare("/src/cmd/") == 0  || url.path().compare("/cmd/") == 0){
-            url.setScheme("list");
-            url.setPath("cmd");
-        } else if (url.path().indexOf("/pkg/") == 0) {
-            url.setScheme("pdoc");
-            if (url.path().at(url.path().length()-1) == '/') {
-                url.setPath(url.path().mid(5,url.path().length()-6));
-            } else {
-                url.setPath(url.path().right(url.path().length()-5));
-            }
-        } else if (url.path().indexOf("/cmd/") == 0) {
-            url.setScheme("pdoc");
-            if (url.path().at(url.path().length()-1) == '/') {
-                url.setPath(url.path().mid(5,url.path().length()-6));
-            } else {
-                url.setPath(url.path().right(url.path().length()-5));
-            }
-        } else if (url.path() == "..") {
-            // check ".." is root
-            if (m_lastUrl.scheme() == "pdoc") {
-                QString path = QDir::cleanPath(m_lastUrl.path()+"/"+url.path());
-                if (path != "..") {
-                    url.setScheme("pdoc");
-                    url.setPath(path);
-                }
-            }
-        } else if (url.path().indexOf("/target/") == 0 && m_lastUrl.scheme() == "pdoc") {
-            QString name = url.path().right(url.path().length()-8);
-            foreach (QString path, m_targetList) {
-                QFileInfo info(path,name);
-                if (info.exists()) {
-                    url.setScheme("file");
-                    url.setPath(info.filePath());
-                    break;
-                }
-            }
-        } else if (url.path().indexOf("/src/pkg/target/") == 0 && m_lastUrl.scheme() == "pdoc") {
-            QString name = url.path().right(url.path().length()-16);
-            foreach (QString path, m_targetList) {
-                QFileInfo info(path,name);
-                if (info.exists()) {
-                    url.setScheme("file");
-                    url.setPath(info.filePath());
-                    break;
-                }
-            }
-        } else if (url.path().indexOf("/src/target/") == 0 && m_lastUrl.scheme() == "pdoc") {
-            QString name = url.path().right(url.path().length()-12);
-            foreach (QString path, m_targetList) {
-                QFileInfo info(path,name);
-                if (info.exists()) {
-                    url.setScheme("file");
-                    url.setPath(info.filePath());
-                    break;
-                }
-            }
-        } else {
-            QFileInfo info;
-            info.setFile(url.path());
-            if (!info.exists()) {
-                info.setFile(url.toLocalFile());
-            }
-            if (!info.exists()) {
-                QString path = url.path();
-                if (path.startsWith("/")) {
-                    if (path.endsWith(".go")) {
-                        QStringList gopathList = LiteApi::getGOPATH(m_liteApp,true);
-                        foreach (QString gopath, gopathList) {
-                            QFileInfo _info(gopath+path);
-                            if (_info.exists()) {
-                                info.setFile(_info.filePath());
-                                break;
-                            }
-                        }
-                    } else {
-                        info.setFile(QDir(m_goroot),path.right(path.length()-1));
-                    }
-                } else if (m_lastUrl.scheme() == "file") {
-                    info.setFile(QFileInfo(m_lastUrl.toLocalFile()).absoluteDir(),path);
-                }
-                if (!info.exists()) {
-                    //fix godoc path="f:/hg/zmq/gozmq" "href=/gozmq/gozmq.go"
-                    if (m_lastUrl.scheme() == "pdoc") {
-                        QDir dir(m_lastUrl.path());
-                        if (dir.exists()) {
-                            if (path.indexOf(dir.dirName()) == 1) {
-                                path.remove(0,dir.dirName().length()+2);
-                            }
-                            info.setFile(dir,path);
-                        }
-                    }
-                }
-            }
-            //check index.html
-            if (info.exists() && info.isDir()) {
-                QFileInfo test(info.dir(),"index.html");
-                if (test.exists()) {
-                    info = test;
-                }
-            }
-
-            if (info.exists() && info.isFile()) {
-                url.setScheme("file");
-                url.setPath(QDir::cleanPath(info.filePath()));
-            } else {
-                url.setScheme("pdoc");
-                if (info.exists()) {
-                    url.setPath(info.filePath());
-                } else {
-                    if (m_lastUrl.scheme() == "pdoc" && url.path().endsWith('/')) {
-                        url.setPath(QDir::cleanPath(m_lastUrl.path()+"/"+url.path()));
-                    } else {
-                        url.setPath(url.path());
-                    }
-                }
-            }
-        }
-    }
-    return url;
-}
-
-void GolangDoc::highlighted(const QUrl &_url)
-{
-    QUrl url = parserUrl(_url);
-    m_liteApp->mainWindow()->statusBar()->showMessage(url.toString());
-//    if (_url.isEmpty()) {
-//        m_docBrowser->statusBar()->showMessage(QString("GOROOT=%1").arg(m_goroot));
-//    } else {
-//        QUrl url = parserUrl(_url);
-//        m_docBrowser->statusBar()->showMessage(QString("%1 [%2]").arg(_url.toString()).arg(url.toString()));
-//    }
-}
-
-void GolangDoc::openUrl(const QUrl &_url, const QVariant &addin)
-{ 
-    m_liteApp->mainWindow()->statusBar()->clearMessage();
-    QUrl url = parserUrl(_url);
-    /*
-    if (url.scheme() != "file") {
-        if (url.path().isEmpty() && !url.fragment().isEmpty()) {
-            m_docBrowser->scrollToAnchor(url.fragment());
-            return;
-        }
-        if ( (m_openUrl.scheme() == url.scheme()) &&
-             m_openUrl.path() == url.path()) {
-            m_docBrowser->scrollToAnchor(url.fragment());
-            m_openUrl = url;
-            return;
-        }
-    }
-    */
-    m_openUrl = url;
-    m_openUrlAddin = addin;
-    if (url.path().isEmpty() && !url.fragment().isEmpty()) {
-        m_docBrowser->scrollToAnchor(url.fragment());
-    } else if (url.scheme() == "find" || url.scheme() == "pdoc" || url.scheme() == "list") {
-        openSdkDoc(url);
-    } else if (url.scheme() == "file") {
-        openUrlFile(url);
-    } else {
-        QDesktopServices::openUrl(url);
-    }
-}
-
-
-//void GolangDoc::findTag(const QString &tag)
-//{
-//    if (!tag.isEmpty()){
-//        QStringList urlList = m_golangApiThread->api()->findDocUrl(tag);
-//        if (!urlList.isEmpty()) {
-//            if (urlList.size() >= 2) {
-//                m_docFind = urlList.at(1);
-//            } else {
-//                m_docFind.clear();
-//            }
-//            QString text = urlList.at(0);
-//            if (!text.isEmpty()) {
-//                activeBrowser();
-//                QUrl url(QString("pdoc:%1").arg(text));
-//                openUrl(url);
-//            }
-//        }
-//    }
-//}
-
-//void GolangDoc::doubleClickListView(QModelIndex index)
-//{
-//    //TODO
-//    if (!index.isValid()) {
-//        return;
-//    }
-//    QModelIndex src =  m_findFilterModel->mapToSource(index);
-//    if (!src.isValid()) {
-//        return;
-//    }
-//    QString tag = m_findResultModel->data(src,Qt::DisplayRole).toString();
-//    if (!tag.isEmpty()){
-//        QStringList urlList;// = m_golangApiThread->api()->findDocUrl(tag);
-//        if (!urlList.isEmpty()) {
-//            if (urlList.size() >= 2) {
-//                m_docFind = urlList.at(1);
-//            } else {
-//                m_docFind.clear();
-//            }
-//            QString text = urlList.at(0);
-//            if (!text.isEmpty()) {
-//                activeBrowser();
-//                QUrl url(QString("pdoc:%1").arg(text));
-//                openUrl(url);
-//            }
-//        }
-//    }
-//}
-
-//void GolangDoc::currentIndexChanged(QModelIndex index)
-//{
-//    if (!index.isValid()) {
-//        return;
-//    }
-//    QModelIndex src =  m_findFilterModel->mapToSource(index);
-//    if (!src.isValid()) {
-//        return;
-//    }
-//    QString tag = m_findResultModel->data(src,Qt::DisplayRole).toString();
-//    if (!tag.isEmpty()){
-//        //m_tagInfo->setText(m_golangApiThread->api()->findDocInfo(tag));
-//    }
-//}
-
-void GolangDoc::documentLoaded()
-{
+    QStringDecoder decoder(QStringConverter::encodingForData(m_output).value_or(QStringConverter::Utf8));
+    const QString text = decoder(m_output);
+    m_docBrowser->setUrlHtml(m_url, QStringLiteral("<pre>%1</pre>").arg(text.toHtmlEscaped()));
 }

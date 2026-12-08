@@ -193,11 +193,6 @@ bool EditorManager::initWithApp(IApplication *app)
     m_lineInfo = new QLabel("000:000");
     bar->addPermanentWidget(m_lineInfo);
 
-    LiteApi::IAppIdleTimer *idleTimer = LiteApi::GetAppIdleTimer(m_liteApp);
-    if (idleTimer) {
-        connect(idleTimer,SIGNAL(appIdle(int)),this,SLOT(appIdle(int)));
-    }
-
     m_editorTabWidget->tabBar()->setElideMode(Qt::ElideNone);
     applyOption(OPTION_LITEAPP);
     return true;
@@ -1136,11 +1131,6 @@ void EditorManager::applyOption(QString id)
     if (id != OPTION_LITEAPP) {
         return;
     }
-    m_isAutoIdleSaveDocuments = m_liteApp->settings()->value(LITEAPP_AUTOIDLESAVEDOCUMENTS,false).toBool();
-    m_autoIdleSaveDocumentsTime = m_liteApp->settings()->value(LITEAPP_AUTOIDLESAVEDOCUMENTS_TIME,3).toInt();
-    if (m_autoIdleSaveDocumentsTime < 1) {
-        m_autoIdleSaveDocumentsTime = 1;
-    }
     m_maxEditorCount = m_liteApp->settings()->value(LITEAPP_MAXEDITORCOUNT,64).toInt();
 
     m_editorTabWidget->tabBar()->setTabsClosable(m_liteApp->settings()->value(LITEAPP_EDITTABSCLOSABLE,true).toBool());
@@ -1148,15 +1138,6 @@ void EditorManager::applyOption(QString id)
     m_mouseExtNavigate = m_liteApp->settings()->value(LITEAPP_EDITORMOUSEEXTNAVIGATE,true).toBool();
 
 
-}
-
-void EditorManager::appIdle(int sec)
-{
-    if (m_isAutoIdleSaveDocuments) {
-        if (sec == m_autoIdleSaveDocumentsTime) {
-            this->saveAllEditors(false);
-        }
-    }
 }
 
 void EditorManager::closeEditorForTab(int index)

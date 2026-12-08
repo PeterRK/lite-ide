@@ -1,6 +1,8 @@
 <RCC>
     <qresource prefix="/">
         <file alias="liteide/components.list">../plugins/components.list</file>
+        <file alias="licenses/LICENSE.LGPL">../../../LICENSE.LGPL</file>
+        <file alias="licenses/LGPL_EXCEPTION.TXT">../../LGPL_EXCEPTION.TXT</file>
         <file>images/closefile.png</file>
         <file>images/new.png</file>
         <file>images/openfile.png</file>
@@ -28,9 +30,7 @@
         <file>images/liteide48.png</file>
         <file>images/liteide64.png</file>
         <file>images/liteide128.png</file>
-        <file>images/liteide-logo128.png</file>
         <file>images/godoc.png</file>
-        <file>images/home.png</file>
         <file>images/filter.png</file>
         <file>images/sync.png</file>
         <file>images/options.png</file>

@@ -44,16 +44,6 @@ liteide_library(documentbrowser STATIC
 )
 target_link_libraries(documentbrowser PRIVATE docbrowserapi extension)
 
-liteide_library(htmlutil STATIC
-    htmlutil/htmlutil.cpp htmlutil/htmlutil.h
-)
-target_link_libraries(htmlutil PRIVATE Qt6::Xml)
-
-liteide_library(golangapi STATIC
-    golangapi/golangapi.cpp golangapi/golangapi.h
-)
-target_link_libraries(golangapi PRIVATE golangdocapi)
-
 liteide_library(editorutil STATIC
     editorutil/editorutil.cpp editorutil/editorutil.h editorutil/difflib.h editorutil/libucd.h
     editorutil/checkdata.h

@@ -10,129 +10,95 @@
         <translation>关于 LiteIDE Y</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="156"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="131"/>
         <source>Information</source>
         <oldsource>Infomation</oldsource>
         <translation>信息</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="162"/>
-        <source>Welcome:</source>
-        <translation>欢迎:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="168"/>
-        <source>Welcome to LiteIDE Y! LiteIDE is a simple, open source, cross-platform IDE.</source>
-        <oldsource>Welcome to LiteIDE Y!
-LiteIDE is a simple, open source, cross-platform IDE.</oldsource>
-        <translation>欢迎使用 LiteIDE Y! LiteIDE是一个轻量级的开源跨平台IDE.</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="178"/>
-        <source>Project:</source>
-        <translation>项目:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="208"/>
-        <source>Name:</source>
-        <translation>名称:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="191"/>
-        <source>Author:</source>
-        <translation>作者:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="222"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="152"/>
         <source>Version:</source>
         <translation>版本:</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="242"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="166"/>
         <source>Build:</source>
         <translation>编译:</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="215"/>
-        <source>Based on Qt</source>
-        <oldsource>Based on Qt Version</oldsource>
-        <translation>基于 Qt</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="249"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="176"/>
         <source>Source Code:</source>
         <translation>源代码:</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="263"/>
-        <source>Support LiteIDE:</source>
-        <oldsource>Support</oldsource>
-        <translation>支持LiteIDE:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="297"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="203"/>
         <source>Developers</source>
         <translation>开发者</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="400"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="306"/>
         <source>Translations</source>
         <translation>翻译</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="412"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="318"/>
         <source>Chinese</source>
         <translation>中文</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="426"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="332"/>
         <source>Japanese</source>
         <translation>日文</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="440"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="346"/>
         <source>Russian</source>
         <translation>俄文</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="454"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="360"/>
         <source>French</source>
         <translation>法文</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="468"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="374"/>
         <source>Traditional Chinese</source>
         <translation>繁体中文</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="482"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="388"/>
         <source>German</source>
         <translation>德文</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="513"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="419"/>
         <source>Ukrainian</source>
         <translation>乌克兰文</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="544"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="450"/>
         <source>Thanks to...</source>
         <translation>感谢...</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="580"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="481"/>
         <source>License</source>
         <translation>许可协议</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="625"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="509"/>
         <source>Close</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.cpp" line="42"/>
-        <source>Based on Qt %1 (%2 bit)</source>
-        <translation>基于 Qt %1 (%2 位)</translation>
+        <location filename="../src/liteapp/aboutdialog.cpp" line="51"/>
+        <source>Qt %1 (%2)</source>
+        <translation>Qt %1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/aboutdialog.cpp" line="53"/>
+        <source>Based on %1, created by visualfc. Thanks to the upstream developers, translators, and contributors.</source>
+        <translation>基于 visualfc（七叶）创建的 %1。感谢上游开发者、译者和所有贡献者。</translation>
     </message>
 </context>
 <context>
@@ -964,11 +930,6 @@ Do you want to load?</oldsource>
         <location filename="../src/liteapp/filemanager.cpp" line="83"/>
         <source>Synchronize with editor</source>
         <translation>与编辑器同步</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="86"/>
-        <source>Split Mode</source>
-        <translation>分离模式</translation>
     </message>
     <message>
         <location filename="../src/liteapp/filemanager.cpp" line="114"/>
@@ -1847,29 +1808,13 @@ Want to replace to all the search items to whitespace?</source>
 <context>
     <name>GolangDoc</name>
     <message>
-        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="100"/>
-        <source>Godoc Search</source>
-        <translation>Go文档搜索</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="92"/>
-        <source>Go Doc Search</source>
-        <oldsource>Golang Doc Search</oldsource>
-        <translation>Go 文档搜索</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="111"/>
-        <source>Find Package:</source>
-        <translation>查找包:</translation>
+        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="41"/>
+        <source>Go Package Documentation</source>
+        <translation>Go 包文档</translation>
     </message>
 </context>
 <context>
     <name>GolangEdit</name>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="92"/>
-        <source>View import package use godoc</source>
-        <translation>使用godoc查看导入包</translation>
-    </message>
     <message>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="95"/>
         <source>View Expression Information</source>
@@ -1920,6 +1865,11 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="435"/>
         <source>Refactor</source>
         <translation>重构</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/golangedit/golangedit.cpp" line="55"/>
+        <source>View Package Documentation</source>
+        <translation>查看包文档</translation>
     </message>
 </context>
 <context>
@@ -2040,24 +1990,9 @@ Want to replace to all the search items to whitespace?</source>
 <context>
     <name>GoplsPlugin</name>
     <message>
-        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="109"/>
-        <source>Go to Definition (gopls)</source>
-        <translation>转到定义 (gopls)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="110"/>
-        <source>Find All References (gopls)</source>
-        <translation>查找所有引用 (gopls)</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
         <source>Find All Implementations (gopls)</source>
         <translation>查找所有实现 (gopls)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="112"/>
-        <source>Rename Symbol (gopls)</source>
-        <translation>重命名符号 (gopls)</translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="113"/>
@@ -2111,27 +2046,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="70"/>
         <source>Fit to view</source>
         <translation>适应视图</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="73"/>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="256"/>
-        <source>Play movie</source>
-        <translation>播放动画</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="77"/>
-        <source>Prev frame</source>
-        <translation>上一帧</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="81"/>
-        <source>Next frame</source>
-        <translation>下一帧</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="253"/>
-        <source>Pause movie</source>
-        <translation>暂停动画</translation>
     </message>
 </context>
 <context>
@@ -2298,11 +2212,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>工具窗口使用快捷键</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="144"/>
-        <source>Icon [*]</source>
-        <translation>图标 [*]</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteappoption.ui" line="300"/>
         <source>Reload files in session</source>
         <translation>在会话中重新加载文件</translation>
@@ -2346,32 +2255,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>主题 [*]</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="153"/>
-        <source>Fallback build-in icon library and liteapp/qrc/default</source>
-        <translation>失败时回退内置图标库和 liteapp/qrc/default</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="156"/>
-        <source>Load the external file icon library</source>
-        <oldsource>Load custome icon from liteapp/qrc folder</oldsource>
-        <translation>加载外部文件图标库</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="184"/>
-        <source>Automatically save documents</source>
-        <translation>自动保存文档</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="190"/>
-        <source>Automatically save documents when application is idle</source>
-        <translation>应用程序空闲时自动保存文档</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="200"/>
-        <source>sec</source>
-        <translation>秒</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteappoption.ui" line="235"/>
         <source>Auto reload or close editor buffer,if underlying file is modified/deleted.</source>
         <oldsource>Auto reload editor buffer from disk file,if underlying file is modified/deleted.</oldsource>
@@ -2402,21 +2285,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/liteapp/liteappoption.ui" line="407"/>
         <source>Display</source>
         <translation>显示</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="413"/>
-        <source>Display [*]</source>
-        <translation>显示 [*]</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="419"/>
-        <source>Show splash screen on startup</source>
-        <translation>启动时显示启动画面</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="426"/>
-        <source>Show welcome page on startup</source>
-        <translation>启动时显示欢迎页面</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="509"/>
@@ -2628,11 +2496,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>编译目录配置</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/litebuild.cpp" line="231"/>
-        <source>Use godoc View</source>
-        <translation>使用godoc查看</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="319"/>
         <source>Build Output</source>
         <oldsource>Build</oldsource>
@@ -2826,6 +2689,11 @@ Want to replace to all the search items to whitespace?</source>
         <source>Vendor Dependencies</source>
         <translation>复制依赖到 vendor</translation>
     </message>
+    <message>
+        <location filename="../src/plugins/litebuild/litebuild.cpp" line="222"/>
+        <source>View Package Documentation</source>
+        <translation>查看包文档</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuildOption</name>
@@ -2994,15 +2862,6 @@ Want to replace to all the search items to whitespace?</source>
         <source>Debug Window</source>
         <oldsource>Debug</oldsource>
         <translation>调试窗口</translation>
-    </message>
-</context>
-<context>
-    <name>LiteDoc</name>
-    <message>
-        <location filename="../src/plugins/welcome/litedoc.cpp" line="63"/>
-        <source>LiteIDE Documentation</source>
-        <oldsource>LiteIDE Document Browser</oldsource>
-        <translation>LiteIDE文档</translation>
     </message>
 </context>
 <context>
@@ -3710,174 +3569,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/utils/tabwidget/litetabwidget.cpp" line="71"/>
         <source>Close Tab</source>
         <translation>关闭页面</translation>
-    </message>
-</context>
-<context>
-    <name>MarkdownBatchBrowser</name>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="142"/>
-        <source>Markdown Exporter</source>
-        <oldsource>Markdown Batch</oldsource>
-        <translation>Markdown导出</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="162"/>
-        <source>All Files (*)</source>
-        <translation>所有文件(*)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="239"/>
-        <source>Select the folder containing your markdown files:</source>
-        <oldsource>Select Markdown Folder</oldsource>
-        <translation>选择Markdown文件所在目录:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="250"/>
-        <source>Select Markdown Files</source>
-        <translation>选择Markdown文件</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="298"/>
-        <source>Select the folder to contain separated markdown exports:</source>
-        <translation>选择处理markdown文件导出目录:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="311"/>
-        <source>Export Merged HTML</source>
-        <oldsource>Export Html</oldsource>
-        <translation>导出合并HTML</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="386"/>
-        <source>Export Merged PDF</source>
-        <oldsource>Export PDF</oldsource>
-        <translation>导出合并PDF</translation>
-    </message>
-</context>
-<context>
-    <name>MarkdownBatchWidget</name>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="14"/>
-        <source>Form</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="20"/>
-        <source>Markdown Source Files</source>
-        <oldsource>Markdown Files</oldsource>
-        <translation>Markdown源文件</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="38"/>
-        <source>Import Folder...</source>
-        <oldsource>Import Folder</oldsource>
-        <translation>导入文件夹...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="45"/>
-        <source>Add Files...</source>
-        <oldsource>Add Files</oldsource>
-        <translation>添加文件...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="52"/>
-        <source>Move Up</source>
-        <translation>上移</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="59"/>
-        <source>Move Down</source>
-        <translation>下移</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="66"/>
-        <source>Remove</source>
-        <translation>删除</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="73"/>
-        <source>Remove All</source>
-        <translation>删除所有</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="98"/>
-        <source>Options</source>
-        <translation>选项</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="106"/>
-        <source>Export Folder:</source>
-        <translation>输出目录:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="116"/>
-        <source>Browse...</source>
-        <oldsource>Browser</oldsource>
-        <translation>浏览...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="127"/>
-        <source>Use CSS</source>
-        <translation>使用CSS</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="137"/>
-        <source>Insert horizontal line between merged files</source>
-        <oldsource>Merge files insert split &lt;hr&gt;</oldsource>
-        <translation>合并文件之间插入水平线</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="144"/>
-        <source>Insert page break between merged files</source>
-        <oldsource>Merge files insert page break</oldsource>
-        <translation>合并文件插入分页符</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="169"/>
-        <source>Export</source>
-        <oldsource>Export Util</oldsource>
-        <translation>导出</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="175"/>
-        <source>Export Separated HTML</source>
-        <oldsource>Separate Html</oldsource>
-        <translation>转出单独HTML</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="182"/>
-        <source>Export Separated PDF</source>
-        <oldsource>Separate PDF</oldsource>
-        <translation>导出单独PDF</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="189"/>
-        <source>Export Merged HTML...</source>
-        <oldsource>Merge Html</oldsource>
-        <translation>导出合并HTML...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="196"/>
-        <source>Export Merged PDF...</source>
-        <oldsource>Merge PDF</oldsource>
-        <translation>导出合并PDF...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="203"/>
-        <source>Print Preview Merged...</source>
-        <oldsource>Merge Print Preview</oldsource>
-        <translation>合并打印预览...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="210"/>
-        <source>Print Merged</source>
-        <oldsource>Merge Print</oldsource>
-        <translation>合并打印</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="233"/>
-        <source>Log</source>
-        <translation>记录</translation>
     </message>
 </context>
 <context>
@@ -4719,14 +4410,6 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
-    <name>SessionRecent</name>
-    <message>
-        <location filename="../src/liteapp/recentmanager.h" line="197"/>
-        <source>Sessions</source>
-        <translation>会话</translation>
-    </message>
-</context>
-<context>
     <name>SideDockWidget</name>
     <message>
         <location filename="../src/liteapp/sidewindowstyle.cpp" line="51"/>
@@ -5129,44 +4812,6 @@ Do you want to replace it?</source>
         <source>Open Html or Markdown File</source>
         <oldsource>Open Html or Markdown Files</oldsource>
         <translation>打开HTML或者Markdown文件</translation>
-    </message>
-</context>
-<context>
-    <name>WelcomeBrowser</name>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="65"/>
-        <source>New</source>
-        <translation>新建</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="66"/>
-        <source>Open</source>
-        <translation>打开</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="67"/>
-        <source>Open Folder</source>
-        <translation>打开目录</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="68"/>
-        <source>Options</source>
-        <translation>选项</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="207"/>
-        <source>Welcome</source>
-        <oldsource>Welcome Page</oldsource>
-        <translation>起始页</translation>
-    </message>
-</context>
-<context>
-    <name>WelcomePlugin</name>
-    <message>
-        <location filename="../src/plugins/welcome/welcomeplugin.cpp" line="77"/>
-        <source>Welcome</source>
-        <oldsource>Home</oldsource>
-        <translation>欢迎</translation>
     </message>
 </context>
 <context>

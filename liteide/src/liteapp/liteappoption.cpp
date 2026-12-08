@@ -71,14 +71,6 @@ LiteAppOption::LiteAppOption(LiteApi::IApplication *app,QObject *parent) :
         }
     }
 
-    connect(ui->customIconCheckBox,SIGNAL(toggled(bool)),ui->iconPathComboBox,SLOT(setEnabled(bool)));
-
-
-    QDir iconDir(m_liteApp->resourcePath()+"/liteapp/qrc");
-    foreach (QFileInfo info, iconDir.entryInfoList(QDir::Dirs|QDir::NoDotAndDotDot)) {
-        ui->iconPathComboBox->addItem(info.fileName());
-    }
-
     m_keysModel = new QStandardItemModel(0,5,this);
     m_keysModel->setHeaderData(0,Qt::Horizontal,tr("Command"));
     m_keysModel->setHeaderData(1,Qt::Horizontal,tr("Label"));
@@ -106,8 +98,6 @@ LiteAppOption::LiteAppOption(LiteApi::IApplication *app,QObject *parent) :
     connect(ui->exportButton,SIGNAL(clicked()),this,SLOT(exportShortcuts()));
     connect(ui->standardCheckBox,SIGNAL(toggled(bool)),this,SLOT(reloadShortcuts()));
     connect(ui->autoLoadLastSessionCheckBox,SIGNAL(toggled(bool)),this,SLOT(autoLoadLastSessionToggled(bool)));    
-    connect(ui->autoIdleSaveDocumentsCheckBox,SIGNAL(toggled(bool)),this,SLOT(autoIdleSaveDocumentsToggled(bool)));
-    connect(ui->autoIdleSaveDocumentsCheckBox,SIGNAL(toggled(bool)),ui->autoIdleSaveDocumentsTimeSpinBox,SLOT(setEnabled(bool)));
 }
 
 LiteAppOption::~LiteAppOption()
@@ -154,10 +144,6 @@ void LiteAppOption::save()
    // m_liteApp->settings()->setValue(LITEAPP_AUTOCLOSEPROEJCTFILES,b);
     bool b1 = ui->autoLoadLastSessionCheckBox->isChecked();
     m_liteApp->settings()->setValue(LITEAPP_AUTOLOADLASTSESSION,b1);
-    bool b2 = ui->splashVisibleCheckBox->isChecked();
-    m_liteApp->settings()->setValue(LITEAPP_SPLASHVISIBLE,b2);
-    bool b3 = ui->welcomeVisibleCheckBox->isChecked();
-    m_liteApp->settings()->setValue(LITEAPP_WELCOMEPAGEVISIBLE,b3);
     bool b4 = ui->editorTabsClosableCheckBox->isChecked();
     m_liteApp->settings()->setValue(LITEAPP_EDITTABSCLOSABLE,b4);
     bool b5 = ui->startupReloadFilesCheckBox->isChecked();
@@ -168,12 +154,6 @@ void LiteAppOption::save()
     m_liteApp->settings()->setValue(LITEAPP_FILEWATCHERAUTORELOAD,b7);
     bool b8 = ui->editorTabsEnableWhellCheckBox->isChecked();
     m_liteApp->settings()->setValue(LITEAPP_EDITTABSENABLEWHELL,b8);
-
-    bool b9 = ui->autoIdleSaveDocumentsCheckBox->isChecked();
-    m_liteApp->settings()->setValue(LITEAPP_AUTOIDLESAVEDOCUMENTS,b9);
-
-    int time = ui->autoIdleSaveDocumentsTimeSpinBox->value();
-    m_liteApp->settings()->setValue(LITEAPP_AUTOIDLESAVEDOCUMENTS_TIME,time);
 
     bool toolwindowshortcuts = ui->toolWindowShortcutsCheckBox->isChecked();
     m_liteApp->settings()->setValue(LITEAPP_TOOLWINDOW_SHORTCUTS,toolwindowshortcuts);
@@ -193,12 +173,6 @@ void LiteAppOption::save()
     if (LiteApp::applyTheme(m_liteApp->resourcePath(), qss)) {
         m_liteApp->settings()->setValue(LITEAPP_QSS, qss);
     }
-
-    bool customelIcon = ui->customIconCheckBox->isChecked();
-    m_liteApp->settings()->setValue(LITEIDE_CUSTOMEICON,customelIcon);
-
-    QString iconPath = ui->iconPathComboBox->currentText();
-    m_liteApp->settings()->setValue(LITEIDE_CUSTOMEICONPATH,iconPath);
 
     for (int i = 0; i < m_keysModel->rowCount(); i++) {
         QStandardItem *root = m_keysModel->item(i,0);
@@ -241,10 +215,6 @@ void LiteAppOption::load()
         }
     }
 
-    bool customeIcon = m_liteApp->settings()->value(LITEIDE_CUSTOMEICON,false).toBool();
-    ui->customIconCheckBox->setChecked(customeIcon);
-    ui->iconPathComboBox->setEnabled(customeIcon);
-
     QString qss = m_liteApp->settings()->value(LITEAPP_QSS,"default.qss").toString();
     int index = ui->qssComboBox->findText(qss,Qt::MatchFixedString);
     ui->qssComboBox->setCurrentIndex(index >= 0 ? index : ui->qssComboBox->findText("default.qss"));
@@ -258,11 +228,6 @@ void LiteAppOption::load()
     //ui->autoCloseProjecEditorsCheckBox->setChecked(b);
     bool b1 = m_liteApp->settings()->value(LITEAPP_AUTOLOADLASTSESSION,true).toBool();
     ui->autoLoadLastSessionCheckBox->setChecked(b1);
-    bool b2 = m_liteApp->settings()->value(LITEAPP_SPLASHVISIBLE,true).toBool();
-    ui->splashVisibleCheckBox->setChecked(b2);
-    bool b3 = m_liteApp->settings()->value(LITEAPP_WELCOMEPAGEVISIBLE,true).toBool();
-    ui->welcomeVisibleCheckBox->setChecked(b3);
-
     bool b4 = m_liteApp->settings()->value(LITEAPP_EDITTABSCLOSABLE,true).toBool();
     ui->editorTabsClosableCheckBox->setChecked(b4);
 
@@ -284,26 +249,11 @@ void LiteAppOption::load()
     }
 
 
-    bool b9 = m_liteApp->settings()->value(LITEAPP_AUTOIDLESAVEDOCUMENTS,false).toBool();
-    ui->autoIdleSaveDocumentsCheckBox->setChecked(b9);
-
-    int time = m_liteApp->settings()->value(LITEAPP_AUTOIDLESAVEDOCUMENTS_TIME,3).toInt();
-    if (time < 1) {
-        time = 1;
-    }
-    ui->autoIdleSaveDocumentsTimeSpinBox->setValue(time);
-
     bool toolwndshortcuts = m_liteApp->settings()->value(LITEAPP_TOOLWINDOW_SHORTCUTS,true).toBool();
     ui->toolWindowShortcutsCheckBox->setChecked(toolwndshortcuts);
 
     bool ext = m_liteApp->settings()->value(LITEAPP_EDITORMOUSEEXTNAVIGATE,true).toBool();
     ui->editorMouseExtNavigateCheckBox->setChecked(ext);
-
-    QString iconPath = m_liteApp->settings()->value(LITEIDE_CUSTOMEICONPATH,"default").toString();
-    index = ui->iconPathComboBox->findText(iconPath,Qt::MatchFixedString);
-    if (index >= 0 && index < ui->iconPathComboBox->count()) {
-        ui->iconPathComboBox->setCurrentIndex(index);
-    }
 
     ui->standardCheckBox->setChecked(true);
     autoLoadLastSessionToggled(ui->autoLoadLastSessionCheckBox->isChecked());
@@ -482,11 +432,15 @@ void LiteAppOption::importShortcuts()
             if (!bind) {
                 continue;
             }
-            QVariant val = read.value(root->text()+"/"+id->text());
-            if (!val.isValid()) {
-                continue;
+            const QVariant current = read.value(root->text() + "/" + id->text());
+            const QString legacyId = ActionManager::legacyGoShortcutId(id->text());
+            const QVariant legacy = legacyId.isEmpty() ? QVariant() : read.value("Gopls/" + legacyId);
+            if (legacy.isValid()) {
+                const QString shortcuts = current.isValid() ? current.toString() : bind->text();
+                bind->setText(ActionManager::mergeShortcuts(shortcuts, legacy.toString()));
+            } else if (current.isValid()) {
+                bind->setText(ActionManager::formatShortcutsString(current.toString()));
             }
-            bind->setText(ActionManager::formatShortcutsString(val.toString()));
         }
     }
 }
@@ -530,9 +484,4 @@ void LiteAppOption::autoLoadLastSessionToggled(bool b)
 {
     //ui->startupReloadFoldersCheckBox->setEnabled(b);
     ui->startupReloadFilesCheckBox->setEnabled(b);
-}
-
-void LiteAppOption::autoIdleSaveDocumentsToggled(bool /*b*/)
-{
-
 }

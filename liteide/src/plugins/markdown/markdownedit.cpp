@@ -25,7 +25,6 @@
 #include "liteeditorapi/liteeditorapi.h"
 #include <QMenu>
 #include <QAction>
-#include <QToolBar>
 #include <QTextCursor>
 #include <QTextBlock>
 #include <QPlainTextEdit>
@@ -51,18 +50,6 @@
 //    }
 //};
 
-//static void updateToolTip(QToolBar *toolBar)
-//{
-//    foreach(QAction *act, toolBar->actions()) {
-//        if (act->isSeparator()) {
-//            continue;
-//        }
-//        if (act->toolTip() == act->text() && !act->shortcut().isEmpty()) {
-//            act->setToolTip(QString("%1 (%2)").arg(act->text()).arg(act->shortcut().toString()));
-//        }
-//    }
-//}
-
 MarkdownEdit::MarkdownEdit(LiteApi::IApplication *app, LiteApi::IEditor *editor, QObject *parent) :
     QObject(parent), m_liteApp(app)
 {
@@ -79,49 +66,49 @@ MarkdownEdit::MarkdownEdit(LiteApi::IApplication *app, LiteApi::IEditor *editor,
 
     LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(this,"Markdown");
 
-    QAction *h1 = new QAction(QIcon("icon:markdown/images/h1.png"),tr("Header (h1)"),this);
+    QAction *h1 = new QAction(tr("Header (h1)"),this);
     actionContext->regAction(h1,"Header1","Ctrl+1");
 
-    QAction *h2 = new QAction(QIcon("icon:markdown/images/h2.png"),tr("Header (h2)"),this);
+    QAction *h2 = new QAction(tr("Header (h2)"),this);
     actionContext->regAction(h2,"Header2","Ctrl+2");
 
-    QAction *h3 = new QAction(QIcon("icon:markdown/images/h3.png"),tr("Header (h3)"),this);
+    QAction *h3 = new QAction(tr("Header (h3)"),this);
     actionContext->regAction(h3,"Header3","Ctrl+3");
 
-    QAction *h4 = new QAction(QIcon("icon:markdown/images/h4.png"),tr("Header (h4)"),this);
+    QAction *h4 = new QAction(tr("Header (h4)"),this);
     actionContext->regAction(h4,"Header4","Ctrl+4");
 
-    QAction *h5 = new QAction(QIcon("icon:markdown/images/h5.png"),tr("Header (h5)"),this);
+    QAction *h5 = new QAction(tr("Header (h5)"),this);
     actionContext->regAction(h5,"Header5","Ctrl+5");
 
-    QAction *h6 = new QAction(QIcon("icon:markdown/images/h6.png"),tr("Header (h6)"),this);
+    QAction *h6 = new QAction(tr("Header (h6)"),this);
     actionContext->regAction(h6,"Header6","Ctrl+6");
 
-    QAction *bold = new QAction(QIcon("icon:markdown/images/bold.png"),tr("Bold"),this);
+    QAction *bold = new QAction(tr("Bold"),this);
     actionContext->regAction(bold,"Bold",QKeySequence::Bold);
 
-    QAction *italic = new QAction(QIcon("icon:markdown/images/italic.png"),tr("Italic"),this);
+    QAction *italic = new QAction(tr("Italic"),this);
     actionContext->regAction(italic,"Italic",QKeySequence::Italic);
 
-    QAction *code = new QAction(QIcon("icon:markdown/images/code.png"),tr("Inline Code"),this);
+    QAction *code = new QAction(tr("Inline Code"),this);
     actionContext->regAction(code,"InlineCode","Ctrl+K");
 
-    QAction *link = new QAction(QIcon("icon:markdown/images/link.png"),tr("Link"),this);
+    QAction *link = new QAction(tr("Link"),this);
     actionContext->regAction(link,"Link","Ctrl+Shift+L");
 
-    QAction *image = new QAction(QIcon("icon:markdown/images/image.png"),tr("Image"),this);
+    QAction *image = new QAction(tr("Image"),this);
     actionContext->regAction(image,"Image","Ctrl+Shift+I");
 
-    QAction *ul = new QAction(QIcon("icon:markdown/images/ul.png"),tr("Unordered List"),this);
+    QAction *ul = new QAction(tr("Unordered List"),this);
     actionContext->regAction(ul,"UnorderedList","Ctrl+Shift+U");
 
-    QAction *ol = new QAction(QIcon("icon:markdown/images/ol.png"),tr("Ordered List"),this);
+    QAction *ol = new QAction(tr("Ordered List"),this);
     actionContext->regAction(ol,"OrderedList","Ctrl+Shift+O");
 
-    QAction *bq = new QAction(QIcon("icon:markdown/images/quote.png"),tr("Blockquote"),this);
+    QAction *bq = new QAction(tr("Blockquote"),this);
     actionContext->regAction(bq,"Blockquote","Ctrl+Shift+Q");
 
-    QAction *hr = new QAction(QIcon("icon:markdown/images/hr.png"),tr("Horizontal Rule"),this);
+    QAction *hr = new QAction(tr("Horizontal Rule"),this);
     actionContext->regAction(hr,"HorizontalRule","Ctrl+Shift+H");
 
     QMenu *menu = LiteApi::getEditMenu(editor);
@@ -170,28 +157,6 @@ MarkdownEdit::MarkdownEdit(LiteApi::IApplication *app, LiteApi::IEditor *editor,
         menu->addSeparator();
         menu->addAction(bq);
         menu->addAction(hr);
-    }
-
-    QToolBar *toolBar = LiteApi::getEditToolBar(editor);
-    if (toolBar) {
-        toolBar->addSeparator();
-        toolBar->addAction(h1);
-        toolBar->addAction(h2);
-        toolBar->addAction(h3);
-        toolBar->addSeparator();
-        toolBar->addAction(link);
-        toolBar->addAction(image);
-        toolBar->addSeparator();
-        toolBar->addAction(bold);
-        toolBar->addAction(italic);
-        toolBar->addAction(code);
-        toolBar->addSeparator();
-        toolBar->addAction(ul);
-        toolBar->addAction(ol);
-        toolBar->addSeparator();
-        toolBar->addAction(bq);
-        toolBar->addAction(hr);
-        //updateToolTip(toolBar);
     }
 
     connect(editor,SIGNAL(destroyed()),this,SLOT(deleteLater()));

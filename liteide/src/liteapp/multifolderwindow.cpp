@@ -35,7 +35,7 @@
 #endif
 //lite_memory_check_end
 
-MultiFolderWindow::MultiFolderWindow(LiteApi::IApplication *app, QObject *parent) : IFolderWindow(parent)
+MultiFolderWindow::MultiFolderWindow(LiteApi::IApplication *app, QObject *parent) : QObject(parent)
 {
     m_liteApp = app;
     m_folderListView = new MultiFolderView(app);
@@ -61,11 +61,6 @@ MultiFolderWindow::~MultiFolderWindow()
 QWidget *MultiFolderWindow::widget() const
 {
     return m_folderListView;
-}
-
-QString MultiFolderWindow::id() const
-{
-    return "folderwindow/multifolder";
 }
 
 void MultiFolderWindow::setShowHideFiles(bool b)

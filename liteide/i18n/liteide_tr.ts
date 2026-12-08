@@ -10,130 +10,95 @@
         <translation>LiteIDE Y Hakkında</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="156"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="131"/>
         <source>Information</source>
         <oldsource>Infomation</oldsource>
         <translation>Bilgi</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="162"/>
-        <source>Welcome:</source>
-        <translation>Hoşgeldiniz:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="168"/>
-        <source>Welcome to LiteIDE Y! LiteIDE is a simple, open source, cross-platform IDE.</source>
-        <oldsource>Welcome to LiteIDE Y!
-LiteIDE is a simple, open source, cross-platform IDE.</oldsource>
-        <translation>LiteIDE Y&apos;e hoşgeldiniz!
-LiteIDE sade, açık kaynaklı ve platform bağımsız bir geliştirme ortamıdır.</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="178"/>
-        <source>Project:</source>
-        <translation>Proje:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="208"/>
-        <source>Name:</source>
-        <translation>Adı:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="191"/>
-        <source>Author:</source>
-        <translation>Geliştirici:</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="222"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="152"/>
         <source>Version:</source>
         <translation>Versiyon:</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="242"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="166"/>
         <source>Build:</source>
         <translation>Derleme:</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="215"/>
-        <source>Based on Qt</source>
-        <oldsource>Based on Qt Version</oldsource>
-        <translation>Temel Qt sürümü</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="249"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="176"/>
         <source>Source Code:</source>
         <translation>Kaynak Kod:</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="263"/>
-        <source>Support LiteIDE:</source>
-        <oldsource>Support</oldsource>
-        <translation>LiteIDE&apos;yi destekle::</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="297"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="203"/>
         <source>Developers</source>
         <translation>Geliştiriciler</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="400"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="306"/>
         <source>Translations</source>
         <translation>Çeviriler</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="412"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="318"/>
         <source>Chinese</source>
         <translation>Çince</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="426"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="332"/>
         <source>Japanese</source>
         <translation>Japonca</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="440"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="346"/>
         <source>Russian</source>
         <translation>Rusça</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="454"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="360"/>
         <source>French</source>
         <translation>Fransızca</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="468"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="374"/>
         <source>Traditional Chinese</source>
         <translation>Geleneksel Çince</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="482"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="388"/>
         <source>German</source>
         <translation>Almanca</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="513"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="419"/>
         <source>Ukrainian</source>
         <translation>Ukraynaca</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="544"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="450"/>
         <source>Thanks to...</source>
         <translation>Teşekkürler...</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="577"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="481"/>
         <source>License</source>
         <translation>Lisans</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.ui" line="619"/>
+        <location filename="../src/liteapp/aboutdialog.ui" line="509"/>
         <source>Close</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/aboutdialog.cpp" line="42"/>
-        <source>Based on Qt %1 (%2 bit)</source>
-        <translation>Qt sürüm %1 (%2 bit) tabanlıdır</translation>
+        <location filename="../src/liteapp/aboutdialog.cpp" line="51"/>
+        <source>Qt %1 (%2)</source>
+        <translation>Qt %1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/aboutdialog.cpp" line="53"/>
+        <source>Based on %1, created by visualfc. Thanks to the upstream developers, translators, and contributors.</source>
+        <translation>visualfc tarafından oluşturulan %1 temel alınmıştır. Özgün projenin geliştiricilerine, çevirmenlerine ve katkıda bulunanlara teşekkür ederiz.</translation>
     </message>
 </context>
 <context>
@@ -985,11 +950,6 @@ Diskteki dosyayı yeniden yüklemek istermisiniz?</translation>
         <translation>Editörle Senkronizasyon</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="85"/>
-        <source>Split Mode</source>
-        <translation>Bölme Modu</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/filemanager.cpp" line="113"/>
         <source>Filter</source>
         <translation>Filtrele</translation>
@@ -1804,29 +1764,13 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
 <context>
     <name>GolangDoc</name>
     <message>
-        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="100"/>
-        <source>Godoc Search</source>
-        <translation>Godoc Arama</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="92"/>
-        <source>Go Doc Search</source>
-        <oldsource>Golang Doc Search</oldsource>
-        <translation>Golang Doc Arama</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="111"/>
-        <source>Find Package:</source>
-        <translation>Aranan Paket:</translation>
+        <location filename="../src/plugins/golangdoc/golangdoc.cpp" line="41"/>
+        <source>Go Package Documentation</source>
+        <translation>Go Paket Belgeleri</translation>
     </message>
 </context>
 <context>
     <name>GolangEdit</name>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="90"/>
-        <source>View import package use godoc</source>
-        <translation>İçe aktarma paketini görüntüleyin, godoc kullanın</translation>
-    </message>
     <message>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="93"/>
         <source>View Expression Information</source>
@@ -1867,6 +1811,11 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="391"/>
         <source>Refactor</source>
         <translation>Yeniden düzenleme</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/golangedit/golangedit.cpp" line="55"/>
+        <source>View Package Documentation</source>
+        <translation>Paket Belgelerini Görüntüle</translation>
     </message>
 </context>
 <context>
@@ -1967,27 +1916,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="61"/>
         <source>Fit to view</source>
         <translation>Görüntüleyiciye sığdır</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="64"/>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="247"/>
-        <source>Play movie</source>
-        <translation>Video Oynat</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="68"/>
-        <source>Prev frame</source>
-        <translation>Önceki Çerçeve</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="72"/>
-        <source>Next frame</source>
-        <translation>Sonraki Çerçeve</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/imageeditor/imageeditor.cpp" line="244"/>
-        <source>Pause movie</source>
-        <translation>Duraklat</translation>
     </message>
 </context>
 <context>
@@ -2149,11 +2077,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Dil:</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="144"/>
-        <source>Icon [*]</source>
-        <translation>İkon [*]</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteappoption.ui" line="300"/>
         <source>Reload files in session</source>
         <translation>Oturumdaki dosyaları geri yükle</translation>
@@ -2202,32 +2125,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Tema [*]</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="153"/>
-        <source>Fallback build-in icon library and liteapp/qrc/default</source>
-        <translation>Yedek yerleşik simge kitaplığı ve liteapp / qrc / default</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="156"/>
-        <source>Load the external file icon library</source>
-        <oldsource>Load custome icon from liteapp/qrc folder</oldsource>
-        <translation>Harici dosya simgesi kitaplığını yükleyin</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="184"/>
-        <source>Automatically save documents</source>
-        <translation>Dosyaları otomatik kaydet</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="190"/>
-        <source>Automatically save documents when application is idle</source>
-        <translation>Uygulama boştayken dosyaları otomatik olarak kaydedin</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="200"/>
-        <source>sec</source>
-        <translation>sn</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteappoption.ui" line="235"/>
         <source>Auto reload or close editor buffer,if underlying file is modified/deleted.</source>
         <oldsource>Auto reload editor buffer from disk file,if underlying file is modified/deleted.</oldsource>
@@ -2258,21 +2155,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/liteapp/liteappoption.ui" line="407"/>
         <source>Display</source>
         <translation>Ekran</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="413"/>
-        <source>Display [*]</source>
-        <translation>Göster [*]</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="419"/>
-        <source>Show splash screen on startup</source>
-        <translation>Aaçılışa başlangıç ekranını göster</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="426"/>
-        <source>Show welcome page on startup</source>
-        <translation>Başlangıçta karşılama sayfasını göster</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="509"/>
@@ -2485,11 +2367,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Derleme Yolu Ayarları</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/litebuild.cpp" line="229"/>
-        <source>Use godoc View</source>
-        <translation>godoc görünümünü kullanın</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="317"/>
         <source>Build Output</source>
         <oldsource>Build</oldsource>
@@ -2683,6 +2560,11 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <source>Vendor Dependencies</source>
         <translation>Bağımlılıkları vendor Dizinine Kopyala</translation>
     </message>
+    <message>
+        <location filename="../src/plugins/litebuild/litebuild.cpp" line="222"/>
+        <source>View Package Documentation</source>
+        <translation>Paket Belgelerini Görüntüle</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuildOption</name>
@@ -2851,15 +2733,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <source>Debug Window</source>
         <oldsource>Debug</oldsource>
         <translation>Hata Ayıklama Penceresi</translation>
-    </message>
-</context>
-<context>
-    <name>LiteDoc</name>
-    <message>
-        <location filename="../src/plugins/welcome/litedoc.cpp" line="64"/>
-        <source>LiteIDE Documentation</source>
-        <oldsource>LiteIDE Document Browser</oldsource>
-        <translation>LiteIDE Dökümantasyonu</translation>
     </message>
 </context>
 <context>
@@ -3567,174 +3440,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/utils/tabwidget/litetabwidget.cpp" line="71"/>
         <source>Close Tab</source>
         <translation>Tabı Kapat</translation>
-    </message>
-</context>
-<context>
-    <name>MarkdownBatchBrowser</name>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="143"/>
-        <source>Markdown Exporter</source>
-        <oldsource>Markdown Batch</oldsource>
-        <translation>Markdown Aktarıcı</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="163"/>
-        <source>All Files (*)</source>
-        <translation>Tüm Dosyalar (*)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="232"/>
-        <source>Select the folder containing your markdown files:</source>
-        <oldsource>Select Markdown Folder</oldsource>
-        <translation>Markdown dosyalarınızı içeren klasörü seçin:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="243"/>
-        <source>Select Markdown Files</source>
-        <translation>Markdown dosyalarınız seçin</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="291"/>
-        <source>Select the folder to contain separated markdown exports:</source>
-        <translation>Markdown aktarımlarını içeren klasörü seçin:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="304"/>
-        <source>Export Merged HTML</source>
-        <oldsource>Export Html</oldsource>
-        <translation>Birleştirilmiş HTML Dışa Aktar</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchbrowser.cpp" line="379"/>
-        <source>Export Merged PDF</source>
-        <oldsource>Export PDF</oldsource>
-        <translation>Birleştirilmiş PDF Dışa Aktar</translation>
-    </message>
-</context>
-<context>
-    <name>MarkdownBatchWidget</name>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="14"/>
-        <source>Form</source>
-        <translation>Form</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="20"/>
-        <source>Markdown Source Files</source>
-        <oldsource>Markdown Files</oldsource>
-        <translation>Kaynak Dosyayı İşaretleyin</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="38"/>
-        <source>Import Folder...</source>
-        <oldsource>Import Folder</oldsource>
-        <translation>Klasörü İçe Aktar...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="45"/>
-        <source>Add Files...</source>
-        <oldsource>Add Files</oldsource>
-        <translation>Dosyaları Ekleyin...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="52"/>
-        <source>Move Up</source>
-        <translation>Yukarı Taşı</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="59"/>
-        <source>Move Down</source>
-        <translation>Aşağı Taşı</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="66"/>
-        <source>Remove</source>
-        <translation>Sil</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="73"/>
-        <source>Remove All</source>
-        <translation>Tümünü Sil</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="98"/>
-        <source>Options</source>
-        <translation>Ayarlar</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="106"/>
-        <source>Export Folder:</source>
-        <translation>Klasörü Dışa Aktar:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="116"/>
-        <source>Browse...</source>
-        <oldsource>Browser</oldsource>
-        <translation>Araştır...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="127"/>
-        <source>Use CSS</source>
-        <translation>CSS Kullan</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="137"/>
-        <source>Insert horizontal line between merged files</source>
-        <oldsource>Merge files insert split &lt;hr&gt;</oldsource>
-        <translation>Birleştirilmiş dosyaların drasında çizgi ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="144"/>
-        <source>Insert page break between merged files</source>
-        <oldsource>Merge files insert page break</oldsource>
-        <translation>Birleştirilmiş dosyaların arasında ayıraç ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="169"/>
-        <source>Export</source>
-        <oldsource>Export Util</oldsource>
-        <translation>Dışa Aktar</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="175"/>
-        <source>Export Separated HTML</source>
-        <oldsource>Separate Html</oldsource>
-        <translation>HTML Dışa Aktar</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="182"/>
-        <source>Export Separated PDF</source>
-        <oldsource>Separate PDF</oldsource>
-        <translation>PDF Dışa Aktar</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="189"/>
-        <source>Export Merged HTML...</source>
-        <oldsource>Merge Html</oldsource>
-        <translation>HTML birleştirlenleri aktar...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="196"/>
-        <source>Export Merged PDF...</source>
-        <oldsource>Merge PDF</oldsource>
-        <translation>PDF birleştirilenleri aktar...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="203"/>
-        <source>Print Preview Merged...</source>
-        <oldsource>Merge Print Preview</oldsource>
-        <translation>Önizleme (birleştirilmiş.)...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="210"/>
-        <source>Print Merged</source>
-        <oldsource>Merge Print</oldsource>
-        <translation>Yazdır (birleştirlilmiş.)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownbatchwidget.ui" line="233"/>
-        <source>Log</source>
-        <translation>Log</translation>
     </message>
 </context>
 <context>
@@ -4578,14 +4283,6 @@ Değiştirmek istiyor musun?</translation>
     </message>
 </context>
 <context>
-    <name>SessionRecent</name>
-    <message>
-        <location filename="../src/liteapp/recentmanager.h" line="197"/>
-        <source>Sessions</source>
-        <translation>Oturumlar</translation>
-    </message>
-</context>
-<context>
     <name>SideDockWidget</name>
     <message>
         <location filename="../src/liteapp/sidewindowstyle.cpp" line="50"/>
@@ -4937,44 +4634,6 @@ Değiştirmek istiyor musun?</translation>
         <source>Open Html or Markdown File</source>
         <oldsource>Open Html or Markdown Files</oldsource>
         <translation>Html veya Markdown Dosyasını Açın</translation>
-    </message>
-</context>
-<context>
-    <name>WelcomeBrowser</name>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="65"/>
-        <source>New</source>
-        <translation>Yeni</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="66"/>
-        <source>Open</source>
-        <translation>Aç</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="67"/>
-        <source>Open Folder</source>
-        <translation>Klasör Aç</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="68"/>
-        <source>Options</source>
-        <translation>Ayarlar</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/welcome/welcomebrowser.cpp" line="207"/>
-        <source>Welcome</source>
-        <oldsource>Welcome Page</oldsource>
-        <translation>Hoşgeldiniz</translation>
-    </message>
-</context>
-<context>
-    <name>WelcomePlugin</name>
-    <message>
-        <location filename="../src/plugins/welcome/welcomeplugin.cpp" line="72"/>
-        <source>Welcome</source>
-        <oldsource>Home</oldsource>
-        <translation>Hoşgeldiniz</translation>
     </message>
 </context>
 <context>

@@ -200,12 +200,12 @@ def fixture():
 
 
 def run(installation, plugin, tmp):
+    from run import stage_smoke_plugin
+
     root = tmp / "ide"
     shutil.copytree(installation, root, symlinks=True)
     plugins = root / "lib/liteide/plugins"
-    original = plugins / "original_welcome.so"
-    (plugins / "libwelcome.so").rename(original)
-    shutil.copy2(plugin, plugins / "libwelcome.so")
+    original = stage_smoke_plugin(plugin, plugins)
     exe = tmp / "codex-test"
     shutil.copy2(__file__, exe)
     exe.chmod(0o700)
@@ -237,7 +237,7 @@ def run(installation, plugin, tmp):
         env.pop(key, None)
     env.update(QT_QPA_PLATFORM="offscreen", HOME=str(tmp), CODEX_HOME=str(codex), XDG_DATA_HOME=str(tmp / "data"),
                LITEIDE_ASSISTANT_FIXTURE=str(exe), LITEIDE_ASSISTANT_TRACE=str(trace),
-               LITEIDE_SMOKE_RESULT=str(report), LITEIDE_SMOKE_WELCOME=str(original), GOPROXY="off")
+               LITEIDE_SMOKE_RESULT=str(report), LITEIDE_SMOKE_ORIGINAL_COMPONENT=str(original), GOPROXY="off")
     env["PATH"] = str(tmp) + os.pathsep + env["PATH"]
     result = subprocess.run([root / "bin/liteide", "--local-setting", project / "main.go"], env=env, cwd=project,
                             capture_output=True, text=True, timeout=100)

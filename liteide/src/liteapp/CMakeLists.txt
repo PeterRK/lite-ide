@@ -12,16 +12,16 @@ liteide_library(liteapp SHARED
     optionmanager.cpp newfiledialog.cpp optionsbrowser.cpp liteappoption.cpp
     liteappoptionfactory.cpp toolmainwindow.cpp toolwindowmanager.cpp folderproject.cpp
     folderprojectfactory.cpp goproxy.cpp htmlwidgetmanager.cpp textbrowserhtmlwidget.cpp
-    sidewindowstyle.cpp outputoption.cpp idletimer.cpp recentmanager.cpp multifolderwindow.cpp
-    splitfolderwindow.cpp mainwindow.h liteapp.h liteapp_global.h filemanager.h editormanager.h
+    sidewindowstyle.cpp outputoption.cpp recentmanager.cpp multifolderwindow.cpp
+    mainwindow.h liteapp.h liteapp_global.h filemanager.h editormanager.h
     projectmanager.h actionmanager.h aboutdialog.h mimetypemanager.h optionmanager.h
     newfiledialog.h optionsbrowser.h liteappoption.h liteappoptionfactory.h toolmainwindow.h
     toolwindowmanager.h folderproject.h folderprojectfactory.h goproxy.h cdrv.h
-    htmlwidgetmanager.h textbrowserhtmlwidget.h sidewindowstyle.h outputoption.h idletimer.h
-    recentmanager.h multifolderwindow.h splitfolderwindow.h aboutdialog.ui newfiledialog.ui
+    htmlwidgetmanager.h textbrowserhtmlwidget.h sidewindowstyle.h outputoption.h
+    recentmanager.h multifolderwindow.h aboutdialog.ui newfiledialog.ui
     optionswidget.ui liteappoption.ui outputoption.ui liteapp.qrc
 )
-target_compile_definitions(liteapp PRIVATE LITEAPP_LIBRARY)
+target_compile_definitions(liteapp PRIVATE LITEAPP_LIBRARY "LITEIDE_VERSION=\"${LITEIDE_VERSION}\"")
 target_link_libraries(liteapp PRIVATE
     liteapi fileutil processex liteenvapi mimetype textoutput extension folderview
     symboltreeview colorstyle tabwidget elidedlabel qtc_editutil Qt6::PrintSupport

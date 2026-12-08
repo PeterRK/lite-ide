@@ -73,6 +73,8 @@ public:
 protected slots:
     void removeActionContext(QObject *obj);
 public:
+    static QString legacyGoShortcutId(const QString &id);
+    static QString mergeShortcuts(const QString &current, const QString &legacy);
     static QList<QKeySequence> toShortcuts(const QString &ks);
     static QString formatShortcutsString(const QString &ks);
     static QString formatShortcutsNativeString(const QString &ks);

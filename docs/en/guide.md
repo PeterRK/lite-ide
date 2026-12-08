@@ -12,7 +12,7 @@ Right-click a panel title or tab to move it to the left, right, or bottom. Panel
 
 Use the [shortcut reference](shortcuts.html) for file and symbol navigation. **View → Command Palette** searches commands by name or ID. Advanced edit and build actions are available there.
 
-Use **Find → File Search** to search or replace text across files. For printing or export, use **File → Print and Export**. Go package documentation is available from **Help → Godoc Search**.
+Use **Find → File Search** to search or replace text across files. For printing or export, use **File → Print and Export**. To read Go package documentation, place the cursor on an import path and choose **Find → Go Navigation → View Package Documentation**, or use the same command from a Go package folder’s context menu.
 
 Under **Editor → Editing and Saving**, configure formatting on save and select goimports if installed. To configure completion, definition jumps, references and rename, use **Editor → Code Assistance**. Use **Retry gopls** there if the language service fails to start.
 

@@ -42,13 +42,11 @@
 #ifdef Q_OS_MAC
 #include "macsupport.h"
 #endif
-#include "idletimer.h"
 #include "liteapi/liteutil.h"
 #include "liteapi/liteids.h"
 #include <QApplication>
 #include <QFile>
 #include <optional>
-#include <QSplashScreen>
 #include <QMenuBar>
 #include <QDir>
 #include <QToolBar>
@@ -58,7 +56,6 @@
 #include <QTextCursor>
 #include <QTextBlock>
 #include <QTimer>
-#include <QPainter>
 #include <QComboBox>
 #include <QProcessEnvironment>
 #include <QRegularExpression>
@@ -73,9 +70,6 @@
      #define new DEBUG_NEW
 #endif
 //lite_memory_check_end
-
-#define LITEIDE_VERSION "38.4"
-
 
 bool LiteApp::applyTheme(const QString &resourcePath, const QString &fileName)
 {
@@ -229,24 +223,33 @@ LiteApp::LiteApp()
         m_settings = new QSettings(QSettings::IniFormat,QSettings::UserScope,"liteide","liteide",this);
     }
 
-    QStringList searchPathList;
-    if (m_settings->value(LITEIDE_CUSTOMEICON,false).toBool()) {
-        QString iconPath = m_settings->value(LITEIDE_CUSTOMEICONPATH,"default").toString();
-        if (!iconPath.isEmpty()) {
-            searchPathList << m_resourcePath+"/liteapp/qrc/"+iconPath+"/liteapp";
-            searchPathList << m_resourcePath+"/liteapp/qrc/"+iconPath;
+    const QStringList retiredSettings{
+        QStringLiteral("General/WelcomePageVisible"),
+        QStringLiteral("LiteApp/SplashVisible"),
+        QStringLiteral("LiteApp/FolderSplitMode"),
+        QStringLiteral("LiteApp/BoxFolderSplitter"),
+        QStringLiteral("LiteApp/AutoIdleSaveDocuments"),
+        QStringLiteral("LiteApp/AutoIdelSaveDocumentsTime"),
+        QStringLiteral("LiteApp/AutoIdelSaveDocumentsEmitMessage"),
+        QStringLiteral("LiteApp/CustomeIcon"),
+        QStringLiteral("LiteApp/CustomeIconPath"),
+        QStringLiteral("Recent1/session"),
+        QStringLiteral("markdown/batch_css"),
+        QStringLiteral("markdown/batch_usecss"),
+        QStringLiteral("markdown/batch_oupath"),
+        QStringLiteral("markdown/batch_hr"),
+        QStringLiteral("markdown/batch_page-break"),
+    };
+    for (const auto &key : retiredSettings) {
+        if (m_settings->contains(key)) {
+            m_settings->remove(key);
         }
     }
-    searchPathList << ":/";
-    searchPathList << m_resourcePath+"/liteapp/qrc/default/liteapp";
-    searchPathList << m_resourcePath+"/liteapp/qrc/default";
-    QDir::setSearchPaths("icon",searchPathList);
+
+
+    QDir::setSearchPaths("icon", {":/"});
 
     m_extension = new Extension;
-
-    //install idle timer;
-    m_idleTimer = new AppIdleTimer;
-    m_extension->addObject("LiteApi.IAppIdleTimer",m_idleTimer);
 
     m_mainwindow = new MainWindow(this);
 
@@ -335,42 +338,6 @@ LiteApp::LiteApp()
     connect(m_mainwindow,SIGNAL(fullScreenStateChanged(bool)),m_fullScreent,SLOT(setChecked(bool)));
 }
 
-static QImage makeSplashImage(LiteApi::IApplication *app)
-{
-    QRect r(0,0,400,280);
-    QImage image(r.size(),QImage::Format_ARGB32_Premultiplied);
-
-    QPainter painter(&image);
-    painter.setRenderHint(QPainter::Antialiasing,true);
-
-    QLinearGradient lg(0,0,r.width(),r.height());
-    lg.setColorAt(0.0,qRgb(0,125,127));
-    lg.setColorAt(1.0,qRgb(0,88,127));
-
-    QBrush bk(lg);
-    painter.fillRect(r,bk);
-    int th = r.height()*2/5;
-    int bh = r.height()-th;
-    painter.fillRect(1,th,r.width()-2,bh-1,Qt::white);
-
-    QFont font = QApplication::font();
-    font.setPointSize(32);
-    font.setItalic(true);
-    painter.setPen(Qt::white);
-    painter.setFont(font);
-    painter.drawText(2,2,r.width()-2,th,Qt::AlignCenter,app->ideFullName());
-
-    font.setPointSize(9);
-    font.setItalic(false);
-    font.setBold(true);
-    painter.setPen(Qt::black);
-    painter.setFont(font);
-    painter.drawText(10,th,r.width()-10,bh,Qt::AlignLeft|Qt::AlignVCenter,app->ideCopyright());
-
-    painter.drawImage(r.width()-145,r.height()-145,QImage("icon:/images/liteide-logo128.png"));
-    return image;
-}
-
 bool LiteApp::load(const QString &sessionName, IApplication *baseApp)
 {
     bool bLoadSession = true;
@@ -383,31 +350,12 @@ bool LiteApp::load(const QString &sessionName, IApplication *baseApp)
         m_currentSession = "emtpy";
     }
 
-    QSplashScreen *splash = 0;
-    bool bSplash = m_settings->value(LITEAPP_SPLASHVISIBLE,true).toBool();
-    if (baseApp) {
-        bSplash = false;
-    }
-    if (bSplash) {
-        splash = new QSplashScreen(QPixmap::fromImage(makeSplashImage(this)),Qt::WindowStaysOnTopHint);
-    }
-    if (bSplash) {
-        splash->show();
-    }
-
-    qApp->processEvents();
     loadMimeType();
     auto *environment = new EnvManager(this);
     if (!environment->initWithApp(this) || !initComponents()) {
-        delete splash;
         return false;
     }
 
-    if (bSplash) {
-        splash->showMessage("Loading state...",Qt::AlignLeft|Qt::AlignBottom);
-    }
-
-    qApp->processEvents();
     new AssistantSettings(this);
     loadState();
     if (baseApp) {
@@ -427,21 +375,11 @@ bool LiteApp::load(const QString &sessionName, IApplication *baseApp)
     emit loaded();
     m_projectManager->setCurrentProject(0);
 
-    if (bSplash) {
-        splash->showMessage("Loading session...",Qt::AlignLeft|Qt::AlignBottom);
-    }
-
     qApp->processEvents();
 
     if (bLoadSession && !sessionName.isEmpty()) {
         loadSession(sessionName);
         this->appendLog("Load session",sessionName);
-    }
-
-    if (bSplash) {
-        m_mainwindow->raise();
-        splash->finish(m_mainwindow);
-        splash->deleteLater();
     }
 
     this->appendLog("HtmlWidgetFactory",m_htmlWidgetManager->classNameList().join(" "));
@@ -478,7 +416,6 @@ void LiteApp::cleanup()
     }
     m_pluginList.clear();
 
-    delete m_idleTimer;
     delete m_projectManager;
     delete m_editorManager;
     delete m_htmlWidgetManager;
@@ -645,7 +582,7 @@ QString LiteApp::storagePath() const
 
 QString LiteApp::ideVersion() const
 {
-    return LITEIDE_VERSION;
+    return QStringLiteral(LITEIDE_VERSION);
 }
 
 QString LiteApp::ideFullName() const
@@ -660,12 +597,9 @@ QString LiteApp::ideName() const
 
 QString LiteApp::ideCopyright() const
 {
-    static QString s_info =
-    "2011-2023(c)\n"
-    "visualfc@gmail.com\n"
-    "\n"
-    "https://github.com/visualfc/liteide\n";
-    return s_info;
+    return QStringLiteral("Original LiteIDE X\n"
+                          "Copyright \u00a9 2011-2025 visualfc\n"
+                          "https://github.com/PeterRK/lite-ide");
 }
 
 void LiteApp::appendLog(const QString &model, const QString &log, bool error)
@@ -928,8 +862,6 @@ void LiteApp::loadSession(const QString &session)
         return;
     }
 
-    m_recentManager->addRecent(session,"session");
-
     QString sessionKey = "session/"+session;
     QString projectName = m_settings->value(sessionKey+"_project").toString();
     QString scheme = m_settings->value(sessionKey+"_scheme").toString();
@@ -959,8 +891,6 @@ void LiteApp::loadSession(const QString &session)
             m_fileManager->openEditor(fileList.last(),true);
         }
     }
-
-    emit sessionListChanged();
 }
 
 void LiteApp::saveSession(const QString &session)
@@ -1002,7 +932,7 @@ void LiteApp::saveSession(const QString &session)
 
 QStringList LiteApp::sessionList() const
 {
-    return m_recentManager->recentNameList("session");
+    return {QStringLiteral("default")};
 }
 
 QString LiteApp::currentSession() const

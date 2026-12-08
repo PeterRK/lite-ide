@@ -103,7 +103,6 @@ public slots:
     void aboutToShowListMenu();
     void triggeredListAction(QAction *act);
     void applyOption(QString);
-    void appIdle(int sec);
     void closeEditorForTab(int index);
     void updateEditorMenu(IEditContext *context);
 signals:
@@ -140,10 +139,8 @@ protected:
     int          m_tabContextIndex;
     int          m_maxEditorCount;
     QLabel      *m_lineInfo;
-    bool         m_isAutoIdleSaveDocuments;
     bool         m_updateMenuInFocus;
     bool         m_mouseExtNavigate;
-    int          m_autoIdleSaveDocumentsTime;
 };
 
 #endif // EDITORMANAGER_H

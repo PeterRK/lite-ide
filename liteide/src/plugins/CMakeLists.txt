@@ -152,17 +152,15 @@ liteide_library(golangdoc MODULE
 )
 target_compile_definitions(golangdoc PRIVATE GOLANGDOC_LIBRARY)
 target_link_libraries(golangdoc PRIVATE
-    liteapi liteenvapi golangdocapi liteeditorapi documentbrowser fileutil processex htmlutil
-    golangapi qtc_editutil Qt6::Xml
+    liteapi liteenvapi golangdocapi documentbrowser fileutil processex
 )
 
 liteide_library(markdown MODULE
-    markdown/markdownplugin.cpp markdown/markdownedit.cpp markdown/markdownbatchbrowser.cpp
+    markdown/markdownplugin.cpp markdown/markdownedit.cpp
     markdown/markdownplugin.h markdown/markdown_global.h markdown/markdownedit.h
-    markdown/markdownbatchbrowser.h markdown/markdown.qrc markdown/markdownbatchwidget.ui
 )
 target_compile_definitions(markdown PRIVATE MARKDOWN_LIBRARY)
-target_link_libraries(markdown PRIVATE liteapi cmark Qt6::PrintSupport)
+target_link_libraries(markdown PRIVATE liteapi)
 
 liteide_library(jsonedit MODULE
     jsonedit/jsoneditplugin.cpp jsonedit/jsonedit.cpp jsonedit/jsoneditplugin.h
@@ -185,13 +183,6 @@ if(TARGET Qt6::SvgWidgets)
 else()
     target_compile_definitions(imageeditor PRIVATE QT_NO_SVG)
 endif()
-
-liteide_library(welcome MODULE
-    welcome/welcomeplugin.cpp welcome/welcomebrowser.cpp welcome/litedoc.cpp
-    welcome/welcomeplugin.h welcome/welcome_global.h welcome/welcomebrowser.h welcome/litedoc.h
-)
-target_compile_definitions(welcome PRIVATE WELCOME_LIBRARY)
-target_link_libraries(welcome PRIVATE liteapi cmark elidedlabel documentbrowser htmlutil)
 
 set(manifest "${CMAKE_CURRENT_SOURCE_DIR}/components.list")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manifest}")

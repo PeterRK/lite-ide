@@ -26,23 +26,22 @@
 
 #include <QObject>
 #include "folderview/multifolderview.h"
-#include "filemanager.h"
+#include "liteapi/liteapi.h"
 
-class MultiFolderWindow : public IFolderWindow
+class MultiFolderWindow : public QObject
 {
     Q_OBJECT
 public:
     explicit MultiFolderWindow(LiteApi::IApplication *app, QObject *parent = 0);
-    virtual ~MultiFolderWindow();
-    virtual QString id() const;
-    virtual QWidget *widget() const;
-    virtual QStringList folderList() const;
-    virtual void setFolderList(const QStringList &folders);
-    virtual void addFolderList(const QString &folder);
-    virtual void closeAllFolders();
-    virtual void setShowHideFiles(bool b);
-    virtual void setShowDetails(bool b);
-    virtual void setSyncEditor(bool b);
+    ~MultiFolderWindow() override;
+    QWidget *widget() const;
+    QStringList folderList() const;
+    void setFolderList(const QStringList &folders);
+    void addFolderList(const QString &folder);
+    void closeAllFolders();
+    void setShowHideFiles(bool b);
+    void setShowDetails(bool b);
+    void setSyncEditor(bool b);
 public slots:
     void doubleClickedFolderView(const QModelIndex &index);
     void enterKeyPressedFolderView(const QModelIndex &index);

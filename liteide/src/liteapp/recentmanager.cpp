@@ -58,7 +58,6 @@ bool RecentManager::initWithApp(IApplication *app)
 
     registerRecent(new FileRecent(app,this));
     registerRecent(new FolderRecent(app,this));
-    registerRecent(new SessionRecent(app,this));
 
     connect(m_liteApp->optionManager(),SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
 

@@ -97,6 +97,15 @@ def verify_macos_bundle(executable):
             raise SystemExit(f"Expected an arm64 executable in the macOS ZIP, found {arch}: {binary.name}")
 
 
+def stage_smoke_plugin(plugin, plugins):
+    # Wrap a shipped component so the normal launcher still loads every component.
+    component = plugins / plugin.name.replace("liteide_smoke", "imageeditor")
+    original = component.with_stem(component.stem + "_smoke_original")
+    component.rename(original)
+    shutil.copy2(plugin, component)
+    return original
+
+
 def create_fixture(directory):
     project = directory / "Go project"
     project.mkdir()
@@ -124,6 +133,7 @@ def create_fixture(directory):
     (project / "value.go").write_text(
         'package main\nfunc value() string { return "core " }\n', encoding="utf-8"
     )
+    (project / "notes.md").write_text("Example heading\n", encoding="utf-8")
     (project / "notes.txt").write_text("Keep a text editor open without gopls.\n", encoding="utf-8")
     (project / "matches.txt").write_text("foo.bar fooXbar café\n", encoding="utf-8")
     encoding_text = "这是一个用于验证文件编码的中文测试。编辑器应当读取文字，并保留原有编码和换行。\r\n"
@@ -250,20 +260,11 @@ def run(archive, plugin, directory, *, verify_release=False):
     if verify_release and sys.platform == "darwin":
         # Verify the extracted bundle before inserting the smoke plugin or settings.
         verify_macos_bundle(executable)
-    # In the test copy, wrap the welcome component so the production registry
-    # and every shipped component are exercised by the ordinary launcher.
-    welcome = plugins / plugin.name.replace("liteide_smoke", "welcome")
-    original_welcome = plugins / plugin.name.replace("liteide_smoke", "smoke_original_welcome")
-    welcome.rename(original_welcome)
-    shutil.copy2(plugin, welcome)
+    original_component = stage_smoke_plugin(plugin, plugins)
 
     config = resources / "liteapp" / "config"
     config.mkdir(parents=True, exist_ok=True)
-    settings = (
-        "[%General]\nLanguage=en_US\nWelcomePageVisible=false\n"
-        "[LiteApp]\nAutoLoadLastSession=false\nStartupReloadFiles=false\n"
-    )
-    settings += "[liteapp]\nplugin\\litebuild_load=false\nplugin\\golangedit_load=false\nplugin\\liteenv_load=false\n"
+    settings = "[liteapp]\nplugin\\litebuild_load=false\nplugin\\golangedit_load=false\nplugin\\liteenv_load=false\n"
     settings += "[liteide]\nenvironment=LITEIDE_SMOKE_OLD_ENV=unused\n"
     settings += "[golangfmt]\ngoimportsstyle=true\n"
 
@@ -273,7 +274,7 @@ def run(archive, plugin, directory, *, verify_release=False):
     if verify_release:
         env["LITEIDE_SMOKE_VERIFY_RELEASE"] = "1"
     env.update(
-        LITEIDE_SMOKE_WELCOME=str(original_welcome),
+        LITEIDE_SMOKE_ORIGINAL_COMPONENT=str(original_component),
         GOPROXY="off",
         GOSUMDB="off",
         GOTOOLCHAIN="local",
@@ -314,9 +315,23 @@ def run(archive, plugin, directory, *, verify_release=False):
         case = directory / label
         case.mkdir()
         project = create_fixture(case)
-        case_settings = settings
+        case_settings = "[%General]\nLanguage=en_US\n"
         if label == "existing preference":
-            case_settings += f"[gopls]\nusefeatures={str(expect_gopls).lower()}\n"
+            case_settings += "WelcomePageVisible=true\n[gopls]\nusefeatures=false\n"
+        case_settings += "[LiteApp]\nAutoLoadLastSession=false\nStartupReloadFiles=false\n"
+        if label == "existing preference":
+            case_settings += (
+                "SplashVisible=true\n"
+                "FolderSplitMode=true\nBoxFolderSplitter=old\n"
+                "AutoIdleSaveDocuments=true\nAutoIdelSaveDocumentsTime=1\nAutoIdelSaveDocumentsEmitMessage=true\n"
+                "CustomeIcon=true\nCustomeIconPath=gray\n"
+                "[keybord_shortcuts]\nDefinition=Ctrl+Alt+8\n"
+                "[Recent1]\nsession=default, dir:example\n"
+                "[markdown]\n"
+                "batch_css=1\nbatch_usecss=true\nbatch_oupath=exports\n"
+                "batch_hr=true\nbatch_page-break=true\n"
+            )
+        case_settings += settings
         case_env = env.copy()
         case_env["LITEIDE_SMOKE_GOPLS_RECOVERY"] = "1" if label == "fresh installation" else ""
         case_launcher = launcher
@@ -340,10 +355,19 @@ def run(archive, plugin, directory, *, verify_release=False):
             settings_dir.mkdir(parents=True)
         elif is_appimage:
             case_env.update(APPDIR=str(launcher.parent), APPIMAGE=str(archive), OWD=str(project))
-        (settings_dir / "liteide.ini").write_text(case_settings, encoding="utf-8")
+        settings_file = settings_dir / "liteide.ini"
+        settings_file.write_text(case_settings, encoding="utf-8")
         short_path_case = label == "Windows 8.3 path"
         ran = run_ide(case_launcher, settings_scope, project, case / "smoke result.txt", case_env, label, expect_gopls,
                       use_short_path=short_path_case)
+        if label == "existing preference":
+            retired = {"WelcomePageVisible", "SplashVisible", "session", "batch_css", "batch_usecss", "batch_oupath",
+                       "batch_hr", "batch_page-break", "FolderSplitMode", "BoxFolderSplitter",
+                       "AutoIdleSaveDocuments", "AutoIdelSaveDocumentsTime", "AutoIdelSaveDocumentsEmitMessage",
+                       "CustomeIcon", "CustomeIconPath", "Definition"}
+            remaining = {line.partition("=")[0].strip() for line in settings_file.read_text(encoding="utf-8").splitlines()}
+            if retired & remaining:
+                raise SystemExit("Retired preferences still present: " + ", ".join(sorted(retired & remaining)))
         if verify_release and short_path_case and (summary_path := os.environ.get("GITHUB_STEP_SUMMARY")):
             outcome = "passed" if ran else "skipped (no distinct short name available)"
             with Path(summary_path).open("a", encoding="utf-8") as summary:

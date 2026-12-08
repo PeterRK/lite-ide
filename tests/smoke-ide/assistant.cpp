@@ -270,6 +270,9 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     prompt->setPlainText("review");
     pressEnter(Qt::Key_Return, Qt::ShiftModifier);
     if (!waitUntil([&] { return panel->findChild<QMessageBox *>() != nullptr; })) return "missing command approval";
+    auto *liveTool = history->findChild<QToolButton *>("assistantActivity");
+    if (!liveTool || !liveTool->isVisible() || history->findChild<QToolButton *>("assistantActivityGroup"))
+        return "tool calls were grouped before the turn finished";
     auto *approval = panel->findChild<QMessageBox *>();
     if (!approval->informativeText().contains("go test ./...") ||
         !approval->informativeText().contains(QFileInfo(app->editorManager()->currentEditor()->filePath()).absolutePath())) return "missing approval command or project";
@@ -285,7 +288,7 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     pending("+example")->button(QMessageBox::Yes)->click();
     if (!waitUntil([&] { return pending("network"); })) return "missing permission prompt";
     pending("network")->button(QMessageBox::No)->click();
-    if (!waitUntil([&] { return containsReply("hello world") && button(panel, "View changes")->isVisible(); }))
+    if (!waitUntil([&] { return containsReply("hello world") && provider->isEnabled() && button(panel, "View changes")->isVisible(); }))
         return "streamed reply or diff missing";
     bool diffOk = false;
     QTimer::singleShot(0, [&] {
@@ -331,12 +334,24 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     source->setTextCursor(cursor);
     if (!insertSelection() || !prompt->toPlainText().contains("main.go\nfunc main() {}"))
         return "source selection not inserted from prompt menu";
-    auto *toggle = history->findChild<QToolButton *>("assistantActivity");
-    if (!toggle || toggle->isChecked()) return "tool output should be collapsed";
+    auto *group = history->findChild<QToolButton *>("assistantActivityGroup");
+    const auto groupTitle = QCoreApplication::translate("AssistantTranscript", "Tool calls (%1, %2 failed)").arg(2).arg(1);
+    if (!group || group->isChecked() || group->text() != groupTitle) return "tool call summary is missing or expanded";
+    const auto tools = group->parentWidget()->findChildren<QToolButton *>("assistantActivity");
+    if (tools.size() != 2 || tools.first() != liveTool || !tools.last()->text().endsWith("false") ||
+        tools.first()->isVisible() || tools.last()->isVisible())
+        return "completed tool group lost the call order or left a call visible";
+    group->click();
+    auto *toggle = tools.first();
+    if (!toggle->isVisible() || toggle->isChecked()) return "tool output should be collapsed";
     if (toggle->parentWidget()->findChild<QTextBrowser *>()) return "collapsed tool output was rendered";
     toggle->click();
     auto *output = toggle->parentWidget()->findChild<QTextBrowser *>();
     if (!output || !output->isVisible() || !output->toPlainText().contains("tool output")) return "tool output missing";
+    group->click();
+    if (toggle->isVisible() || output->isVisible()) return "collapsing the tool group did not hide its calls";
+    group->click();
+    if (!toggle->isVisible() || !output->isVisible()) return "reopening the tool group lost the expanded output";
     if (prompt->font().pointSize() != 14) return "saved assistant font size was not loaded";
     const int chatSize = 9;
     QString chatFamily;
@@ -384,10 +399,12 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     reviewer->setCurrentIndex(reviewer->findData("auto_review"));
     emit reviewer->activated(reviewer->currentIndex());
     prompt->setPlainText("wait");
+    const auto sendSize = send->size();
     pressEnter(Qt::Key_Enter, Qt::ShiftModifier | Qt::KeypadModifier);
-    if (!waitUntil([&] { return button(panel, "Stop")->isVisible() && button(panel, "Stop")->isEnabled(); })) return "cannot interrupt turn";
-    if (button(panel, "Stop")->height() != reviewer->height()) return "stop button height differs from approval selector";
-    button(panel, "Stop")->click();
+    auto *stop = button(panel, "Stop");
+    if (!stop || !waitUntil([&] { return stop->isVisible() && stop->isEnabled(); })) return "cannot interrupt turn";
+    if (stop->size() != sendSize || stop->height() != reviewer->height()) return "stop button size differs from the composer controls";
+    stop->click();
     if (!waitUntil([&] { return provider->isEnabled(); })) return "turn did not stop";
     reviewer->setCurrentIndex(reviewer->findData("never"));
     emit reviewer->activated(reviewer->currentIndex());
@@ -432,6 +449,8 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     }
     if (resumedReplies != 1 || containsReply("stale delta"))
         return "history and live events produced an incomplete, duplicated, or stale reply";
+    auto *restoredGroup = history->findChild<QToolButton *>("assistantActivityGroup");
+    if (!restoredGroup || restoredGroup->isChecked()) return "restored tool calls were not collapsed";
     auto *question = history->findChild<QTextBrowser *>("assistantUserMessage");
     if (!question || question->toPlainText() != "restored question" ||
         question->document()->defaultFont().pointSize() != chatSize) return "restored message text or font differs";
@@ -474,6 +493,9 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
             .arg(anchor).arg(restoredAnchor()).arg(scroll->value()).arg(scroll->maximum()).toUtf8();
     }
     if (containsReply("duplicate page turn")) return "overlapping history was displayed twice";
+    const auto historyGroups = history->findChildren<QToolButton *>("assistantActivityGroup");
+    if (historyGroups.size() != 2 || historyGroups.first()->isChecked() || historyGroups.last()->isChecked())
+        return "older tool calls were not collapsed separately";
     const QString first = QFileInfo(app->editorManager()->currentEditor()->filePath()).absolutePath();
     const QString second = QFileInfo(first + "/../Other project").canonicalFilePath();
     app->fileManager()->addFolderList(first);

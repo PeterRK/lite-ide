@@ -62,11 +62,12 @@ def fixture():
                       "params": {"threadId": "thread", "permissions": {"network": {"enabled": True}}}})
                 continue
             assert message["result"] == {"permissions": {}, "scope": "turn"}
-            event("item/started", item={"id": "shell", "type": "commandExecution", "command": "ls -la"})
             event("item/completed", item={"id": "shell", "type": "commandExecution", "command": "ls -la",
                                           "exitCode": 0, "aggregatedOutput": "tool output"})
             for delta in ["**hello ", "world**"]:
                 event("item/agentMessage/delta", itemId="a", delta=delta)
+            event("item/completed", item={"id": "failed", "type": "commandExecution", "command": "false",
+                                          "exitCode": 2, "aggregatedOutput": "failed output"})
             event("item/completed", item={"id": "a", "type": "agentMessage", "text": "**hello world** · `main.go`\n\n[Source](main.go#L2)"})
             event("turn/diff/updated", diff="test.diff")
             complete()
@@ -139,6 +140,7 @@ def fixture():
                     {"id": "previous-turn", "status": "completed",
                      "items": [{"id": "question", "type": "userMessage",
                                 "content": [{"type": "text", "text": "restored question"}]},
+                               {"id": "restored-tool", "type": "commandExecution", "command": "pwd", "exitCode": 0},
                                {"id": "answer", "type": "agentMessage",
                                 "text": "restored answer\n\n" + "History paragraph.\n\n" * (0 if short_history else 40)}]},
                 ], "nextCursor": "older-turns"}
@@ -148,7 +150,8 @@ def fixture():
                     {"id": "previous-turn", "status": "completed",
                      "items": [{"id": "overlap", "type": "agentMessage", "text": "duplicate page turn"}]},
                     {"id": "oldest-turn", "status": "completed",
-                     "items": [{"id": "oldest", "type": "agentMessage", "text": "older history\n\n" + "Earlier paragraph.\n\n" * 12}]},
+                     "items": [{"id": "older-tool", "type": "commandExecution", "command": "printf first", "exitCode": 0},
+                               {"id": "oldest", "type": "agentMessage", "text": "older history\n\n" + "Earlier paragraph.\n\n" * 12}]},
                 ]}
                 send({"id": message["id"], "result": result})
                 event("item/agentMessage/delta", turnId="turn", itemId="continued", delta="reply")
@@ -183,6 +186,7 @@ def fixture():
                 event("item/completed", item={"id":"b", "type":"agentMessage", "text":"B reply"})
                 complete()
             if prompt == "review":
+                event("item/started", item={"id": "shell", "type": "commandExecution", "command": "ls -la"})
                 send({"id": "command", "method": "item/commandExecution/requestApproval",
                       "params": {"threadId": "thread", "command": "go test ./..."}})
             if prompt.startswith("File: lib/example.go"):

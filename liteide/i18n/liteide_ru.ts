@@ -5156,4 +5156,17 @@ Do you want to replace it?</source>
         <translation>Недопустимый ответ Codex.</translation>
     </message>
 </context>
+<context>
+    <name>AssistantTranscript</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistanttranscript.cpp" line="414"/>
+        <source>Tool calls (%1)</source>
+        <translation>Вызовы инструментов (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistanttranscript.cpp" line="413"/>
+        <source>Tool calls (%1, %2 failed)</source>
+        <translation>Вызовы инструментов (%1, %2 с ошибкой)</translation>
+    </message>
+</context>
 </TS>

@@ -21,7 +21,7 @@ public:
     void prependHistory(const std::function<void()> &render);
     void userMessage(const QString &text, const QList<QPair<QString, QIcon>> &attachments);
     void assistantMessage(const QString &id, const QString &text, bool complete);
-    void activity(const QString &id, const QString &title, const QString &detail);
+    void activity(const QString &id, const QString &title, const QString &detail, bool failed);
     void finishTurn();
 signals:
     void linkActivated(const QUrl &url);
@@ -40,6 +40,11 @@ private:
         QString text;
         bool dirty;
     };
+    struct Activity {
+        QToolButton *toggle;
+        int position;
+        bool failed;
+    };
     void renderPending();
     QTextBrowser *newTextView();
     QWidget *m_page;
@@ -47,7 +52,7 @@ private:
     QTimer *m_render;
     QTimer *m_restoreScroll;
     QHash<QString, Reply> m_replies;
-    QHash<QString, QToolButton *> m_activities;
+    QHash<QString, Activity> m_activities;
     bool m_prepending = false;
     bool m_canLoadOlder = false;
     bool m_handlingWheel = false;

@@ -5151,4 +5151,17 @@ Do you want to replace it?</source>
         <translation>Codex 傳回了無效回應。</translation>
     </message>
 </context>
+<context>
+    <name>AssistantTranscript</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistanttranscript.cpp" line="414"/>
+        <source>Tool calls (%1)</source>
+        <translation>工具呼叫（%1 次）</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistanttranscript.cpp" line="413"/>
+        <source>Tool calls (%1, %2 failed)</source>
+        <translation>工具呼叫（%1 次，%2 次失敗）</translation>
+    </message>
+</context>
 </TS>

@@ -48,6 +48,21 @@ void styleMarkdown(QTextDocument *document, const QPalette &colors)
     cursor.endEditBlock();
 }
 
+QToolButton *disclosureButton(QWidget *parent, const QString &name)
+{
+    auto *button = new QToolButton(parent);
+    button->setObjectName(name);
+    button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    button->setArrowType(Qt::RightArrow);
+    button->setAutoRaise(true);
+    button->setCheckable(true);
+    button->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    QObject::connect(button, &QToolButton::toggled, button, [button](bool open) {
+        button->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
+    });
+    return button;
+}
+
 class MessageView : public QTextBrowser
 {
 public:
@@ -198,8 +213,8 @@ void AssistantTranscript::syncTheme()
         "QScrollArea#assistantHistory, QTextBrowser#assistantReply, QTextBrowser#assistantToolOutput {"
         "border: none; background: transparent; padding: 0; }"
         "QTextBrowser#assistantUserMessage { border: none; border-radius: 8px; padding: 0; background: %1; color: %2; }"
-        "QToolButton#assistantActivity { border: none; text-align: left; color: %3; }"
-        "QToolButton#assistantActivity:hover { background: %1; }")
+        "QToolButton#assistantActivity, QToolButton#assistantActivityGroup { border: none; text-align: left; color: %3; }"
+        "QToolButton#assistantActivity:hover, QToolButton#assistantActivityGroup:hover { background: %1; }")
         .arg(blend(background, foreground, 12).name(), foreground.name(), blend(background, foreground, 85).name());
     if (sheet == styleSheet()) return;
     setStyleSheet(sheet);
@@ -213,7 +228,9 @@ void AssistantTranscript::clear()
     clearScrollAnchor();
     m_prepending = false;
     setCanLoadOlderHistory(false);
-    finishTurn();
+    m_render->stop();
+    m_replies.clear();
+    m_activities.clear();
     while (auto *item = m_layout->takeAt(0)) {
         delete item->widget();
         delete item;
@@ -324,24 +341,17 @@ void AssistantTranscript::renderPending()
     }
 }
 
-void AssistantTranscript::activity(const QString &id, const QString &title, const QString &detail)
+void AssistantTranscript::activity(const QString &id, const QString &title, const QString &detail, bool failed)
 {
-    auto *toggle = m_activities.value(id);
-    if (!toggle) {
+    auto it = m_activities.find(id);
+    if (it == m_activities.end()) {
         auto *row = new QWidget(m_page);
         auto *layout = new QVBoxLayout(row);
         layout->setContentsMargins(0, 0, 0, 0);
         layout->setSpacing(0);
-        toggle = new QToolButton(row);
-        toggle->setObjectName("assistantActivity");
-        toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        toggle->setArrowType(Qt::RightArrow);
-        toggle->setAutoRaise(true);
-        toggle->setCheckable(true);
-        toggle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        auto *toggle = disclosureButton(row, "assistantActivity");
         layout->addWidget(toggle);
         connect(toggle, &QToolButton::toggled, row, [this, toggle, layout, output = static_cast<QTextBrowser *>(nullptr)](bool open) mutable {
-            toggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
             if (open && !output) {
                 output = newTextView();
                 output->setObjectName("assistantToolOutput");
@@ -350,9 +360,11 @@ void AssistantTranscript::activity(const QString &id, const QString &title, cons
             if (open) output->setPlainText(toggle->property("detail").toString());
             if (output) output->setVisible(open);
         });
+        it = m_activities.insert(id, {toggle, m_layout->count(), failed});
         m_layout->addWidget(row);
-        m_activities.insert(id, toggle);
     }
+    it->failed = failed;
+    auto *toggle = it->toggle;
     toggle->setText(QString(title).replace('&', "&&"));
     toggle->setToolTip(title);
     toggle->setProperty("detail", detail);
@@ -365,5 +377,43 @@ void AssistantTranscript::finishTurn()
     m_render->stop();
     renderPending();
     m_replies.clear();
+    if (m_activities.isEmpty()) return;
+
+    auto activities = m_activities.values();
     m_activities.clear();
+    std::sort(activities.begin(), activities.end(), [](const Activity &left, const Activity &right) {
+        return left.position < right.position;
+    });
+    const int position = m_layout->indexOf(activities.front().toggle->parentWidget());
+    auto *group = new QWidget(m_page);
+    auto *layout = new QVBoxLayout(group);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    auto *summary = disclosureButton(group, "assistantActivityGroup");
+    layout->addWidget(summary);
+    auto *details = new QWidget(group);
+    details->hide();
+    auto *rows = new QVBoxLayout(details);
+    rows->setContentsMargins(12, 0, 0, 0);
+    rows->setSpacing(0);
+    layout->addWidget(details);
+
+    int failed = 0;
+    for (const auto &activity : activities) {
+        auto *row = activity.toggle->parentWidget();
+        if (row == m_scrollAnchor) {
+            clearScrollAnchor();
+            m_scrollAnchor = group;
+            group->installEventFilter(this);
+        }
+        m_layout->removeWidget(row);
+        rows->addWidget(row);
+        failed += activity.failed;
+    }
+    const auto title = failed ? tr("Tool calls (%1, %2 failed)").arg(activities.size()).arg(failed)
+                              : tr("Tool calls (%1)").arg(activities.size());
+    summary->setText(title);
+    summary->setToolTip(title);
+    connect(summary, &QToolButton::toggled, details, &QWidget::setVisible);
+    m_layout->insertWidget(position, group);
 }

@@ -194,13 +194,14 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
     const int controlHeight = qMax(24, fontMetrics().height() + 6);
     composer->setStyleSheet(QStringLiteral(
         "QFrame#assistantComposer { border: 1px solid palette(mid); border-radius: 8px; }"
-        "#assistantAttachButton, #assistantSend { min-width: %2px; max-width: %2px; min-height: %2px; max-height: %2px;"
+        "#assistantAttachButton, #assistantSend, #assistantStop {"
+        " min-width: %2px; max-width: %2px; min-height: %2px; max-height: %2px;"
         " margin: 0; padding: 0; border: 1px solid transparent; border-radius: %1px;"
         " background: #22669b; color: white; font-weight: bold; }"
-        "#assistantAttachButton:hover, #assistantSend:hover { background: #297bb8; }"
-        "#assistantAttachButton:pressed, #assistantSend:pressed { background: #19527d; }"
-        "#assistantAttachButton:focus, #assistantSend:focus { border: 1px solid palette(highlighted-text); }"
-        "#assistantAttachButton:disabled, #assistantSend:disabled { background: #586474; color: #eeeeee; }")
+        "#assistantAttachButton:hover, #assistantSend:hover, #assistantStop:hover { background: #297bb8; }"
+        "#assistantAttachButton:pressed, #assistantSend:pressed, #assistantStop:pressed { background: #19527d; }"
+        "#assistantAttachButton:focus, #assistantSend:focus, #assistantStop:focus { border: 1px solid palette(highlighted-text); }"
+        "#assistantAttachButton:disabled, #assistantSend:disabled, #assistantStop:disabled { background: #586474; color: #eeeeee; }")
         .arg(controlHeight / 2).arg(controlHeight - 2));
     auto *inputLayout = new QVBoxLayout(composer);
     inputLayout->setContentsMargins(6, 4, 6, 4);
@@ -293,9 +294,10 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
     m_send = new QPushButton(QStringLiteral("↑"));
     m_send->setObjectName("assistantSend");
     m_send->setAccessibleName(tr("Send"));
-    m_stop = new QPushButton(tr("Stop"));
-    m_stop->setFixedHeight(controlHeight);
-    m_stop->setStyleSheet("QPushButton { min-width: 0; margin: 0; padding: 0 6px; }");
+    m_stop = new QPushButton(QStringLiteral("■"));
+    m_stop->setObjectName("assistantStop");
+    m_stop->setToolTip(tr("Stop"));
+    m_stop->setAccessibleName(tr("Stop"));
     row->addWidget(m_send);
     row->addWidget(m_stop);
     connect(promptEdit, &AssistantPrompt::sendRequested, this, &AssistantPanel::sendMessage);
@@ -374,7 +376,7 @@ void AssistantPanel::applyChatFont()
     };
     setStyleSheet(QStringLiteral(
         "QTextBrowser#assistantReply, QTextBrowser#assistantUserMessage, QPlainTextEdit#assistantPrompt, "
-        "QTreeWidget#assistantSessions, QToolButton#assistantActivity, QLabel#assistantSentFile "
+        "QTreeWidget#assistantSessions, QToolButton#assistantActivity, QToolButton#assistantActivityGroup, QLabel#assistantSentFile "
         "{ font-family: \"%1\"; font-size: %2pt; } "
         "QTextBrowser#assistantToolOutput, QPlainTextEdit#assistantDiff { font-family: \"%3\"; font-size: %2pt; }")
         .arg(quotedFamily(font.family()), QString::number(font.pointSize()),
@@ -903,9 +905,10 @@ void AssistantPanel::renderItem(const QJsonObject &item, bool completed, bool hi
         const auto command = item.value("command").toString();
         const auto output = item.value("aggregatedOutput").toString();
         const auto exitCode = item.value("exitCode");
-        const QString title = exitCode.isDouble() && exitCode.toInt() != 0
-                ? tr("Exit %1 · %2").arg(exitCode.toInt()).arg(command) : command;
-        m_history->activity(item.value("id").toString(), title, command + "\n" + output);
+        const bool nonzeroExit = exitCode.isDouble() && exitCode.toInt() != 0;
+        const QString title = nonzeroExit ? tr("Exit %1 · %2").arg(exitCode.toInt()).arg(command) : command;
+        m_history->activity(item.value("id").toString(), title, command + "\n" + output,
+                            nonzeroExit || item.value("status") == "failed");
     } else if (type == "fileChange") {
         QStringList files, changes;
         for (const auto &change : item.value("changes").toArray()) {
@@ -918,7 +921,7 @@ void AssistantPanel::renderItem(const QJsonObject &item, bool completed, bool hi
         if (!historical)
             m_fileChanges.insert(id, detail);
         if (completed)
-            m_history->activity(id, files.join(", "), detail);
+            m_history->activity(id, files.join(", "), detail, item.value("status") == "failed");
     }
 }
 

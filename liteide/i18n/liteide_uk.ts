@@ -5174,4 +5174,17 @@ Do you want to replace it?</source>
         <translation>Некоректна відповідь Codex.</translation>
     </message>
 </context>
+<context>
+    <name>AssistantTranscript</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistanttranscript.cpp" line="414"/>
+        <source>Tool calls (%1)</source>
+        <translation>Виклики інструментів (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistanttranscript.cpp" line="413"/>
+        <source>Tool calls (%1, %2 failed)</source>
+        <translation>Виклики інструментів (%1, %2 з помилкою)</translation>
+    </message>
+</context>
 </TS>

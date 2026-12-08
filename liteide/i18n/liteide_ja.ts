@@ -5147,4 +5147,17 @@ Do you want to replace it?</source>
         <translation>Codex の応答が無効です。</translation>
     </message>
 </context>
+<context>
+    <name>AssistantTranscript</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistanttranscript.cpp" line="414"/>
+        <source>Tool calls (%1)</source>
+        <translation>ツール呼び出し（%1 件）</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistanttranscript.cpp" line="413"/>
+        <source>Tool calls (%1, %2 failed)</source>
+        <translation>ツール呼び出し（%1 件、失敗 %2 件）</translation>
+    </message>
+</context>
 </TS>

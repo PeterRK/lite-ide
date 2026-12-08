@@ -5011,4 +5011,17 @@ Değiştirmek istiyor musun?</translation>
         <translation>Codex geçersiz bir yanıt verdi.</translation>
     </message>
 </context>
+<context>
+    <name>AssistantTranscript</name>
+    <message>
+        <location filename="../src/liteapp/ai/assistanttranscript.cpp" line="414"/>
+        <source>Tool calls (%1)</source>
+        <translation>Araç çağrıları (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/ai/assistanttranscript.cpp" line="413"/>
+        <source>Tool calls (%1, %2 failed)</source>
+        <translation>Araç çağrıları (%1, %2 başarısız)</translation>
+    </message>
+</context>
 </TS>

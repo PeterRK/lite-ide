@@ -4878,6 +4878,12 @@ Do you want to replace it?</source>
 <context>
     <name>AssistantPanel</name>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="422"/>
+        <location filename="../src/liteapp/ai/assistantmodelpicker.cpp" line="198"/>
+        <source>Changes apply to the next turn.</source>
+        <translation>修改将在下一回合生效。</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="45"/>
         <source>ChatGPT account</source>
         <translation>ChatGPT 账号</translation>

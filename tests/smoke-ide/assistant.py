@@ -257,15 +257,17 @@ def run(installation, plugin, tmp):
     assert not any(r.get("id") == "obsolete-approval" for r in rows)
     threads = [r["params"] for r in rows if r.get("method") == "thread/start"]
     assert [Path(t["cwd"]) for t in threads] == [project, other, project]
+    assert threads[0]["model"] == "gpt-test"
     turns = [r["params"] for r in rows if r.get("method") == "turn/start"]
     assert turns.pop(4)["input"][0]["text"] == "project B"
     resumed = turns.pop(3)
     assert resumed["threadId"] == "previous" and resumed["effort"] == "high"
-    assert [t["model"] for t in turns] == ["gpt-test", "gpt-test", "gpt-test", "deepseek-flash", "deepseek-v4-pro"]
+    assert [t["model"] for t in turns] == ["gpt-test", "gpt-other", "gpt-test", "deepseek-flash", "deepseek-v4-pro"]
     assert turns[0]["effort"] == "max" and turns[0]["approvalsReviewer"] == "user"
     assert turns[0]["approvalPolicy"] == "untrusted"
-    assert turns[1]["approvalsReviewer"] == "auto_review"
-    assert turns[2]["approvalPolicy"] == "never"
+    assert turns[1]["approvalsReviewer"] == "auto_review" and "effort" not in turns[1]
+    assert turns[2]["approvalPolicy"] == "never" and turns[2]["effort"] == "high"
+    assert turns[2]["serviceTierForTurn"] == "default"
     for turn in (turns[0], turns[2], turns[3]):
         image, = [part for part in turn["input"] if part["type"] == "image"]
         assert image["type"] == "image" and image["url"].startswith("data:image/png;base64,")

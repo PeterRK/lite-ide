@@ -269,9 +269,19 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     QApplication::sendEvent(prompt, &endComposition);
     prompt->setPlainText("review");
     pressEnter(Qt::Key_Return, Qt::ShiftModifier);
+    const auto nextTurnHint = QCoreApplication::translate("AssistantPanel", "Changes apply to the next turn.");
+    if (!picker->isEnabled() || !reviewer->isEnabled() || !picker->toolTip().contains(nextTurnHint) ||
+        !reviewer->toolTip().contains(nextTurnHint) || provider->isEnabled())
+        return "next-turn settings are unavailable while opening the first turn";
+    model->setCurrentIndex(model->findData("gpt-other"));
+    reviewer->setCurrentIndex(reviewer->findData("auto_review"));
+    emit reviewer->activated(reviewer->currentIndex());
     if (!waitUntil([&] { return panel->findChild<QMessageBox *>() != nullptr; })) return "missing command approval";
-    auto *liveTool = history->findChild<QToolButton *>("assistantActivity");
-    if (!liveTool || !liveTool->isVisible() || history->findChild<QToolButton *>("assistantActivityGroup"))
+    QToolButton *liveTool = nullptr;
+    if (!waitUntil([&] {
+        liveTool = history->findChild<QToolButton *>("assistantActivity");
+        return liveTool && liveTool->isVisible();
+    }) || history->findChild<QToolButton *>("assistantActivityGroup"))
         return "tool calls were grouped before the turn finished";
     auto *approval = panel->findChild<QMessageBox *>();
     if (!approval->informativeText().contains("go test ./...") ||
@@ -396,18 +406,28 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
         output->document()->defaultFont().pointSize() != chatSize || !toggle->isChecked())
         return "assistant font did not apply to the open conversation";
     toggle->click();
-    reviewer->setCurrentIndex(reviewer->findData("auto_review"));
-    emit reviewer->activated(reviewer->currentIndex());
+    if (model->currentData() != "gpt-other" || reviewer->currentData() != "auto_review" ||
+        picker->toolTip().contains(nextTurnHint) || reviewer->toolTip().contains(nextTurnHint))
+        return "queued settings were lost or still marked pending after the turn";
     prompt->setPlainText("wait");
     const auto sendSize = send->size();
     pressEnter(Qt::Key_Enter, Qt::ShiftModifier | Qt::KeypadModifier);
     auto *stop = button(panel, "Stop");
     if (!stop || !waitUntil([&] { return stop->isVisible() && stop->isEnabled(); })) return "cannot interrupt turn";
     if (stop->size() != sendSize || stop->height() != reviewer->height()) return "stop button size differs from the composer controls";
-    stop->click();
-    if (!waitUntil([&] { return provider->isEnabled(); })) return "turn did not stop";
+    if (!picker->isEnabled() || !reviewer->isEnabled()) return "next-turn settings are unavailable during the reply";
+    picker->click();
+    model->setCurrentIndex(model->findData("gpt-test"));
+    if (!popup->isVisible() || !effort->isVisible() || !effort->isEnabled())
+        return "reasoning effort is not editable for the next turn";
+    effort->setValue(effort->minimum() + 1);
+    if (!speed->isEnabled() || !speed->isChecked()) return "speed cannot be changed for the next turn";
+    speed->click();
+    popup->hide();
     reviewer->setCurrentIndex(reviewer->findData("never"));
     emit reviewer->activated(reviewer->currentIndex());
+    stop->click();
+    if (!waitUntil([&] { return provider->isEnabled(); })) return "turn did not stop";
     QTemporaryDir directory;
     const QString filename = directory.filePath("file image.png");
     if (!picture.save(filename)) return "cannot create picture fixture";

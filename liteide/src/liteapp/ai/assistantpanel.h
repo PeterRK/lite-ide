@@ -57,7 +57,7 @@ private:
     void showTranscript();
     QString workspace() const;
     void sendMessage();
-    void startTurn(const QString &prompt);
+    void startTurn(const QString &prompt, QJsonObject params);
     void interrupt();
     void login();
     void notify(const QString &method, const QJsonObject &params);

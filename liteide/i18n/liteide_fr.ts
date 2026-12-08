@@ -4882,6 +4882,12 @@ Voulez-vous le remplacer ?</translation>
 <context>
     <name>AssistantPanel</name>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="422"/>
+        <location filename="../src/liteapp/ai/assistantmodelpicker.cpp" line="198"/>
+        <source>Changes apply to the next turn.</source>
+        <translation>Les modifications s’appliquent au prochain tour.</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="45"/>
         <source>ChatGPT account</source>
         <translation>Compte ChatGPT</translation>

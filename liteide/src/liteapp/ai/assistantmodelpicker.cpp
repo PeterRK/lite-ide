@@ -119,6 +119,13 @@ void AssistantModelPicker::reset()
     configure({}, {}, false, {});
 }
 
+void AssistantModelPicker::setNextTurn(bool nextTurn)
+{
+    if (m_nextTurn == nextTurn) return;
+    m_nextTurn = nextTurn;
+    refreshSummary();
+}
+
 void AssistantModelPicker::configure(const QJsonObject &model, const QString &configuredEffort,
                                      bool allowFast, const QString &configuredSpeed)
 {
@@ -187,8 +194,11 @@ void AssistantModelPicker::refreshSummary()
     QStringList details{tr("Model") + " · " + m_models->currentText()};
     if (!level.isEmpty()) details << tr("Reasoning effort") + " · " + level;
     if (!m_fastTier.isEmpty()) details << tr("Speed") + " · " + (m_fast->isChecked() ? tr("Fast") : tr("Standard"));
-    setToolTip(details.join('\n'));
     setAccessibleName(details.join(", "));
+    const QString nextTurnHint = m_nextTurn ? tr("Changes apply to the next turn.") : QString();
+    setAccessibleDescription(nextTurnHint);
+    if (!nextTurnHint.isEmpty()) details << nextTurnHint;
+    setToolTip(details.join('\n'));
 }
 
 void AssistantModelPicker::positionPopup()
@@ -196,7 +206,10 @@ void AssistantModelPicker::positionPopup()
     const auto bounds = screen()->availableGeometry();
     m_popup->layout()->activate();
     const auto hint = m_popup->sizeHint();
-    m_popup->resize(qMin(bounds.width(), qMax(hint.width(), fontMetrics().averageCharWidth() * 36)), hint.height());
+    // Leave more space between slider positions when the model offers more effort levels.
+    const int extraChars = qBound(0, int(m_levels.size()) - 3, 3);
+    const int preferredWidth = fontMetrics().averageCharWidth() * (33 + extraChars);
+    m_popup->resize(qMin(bounds.width(), qMax(hint.width(), preferredWidth)), hint.height());
     const auto anchor = mapToGlobal(QPoint(width(), 0));
     const int x = qBound(bounds.left(), anchor.x() - m_popup->width(), bounds.right() + 1 - m_popup->width());
     const int above = anchor.y() - m_popup->height() - 4;

@@ -278,13 +278,9 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
     });
     m_reviewer = new CompactSelector;
     m_reviewer->setObjectName("assistantReviewer");
-    m_reviewer->setToolTip(tr("Approval mode"));
     m_reviewer->setAccessibleName(tr("Approval mode"));
     m_reviewer->setFixedHeight(controlHeight);
     m_reviewer->setStyleSheet(compactStyle);
-    connect(m_reviewer, &QComboBox::currentTextChanged, this, [this] {
-        m_reviewer->setToolTip(m_reviewer->currentData() == "never" ? tr("No escalation") : tr("Approval mode"));
-    });
     row->addWidget(m_reviewer);
     row->addStretch();
     m_picker = new AssistantModelPicker(composer);
@@ -343,7 +339,10 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
         newConversation();
         openConnection();
     });
-    connect(m_reviewer, &QComboBox::activated, this, [this] { m_selectedReviewer = m_reviewer->currentData().toString(); });
+    connect(m_reviewer, &QComboBox::activated, this, [this] {
+        m_selectedReviewer = m_reviewer->currentData().toString();
+        updateControls();
+    });
     connect(m_model, &QComboBox::currentIndexChanged, this, &AssistantPanel::updateModelControls);
     connect(m_diff, &QPushButton::clicked, this, [this] {
         QDialog dialog(this);
@@ -415,8 +414,14 @@ void AssistantPanel::updateControls()
     else m_send->setToolTip(tr("Send") + " (Shift+Enter)");
     m_stop->setVisible(turning);
     m_stop->setEnabled(!m_conversation.turn().isEmpty());
-    m_picker->setEnabled(m_conversation.state() == AssistantConversation::Ready && m_modelLoaded && m_model->count() > 0);
-    m_reviewer->setEnabled(m_conversation.state() == AssistantConversation::Ready && m_reviewer->count() > 1);
+    const bool canEditSettings = turning || m_conversation.state() == AssistantConversation::Ready;
+    m_picker->setEnabled(canEditSettings && m_modelLoaded && m_model->count() > 0);
+    m_picker->setNextTurn(turning);
+    m_reviewer->setEnabled(canEditSettings && m_reviewer->count() > 1);
+    const auto approvalHint = m_reviewer->currentData() == "never" ? tr("No escalation") : tr("Approval mode");
+    const QString nextTurnHint = turning ? tr("Changes apply to the next turn.") : QString();
+    m_reviewer->setToolTip(nextTurnHint.isEmpty() ? approvalHint : approvalHint + '\n' + nextTurnHint);
+    m_reviewer->setAccessibleDescription(nextTurnHint);
 }
 
 void AssistantPanel::resetConnection()
@@ -717,50 +722,50 @@ void AssistantPanel::sendMessage()
 {
     if (!m_send->isEnabled()) return;
     const QString prompt = m_prompt->toPlainText();
+    // Capture the submitted settings before thread creation can wait for the server.
+    QJsonArray input = m_attachments->inputs();
+    if (!prompt.trimmed().isEmpty()) input.prepend(QJsonObject{{"type", "text"}, {"text", prompt}});
+    QJsonObject params{{"input", input}};
+    const auto model = m_model->currentData().toString();
+    if (!model.isEmpty()) params.insert("model", model);
+    const auto effort = m_picker->effort();
+    if (!effort.isEmpty()) params.insert("effort", effort);
+    if (!m_selectedReviewer.isEmpty() && m_canReadRequirements) {
+        const auto reviewer = m_reviewer->currentData().toString();
+        if (reviewer == "never") params.insert("approvalPolicy", "never");
+        else params.insert("approvalsReviewer", reviewer);
+    }
+    const auto speed = m_picker->speedOverride();
+    if (!speed.isEmpty()) params.insert("serviceTierForTurn", speed);
     if (!m_conversation.thread().isEmpty()) {
-        startTurn(prompt);
+        startTurn(prompt, std::move(params));
         return;
     }
     showTranscript();
     m_status->hide();
     m_conversation.beginTurn();
     updateControls();
-    QJsonObject params{{"cwd", m_workspace}, {"modelProvider", m_provider}};
-    const auto model = m_model->currentData().toString();
-    if (!model.isEmpty()) params.insert("model", model);
-    m_client.request("thread/start", params, [this, prompt](const QJsonObject &result, const QString &error) {
+    QJsonObject thread{{"cwd", m_workspace}, {"modelProvider", m_provider}};
+    if (!model.isEmpty()) thread.insert("model", model);
+    m_client.request("thread/start", thread, [this, prompt, params = std::move(params)](const QJsonObject &result, const QString &error) mutable {
         m_conversation.setThread(result.value("thread").toObject().value("id").toString());
         if (m_conversation.thread().isEmpty()) {
             disconnected(error.isEmpty() ? tr("Invalid response from Codex.") : error);
             return;
         }
         m_initialPolicy = result.contains("approvalPolicy") ? result.value("approvalPolicy") : m_configuredPolicy;
-        startTurn(prompt);
+        startTurn(prompt, std::move(params));
     });
 }
 
-void AssistantPanel::startTurn(const QString &prompt)
+void AssistantPanel::startTurn(const QString &prompt, QJsonObject params)
 {
     m_conversation.beginTurn();
-    QJsonArray input = m_attachments->inputs();
-    if (!prompt.trimmed().isEmpty()) input.prepend(QJsonObject{{"type", "text"}, {"text", prompt}});
-    QJsonObject params{{"threadId", m_conversation.thread()}, {"input", input}};
-    if (m_model->currentIndex() >= 0)
-        params.insert("model", m_model->currentData().toString());
-    const auto effort = m_picker->effort();
-    if (!effort.isEmpty()) params.insert("effort", effort);
-    const auto reviewer = m_reviewer->currentData().toString();
-    if (!m_selectedReviewer.isEmpty() && m_canReadRequirements) {
-        if (reviewer == "never") {
-            params.insert("approvalPolicy", "never");
-        } else {
-            params.insert("approvalsReviewer", reviewer);
-            params.insert("approvalPolicy", m_initialPolicy.isObject() || m_initialPolicy == "untrusted"
-                          ? m_initialPolicy : QJsonValue("on-request"));
-        }
+    params.insert("threadId", m_conversation.thread());
+    if (params.contains("approvalsReviewer")) {
+        params.insert("approvalPolicy", m_initialPolicy.isObject() || m_initialPolicy == "untrusted"
+                      ? m_initialPolicy : QJsonValue("on-request"));
     }
-    const auto speed = m_picker->speedOverride();
-    if (!speed.isEmpty()) params.insert("serviceTierForTurn", speed);
     m_fileChanges.clear();
     m_lastDiff.clear();
     updateControls();

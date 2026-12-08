@@ -21,6 +21,7 @@ public:
     void configure(const QJsonObject &model, const QString &configuredEffort,
                    bool allowFast, const QString &configuredSpeed);
     void reset();
+    void setNextTurn(bool nextTurn);
     void forgetEffort(const QString &model) { m_savedEfforts.remove(model); }
     QString effort() const;
     QString speedOverride() const;
@@ -43,4 +44,5 @@ private:
     QHash<QString, QString> m_savedEfforts;
     QString m_fastTier;
     bool m_speedChanged = false;
+    bool m_nextTurn = false;
 };

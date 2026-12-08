@@ -1,2 +1,0 @@
-LIBS *= -l$$qtLibraryName(navigate)
-PRE_TARGETDEPS += $$IDE_LIBRARY_PATH/$${QMAKE_PREFIX_STATICLIB}$$qtLibraryName(navigate).$$QMAKE_EXTENSION_STATICLIB

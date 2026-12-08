@@ -3,9 +3,9 @@ set -eu
 
 scripts=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
 repo=$(dirname "$scripts")
-src=$repo/liteidex
+src=$repo/liteide
 out=$repo/build
-obj=$out/obj
+obj=$out/cmake
 host=$(uname -s)
 case "$host" in
     Linux|Darwin|FreeBSD|OpenBSD) ;;
@@ -14,7 +14,8 @@ case "$host" in
 esac
 if [ -n "${QTDIR:-}" ]; then
     PATH="$QTDIR/bin:$PATH"
-    export PATH
+    CMAKE_PREFIX_PATH="$QTDIR${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
+    export PATH CMAKE_PREFIX_PATH
 fi
 
 stage_package() (
@@ -22,17 +23,18 @@ stage_package() (
         /*) pkg=$1 ;;
         *) pkg=$PWD/$1 ;;
     esac
+    ide=$2
     mkdir -p "$(dirname "$pkg")"
     mkdir "$pkg"
     trap 'rm -rf "$pkg"' 0
 
     cp "$src/LGPL_EXCEPTION.TXT" "$repo/LICENSE.LGPL" "$repo/README.md" \
         "$repo/README.zh-CN.md" "$repo/CONTRIBUTORS" "$pkg/"
-    plugin_source=$out/ide/lib/liteide/plugins
+    plugin_source=$ide/lib/liteide/plugins
     extension=so
     case "$host" in
         Darwin)
-            bundle=$out/ide/bin/LiteIDE.app
+            bundle=$ide/bin/LiteIDE.app
             cp -R "$bundle" "$pkg/"
             contents=$pkg/LiteIDE.app/Contents
             bin=$contents/MacOS
@@ -50,8 +52,8 @@ stage_package() (
             plugins=$prefix/lib/liteide/plugins
             resources=$prefix/share/liteide
             mkdir -p "$bin" "$plugins"
-            cp "$out/ide/bin/liteide" "$bin/"
-            cp -P "$out/ide/lib/liteide/"libliteapp.so* "$plugins/../"
+            cp "$ide/bin/liteide" "$bin/"
+            cp -P "$ide/lib/liteide/"libliteapp.so* "$plugins/../"
             if [ "$prefix" != "$pkg" ]; then
                 mkdir -p "$prefix/share/pixmaps"
                 cp "$src/resources/welcome/images/"liteide-logo*.png "$prefix/share/pixmaps/"
@@ -77,27 +79,13 @@ stage_package() (
 )
 
 case "${1:-}" in
-    --stage) stage_package "${2:?Specify a new package directory}"; exit ;;
-    --compile) obj=${2:?Specify the build directory} ;;
+    --stage) stage_package "${2:?Specify a new package directory}" "${3:-$obj/ide}"; exit ;;
+    "") ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
 esac
 
-if [ -z "${QMAKE:-}" ]; then
-    if command -v qmake6 >/dev/null 2>&1; then QMAKE=qmake6; else QMAKE=qmake; fi
-fi
-"$QMAKE" -query QT_VERSION | grep -q '^6\.' || { echo "Qt 6 qmake is required" >&2; exit 1; }
-mkdir -p "$obj"
-(
-    cd "$obj"
-    if [ "$host" = Darwin ]; then
-        "$QMAKE" "$src" CONFIG+=release -spec macx-clang 'QMAKE_LIBS_OPENGL=-framework OpenGL'
-    else
-        "$QMAKE" "$src" CONFIG+=release
-    fi
-    make
-)
-if [ "${1:-}" = --compile ]; then
-    exit 0
-fi
+cmake -S "$repo" -B "$obj" -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build "$obj" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
 cd "$src"
 if [ "$host" = Darwin ]; then
     GOOS=darwin GOARCH=arm64 "$scripts/make_tools.sh" "$out/tools"
@@ -106,7 +94,7 @@ else
 fi
 pkg=$out/package/liteide
 rm -rf "$pkg"
-stage_package "$pkg"
+stage_package "$pkg" "$obj/ide"
 if [ "$host" = Darwin ]; then
     codesign --force --deep --options runtime --entitlements "$src/src/liteide/LiteIDE.entitlements" --sign - "$pkg/LiteIDE.app"
 fi

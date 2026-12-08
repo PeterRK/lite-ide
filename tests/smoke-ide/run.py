@@ -24,7 +24,7 @@ def check_tools(executable):
 
 def check_plugins(plugins, resources):
     repo = Path(__file__).resolve().parents[2]
-    manifest = repo / "liteidex" / "src" / "plugins" / "components.list"
+    manifest = repo / "liteide" / "src" / "plugins" / "components.list"
     prefix = "" if sys.platform == "win32" else "lib"
     suffix = {"win32": ".dll", "darwin": ".dylib"}.get(sys.platform, ".so")
     components = manifest.read_text(encoding="utf-8").split()

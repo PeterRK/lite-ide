@@ -1,8 +1,8 @@
 name: Build LiteIDE
-description: Install Qt 6 and compile the IDE using the platform build script
+description: Install Qt 6 and build the IDE with CMake and Ninja
 inputs:
   build-directory:
-    description: Directory for qmake and intermediate files
+    description: Directory for intermediate build files
     required: true
 runs:
   using: composite
@@ -24,30 +24,11 @@ runs:
       with:
         arch: x64
 
-    - name: Remove obsolete AGL dependency (macOS)
-      if: runner.os == 'macOS'
-      shell: bash
+    - name: Compile with CMake and Ninja
+      shell: pwsh
+      env:
+        BUILD_DIRECTORY: ${{ inputs.build-directory }}
       run: |
-        qt_prefix="$(qmake -query QT_INSTALL_PREFIX)"
-        find "$qt_prefix" -type f \( -name '*.conf' -o -name '*.prf' -o -name '*.prl' \) \
-          -exec perl -pi -e 's/-framework AGL//g' {} +
-        if find "$qt_prefix" -type f \( -name '*.conf' -o -name '*.prf' -o -name '*.prl' \) \
-            -exec grep -l -- '-framework AGL' {} + | grep -q .; then
-          echo 'Failed to remove the obsolete AGL framework dependency.' >&2
-          exit 1
-        fi
-
-    - name: Compile (Linux and macOS)
-      if: runner.os != 'Windows'
-      shell: bash
-      env:
-        BUILD_DIRECTORY: ${{ inputs.build-directory }}
-        MAKEFLAGS: -j2
-      run: sh scripts/build.sh --compile "$BUILD_DIRECTORY"
-
-    - name: Compile (Windows)
-      if: runner.os == 'Windows'
-      shell: cmd
-      env:
-        BUILD_DIRECTORY: ${{ inputs.build-directory }}
-      run: call scripts\build.cmd --compile "%BUILD_DIRECTORY%"
+        cmake -S . -B "$env:BUILD_DIRECTORY" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DQt6_ROOT=$env:QT_ROOT_DIR"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        cmake --build "$env:BUILD_DIRECTORY" --parallel 2

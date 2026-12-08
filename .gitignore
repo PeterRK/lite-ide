@@ -1,4 +1,3 @@
-/build-liteidex-Desktop*
 /build/
 # C++ objects and libs
 
@@ -11,29 +10,14 @@
 *.so
 *.dll
 *.dylib
+*.exe
 *.7z
 
 #Emacs
 *~
 
-# Qt-es
-
-*.pro.user
-*.pro.user.*
-moc_*.cpp
-qrc_*.cpp
-Makefile
-*-build-*
-
 # hg
 .hg*
-
-#liteide
-*.exe
-liteidex/bin
-liteidex/liteide
-liteidex/src/github.com
-liteidex/src/golang.org/
 
 #macosx
 .DS_Store

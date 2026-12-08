@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	root = "liteidex"
+	root = "liteide"
 )
 
 var (

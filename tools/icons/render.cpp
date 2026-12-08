@@ -41,7 +41,7 @@ int main()
         for (const auto &target : glyph.attribute("data-targets").split(' ', Qt::SkipEmptyParts)) {
             QString component = target.section('/', 0, 0);
             if (component != "liteapp") component.prepend("plugins/");
-            const QString filename = "liteidex/src/" + component + "/images/" + target.section('/', 1) + ".png";
+            const QString filename = "liteide/src/" + component + "/images/" + target.section('/', 1) + ".png";
             if (!image.save(filename)) {
                 qWarning() << "Cannot write" << filename;
                 return 1;

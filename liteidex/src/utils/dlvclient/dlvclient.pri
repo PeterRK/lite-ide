@@ -1,5 +1,0 @@
-LIBS *= -l$$qtLibraryName(dlvclient)
-
-
-
-

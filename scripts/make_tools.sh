@@ -29,7 +29,7 @@ else
     install_dir="$tool_gopath/bin/$target"
 fi
 
-go build -trimpath -ldflags="-s -w" -o "$output/liteide-go$exe" "$scripts/../liteidex/src/tools/liteide-go/main.go"
+go build -trimpath -ldflags="-s -w" -o "$output/liteide-go$exe" "$scripts/../liteide/src/tools/liteide-go/main.go"
 
 module=$(cat "$scripts/gopls.version")
 go install -v -trimpath -ldflags="-s -w" "$module"

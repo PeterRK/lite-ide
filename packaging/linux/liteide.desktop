@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=LiteIDE
+Name=LiteIDE Y
 Comment=IDE for editing and building projects written in the Go programming language
 Exec=liteide
 Icon=liteide

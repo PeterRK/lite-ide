@@ -7,7 +7,7 @@ set "GOPLS_VERSION_FILE=%~dp0gopls.version"
 
 if not exist "%GOPLS_VERSION_FILE%" exit /b 1
 if not exist "%GOBIN%" mkdir "%GOBIN%"
-go build -trimpath -ldflags="-s -w" -o "%GOBIN%\liteide-go.exe" "%~dp0..\liteidex\src\tools\liteide-go\main.go"
+go build -trimpath -ldflags="-s -w" -o "%GOBIN%\liteide-go.exe" "%~dp0..\liteide\src\tools\liteide-go\main.go"
 if errorlevel 1 exit /b 1
 
 set /p GOPLS_MODULE=<"%GOPLS_VERSION_FILE%"

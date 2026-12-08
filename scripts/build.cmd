@@ -3,14 +3,23 @@
 setlocal
 
 for %%D in ("%~dp0..") do set "REPO=%%~fD"
-set "LITEIDE_ROOT=%REPO%\liteidex"
+set "LITEIDE_ROOT=%REPO%\liteide"
 set "BUILD_ROOT=%REPO%\build\package"
-if defined QTDIR set "PATH=%QTDIR%\bin;%PATH%"
+set "CMAKE_BUILD_DIR=%REPO%\build\cmake"
+if defined QTDIR (
+    set "PATH=%QTDIR%\bin;%PATH%"
+    set "CMAKE_PREFIX_PATH=%QTDIR%;%CMAKE_PREFIX_PATH%"
+)
 
-if "%~1"=="--compile" goto compile_only
 if "%~1"=="--stage" goto stage_only
 if "%~1"=="--deploy-qt" goto deploy_only
-call :compile "%REPO%\build\obj" "%LITEIDE_ROOT%" || exit /b 1
+if not "%~1"=="" (
+    echo Unknown option: "%~1"
+    exit /b 1
+)
+cmake -S "%REPO%" -B "%CMAKE_BUILD_DIR%" -G Ninja -DCMAKE_BUILD_TYPE=Release || goto build_fail
+if not defined CMAKE_BUILD_PARALLEL_LEVEL set "CMAKE_BUILD_PARALLEL_LEVEL=2"
+cmake --build "%CMAKE_BUILD_DIR%" || goto build_fail
 
 cd /d "%LITEIDE_ROOT%"
 call "%~dp0make_tools.cmd" "%REPO%\build\tools"
@@ -26,12 +35,14 @@ if "%~2"=="" (
     echo Specify a new package directory
     exit /b 1
 )
-call :stage "%~f2"
+call :stage "%~f2" "%~f3"
 exit /b %ERRORLEVEL%
 
 :stage
 setlocal
 set "PACKAGE=%~f1"
+set "IDE_DIR=%~2"
+if not defined IDE_DIR set "IDE_DIR=%CMAKE_BUILD_DIR%\ide"
 set "PLUGINS=%PACKAGE%\lib\liteide\plugins"
 set "RESOURCES=%PACKAGE%\share\liteide"
 if exist "%PACKAGE%" (
@@ -47,14 +58,14 @@ for %%F in (LICENSE.LGPL README.md README.zh-CN.md CONTRIBUTORS) do (
 )
 copy /y "%LITEIDE_ROOT%\LGPL_EXCEPTION.TXT" "%PACKAGE%\" || goto stage_fail
 for %%F in (liteide.exe liteapp.dll liteide_ctrlc_stub.exe) do (
-    copy /y "%REPO%\build\ide\bin\%%F" "%PACKAGE%\bin\" || goto stage_fail
+    copy /y "%IDE_DIR%\bin\%%F" "%PACKAGE%\bin\" || goto stage_fail
 )
 for %%F in (liteide-go.exe gopls.exe) do (
     copy /y "%REPO%\build\tools\%%F" "%PACKAGE%\bin\" || goto stage_fail
 )
 if not exist "%LITEIDE_ROOT%\src\plugins\components.list" goto stage_fail
 for /f "usebackq tokens=1" %%P in ("%LITEIDE_ROOT%\src\plugins\components.list") do (
-    copy /y "%REPO%\build\ide\lib\liteide\plugins\%%P.dll" "%PLUGINS%\" || goto stage_fail
+    copy /y "%IDE_DIR%\lib\liteide\plugins\%%P.dll" "%PLUGINS%\" || goto stage_fail
 )
 if not exist "%PLUGINS%\*.dll" goto stage_fail
 xcopy "%LITEIDE_ROOT%\resources\*" "%RESOURCES%\" /e /y /i || goto stage_fail
@@ -87,30 +98,6 @@ rmdir /q /s "%PACKAGE%"
 endlocal
 exit /b 1
 
-:compile_only
-if "%~2"=="" (
-    echo Specify the build directory
-    exit /b 1
-)
-set "PROJECT=%LITEIDE_ROOT%"
-if not "%~3"=="" set "PROJECT=%~f3"
-call :compile "%~f2" "%PROJECT%"
-exit /b %ERRORLEVEL%
-
-:compile
-where qmake >nul 2>&1 || goto qmake_missing
-set "QT_VERSION="
-for /f "delims=" %%V in ('qmake -query QT_VERSION') do set "QT_VERSION=%%V"
-if not "%QT_VERSION:~0,2%"=="6." goto qt_version_fail
-where link.exe || goto build_fail
-if not exist "%~1" (
-    mkdir "%~1" || goto build_fail
-)
-cd /d "%~1" || goto build_fail
-qmake -spec win32-msvc "%~2" "CONFIG+=release" "CONFIG-=precompile_header" || goto build_fail
-nmake || goto build_fail
-exit /b 0
-
 :deploy_only
 if "%~2"=="" (
     echo Specify the package directory
@@ -135,14 +122,6 @@ exit /b 1
 
 :deploy_fail
 echo error, windeployqt failed
-exit /b 1
-
-:qmake_missing
-echo error, qmake not found in PATH
-exit /b 1
-
-:qt_version_fail
-echo error, qmake is not Qt 6
 exit /b 1
 
 :build_fail

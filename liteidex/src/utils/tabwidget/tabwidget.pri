@@ -1,2 +1,0 @@
-LIBS *= -l$$qtLibraryName(tabwidget)
-PRE_TARGETDEPS += $$IDE_LIBRARY_PATH/$${QMAKE_PREFIX_STATICLIB}$$qtLibraryName(tabwidget).$$QMAKE_EXTENSION_STATICLIB

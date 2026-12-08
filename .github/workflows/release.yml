@@ -19,6 +19,7 @@ jobs:
     env:
       PACKAGE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('check-{0}', github.run_number) }}
       PLATFORM_ARCHIVE: ${{ matrix.asset_suffix }}
+      IDE_BUILD_TREE: build/release/ide
     strategy:
       fail-fast: false
       matrix:
@@ -86,19 +87,19 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          sh scripts/build.sh --stage package
+          sh scripts/build.sh --stage package "$IDE_BUILD_TREE"
           macdeployqt package/LiteIDE.app -always-overwrite
           # Qt frameworks can contain multiple architectures even in a native build.
           mkdir arm64-package
           ditto --arch arm64 package arm64-package/package
-          codesign --force --deep --options runtime --entitlements liteidex/src/liteide/LiteIDE.entitlements --sign - arm64-package/package/LiteIDE.app
+          codesign --force --deep --options runtime --entitlements liteide/src/liteide/LiteIDE.entitlements --sign - arm64-package/package/LiteIDE.app
           ditto -c -k --sequesterRsrc --keepParent arm64-package/package "$PACKAGE_ARCHIVE"
 
       - name: Assemble packages (Linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          sh scripts/build.sh --stage AppDir/usr
+          sh scripts/build.sh --stage AppDir/usr "$IDE_BUILD_TREE"
           cp packaging/linux/liteide.desktop AppDir/
           cp packaging/linux/liteide.png AppDir/
 
@@ -108,6 +109,7 @@ jobs:
             https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
           chmod +x linuxdeploy*.AppImage
           export APPIMAGE_EXTRACT_AND_RUN=1
+          # linuxdeploy's Qt plugin queries the SDK paths with qmake.
           export QMAKE="$(command -v qmake)"
           export VERSION="$PACKAGE_VERSION" OUTPUT="$PACKAGE_APPIMAGE"
           ./linuxdeploy.AppImage --appdir AppDir \
@@ -124,7 +126,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          & .\scripts\build.cmd --stage package
+          & .\scripts\build.cmd --stage package "$env:IDE_BUILD_TREE"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & .\scripts\build.cmd --deploy-qt package
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -147,16 +149,14 @@ jobs:
               ;;
           esac
 
+      - name: Build the smoke plugin with CMake
+        shell: pwsh
+        run: cmake --build build/release --target liteide_smoke --parallel 2
+
       - name: Smoke-test the archived IDE (Linux and macOS)
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          mkdir -p build/release/smoke-ide
-          (
-            cd build/release/smoke-ide
-            qmake ../../../tests/smoke-ide/smoke-ide.pro CONFIG+=release CONFIG-=precompile_header
-            make -j2
-          )
           plugin_dir=build/release/smoke-ide/plugin
           case "$RUNNER_OS" in
             Linux)
@@ -177,7 +177,6 @@ jobs:
         if: runner.os == 'Windows'
         shell: cmd
         run: |
-          call scripts\build.cmd --compile build\release\smoke-ide tests\smoke-ide\smoke-ide.pro || exit /b 1
           python tests\smoke-ide\run.py --verify-release "%PACKAGE_ARCHIVE%" build\release\smoke-ide\plugin\liteide_smoke.dll
 
       - name: Upload verification packages

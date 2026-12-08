@@ -30,7 +30,7 @@ else()
 endif()
 
 find_package(Qt6 6 REQUIRED
-    COMPONENTS Widgets PrintSupport Network Xml Core5Compat
+    COMPONENTS Widgets PrintSupport Network Xml
     OPTIONAL_COMPONENTS SvgWidgets)
 
 set(CMAKE_CXX_STANDARD 17)

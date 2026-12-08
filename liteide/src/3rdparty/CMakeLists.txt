@@ -37,7 +37,7 @@ liteide_library(qtctexteditor STATIC
     qtc_texteditor/autocompleter.cpp qtc_texteditor/basetextblockselection.cpp
 )
 target_compile_definitions(qtctexteditor PRIVATE TEXTEDITOR_LIBRARY)
-target_link_libraries(qtctexteditor PRIVATE colorstyle Qt6::Core5Compat)
+target_link_libraries(qtctexteditor PRIVATE colorstyle)
 target_include_directories(qtctexteditor PRIVATE qtc_texteditor)
 
 liteide_library(qtcgdbmi STATIC

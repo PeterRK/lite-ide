@@ -39,7 +39,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<GolangEditPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.GolangEditPlugin")
+    Q_PLUGIN_METADATA(IID "liteide.GolangEditPlugin")
 };
 
 

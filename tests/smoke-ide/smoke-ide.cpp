@@ -14,6 +14,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QHelpEvent>
 #include <QImage>
@@ -21,6 +22,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QMenu>
 #include <QPlainTextEdit>
@@ -94,6 +96,23 @@ static QByteArray fileContents(const QString &path)
 {
     QFile file(path);
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+// Static dialog helpers run a nested event loop. Wait for the expected widget
+// to become modal before responding, including on macOS.
+template <typename Dialog, typename Show, typename Respond>
+static auto driveModalDialog(Show show, Respond respond)
+{
+    QTimer timer;
+    QObject::connect(&timer, &QTimer::timeout, &timer, [&] {
+        if (auto *dialog = qobject_cast<Dialog *>(QApplication::activeModalWidget()))
+            respond(dialog);
+    });
+    QTimer::singleShot(10000, &timer, [] {
+        qFatal("Smoke test timed out handling %s", Dialog::staticMetaObject.className());
+    });
+    timer.start(50);
+    return show();
 }
 
 // A headless window system can dismiss a tooltip before the next waitFor poll.
@@ -708,7 +727,7 @@ private:
         return {};
     }
 
-    static QByteArray verifyLegacyEncodingSave(LiteApi::IApplication *app, const QDir &project)
+    static QByteArray verifyLegacyEncodingSave(LiteApi::IApplication *app, LiteApi::IEditor *goEditor, const QDir &project)
     {
         const QString path = project.filePath(QStringLiteral("latin1.html"));
         const QByteArray original = fileContents(path);
@@ -720,10 +739,45 @@ private:
         view->moveCursor(QTextCursor::End);
         const auto unencodable = QString::fromUtf8(u8"中");
         view->insertPlainText(unencodable);
-        if (editor->save() || fileContents(path) != original || !editor->isModified() ||
+        auto *editors = app->editorManager();
+        if (editors->saveEditor(editor) || editors->saveAllEditors() ||
+            fileContents(path) != original || !editor->isModified() ||
             !view->toPlainText().endsWith(unencodable)) {
             return "Saving unencodable text changed the Latin-1 file or cleared the editor changes";
         }
+        bool confirmedSave = false;
+        const auto confirmSave = [&](QMessageBox *prompt) {
+            if (auto *save = prompt->button(QMessageBox::Save)) {
+                confirmedSave = true;
+                save->click();
+            }
+        };
+        const bool closed = driveModalDialog<QMessageBox>([&] { return editors->closeEditor(editor); }, confirmSave);
+        if (closed || !confirmedSave || editors->findEditor(path, true) != editor ||
+            !editor->isModified() || !view->toPlainText().endsWith(unencodable)) {
+            return "Closing a document after a failed save discarded its unsaved changes";
+        }
+
+        editors->setCurrentEditor(goEditor);
+        auto *build = action(app, QStringLiteral("BuildAndRun"));
+        auto *builder = app->extension()->findObject(QStringLiteral("LiteApi.ILiteBuild"));
+        auto *process = builder ? builder->findChild<QProcess *>(Qt::FindDirectChildrenOnly) : nullptr;
+        if (!build || !build->isEnabled() || !process) {
+            return "Could not check that a failed save stops Build and Run";
+        }
+        bool started = false;
+        QEventLoop events;
+        connect(process, &QProcess::stateChanged, &events, [&started](QProcess::ProcessState state) {
+            if (state != QProcess::NotRunning) started = true;
+        });
+        QTimer::singleShot(400, &events, &QEventLoop::quit);
+        build->trigger();
+        events.exec();
+        if (started || !editor->isModified() || fileContents(path) != original) {
+            return "Build and Run proceeded after an editor failed to save";
+        }
+
+        editors->setCurrentEditor(editor);
         const auto copyPath = project.filePath(QStringLiteral("latin1 copy.html"));
         if (editor->saveAs(copyPath) || QFileInfo::exists(copyPath) || editor->filePath() != path) {
             return "Saving unencodable text as a new file created or renamed it";
@@ -735,6 +789,54 @@ private:
             return "Saving representable text did not preserve Latin-1 or CRLF";
         }
         app->editorManager()->closeEditor(editor);
+        return {};
+    }
+
+    static QByteArray verifyShortcutScheme(LiteApi::IApplication *app)
+    {
+        const QString type = QStringLiteral("option/liteapp");
+        std::unique_ptr<LiteApi::IOption> option;
+        for (auto *factory : app->optionManager()->factoryList()) {
+            if (factory->mimeTypes().contains(type)) {
+                option.reset(factory->create(type));
+                break;
+            }
+        }
+        auto *page = option ? option->widget() : nullptr;
+        auto *import = page ? page->findChild<QPushButton *>(QStringLiteral("importButton")) : nullptr;
+        auto *exportButton = page ? page->findChild<QPushButton *>(QStringLiteral("exportButton")) : nullptr;
+        QTemporaryDir directory;
+        if (!import || !exportButton || !directory.isValid()) {
+            return "Could not prepare the shortcut scheme check";
+        }
+        option->load();
+        const QString shortcutKey = QStringLiteral("Build/BuildAndRun");
+        const QString shortcut = QStringLiteral("Ctrl+Alt+7");
+        const QString oldPath = directory.filePath(QStringLiteral("legacy.kms"));
+        const QString newPath = directory.filePath(QStringLiteral("exported.kms"));
+        QSettings legacy(oldPath, QSettings::IniFormat);
+        legacy.setValue(QStringLiteral("liteidex/version"), 1);
+        legacy.setValue(shortcutKey, shortcut);
+        legacy.sync();
+        if (legacy.status() != QSettings::NoError) return "Could not write the legacy shortcut fixture";
+
+        const auto chooseFile = [](QPushButton *button, const QString &path) {
+            driveModalDialog<QFileDialog>([&] { button->click(); }, [&](QFileDialog *dialog) {
+                // selectFile() preserves the text of a focused filename field.
+                dialog->setFocus();
+                dialog->selectFile(path);
+                QMetaObject::invokeMethod(dialog, "accept", Qt::DirectConnection);
+            });
+        };
+        chooseFile(import, oldPath);
+        chooseFile(exportButton, newPath);
+
+        const QSettings exported(newPath, QSettings::IniFormat);
+        if (exported.value(QStringLiteral("liteide/version")).toInt() != 1 ||
+            exported.contains(QStringLiteral("liteidex/version")) ||
+            exported.value(shortcutKey).toString() != shortcut) {
+            return "Could not round-trip a legacy shortcut scheme under the current format key";
+        }
         return {};
     }
 
@@ -918,6 +1020,8 @@ private:
         }
         const QDir project = QFileInfo(editor->filePath()).absoluteDir();
         if (!expectGopls) {
+            // The save prompt and shortcut file pickers are driven through Qt widgets.
+            QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
             const auto identityError = verifyFileIdentity();
             if (!identityError.isEmpty()) return identityError;
             const QString encodingText = QString::fromUtf8(u8"这是一个用于验证文件编码的中文测试。编辑器应当读取文字，并保留原有编码和换行。\n");
@@ -935,8 +1039,10 @@ private:
                 }
                 app->editorManager()->closeEditor(encoded);
             }
-            const auto encodingSaveError = verifyLegacyEncodingSave(app, project);
+            const auto encodingSaveError = verifyLegacyEncodingSave(app, editor, project);
             if (!encodingSaveError.isEmpty()) return encodingSaveError;
+            const auto shortcutError = verifyShortcutScheme(app);
+            if (!shortcutError.isEmpty()) return shortcutError;
             const auto searchError = verifyFileSearch(app, project);
             if (!searchError.isEmpty()) return searchError;
             const auto editorSearchError = verifyEditorSearch(app, project);
@@ -1239,7 +1345,7 @@ class SmokeTestFactory final : public LiteApi::PluginFactoryT<SmokeTest>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.SmokeTest")
+    Q_PLUGIN_METADATA(IID "liteide.SmokeTest")
 
 };
 

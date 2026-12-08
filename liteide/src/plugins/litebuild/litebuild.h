@@ -43,7 +43,7 @@ class ProcessEx;
 class TextOutput;
 class QLabel;
 class QCheckBox;
-class QTextDecoder;
+namespace TextCodec { class Decoder; }
 
 struct BuildBarInfo;
 class LiteBuild : public LiteApi::ILiteBuild
@@ -125,7 +125,7 @@ private:
     };
 
     struct OutputStream {
-        std::unique_ptr<QTextDecoder> decoder;
+        std::unique_ptr<TextCodec::Decoder> decoder;
         QString pending;
         bool endedWithCarriageReturn = false;
     };

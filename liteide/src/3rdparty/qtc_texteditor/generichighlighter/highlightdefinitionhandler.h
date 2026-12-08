@@ -39,7 +39,7 @@
 #include <QtCore/QSharedPointer>
 #include <QtCore/QStack>
 
-#include <QtCore5Compat/QXmlDefaultHandler>
+#include <QXmlStreamReader>
 
 namespace TextEditor {
 namespace Internal {
@@ -49,47 +49,42 @@ class Context;
 class Rule;
 class HighlightDefinition;
 
-class HighlightDefinitionHandler : public QXmlDefaultHandler
+class HighlightDefinitionHandler
 {
 public:
     HighlightDefinitionHandler(const QSharedPointer<HighlightDefinition> &definition);
-    ~HighlightDefinitionHandler();
-
-    bool startDocument();
-    bool endDocument();
-    bool startElement(const QString &namespaceURI, const QString &localName,
-                      const QString &qName, const QXmlAttributes &atts);
-    bool endElement(const QString &namespaceURI, const QString &localName, const QString &qName);
-    bool characters(const QString &ch);
+    bool read(QIODevice *device);
 
 private:
-    void listElementStarted(const QXmlAttributes &atts);
+    void startElement(QStringView name, const QXmlStreamAttributes &atts);
+    void endElement(QStringView name);
+    void listElementStarted(const QXmlStreamAttributes &atts);
     void itemElementStarted();
-    void contextElementStarted(const QXmlAttributes &atts);
-    void itemDataElementStarted(const QXmlAttributes &atts) const;
-    void commentElementStarted(const QXmlAttributes &atts) const;
-    void keywordsElementStarted(const QXmlAttributes &atts) const;
-    void foldingElementStarted(const QXmlAttributes &atts) const;
-    void ruleElementStarted(const QXmlAttributes &atts, const QSharedPointer<Rule> &rule);
+    void contextElementStarted(const QXmlStreamAttributes &atts);
+    void itemDataElementStarted(const QXmlStreamAttributes &atts) const;
+    void commentElementStarted(const QXmlStreamAttributes &atts) const;
+    void keywordsElementStarted(const QXmlStreamAttributes &atts) const;
+    void foldingElementStarted(const QXmlStreamAttributes &atts) const;
+    void ruleElementStarted(const QXmlStreamAttributes &atts, const QSharedPointer<Rule> &rule);
 
     // Specific rules.
-    void detectCharStarted(const QXmlAttributes &atts);
-    void detect2CharsStarted(const QXmlAttributes &atts);
-    void anyCharStarted(const QXmlAttributes &atts);
-    void stringDetectedStarted(const QXmlAttributes &atts);
-    void regExprStarted(const QXmlAttributes &atts);
-    void keywordStarted(const QXmlAttributes &atts);
-    void intStarted(const QXmlAttributes &atts);
-    void floatStarted(const QXmlAttributes &atts);
-    void hlCOctStarted(const QXmlAttributes &atts);
-    void hlCHexStarted(const QXmlAttributes &atts);
-    void hlCStringCharStarted(const QXmlAttributes &atts);
-    void hlCCharStarted(const QXmlAttributes &atts);
-    void rangeDetectStarted(const QXmlAttributes &atts);
-    void lineContinue(const QXmlAttributes &atts);
-    void includeRulesStarted(const QXmlAttributes &atts);
-    void detectSpacesStarted(const QXmlAttributes &atts);
-    void detectIdentifier(const QXmlAttributes &atts);
+    void detectCharStarted(const QXmlStreamAttributes &atts);
+    void detect2CharsStarted(const QXmlStreamAttributes &atts);
+    void anyCharStarted(const QXmlStreamAttributes &atts);
+    void stringDetectedStarted(const QXmlStreamAttributes &atts);
+    void regExprStarted(const QXmlStreamAttributes &atts);
+    void keywordStarted(const QXmlStreamAttributes &atts);
+    void intStarted(const QXmlStreamAttributes &atts);
+    void floatStarted(const QXmlStreamAttributes &atts);
+    void hlCOctStarted(const QXmlStreamAttributes &atts);
+    void hlCHexStarted(const QXmlStreamAttributes &atts);
+    void hlCStringCharStarted(const QXmlStreamAttributes &atts);
+    void hlCCharStarted(const QXmlStreamAttributes &atts);
+    void rangeDetectStarted(const QXmlStreamAttributes &atts);
+    void lineContinue(const QXmlStreamAttributes &atts);
+    void includeRulesStarted(const QXmlStreamAttributes &atts);
+    void detectSpacesStarted(const QXmlStreamAttributes &atts);
+    void detectIdentifier(const QXmlStreamAttributes &atts);
 
     void processIncludeRules() const;
     void processIncludeRules(const QSharedPointer<Context> &context) const;

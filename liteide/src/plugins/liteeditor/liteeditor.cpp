@@ -58,7 +58,6 @@
 #include <QPrintDialog>
 #include <QPrintPreviewDialog>
 #include <QPageSetupDialog>
-#include <QTextCodec>
 #include <QDebug>
 #include <QPalette>
 #include <QTimer>
@@ -514,37 +513,6 @@ void LiteEditor::createActions()
     connect(clipboard,SIGNAL(dataChanged()),this,SLOT(clipbordDataChanged()));
     clipbordDataChanged();
 #endif
-}
-
-void LiteEditor::findCodecs()
- {
-     QMap<QString, QTextCodec *> codecMap;
-     const QRegularExpression iso8859RegExp("^ISO[- ]8859-([0-9]+).*\\z", QRegularExpression::UseUnicodePropertiesOption);
-
-     foreach (int mib, QTextCodec::availableMibs()) {
-         QTextCodec *codec = QTextCodec::codecForMib(mib);
-
-         QString sortKey = codec->name().toUpper();
-         const auto iso8859 = iso8859RegExp.match(sortKey);
-         int rank;
-
-         if (sortKey.startsWith("UTF-8")) {
-             rank = 1;
-         } else if (sortKey.startsWith("UTF-16")) {
-             rank = 2;
-         } else if (iso8859.hasMatch()) {
-             if (iso8859.captured(1).size() == 1)
-                 rank = 3;
-             else
-                 rank = 4;
-         } else {
-             rank = 5;
-         }
-         sortKey.prepend(QChar('0' + rank));
-
-         codecMap.insert(sortKey, codec);
-     }
-     m_codecs = codecMap.values();
 }
 
 void LiteEditor::createToolBars()

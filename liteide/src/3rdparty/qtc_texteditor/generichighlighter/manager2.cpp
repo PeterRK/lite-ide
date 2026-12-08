@@ -229,12 +229,11 @@ QSharedPointer<HighlightDefinition> Manager2::definition(const QString &id)
         QSharedPointer<HighlightDefinition> definition(new HighlightDefinition);
         HighlightDefinitionHandler handler(definition);
 
-        QXmlInputSource source(&definitionFile);
-        QXmlSimpleReader reader;
-        reader.setContentHandler(&handler);
         m_isBuilding.insert(id);
         try {
-            reader.parse(source);
+            if (!handler.read(&definitionFile)) {
+                definition.clear();
+            }
         } catch (HighlighterException &) {
             definition.clear();
         }

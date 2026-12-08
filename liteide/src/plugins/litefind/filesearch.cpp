@@ -437,7 +437,9 @@ void FileSearch::findInFiles()
         return;
     }
 
-    m_liteApp->editorManager()->saveAllEditors(false);
+    if (!m_liteApp->editorManager()->saveAllEditors(false)) {
+        return;
+    }
 
     m_thread->findPath = path;
     m_thread->findText = text;

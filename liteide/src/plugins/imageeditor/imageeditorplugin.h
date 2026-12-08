@@ -38,7 +38,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<ImageEditorPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.ImageEditorPlugin")
+    Q_PLUGIN_METADATA(IID "liteide.ImageEditorPlugin")
 };
 
 

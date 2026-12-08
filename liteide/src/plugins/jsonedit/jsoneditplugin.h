@@ -41,7 +41,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<JsonEditPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.JsonEditPlugin")
+    Q_PLUGIN_METADATA(IID "liteide.JsonEditPlugin")
 };
 
 

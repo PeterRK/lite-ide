@@ -35,7 +35,6 @@
 #include <QStack>
 #include <QTextBlock>
 #include <QLabel>
-#include <QTextCodec>
 
 //#define LITEEDITOR_FIND
 
@@ -162,9 +161,7 @@ public:
     void sendUpdateFont();
     void initLoad();
     void updateEditorInfo();
-    void findCodecs();
 protected:
-    QList<QTextCodec *> m_codecs;
     LiteApi::IApplication *m_liteApp;
     Extension   *m_extension;
     QWidget *m_widget;

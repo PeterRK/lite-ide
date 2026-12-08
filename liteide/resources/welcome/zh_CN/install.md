@@ -10,7 +10,7 @@
 
 ## 从源码构建
 
-使用 CMake 3.21 或更新版本、Ninja，以及 Qt 6 的 Qt Widgets、Core5Compat 和 Qt SVG。发布工作流使用 Qt 6.10.2。完整构建脚本使用 Go 1.27.0 或更新版本编译随附工具，首次构建可能需要联网获取 Go 模块。
+使用 CMake 3.21 或更新版本、Ninja，以及 Qt 6 的 Qt Widgets 和 Qt SVG。发布工作流使用 Qt 6.10.2。完整构建脚本使用 Go 1.27.0 或更新版本编译随附工具，首次构建可能需要联网获取 Go 模块。
 
 ### Ubuntu 26.04
 
@@ -18,7 +18,7 @@
 
 ```sh
 sudo apt update
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-5compat-dev qt6-svg-dev
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-svg-dev
 ./scripts/build.sh
 ./build/package/liteide/bin/liteide
 ```

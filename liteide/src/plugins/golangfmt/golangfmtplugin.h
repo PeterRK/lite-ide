@@ -47,7 +47,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<GolangFmtPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.GolangFmtPlugin")
+    Q_PLUGIN_METADATA(IID "liteide.GolangFmtPlugin")
 };
 
 #endif // GOLANGFMTPLUGIN_H

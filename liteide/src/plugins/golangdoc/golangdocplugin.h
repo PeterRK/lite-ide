@@ -46,7 +46,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<GolangDocPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.GolangDocPlugin")
+    Q_PLUGIN_METADATA(IID "liteide.GolangDocPlugin")
 };
 
 #endif // GOLANGDOCPLUGIN_H

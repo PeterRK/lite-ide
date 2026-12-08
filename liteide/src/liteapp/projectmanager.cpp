@@ -167,6 +167,9 @@ void ProjectManager::currentEditorChanged(LiteApi::IEditor* editor)
 
 IFolderProject *ProjectManager::openFolder(const QString &folderPath)
 {
+    if (!closeProjectHelper(m_currentProject)) {
+        return nullptr;
+    }
     m_folderProject->openFolder(folderPath);
     setCurrentProject(m_folderProject);
     return m_folderProject;
@@ -187,8 +190,9 @@ IProject *ProjectManager::openProject(const QString &fileName, const QString &mi
         }
     }
 
-    if (project) {
-        setCurrentProject(project);
+    if (project && !setCurrentProject(project)) {
+        delete project;
+        return nullptr;
     }
     return project;
 }
@@ -217,10 +221,13 @@ QStringList ProjectManager::mimeTypeList() const
     return types;
 }
 
-void ProjectManager::setCurrentProject(IProject *project)
+bool ProjectManager::setCurrentProject(IProject *project)
 {
-    if (m_currentProject) {
-        closeProjectHelper(m_currentProject);
+    if (m_currentProject == project) {
+        return true;
+    }
+    if (!closeProjectHelper(m_currentProject)) {
+        return false;
     }
     m_currentProject = project;
 
@@ -231,6 +238,7 @@ void ProjectManager::setCurrentProject(IProject *project)
         m_liteApp->appendLog("ProjectManager","Loaded project "+m_currentProject->name());
     }
     emit currentProjectChanged(project);
+    return true;
 }
 
 IProject *ProjectManager::currentProject() const
@@ -259,7 +267,7 @@ void ProjectManager::addImportAction(QAction*)
     //m_importMenu->addAction(act);
 }
 
-void ProjectManager::saveProject(IProject *project)
+bool ProjectManager::saveProject(IProject *project)
 {
     IProject *cur = 0;
     if (project == 0) {
@@ -268,16 +276,18 @@ void ProjectManager::saveProject(IProject *project)
         cur = project;
     }
     if (cur == 0) {
-        return;
+        return true;
     }
+    bool saved = true;
     foreach (IEditor *editor, editorList(cur)) {
-        if (editor->isModified()) {
-            m_liteApp->editorManager()->saveEditor(editor);
+        if (!m_liteApp->editorManager()->saveEditor(editor)) {
+            saved = false;
         }
     }
+    return saved;
 }
 
-void ProjectManager::closeProjectHelper(IProject *project)
+bool ProjectManager::closeProjectHelper(IProject *project)
 {
     IProject *cur = 0;
     if (project) {
@@ -286,32 +296,35 @@ void ProjectManager::closeProjectHelper(IProject *project)
        cur = m_currentProject;
     }
     if (cur == 0) {
-        return;
+        return true;
     }
-    //m_widget->clear();
-    emit projectAboutToClose(cur);
-
-    m_widget->takeWidget();
 
     if (m_bAutoCloseProjectEditors) {
         foreach (IEditor *editor, editorList(cur)) {
-            m_liteApp->editorManager()->closeEditor(editor);
+            if (!m_liteApp->editorManager()->closeEditor(editor)) {
+                return false;
+            }
         }
     }
 
+    emit projectAboutToClose(cur);
+    m_widget->takeWidget();
     m_liteApp->appendLog("ProjectManager","Closed project "+cur->name());
     if (cur != m_folderProject) {
         delete cur;
     } else if (cur && (cur == m_currentProject) ){
         m_currentProject = 0;
     }
+    return true;
 }
 
-void ProjectManager::closeProject(IProject *project)
+bool ProjectManager::closeProject(IProject *project)
 {
-    //m_toolWindowAct->setChecked(false);
-    closeProjectHelper(project);
+    if (!closeProjectHelper(project)) {
+        return false;
+    }
     emit currentProjectChanged(0);
+    return true;
 }
 
 void ProjectManager::applyOption(QString id)

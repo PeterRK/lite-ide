@@ -38,7 +38,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<TerminalPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.TerminalPlugin")
+    Q_PLUGIN_METADATA(IID "liteide.TerminalPlugin")
 };
 
 

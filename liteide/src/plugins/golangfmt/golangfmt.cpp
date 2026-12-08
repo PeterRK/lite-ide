@@ -289,7 +289,9 @@ void GolangFmt::gofmt()
     if (!editor) {
         return;
     }
-    m_liteApp->editorManager()->saveEditor(editor,false);
+    if (!m_liteApp->editorManager()->saveEditor(editor,false)) {
+        return;
+    }
     fmtEditor(editor, false, false);
 }
 
@@ -299,7 +301,9 @@ void GolangFmt::goimports()
     if (!editor) {
         return;
     }
-    m_liteApp->editorManager()->saveEditor(editor,false);
+    if (!m_liteApp->editorManager()->saveEditor(editor,false)) {
+        return;
+    }
     fmtEditor(editor, false, true);
 }
 

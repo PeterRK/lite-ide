@@ -1,6 +1,7 @@
 #include "goplsclient.h"
 
 #include <QJsonDocument>
+#include <utility>
 
 GoplsClient::GoplsClient(QObject *parent) :
     QObject(parent), m_process(new QProcess(this)), m_nextId(1),
@@ -9,6 +10,22 @@ GoplsClient::GoplsClient(QObject *parent) :
     connect(m_process,SIGNAL(readyReadStandardOutput()),this,SLOT(readOutput()));
     connect(m_process,SIGNAL(readyReadStandardError()),this,SLOT(readError()));
     connect(m_process,SIGNAL(finished(int,QProcess::ExitStatus)),this,SLOT(processFinished(int,QProcess::ExitStatus)));
+    connect(m_process, &QProcess::started, this, &GoplsClient::processStarted);
+    connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart) return;
+        if (!m_stopping) {
+            emit logMessage(QString("Failed to start gopls: %1").arg(m_process->errorString()), true);
+        }
+        m_stopping = true;
+        processFinished(0, QProcess::CrashExit);
+    });
+    m_startTimeout.setSingleShot(true);
+    m_startTimeout.setInterval(3000);
+    connect(&m_startTimeout, &QTimer::timeout, this, [this] {
+        m_stopping = true;
+        emit logMessage("Timed out waiting for gopls to start", true);
+        m_process->kill();
+    });
     m_initializeTimeout.setSingleShot(true);
     m_initializeTimeout.setInterval(10000);
     connect(&m_initializeTimeout, &QTimer::timeout, this, [this] {
@@ -34,25 +51,31 @@ GoplsClient::~GoplsClient()
     }
 }
 
-bool GoplsClient::start(const QString &program, const QString &workingDirectory,
+void GoplsClient::start(const QString &program, const QString &workingDirectory,
                         const QProcessEnvironment &environment, const QJsonObject &initializeParams)
 {
     if (isRunning()) {
-        return true;
+        return;
     }
     m_buffer.clear();
     m_requests.clear();
     m_stopping = false;
+    m_initializeParams = initializeParams;
     m_process->setWorkingDirectory(workingDirectory);
     m_process->setProcessEnvironment(environment);
-    m_process->start(program,QStringList() << "serve");
-    if (!m_process->waitForStarted(3000)) {
-        emit logMessage(QString("Failed to start gopls: %1").arg(m_process->errorString()),true);
-        return false;
+    m_startTimeout.start();
+    m_process->start(program, {"serve"});
+}
+
+void GoplsClient::processStarted()
+{
+    m_startTimeout.stop();
+    if (m_stopping) {
+        m_process->closeWriteChannel();
+        return;
     }
-    request("initialize",initializeParams);
     m_initializeTimeout.start();
-    return true;
+    request("initialize", std::exchange(m_initializeParams, {}));
 }
 
 void GoplsClient::stop()
@@ -60,7 +83,8 @@ void GoplsClient::stop()
     if (!isRunning() || m_stopping) {
         return;
     }
-    const bool initializing = m_initializeTimeout.isActive();
+    const bool initializing = m_startTimeout.isActive() || m_initializeTimeout.isActive();
+    m_startTimeout.stop();
     m_initializeTimeout.stop();
     m_stopping = true;
     m_stopTimeout.start(500);
@@ -214,10 +238,12 @@ void GoplsClient::readError()
 
 void GoplsClient::processFinished(int, QProcess::ExitStatus)
 {
+    m_startTimeout.stop();
     m_initializeTimeout.stop();
     m_stopTimeout.stop();
     m_killTimeout.stop();
     m_requests.clear();
+    m_initializeParams = {};
     if (!m_stopping) {
         emit logMessage("gopls stopped unexpectedly",true);
     }

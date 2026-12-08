@@ -39,7 +39,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<QuickOpenPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.QuickOpenPlugin")
+    Q_PLUGIN_METADATA(IID "liteide.QuickOpenPlugin")
 };
 
 

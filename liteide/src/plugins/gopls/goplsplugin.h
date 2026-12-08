@@ -185,7 +185,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<GoplsPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.GoplsPlugin")
+    Q_PLUGIN_METADATA(IID "liteide.GoplsPlugin")
 };
 
 #endif // GOPLSPLUGIN_H

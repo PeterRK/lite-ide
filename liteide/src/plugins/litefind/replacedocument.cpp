@@ -113,8 +113,7 @@ bool Find::replaceInDocument(LiteApi::IApplication *app, const QString &fileName
         }
         cursor.endEditBlock();
         if (!wasModified && editor->isModified()) {
-            app->editorManager()->saveEditor(editor, false);
-            return !editor->isModified();
+            return app->editorManager()->saveEditor(editor, false);
         }
         return true;
     }

@@ -53,7 +53,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<WelcomePlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.WelcomePlugin")
+    Q_PLUGIN_METADATA(IID "liteide.WelcomePlugin")
 };
 
 #endif // WELCOMEPLUGIN_H

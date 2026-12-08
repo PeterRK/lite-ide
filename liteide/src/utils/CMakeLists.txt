@@ -60,6 +60,14 @@ liteide_library(editorutil STATIC
 )
 target_link_libraries(editorutil PRIVATE diff_match_pitch libucd)
 
+liteide_library(textcodec STATIC
+    textcodec/textcodec.h textcodec/textcodec.cpp
+)
+if(NOT WIN32)
+    find_package(Iconv REQUIRED)
+    target_link_libraries(textcodec PRIVATE Iconv::Iconv)
+endif()
+
 liteide_library(folderview STATIC
     folderview/folderview.cpp folderview/basefolderview.cpp folderview/folderlistview.cpp
     folderview/folderlistmodel.cpp folderview/filesystemmodelex.cpp folderview/folderdialog.cpp

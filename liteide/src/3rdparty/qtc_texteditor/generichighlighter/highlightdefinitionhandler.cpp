@@ -122,24 +122,34 @@ HighlightDefinitionHandler(const QSharedPointer<HighlightDefinition> &definition
     m_initialContext(true)
 {}
 
-HighlightDefinitionHandler::~HighlightDefinitionHandler()
-{}
-
-bool HighlightDefinitionHandler::startDocument()
+bool HighlightDefinitionHandler::read(QIODevice *device)
 {
-    return true;
-}
-
-bool HighlightDefinitionHandler::endDocument()
-{
+    QXmlStreamReader reader(device);
+    while (!reader.atEnd()) {
+        switch (reader.readNext()) {
+        case QXmlStreamReader::StartElement:
+            startElement(reader.qualifiedName(), reader.attributes());
+            break;
+        case QXmlStreamReader::EndElement:
+            endElement(reader.qualifiedName());
+            break;
+        case QXmlStreamReader::Characters:
+            if (m_processingKeyword) {
+                m_currentKeyword.append(reader.text());
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    if (reader.hasError()) {
+        return false;
+    }
     processIncludeRules();
     return true;
 }
 
-bool HighlightDefinitionHandler::startElement(const QString &,
-                                              const QString &,
-                                              const QString &qName,
-                                              const QXmlAttributes &atts)
+void HighlightDefinitionHandler::startElement(QStringView qName, const QXmlStreamAttributes &atts)
 {
     if (qName == kList) {
         listElementStarted(atts);
@@ -190,11 +200,9 @@ bool HighlightDefinitionHandler::startElement(const QString &,
     } else if (qName == kDetectIdentifier) {
         detectIdentifier(atts);
     }
-
-    return true;
 }
 
-bool HighlightDefinitionHandler::endElement(const QString &, const QString &, const QString &qName)
+void HighlightDefinitionHandler::endElement(QStringView qName)
 {
     if (qName == kItem) {
         m_currentList->addKeyword(m_currentKeyword.trimmed());
@@ -206,22 +214,11 @@ bool HighlightDefinitionHandler::endElement(const QString &, const QString &, co
                qName == kDetectSpaces || qName == kDetectIdentifier) {
         m_currentRule.pop();
     }
-
-    return true;
 }
 
-bool HighlightDefinitionHandler::characters(const QString& ch)
+void HighlightDefinitionHandler::listElementStarted(const QXmlStreamAttributes &atts)
 {
-    // Character data of an element may be reported in more than one chunk.
-    if (m_processingKeyword)
-        m_currentKeyword.append(ch);
-
-    return true;
-}
-
-void HighlightDefinitionHandler::listElementStarted(const QXmlAttributes &atts)
-{
-    m_currentList = m_definition->createKeywordList(atts.value(kName));
+    m_currentList = m_definition->createKeywordList(atts.value(kName).toString());
 }
 
 void HighlightDefinitionHandler::itemElementStarted()
@@ -230,33 +227,33 @@ void HighlightDefinitionHandler::itemElementStarted()
     m_processingKeyword = true;
 }
 
-void HighlightDefinitionHandler::contextElementStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::contextElementStarted(const QXmlStreamAttributes &atts)
 {
-    m_currentContext = m_definition->createContext(atts.value(kName), m_initialContext);
+    m_currentContext = m_definition->createContext(atts.value(kName).toString(), m_initialContext);
     m_currentContext->setDefinition(m_definition);
-    m_currentContext->setItemData(atts.value(kAttribute));
-    m_currentContext->setDynamic(atts.value(kDynamic));
-    m_currentContext->setFallthrough(atts.value(kFallthrough));
-    m_currentContext->setFallthroughContext(atts.value(kFallthroughContext));
-    m_currentContext->setLineBeginContext(atts.value(kLineBeginContext));
-    m_currentContext->setLineEndContext(atts.value(kLineEndContext));
+    m_currentContext->setItemData(atts.value(kAttribute).toString());
+    m_currentContext->setDynamic(atts.value(kDynamic).toString());
+    m_currentContext->setFallthrough(atts.value(kFallthrough).toString());
+    m_currentContext->setFallthroughContext(atts.value(kFallthroughContext).toString());
+    m_currentContext->setLineBeginContext(atts.value(kLineBeginContext).toString());
+    m_currentContext->setLineEndContext(atts.value(kLineEndContext).toString());
 
     m_initialContext = false;
 }
 
-void HighlightDefinitionHandler::ruleElementStarted(const QXmlAttributes &atts,
+void HighlightDefinitionHandler::ruleElementStarted(const QXmlStreamAttributes &atts,
                                                     const QSharedPointer<Rule> &rule)
 {
     // The definition of a rule is not necessarily the same of its enclosing context because of
     // externally included rules.
     rule->setDefinition(m_definition);
-    rule->setItemData(atts.value(kAttribute));
-    rule->setContext(atts.value(kContext));
-    rule->setBeginRegion(atts.value(kBeginRegion));
-    rule->setEndRegion(atts.value(kEndRegion));
-    rule->setLookAhead(atts.value(kLookAhead));
-    rule->setFirstNonSpace(atts.value(kFirstNonSpace));
-    rule->setColumn(atts.value(kColumn));
+    rule->setItemData(atts.value(kAttribute).toString());
+    rule->setContext(atts.value(kContext).toString());
+    rule->setBeginRegion(atts.value(kBeginRegion).toString());
+    rule->setEndRegion(atts.value(kEndRegion).toString());
+    rule->setLookAhead(atts.value(kLookAhead).toString());
+    rule->setFirstNonSpace(atts.value(kFirstNonSpace).toString());
+    rule->setColumn(atts.value(kColumn).toString());
 
     if (m_currentRule.isEmpty())
         m_currentContext->addRule(rule);
@@ -266,156 +263,156 @@ void HighlightDefinitionHandler::ruleElementStarted(const QXmlAttributes &atts,
     m_currentRule.push(rule);
 }
 
-void HighlightDefinitionHandler::itemDataElementStarted(const QXmlAttributes &atts) const
+void HighlightDefinitionHandler::itemDataElementStarted(const QXmlStreamAttributes &atts) const
 {
-    QSharedPointer<ItemData> itemData = m_definition->createItemData(atts.value(kName));
-    itemData->setStyle(atts.value(kDefStyleNum));
-    itemData->setColor(atts.value(kColor));
-    itemData->setSelectionColor(atts.value(kSelColor));
-    itemData->setItalic(atts.value(kItalic));
-    itemData->setBold(atts.value(kBold));
-    itemData->setUnderlined(atts.value(kUnderline));
-    itemData->setStrikeOut(atts.value(kStrikeout));
-    itemData->setSpellChecking(atts.value(kSpellChecking));
+    QSharedPointer<ItemData> itemData = m_definition->createItemData(atts.value(kName).toString());
+    itemData->setStyle(atts.value(kDefStyleNum).toString());
+    itemData->setColor(atts.value(kColor).toString());
+    itemData->setSelectionColor(atts.value(kSelColor).toString());
+    itemData->setItalic(atts.value(kItalic).toString());
+    itemData->setBold(atts.value(kBold).toString());
+    itemData->setUnderlined(atts.value(kUnderline).toString());
+    itemData->setStrikeOut(atts.value(kStrikeout).toString());
+    itemData->setSpellChecking(atts.value(kSpellChecking).toString());
 }
 
-void HighlightDefinitionHandler::commentElementStarted(const QXmlAttributes &atts) const
+void HighlightDefinitionHandler::commentElementStarted(const QXmlStreamAttributes &atts) const
 {
-    const QString &commentType = atts.value(kName);
+    const QString &commentType = atts.value(kName).toString();
     if (commentType.compare(kSingleLine, Qt::CaseInsensitive) == 0) {
-        m_definition->setSingleLineComment(atts.value(kStart));
-        m_definition->setCommentAfterWhitespaces(atts.value(kPosition));
+        m_definition->setSingleLineComment(atts.value(kStart).toString());
+        m_definition->setCommentAfterWhitespaces(atts.value(kPosition).toString());
     } else if (commentType.compare(kMultiLine, Qt::CaseInsensitive) == 0) {
-        m_definition->setMultiLineCommentStart(atts.value(kStart));
-        m_definition->setMultiLineCommentEnd(atts.value(kEnd));
-        m_definition->setMultiLineCommentRegion(atts.value(kRegion));
+        m_definition->setMultiLineCommentStart(atts.value(kStart).toString());
+        m_definition->setMultiLineCommentEnd(atts.value(kEnd).toString());
+        m_definition->setMultiLineCommentRegion(atts.value(kRegion).toString());
     }
 }
 
-void HighlightDefinitionHandler::keywordsElementStarted(const QXmlAttributes &atts) const
+void HighlightDefinitionHandler::keywordsElementStarted(const QXmlStreamAttributes &atts) const
 {
     // Global case sensitivity appears last in the document (required by dtd) and is set here.
-    m_definition->setKeywordsSensitive(atts.value(kCaseSensitive));
-    m_definition->removeDelimiters(atts.value(kWeakDeliminator));
-    m_definition->addDelimiters(atts.value(kAdditionalDeliminator));
+    m_definition->setKeywordsSensitive(atts.value(kCaseSensitive).toString());
+    m_definition->removeDelimiters(atts.value(kWeakDeliminator).toString());
+    m_definition->addDelimiters(atts.value(kAdditionalDeliminator).toString());
     //@todo: wordWrapDelimiters?
 }
 
-void HighlightDefinitionHandler::foldingElementStarted(const QXmlAttributes &atts) const
+void HighlightDefinitionHandler::foldingElementStarted(const QXmlStreamAttributes &atts) const
 {
-    m_definition->setIndentationBasedFolding(atts.value(kIndentationSensitive));
+    m_definition->setIndentationBasedFolding(atts.value(kIndentationSensitive).toString());
 }
 
-void HighlightDefinitionHandler::detectCharStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::detectCharStarted(const QXmlStreamAttributes &atts)
 {
     DetectCharRule *rule = new DetectCharRule;
-    rule->setChar(atts.value(kChar));
-    rule->setActive(atts.value(kDynamic));
+    rule->setChar(atts.value(kChar).toString());
+    rule->setActive(atts.value(kDynamic).toString());
     ruleElementStarted(atts, QSharedPointer<Rule>(rule));
 }
 
-void HighlightDefinitionHandler::detect2CharsStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::detect2CharsStarted(const QXmlStreamAttributes &atts)
 {
     Detect2CharsRule *rule = new Detect2CharsRule;
-    rule->setChar(atts.value(kChar));
-    rule->setChar1(atts.value(kChar1));
-    rule->setActive(atts.value(kDynamic));
+    rule->setChar(atts.value(kChar).toString());
+    rule->setChar1(atts.value(kChar1).toString());
+    rule->setActive(atts.value(kDynamic).toString());
     ruleElementStarted(atts, QSharedPointer<Rule>(rule));
 }
 
-void HighlightDefinitionHandler::anyCharStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::anyCharStarted(const QXmlStreamAttributes &atts)
 {
     AnyCharRule *rule = new AnyCharRule;
-    rule->setCharacterSet(atts.value(kString));
+    rule->setCharacterSet(atts.value(kString).toString());
     ruleElementStarted(atts, QSharedPointer<Rule>(rule));
 }
 
-void HighlightDefinitionHandler::stringDetectedStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::stringDetectedStarted(const QXmlStreamAttributes &atts)
 {
     StringDetectRule *rule = new StringDetectRule;
-    rule->setString(atts.value(kString));
-    rule->setInsensitive(atts.value(kInsensitive));
-    rule->setActive(atts.value(kDynamic));
+    rule->setString(atts.value(kString).toString());
+    rule->setInsensitive(atts.value(kInsensitive).toString());
+    rule->setActive(atts.value(kDynamic).toString());
     ruleElementStarted(atts, QSharedPointer<Rule>(rule));
 }
 
-void HighlightDefinitionHandler::regExprStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::regExprStarted(const QXmlStreamAttributes &atts)
 {
     RegExprRule *rule = new RegExprRule;
-    rule->setPattern(atts.value(kString));
-    rule->setMinimal(atts.value(kMinimal));
-    rule->setInsensitive(atts.value(kInsensitive));
-    rule->setActive(atts.value(kDynamic));
+    rule->setPattern(atts.value(kString).toString());
+    rule->setMinimal(atts.value(kMinimal).toString());
+    rule->setInsensitive(atts.value(kInsensitive).toString());
+    rule->setActive(atts.value(kDynamic).toString());
     ruleElementStarted(atts, QSharedPointer<Rule>(rule));
 }
 
-void HighlightDefinitionHandler::keywordStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::keywordStarted(const QXmlStreamAttributes &atts)
 {
     KeywordRule *rule = new KeywordRule(m_definition);
-    rule->setList(atts.value(kString));
-    rule->setInsensitive(atts.value(kInsensitive));
+    rule->setList(atts.value(kString).toString());
+    rule->setInsensitive(atts.value(kInsensitive).toString());
     ruleElementStarted(atts, QSharedPointer<Rule>(rule));
 }
 
-void HighlightDefinitionHandler::intStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::intStarted(const QXmlStreamAttributes &atts)
 {    
     ruleElementStarted(atts, QSharedPointer<Rule>(new IntRule));
 }
 
-void HighlightDefinitionHandler::floatStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::floatStarted(const QXmlStreamAttributes &atts)
 {
     ruleElementStarted(atts, QSharedPointer<Rule>(new FloatRule));
 }
 
-void HighlightDefinitionHandler::hlCOctStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::hlCOctStarted(const QXmlStreamAttributes &atts)
 {    
     ruleElementStarted(atts, QSharedPointer<Rule>(new HlCOctRule));
 }
 
-void HighlightDefinitionHandler::hlCHexStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::hlCHexStarted(const QXmlStreamAttributes &atts)
 {    
     ruleElementStarted(atts, QSharedPointer<Rule>(new HlCHexRule));
 }
 
-void HighlightDefinitionHandler::hlCStringCharStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::hlCStringCharStarted(const QXmlStreamAttributes &atts)
 {    
     ruleElementStarted(atts, QSharedPointer<Rule>(new HlCStringCharRule));
 }
 
-void HighlightDefinitionHandler::hlCCharStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::hlCCharStarted(const QXmlStreamAttributes &atts)
 {
     ruleElementStarted(atts, QSharedPointer<Rule>(new HlCCharRule));
 }
 
-void HighlightDefinitionHandler::rangeDetectStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::rangeDetectStarted(const QXmlStreamAttributes &atts)
 {
     RangeDetectRule *rule = new RangeDetectRule;
-    rule->setChar(atts.value(kChar));
-    rule->setChar1(atts.value(kChar1));
+    rule->setChar(atts.value(kChar).toString());
+    rule->setChar1(atts.value(kChar1).toString());
     ruleElementStarted(atts, QSharedPointer<Rule>(rule));
 }
 
-void HighlightDefinitionHandler::lineContinue(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::lineContinue(const QXmlStreamAttributes &atts)
 {    
     ruleElementStarted(atts, QSharedPointer<Rule>(new LineContinueRule));
 }
 
-void HighlightDefinitionHandler::includeRulesStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::includeRulesStarted(const QXmlStreamAttributes &atts)
 {
     // Include rules are treated as instructions for latter processing.
-    IncludeRulesInstruction instruction(atts.value(kContext), m_currentContext->rules().size(),
-                                        atts.value(kIncludeAttrib));
+    IncludeRulesInstruction instruction(atts.value(kContext).toString(), m_currentContext->rules().size(),
+                                        atts.value(kIncludeAttrib).toString());
 
     // Include rules (as many others) are not allowed as a child.
     m_currentContext->addIncludeRulesInstruction(instruction);
 }
 
-void HighlightDefinitionHandler::detectSpacesStarted(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::detectSpacesStarted(const QXmlStreamAttributes &atts)
 {
     ruleElementStarted(atts, QSharedPointer<Rule>(new DetectSpacesRule));
 }
 
-void HighlightDefinitionHandler::detectIdentifier(const QXmlAttributes &atts)
+void HighlightDefinitionHandler::detectIdentifier(const QXmlStreamAttributes &atts)
 {
     ruleElementStarted(atts, QSharedPointer<Rule>(new DetectIdentifierRule));
 }

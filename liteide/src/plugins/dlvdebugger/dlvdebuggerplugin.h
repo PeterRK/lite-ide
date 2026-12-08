@@ -40,7 +40,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<DlvDebuggerPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.DlvDebuggerPlugin")
+    Q_PLUGIN_METADATA(IID "liteide.DlvDebuggerPlugin")
 };
 
 #endif // DLVDEBUGGERPLUGIN_H

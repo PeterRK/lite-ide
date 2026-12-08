@@ -465,7 +465,7 @@ void LiteAppOption::importShortcuts()
         return;
     }
     QSettings read(filePath,QSettings::IniFormat);
-    int version = read.value("liteidex/version",0).toInt();
+    int version = read.value("liteide/version", read.value("liteidex/version", 0)).toInt();
     if (version < 1) {
         QMessageBox::critical(m_liteApp->mainWindow(),"Import Error",QString(tr("Could not read scheme from %1!")).arg(filePath));
         return;
@@ -509,7 +509,7 @@ void LiteAppOption::exportShortcuts()
         return;
     }
     write.clear();
-    write.setValue("liteidex/version",1);
+    write.setValue("liteide/version",1);
     for (int i = 0; i < m_keysModel->rowCount(); i++) {
         QStandardItem *root = m_keysModel->item(i,0);
         for (int j = 0; j < root->rowCount(); j++) {

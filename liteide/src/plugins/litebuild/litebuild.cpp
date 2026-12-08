@@ -43,7 +43,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QTextBlock>
-#include <QTextCodec>
+#include "textcodec/textcodec.h"
 #include <QProcessEnvironment>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -574,8 +574,7 @@ void LiteBuild::fmctxGoTool()
     QString cmd = FileUtil::lookupGoBin("go",m_liteApp,sysenv,false);
     args = this->envToValue(args,env,sysenv);
 
-    if (!cmd.isEmpty()) {
-        m_liteApp->editorManager()->saveAllEditors();
+    if (!cmd.isEmpty() && m_liteApp->editorManager()->saveAllEditors()) {
         runAfterStop([this, cmd, args, directory = m_fmctxInfo.filePath()] {
             execCommand(cmd, args, directory, true, true, true, false);
         });
@@ -592,7 +591,9 @@ void LiteBuild::fmctxGofmt()
         return;
     }
 
-    m_liteApp->editorManager()->saveAllEditors();
+    if (!m_liteApp->editorManager()->saveAllEditors()) {
+        return;
+    }
     runAfterStop([this, gofmt, directory] {
         execCommand(gofmt, "-l -w .", directory, true, true, true, false);
     });
@@ -976,23 +977,16 @@ const QRegularExpression defaultDiagnosticPattern(
     QStringLiteral(R"(^[ \t]*((?:[a-zA-Z]:)?[^: \t\r\n][^:\r\n]*):(\d+)\b)"),
     QRegularExpression::UseUnicodePropertiesOption);
 
-QTextCodec *buildOutputCodec(const QString &name)
-{
-    if (!name.isEmpty()) {
-        if (auto *codec = QTextCodec::codecForName(name.toLatin1())) return codec;
-    }
-    return QTextCodec::codecForLocale();
-}
 
 }
 
 void LiteBuild::beginBuildOutput()
 {
-    const auto *codec = buildOutputCodec(m_process->userData(ID_CODEC).toString());
+    const QString codec = TextCodec::streamEncoding(m_process->userData(ID_CODEC).toString());
     m_stdout = {};
-    m_stdout.decoder.reset(codec->makeDecoder());
+    m_stdout.decoder = std::make_unique<TextCodec::Decoder>(codec);
     m_stderr = {};
-    m_stderr.decoder.reset(codec->makeDecoder());
+    m_stderr.decoder = std::make_unique<TextCodec::Decoder>(codec);
     const QString pattern = m_process->userData(ID_REGEXP).toString();
     m_diagnosticPattern = pattern.isEmpty() ? defaultDiagnosticPattern
         : QRegularExpression(pattern, QRegularExpression::UseUnicodePropertiesOption);
@@ -1014,7 +1008,7 @@ void LiteBuild::extOutput(const QByteArray &data, bool bError)
     m_bFirstRunOutput = false;
 
     auto &stream = bError ? m_stderr : m_stdout;
-    QString text = stream.decoder->toUnicode(data);
+    QString text = stream.decoder->decode(data);
     if (text.isEmpty()) return;
     if (stream.endedWithCarriageReturn && text.startsWith('\n')) text.remove(0, 1);
     if (text.isEmpty()) {
@@ -1091,7 +1085,7 @@ void LiteBuild::appendBuildOutput(const QString &text, bool error)
 void LiteBuild::finishBuildOutput()
 {
     for (auto *stream : {&m_stdout, &m_stderr}) {
-        if (stream->decoder && stream->decoder->needsMoreData()) stream->pending.append(QChar::ReplacementCharacter);
+        if (stream->decoder) stream->pending.append(stream->decoder->finish());
         if (!stream->pending.isEmpty()) {
             stream->pending.append('\n');
             appendBuildOutput(stream->pending, stream == &m_stderr);
@@ -1476,11 +1470,18 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
     const QString editorPath = m_task.editorPath;
     LiteApi::IEditor *editor = editorPath.isEmpty() ? nullptr
                                                    : m_liteApp->editorManager()->findEditor(editorPath, true);
+    bool saved = true;
     if (ba->save() == "project" || ba->save() == "editor") {
-        if (editor && editor->isModified()) m_liteApp->editorManager()->saveEditor(editor);
-        if (ba->save() == "project") m_liteApp->projectManager()->saveProject();
+        saved = !editor || m_liteApp->editorManager()->saveEditor(editor);
+        if (saved && ba->save() == "project") {
+            saved = m_liteApp->projectManager()->saveProject();
+        }
     } else if (ba->save() == "all") {
-        m_liteApp->editorManager()->saveAllEditors();
+        saved = m_liteApp->editorManager()->saveAllEditors();
+    }
+    if (!saved) {
+        m_task = {};
+        return;
     }
 
     const QString buildFilePath = m_task.directory;
@@ -1727,8 +1728,13 @@ void LiteBuild::enterTextBuildOutput(QString text)
     if (m_process->isStop()) {
         return;
     }
-    auto *codec = buildOutputCodec(m_process->userData(ID_CODEC).toString());
-    m_process->write(codec->fromUnicode(text));
+    const QString codec = TextCodec::streamEncoding(m_process->userData(ID_CODEC).toString());
+    QByteArray input;
+    if (!TextCodec::encode(codec, text, input)) {
+        m_liteApp->appendLog("LiteBuild", QString("Cannot encode input as %1").arg(codec), true);
+        return;
+    }
+    m_process->write(input);
 }
 
 void LiteBuild::keyUpdownBuildOutput(int key)

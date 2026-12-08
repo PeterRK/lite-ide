@@ -611,14 +611,14 @@ public:
     virtual void removeFactory(IProjectFactory *factory) = 0;
     virtual QList<IProjectFactory*> factoryList() const = 0;
     virtual QStringList mimeTypeList() const = 0;
-    virtual void setCurrentProject(IProject *project) = 0;
+    virtual bool setCurrentProject(IProject *project) = 0;
     virtual IProject *currentProject() const = 0;
     virtual QList<IEditor*> editorList(IProject *project) const = 0;
     virtual void addImportAction(QAction *act) = 0;
     virtual QWidget *widget() = 0;
 public slots:
-    virtual void saveProject(IProject *project = 0) = 0;
-    virtual void closeProject(IProject *project = 0) = 0;
+    virtual bool saveProject(IProject *project = 0) = 0;
+    virtual bool closeProject(IProject *project = 0) = 0;
     virtual void openSchemeDialog(const QString &scheme) = 0;
 signals:
     void currentProjectChanged(LiteApi::IProject *project);

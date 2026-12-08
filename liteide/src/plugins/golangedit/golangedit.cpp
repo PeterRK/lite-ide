@@ -359,8 +359,8 @@ void GolangEdit::goAddTags()
     if (!m_editor || !m_plainTextEdit) {
         return;
     }
-    if (m_editor->isModified()) {
-        m_liteApp->editorManager()->saveEditor(m_editor);
+    if (!m_liteApp->editorManager()->saveEditor(m_editor)) {
+        return;
     }
     if (!m_addTagsDlg) {
         m_addTagsDlg = new GoAddTagsDialog(m_liteApp->mainWindow());
@@ -381,8 +381,8 @@ void GolangEdit::goRemoveTags()
     if (!m_editor || !m_plainTextEdit) {
         return;
     }
-    if (m_editor->isModified()) {
-        m_liteApp->editorManager()->saveEditor(m_editor);
+    if (!m_liteApp->editorManager()->saveEditor(m_editor)) {
+        return;
     }
     if (!m_removeTagsDlg) {
         m_removeTagsDlg = new GoRemoveTagsDialog(m_liteApp->mainWindow());

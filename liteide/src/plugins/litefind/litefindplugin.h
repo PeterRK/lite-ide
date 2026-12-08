@@ -56,7 +56,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<LiteFindPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.LiteFindPlugin")
+    Q_PLUGIN_METADATA(IID "liteide.LiteFindPlugin")
 };
 
 #endif // LITEFINDPLUGIN_H

@@ -43,7 +43,7 @@ class PluginFactory : public LiteApi::PluginFactoryT<MarkdownPlugin>
 {
     Q_OBJECT
     Q_INTERFACES(LiteApi::IPluginFactory)
-    Q_PLUGIN_METADATA(IID "liteidex.MarkdownPlugin")
+    Q_PLUGIN_METADATA(IID "liteide.MarkdownPlugin")
 };
 
 

@@ -20,7 +20,7 @@ liteide_library(liteeditor MODULE
 target_compile_definitions(liteeditor PRIVATE LITEEDITOR_LIBRARY)
 target_link_libraries(liteeditor PRIVATE
     liteapi liteeditorapi quickopenapi extension mimetype colorstyle editorutil folderview
-    navigate qtctexteditor qtc_editutil treemodelcompleter elidedlabel Qt6::Core5Compat Qt6::PrintSupport
+    navigate qtctexteditor qtc_editutil treemodelcompleter elidedlabel textcodec Qt6::PrintSupport
 )
 
 liteide_library(litefind MODULE
@@ -59,7 +59,7 @@ liteide_library(litebuild MODULE
 target_compile_definitions(litebuild PRIVATE LITEBUILD_LIBRARY)
 target_link_libraries(litebuild PRIVATE
     liteapi liteenvapi litebuildapi golangdocapi elidedlabel fileutil processex textoutput
-    colorstyle Qt6::Core5Compat
+    colorstyle textcodec
 )
 
 liteide_library(litetty MODULE

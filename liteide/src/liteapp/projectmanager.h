@@ -55,14 +55,14 @@ public:
     virtual QList<IProjectFactory*> factoryList() const;
     virtual QStringList mimeTypeList() const;
 public:
-    virtual void setCurrentProject(IProject *project);
+    virtual bool setCurrentProject(IProject *project);
     virtual IProject *currentProject() const;
     virtual QList<IEditor*> editorList(IProject *project) const;
     virtual void addImportAction(QAction *act);
     virtual QWidget *widget();
 public slots:    
-    virtual void saveProject(IProject *project = 0);
-    virtual void closeProject(IProject *project = 0);
+    virtual bool saveProject(IProject *project = 0);
+    virtual bool closeProject(IProject *project = 0);
     virtual void openSchemeDialog(const QString &scheme);
     void currentEditorChanged(LiteApi::IEditor*);
     void triggeredProject(QAction* act);
@@ -70,7 +70,7 @@ public slots:
     void appLoaded();
     void applyOption(QString);
 protected:
-    virtual void closeProjectHelper(IProject *project);
+    bool closeProjectHelper(IProject *project);
 protected:
     QPointer<IProject>      m_currentProject;
     QList<IProjectFactory*>    m_factoryList;

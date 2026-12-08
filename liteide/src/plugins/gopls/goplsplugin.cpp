@@ -483,13 +483,7 @@ void GoplsPlugin::startClient(const QString &program, const QProcessEnvironment 
             serverEnvironment.insert("GOGC", "60");
         }
     }
-    if (!m_client->start(program, root, serverEnvironment, params)) {
-        m_workspaceDirectory.clear();
-        m_dependencySourceDirs.clear();
-        m_previousDependencySourceDirs.clear();
-        m_dependencyDefinitionFiles.clear();
-        setStartFailed(true);
-    }
+    m_client->start(program, root, serverEnvironment, params);
 }
 
 void GoplsPlugin::clientInitialized()
@@ -1418,8 +1412,8 @@ void GoplsPlugin::requestLocations(const QString &method)
     if (!m_ready || !isGoEditor(editor) || !textEditor) {
         return;
     }
-    if (method == "textDocument/references") {
-        m_liteApp->editorManager()->saveAllEditors(false);
+    if (method == "textDocument/references" && !m_liteApp->editorManager()->saveAllEditors(false)) {
+        return;
     }
     const bool definition = method == "textDocument/definition";
     if (definition) {

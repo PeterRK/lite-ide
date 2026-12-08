@@ -29,7 +29,6 @@
 #include <QStringConverter>
 
 class QTextDocument;
-class QTextCodec;
 class LiteEditorFile : public LiteApi::IFile
 {
     Q_OBJECT
@@ -71,7 +70,7 @@ protected:
     LiteApi::IApplication *m_liteApp;
     QString        m_fileName;
     QString        m_mimeType;
-    QTextCodec    *m_codec;
+    QString       m_codec = QStringLiteral("UTF-8");
     std::optional<QStringConverter::Encoding> m_bomEncoding;
     LibUcd         m_libucd;
 };

@@ -43,7 +43,6 @@
 #include <QtCore/QList>
 #include <QtCore/QMap>
 #include <QtGui/QIcon>
-class QTextCodec;
 
 QT_BEGIN_NAMESPACE
 class QIcon;
@@ -145,17 +144,7 @@ public:
 
     virtual void setContextHelpId(const QString &) = 0;
 
-    enum TextCodecReason {
-        TextCodecOtherReason,
-        TextCodecFromSystemSetting,
-        TextCodecFromProjectSetting
-    };
-
-    virtual void setTextCodec(QTextCodec *, TextCodecReason reason = TextCodecOtherReason) = 0;
-    virtual QTextCodec *textCodec() const = 0;
-
     static QMap<QString, QString> openedTextEditorsContents();
-    static QMap<QString, QTextCodec *> openedTextEditorsEncodings();
 
 signals:
     void contentsChanged();

@@ -405,14 +405,13 @@ bool EditorManager::closeEditor(IEditor *editor)
         return false;
     }
 
-    if (editor->isModified() && !editor->isReadOnly()) {
+    if (editor->isModified()) {
         QString text = QString(tr("Save changes to %1?")).arg(editor->filePath());
         int ret = QMessageBox::question(m_widget,tr("Unsaved Modifications"),text,QMessageBox::Save | QMessageBox::No | QMessageBox::Cancel);
         if (ret == QMessageBox::Cancel) {
             return false;
-        } else if (ret == QMessageBox::Save) {
-            //cur->save();
-            saveEditor(editor);
+        } else if (ret == QMessageBox::Save && !saveEditor(editor)) {
+            return false;
         }
     }
 
@@ -453,20 +452,23 @@ bool EditorManager::saveEditor(IEditor *editor, bool emitAboutSave)
         cur = m_currentEditor;
     }
 
-    if (cur && cur->isModified()) {
-        if (emitAboutSave) {
-            emit editorAboutToSave(cur);
-        }
-
-        if (cur->save()) {
-            emit editorSaved(cur);
-        } else if (cur->isReadOnly()){
-            m_liteApp->appendLog("Editor",QString("File is read only %1").arg(cur->filePath()),false);
-        } else {
-            m_liteApp->appendLog("Editor",QString("Failed to save %1").arg(cur->filePath()),true);
-        }
-
+    if (!cur) {
+        return false;
+    }
+    if (!cur->isModified()) {
         return true;
+    }
+    if (emitAboutSave) {
+        emit editorAboutToSave(cur);
+    }
+    if (cur->save()) {
+        emit editorSaved(cur);
+        return true;
+    }
+    if (cur->isReadOnly()) {
+        m_liteApp->appendLog("Editor",QString("File is read only %1").arg(cur->filePath()),true);
+    } else {
+        m_liteApp->appendLog("Editor",QString("Failed to save %1").arg(cur->filePath()),true);
     }
     return false;
 }
@@ -518,11 +520,14 @@ bool EditorManager::saveEditorAs(IEditor *editor)
 
 bool EditorManager::saveAllEditors(bool emitAboutSave)
 {
+    bool saved = true;
     QList<IEditor*> editorList = m_widgetEditorMap.values();
     foreach (IEditor *editor, editorList) {
-        saveEditor(editor,emitAboutSave);
+        if (!saveEditor(editor,emitAboutSave)) {
+            saved = false;
+        }
     }
-    return true;
+    return saved;
 }
 
 bool EditorManager::closeAllEditors()

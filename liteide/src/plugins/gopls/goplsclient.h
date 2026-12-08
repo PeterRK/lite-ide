@@ -14,7 +14,7 @@ public:
     explicit GoplsClient(QObject *parent = 0);
     ~GoplsClient();
 
-    bool start(const QString &program, const QString &workingDirectory,
+    void start(const QString &program, const QString &workingDirectory,
                const QProcessEnvironment &environment, const QJsonObject &initializeParams);
     void stop();
     bool isRunning() const;
@@ -37,15 +37,18 @@ private slots:
     void processFinished(int exitCode, QProcess::ExitStatus status);
 
 private:
+    void processStarted();
     void exitServer();
     void writeMessage(const QJsonObject &message);
     void dispatch(const QJsonObject &message);
 
     QProcess *m_process;
+    QTimer m_startTimeout;
     QTimer m_initializeTimeout;
     QTimer m_stopTimeout;
     QTimer m_killTimeout;
     QByteArray m_buffer;
+    QJsonObject m_initializeParams;
     QHash<int,QString> m_requests;
     int m_nextId;
     bool m_stopping;

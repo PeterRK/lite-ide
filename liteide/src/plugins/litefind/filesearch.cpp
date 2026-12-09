@@ -23,7 +23,6 @@
 
 #include "filesearch.h"
 #include "litefind_global.h"
-#include "liteapi/liteqt.h"
 #include <QFile>
 #include <QTableWidget>
 #include <QTextStream>
@@ -104,7 +103,6 @@ void FindThread::findFile(const QRegularExpression &reg, const QString &fileName
     file.seek(0);
 
     QTextStream stream(&file);
-    qtSetUtf8Encoding(stream);
     QString line;
     int lineNr = 1;
     while (!stream.atEnd()) {

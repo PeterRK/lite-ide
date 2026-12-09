@@ -10,7 +10,7 @@ Install the [Go SDK](https://go.dev/doc/install) for formatting, building and ru
 
 ## Build from source
 
-Use CMake 3.21 or newer, Ninja, and Qt 6 with Qt Widgets and Qt SVG. The release workflow builds with Qt 6.10.2. The full build scripts use Go 1.27.0 or newer to build the bundled tools. An initial build may need network access to fetch Go modules.
+Use CMake 3.21 or newer, Ninja, and Qt 6.8 or newer with Qt Widgets and Qt SVG. The release workflow builds with Qt 6.10.2. The full build scripts use Go 1.27.0 or newer to build the bundled tools. An initial build may need network access to fetch Go modules.
 
 ### Ubuntu 26.04
 

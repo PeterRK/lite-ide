@@ -22,7 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "findfilesthread.h"
-#include <QDirIterator>
+#include <QDirListing>
 #include <QFileInfo>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -68,14 +68,14 @@ void FindFilesThread::findFolder(const QString &folder, QStringList &batch)
         return;
     }
     m_processFolderSet.insert(canonicalPath);
-    QDirIterator entries(folder, QDir::Dirs | QDir::Files | QDir::NoDotAndDotDot);
-    while (!isInterruptionRequested() && m_maxFileCount > 0 && entries.hasNext()) {
-        entries.next();
-        const QFileInfo info = entries.fileInfo();
-        const QString path = info.filePath();
-        if (info.isDir()) {
+    for (const auto &entry : QDirListing(folder, QDirListing::IteratorFlag::ResolveSymlinks)) {
+        if (isInterruptionRequested() || m_maxFileCount <= 0) {
+            break;
+        }
+        const QString path = entry.filePath();
+        if (entry.isDir()) {
             findFolder(path, batch);
-        } else if (info.isFile() && m_extSet.contains(info.suffix()) && !m_exceptFiles.contains(path)) {
+        } else if (entry.isFile() && m_extSet.contains(entry.suffix()) && !m_exceptFiles.contains(path)) {
             batch.append(path);
             --m_maxFileCount;
             if (batch.size() == 10) {

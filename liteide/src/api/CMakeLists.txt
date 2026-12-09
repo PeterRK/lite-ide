@@ -1,5 +1,5 @@
 liteide_library(liteapi STATIC
-    liteapi/liteobj.h liteapi/liteapi.h liteapi/liteqt.h liteapi/liteutil.h
+    liteapi/liteobj.h liteapi/liteapi.h liteapi/liteutil.h
     liteapi/liteids.h
 )
 target_compile_definitions(liteapi PRIVATE LITEAPI_LIBRARY)

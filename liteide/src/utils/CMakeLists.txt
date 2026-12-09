@@ -4,10 +4,6 @@ liteide_library(fileutil STATIC
 )
 if(WIN32)
     target_link_libraries(fileutil PRIVATE ole32 shell32)
-elseif(APPLE)
-    find_library(foundation Foundation REQUIRED)
-    target_sources(fileutil PRIVATE fileutil/fileutil_mac.mm)
-    target_link_libraries(fileutil PRIVATE "${foundation}")
 endif()
 
 liteide_library(mimetype STATIC

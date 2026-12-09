@@ -533,7 +533,11 @@ void BaseFolderView::pasteFile()
             //upadte filename
             dstFileName = QFileInfo(dir,dstName).filePath();
         } else if (flag == 2) {
-            FileUtil::moveToTrash(QFileInfo(dir,dstName).filePath());
+            const QString existingPath = dir.filePath(dstName);
+            if (!FileUtil::moveToTrash(existingPath)) {
+                m_liteApp->appendLog("FolderView", QString("cannot move file to trash \"%1\"").arg(existingPath), true);
+                continue;
+            }
         }
 
         if (orginfo.isFile()) {

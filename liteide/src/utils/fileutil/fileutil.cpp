@@ -22,6 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "fileutil.h"
+#include <QFile>
 #include <QFileInfo>
 #include <QDir>
 #include <QProcess>
@@ -29,8 +30,6 @@
 #include <QDebug>
 #include <QProcess>
 #include <QDesktopServices>
-#include <QDateTime>
-#include <QStandardPaths>
 
 
 #ifdef WIN32
@@ -134,7 +133,7 @@ QString FileUtil::lookPath(const QString &file, const QProcessEnvironment &env, 
     QStringList exts;
     QString extenv = env.value("PATHEXT");
     if (!extenv.isEmpty()) {
-        foreach(QString ext, extenv.split(';',qtSkipEmptyParts)) {
+        foreach(QString ext, extenv.split(';',Qt::SkipEmptyParts)) {
             if (ext.isEmpty()) {
                 continue;
             }
@@ -166,7 +165,7 @@ QString FileUtil::lookPath(const QString &file, const QProcessEnvironment &env, 
             return exec;
         }
     } else {
-        foreach(QString dir,pathenv.split(';',qtSkipEmptyParts)) {
+        foreach(QString dir,pathenv.split(';',Qt::SkipEmptyParts)) {
             QFileInfo info(QDir(dir),fileName);
             QString exec = canExec(info.filePath(),exts);
             if (!exec.isEmpty()) {
@@ -183,7 +182,7 @@ QString FileUtil::lookPathInDir(const QString &file, const QString &dir)
     QStringList exts;
     QString extenv =  QProcessEnvironment::systemEnvironment().value("PATHEXT");
     if (!extenv.isEmpty()) {
-        foreach(QString ext, extenv.split(';',qtSkipEmptyParts)) {
+        foreach(QString ext, extenv.split(';',Qt::SkipEmptyParts)) {
             if (ext.isEmpty()) {
                 continue;
             }
@@ -235,7 +234,7 @@ QString FileUtil::lookPath(const QString &file, const QProcessEnvironment &env, 
         }
     }
     QString pathenv = env.value("PATH");
-    foreach(QString dir,pathenv.split(':',qtKeepEmptyParts)) {
+    foreach(QString dir,pathenv.split(':',Qt::KeepEmptyParts)) {
         if (dir == "") {
             dir = ".";
         }
@@ -312,7 +311,7 @@ QString FileUtil::lookupGoBin(const QString &bin, LiteApi::IApplication *app, co
     QString goos = env.value("GOOS");
     QString goarch = env.value("GOARCH");
     QStringList pathList;
-    foreach (QString path, env.value("GOPATH").split(sep,qtSkipEmptyParts)) {
+    foreach (QString path, env.value("GOPATH").split(sep,Qt::SkipEmptyParts)) {
         pathList.append(QDir::toNativeSeparators(path));
     }
     QStringList binList;
@@ -398,152 +397,16 @@ void FileUtil::openInExplorer(const QString &path)
     }
 }
 
-struct Trash
-{
-    Trash()
-    {
-#ifdef Q_OS_LINUX
-        bInitTrash = false;
-        init();
-#endif
-    }
-    bool isValid() const
-    {
-#ifdef Q_OS_MAC
-        return true;
-#endif
-#ifdef Q_OS_WIN
-        return true;
-#endif
-#ifdef Q_OS_LINUX
-        return this->bInitTrash;
-#endif
-        return false;
-    }
-    bool moveToTrash(QString fileName)
-    {
-        QFileInfo fileinfo(fileName);
-        if (!fileinfo.exists()) {
-            return false;
-        }
-#ifdef Q_OS_MAC
-//    int status = QProcess::execute(QString::fromLatin1("osascript"),
-//                                   QStringList() << "-e" << "on run argv"
-//                                   << "-e" << "repeat with f in argv"
-//                                   << "-e" << "set x to (POSIX file f) as string"
-//                                   << "-e" << "tell application \"Finder\" to delete x"
-//                                   << "-e" << "end"
-//                                   << "-e" << "end"
-//                                   << fileName);
-    int status = QProcess::execute("/usr/bin/osascript",
-                                   QStringList() << "-e"
-                                   << QString("tell application \"Finder\" to delete (POSIX file \"%1\")").arg(fileName));
-    return status == 0;
-#endif
-
-#ifdef Q_OS_WIN
-    WCHAR from[ MAX_PATH ];
-    memset( from, 0, sizeof( from ));
-    int l = fileinfo.absoluteFilePath().toWCharArray( from );
-    Q_ASSERT( 0 <= l && l < MAX_PATH );
-    from[ l ] = '\0';
-    SHFILEOPSTRUCT fileop;
-    memset( &fileop, 0, sizeof( fileop ) );
-    fileop.wFunc = FO_DELETE;
-    fileop.pFrom = from;
-    fileop.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT;
-    int rv = SHFileOperation( &fileop );
-    return rv == 0;
-#endif
-
-#ifdef Q_OS_LINUX
-    QFileInfo original( fileName );
-    if( !original.exists() )
-        return false;
-    QString info;
-    info += "[Trash Info]\nPath=";
-    info += original.absoluteFilePath();
-    info += "\nDeletionDate=";
-    info += QDateTime::currentDateTime().toString("yyyy-MM-ddThh:mm:ss");
-    info += "\n";
-    QString trashname = original.fileName();
-    QString infopath = TrashPathInfo + "/" + trashname + ".trashinfo";
-    QString filepath = TrashPathFiles + "/" + trashname;
-    int nr = 1;
-    while( QFileInfo( infopath ).exists() || QFileInfo( filepath ).exists() ){
-        nr++;
-        trashname = original.baseName() + "." + QString::number( nr );
-        if( !original.completeSuffix().isEmpty() ){
-            trashname += QString( "." ) + original.completeSuffix();
-        }
-        infopath = TrashPathInfo + "/" + trashname + ".trashinfo";
-        filepath = TrashPathFiles + "/" + trashname;
-    }
-    QDir dir;
-    if( !dir.rename( original.absoluteFilePath(), filepath ) ){
-        return false;
-    }
-    QFile f(infopath);
-    if (f.open(QFile::WriteOnly)) {
-        f.write(info.toUtf8());
-    }
-    return true;
-#endif
-    return false;
-    }
-#ifdef Q_OS_LINUX
-    bool init()
-    {
-        QStringList paths;
-        const char* xdg_data_home = getenv( "XDG_DATA_HOME" );
-        if( xdg_data_home ){
-            QString xdgTrash( xdg_data_home );
-            paths.append( xdgTrash + "/Trash" );
-        }
-        QString home = QStandardPaths::writableLocation( QStandardPaths::HomeLocation );
-        paths.append( home + "/.local/share/Trash" );
-        paths.append( home + "/.trash" );
-        foreach( QString path, paths ){
-            if( TrashPath.isEmpty() ){
-                QDir dir( path );
-                if( dir.exists() ){
-                    TrashPath = path;
-                }
-            }
-        }
-        if( TrashPath.isEmpty() )
-            return 1;
-        TrashPathInfo = TrashPath + "/info";
-        TrashPathFiles = TrashPath + "/files";
-        if( !QDir( TrashPathInfo ).exists() || !QDir( TrashPathFiles ).exists() )
-            return false;
-        bInitTrash = true;
-        return true;
-    }
-#endif
-public:
-#ifdef Q_OS_LINUX
-     bool bInitTrash;
-     QString TrashPath;
-     QString TrashPathInfo;
-     QString TrashPathFiles;
-#endif
-};
-
-#ifndef Q_OS_DARWIN
-static Trash* getTrash()
-{
-    static Trash trash;
-    return &trash;
-}
-
 bool FileUtil::hasTrash()
 {
-    return getTrash()->isValid();
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
+    return true;
+#else
+    return false;
+#endif
 }
 
 bool FileUtil::moveToTrash(const QString &fileName)
 {
-    return getTrash()->moveToTrash(fileName);
+    return hasTrash() && QFile::moveToTrash(fileName);
 }
-#endif

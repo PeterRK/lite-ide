@@ -258,7 +258,7 @@ static QMap<QString,QString> getProcessWorkDirList(const QStringList &pids)
         return kv;
     }
     QByteArray ar = p.readAllStandardOutput();
-    QStringList lines = QString::fromUtf8(ar).split("\n",qtSkipEmptyParts);
+    QStringList lines = QString::fromUtf8(ar).split("\n",Qt::SkipEmptyParts);
 //    p4153
 //    fcwd
 //    n/Users/vfc
@@ -305,9 +305,9 @@ static QMap<QString,QString> getProcessWorkDirList(const QStringList &pids)
             return kv;
         }
         QByteArray ar = p.readAllStandardOutput();
-        QStringList lines = QString::fromUtf8(ar).split("\n",qtSkipEmptyParts);
+        QStringList lines = QString::fromUtf8(ar).split("\n",Qt::SkipEmptyParts);
         foreach (QString line, lines) {
-            QStringList ar = line.split(":",qtSkipEmptyParts);
+            QStringList ar = line.split(":",Qt::SkipEmptyParts);
             QString path = ar[1].trimmed();
             if (ar.size() == 2 && path.startsWith("/")) {
                 kv[ar[0].trimmed()] = path;

@@ -81,7 +81,7 @@ inline QProcessEnvironment getCurrentEnvironment(LiteApi::IApplication *app)
     QString sep = ":";
 #endif
     QStringList pathList;
-    foreach (QString path, e.value("PATH").split(sep,qtSkipEmptyParts)) {
+    foreach (QString path, e.value("PATH").split(sep,Qt::SkipEmptyParts)) {
         pathList.append(QDir::toNativeSeparators(path));
     }
     pathList.append(app->applicationPath());

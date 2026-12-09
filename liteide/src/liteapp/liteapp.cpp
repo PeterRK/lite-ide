@@ -41,6 +41,7 @@
 #include "liteapi/liteutil.h"
 #include "liteapi/liteids.h"
 #include <QApplication>
+#include <QStyleHints>
 #include <QFile>
 #include <optional>
 #include <QMenuBar>
@@ -87,12 +88,23 @@ bool LiteApp::applyTheme(const QString &resourcePath, const QString &fileName)
         {"sublime.qss", {"#333333", "#272822", "#d3d3cf"}},
         {"vs-dark.qss", {"#252526", "#1e1e1e", "#f1f1f1"}}
     };
-    auto colors = surfaces.constFind(fileName);
-    if (colors != surfaces.cend()) {
-        if (!previousPalette) {
-            previousPalette = qApp->palette();
-        }
-        const bool dark = colors->window.lightness() < 128;
+    const auto colors = surfaces.constFind(fileName);
+    const bool hasThemePalette = colors != surfaces.cend();
+    const bool dark = hasThemePalette && colors->window.lightness() < 128;
+    if (hasThemePalette && !previousPalette) {
+        previousPalette = qApp->palette();
+    }
+#ifdef Q_OS_WIN
+    // The Windows style reads the color scheme separately from the application palette.
+    static auto requestedColorScheme = Qt::ColorScheme::Unknown;
+    const auto colorScheme = hasThemePalette ? (dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light)
+                                             : Qt::ColorScheme::Unknown;
+    if (requestedColorScheme != colorScheme) {
+        requestedColorScheme = colorScheme;
+        qApp->styleHints()->setColorScheme(colorScheme);
+    }
+#endif
+    if (hasThemePalette) {
         QPalette palette(colors->window);
         palette.setColor(QPalette::Base, colors->base);
         palette.setColor(QPalette::Window, colors->window);
@@ -114,32 +126,7 @@ bool LiteApp::applyTheme(const QString &resourcePath, const QString &fileName)
         qApp->setPalette(*previousPalette);
         previousPalette.reset();
     }
-    QString styleSheet = QString::fromLatin1(file.readAll());
-#ifdef Q_OS_WIN
-    if (fileName == QStringLiteral("default.qss")) {
-        // The Windows 11 style paints menu surfaces using the system color scheme.
-        styleSheet += QStringLiteral(R"(
-QMenu {
-    background: palette(base);
-    border: 1px solid #cdd5df;
-    border-radius: 6px;
-    padding: 3px;
-}
-QMenu::item {
-    padding: 4px 22px 4px 8px;
-}
-QMenu::item:selected:enabled {
-    background: #e3eaf2;
-}
-QMenu::separator {
-    background: #cdd5df;
-    height: 1px;
-    margin: 2px 8px;
-}
-)");
-    }
-#endif
-    qApp->setStyleSheet(styleSheet);
+    qApp->setStyleSheet(QString::fromLatin1(file.readAll()));
     return true;
 }
 

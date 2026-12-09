@@ -21,7 +21,6 @@
 
 // Code known to compile and run with Qt 4.3.3 and Qt 4.4.0.
 #include <QtCore>
-#include "liteapi/liteqt.h"
 #include "diff_match_patch.h"
 #include <QRegularExpression>
 
@@ -1965,7 +1964,7 @@ QList<Patch> diff_match_patch::patch_fromText(const QString &textline) {
   if (textline.isEmpty()) {
     return patches;
   }
-  QStringList text = textline.split("\n", qtSkipEmptyParts);
+  QStringList text = textline.split("\n", Qt::SkipEmptyParts);
   Patch patch;
   static const QRegularExpression patchHeader("^@@ -(\\d+),?(\\d*) \\+(\\d+),?(\\d*) @@\\z");
   char sign;

@@ -380,7 +380,7 @@ void Highlighter::changeContext(const QString &contextName,
                                 const bool assignCurrent)
 {
     if (contextName.startsWith(kPop)) {
-        QStringList list = contextName.split(kHash, qtSkipEmptyParts);
+        QStringList list = contextName.split(kHash, Qt::SkipEmptyParts);
         for (int i = 0; i < list.size(); ++i) {
             // A malformed definition can attempt to pop the base context. Keep it
             // as the fallback context instead of underflowing the stack.

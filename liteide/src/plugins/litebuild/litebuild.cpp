@@ -1129,21 +1129,6 @@ void LiteBuild::execBuildAction(LiteApi::IBuild *build, LiteApi::BuildAction *ac
                     action->isKillOld());
 }
 
-void LiteBuild::buildTask(IBuild *build, bool killOld, const QStringList &taskList)
-{
-    QStringList task;
-    for (const QString &id : taskList) {
-        auto *action = build->findAction(id);
-        if (!action) continue;
-        if (!action->task().isEmpty()) {
-            task.append(action->task());
-        } else if (!action->cmd().isEmpty()) {
-            task.append(action->id());
-        }
-    }
-    submitBuildTask(build, std::move(task), killOld);
-}
-
 void LiteBuild::submitBuildTask(LiteApi::IBuild *build, QStringList actions, bool killOld)
 {
     if (actions.isEmpty()) return;

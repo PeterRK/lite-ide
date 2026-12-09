@@ -30,7 +30,6 @@
 #include "litebuildapi/litebuildapi.h"
 #include "liteeditorapi/liteeditorapi.h"
 #include "textoutput/textoutput.h"
-#include "processex/processex.h"
 
 class DebugManager;
 class DebugWidget;
@@ -87,7 +86,6 @@ protected slots:
     void gotoLine(const QString &fileName, int line);
     void debugCmdInput();
 protected:
-    bool execGocommand(const QStringList &args, const QString &work, bool showLog);
     bool checkDebuggerTool() const;
     void clearLastLine();
     bool m_bLastDebugCmdInput;

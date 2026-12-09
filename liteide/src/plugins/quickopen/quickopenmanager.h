@@ -33,7 +33,6 @@
 using namespace LiteApi;
 
 class QuickOpenFiles;
-class QuickOpenFolder;
 class QuickOpenFileSystem;
 class QuickOpenManager : public IQuickOpenManager
 {
@@ -57,7 +56,6 @@ public:
     virtual QTreeView *modelView() const;
     virtual QLineEdit *lineEdit() const;
     virtual void setTempToolBar(QToolBar *toolBar);
-    virtual bool showOpenFolder(const QString &folder, QPoint *pos);
 public:
     virtual IQuickOpenMimeType *registerQuickOpenMimeType(const QString &sym);
     virtual void showPopup(QPoint *pos = 0);
@@ -88,7 +86,6 @@ protected:
     QString m_sym;
     QPointer<IQuickOpen> m_currentFilter;
     QuickOpenFiles *m_quickOpenFiles;
-    QuickOpenFolder *m_quickOpenFolder;
     QuickOpenFileSystem *m_quickOpenFileSystem;
 protected:
     void updateModel();

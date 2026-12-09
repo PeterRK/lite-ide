@@ -37,11 +37,11 @@ liteide_library(quickopen MODULE
     quickopen/quickopenfiles.cpp quickopen/quickopenlines.cpp quickopen/quickopenhelp.cpp
     quickopen/quickopeneditor.cpp quickopen/quickopenmimetype.cpp quickopen/quickopenoption.cpp
     quickopen/quickopenoptionfactory.cpp quickopen/quickopenaction.cpp
-    quickopen/quickopenfolder.cpp quickopen/quickopenfilesystem.cpp quickopen/quickopenplugin.h
+    quickopen/quickopenfilesystem.cpp quickopen/quickopenplugin.h
     quickopen/quickopen_global.h quickopen/quickopenwidget.h quickopen/quickopenmanager.h
     quickopen/quickopenfiles.h quickopen/quickopenlines.h quickopen/quickopenhelp.h
     quickopen/quickopeneditor.h quickopen/quickopenmimetype.h quickopen/quickopenoption.h
-    quickopen/quickopenoptionfactory.h quickopen/quickopenaction.h quickopen/quickopenfolder.h
+    quickopen/quickopenoptionfactory.h quickopen/quickopenaction.h
     quickopen/quickopenfilesystem.h quickopen/quickopenoption.ui
 )
 target_compile_definitions(quickopen PRIVATE QUICKOPEN_LIBRARY)
@@ -73,7 +73,7 @@ liteide_library(litedebug MODULE
 )
 target_compile_definitions(litedebug PRIVATE LITEDEBUG_LIBRARY)
 target_link_libraries(litedebug PRIVATE
-    liteapi liteenvapi litedebugapi litebuildapi fileutil textoutput colorstyle symboltreeview
+    liteapi liteenvapi litedebugapi litebuildapi textoutput colorstyle symboltreeview
 )
 
 liteide_library(dlvdebugger MODULE

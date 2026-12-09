@@ -24,7 +24,6 @@
 #include "quickopenmanager.h"
 #include "quickopen_global.h"
 #include "quickopenfiles.h"
-#include "quickopenfolder.h"
 #include "quickopeneditor.h"
 #include "quickopenmimetype.h"
 #include "quickopenaction.h"
@@ -68,11 +67,9 @@ bool QuickOpenManager::initWithApp(IApplication *app)
     connect(m_widget,SIGNAL(indexChanage(QModelIndex)),this,SLOT(indexChanage(QModelIndex)));
 
     m_quickOpenFiles = new QuickOpenFiles(app,this);
-    m_quickOpenFolder = new QuickOpenFolder(app,this);
     m_quickOpenFileSystem = new QuickOpenFileSystem(app,this);
 
     this->addFilter("",m_quickOpenFiles);
-    this->addFilter("",m_quickOpenFolder);
     this->addFilter("",m_quickOpenFileSystem);
     this->addFilter("~",new QuickOpenEditor(m_liteApp,this));
     this->addFilter(">",new QuickOpenAction(m_liteApp,this));
@@ -238,17 +235,6 @@ QLineEdit *QuickOpenManager::lineEdit() const
 void QuickOpenManager::setTempToolBar(QToolBar *toolBar)
 {
     m_widget->setTempToolBar(toolBar);
-}
-
-bool QuickOpenManager::showOpenFolder(const QString &folder, QPoint *pos)
-{
-    m_quickOpenFolder->setFolder(folder);
-
-    this->setCurrentFilter(m_quickOpenFolder);
-
-    this->showPopup(pos);
-
-    return true;
 }
 
 IQuickOpenMimeType *QuickOpenManager::registerQuickOpenMimeType(const QString &sym)

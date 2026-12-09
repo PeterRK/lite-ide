@@ -48,15 +48,6 @@ public:
     virtual void cancel() = 0;
 };
 
-class IQuickOpenFolder : public IQuickOpen
-{
-    Q_OBJECT
-public:
-    IQuickOpenFolder(QObject *parent = 0) : IQuickOpen(parent) {}
-    virtual void setFolder(const QString &folder) = 0;
-    virtual void setPlaceholderText(const QString &text) = 0;
-};
-
 class IQuickOpenFileSystem : public IQuickOpen
 {
 public:
@@ -118,11 +109,6 @@ signals:
 inline IQuickOpenManager *getQuickOpenManager(LiteApi::IApplication* app)
 {
     return LiteApi::findExtensionObject<IQuickOpenManager*>(app,"LiteApi.IQuickOpenManager");
-}
-
-inline IQuickOpenFolder *getQuickOpenFolder(LiteApi::IQuickOpenManager *mgr)
-{
-    return (IQuickOpenFolder*)mgr->findById("quickopen/folder");
 }
 
 inline IQuickOpenFileSystem *getQuickOpenFileSystem(LiteApi::IQuickOpenManager *mgr)

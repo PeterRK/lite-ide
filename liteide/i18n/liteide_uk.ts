@@ -4146,14 +4146,6 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
-    <name>QuickOpenFolder</name>
-    <message>
-        <location filename="../src/plugins/quickopen/quickopenfolder.cpp" line="71"/>
-        <source>Browser Folder</source>
-        <translation type="unfinished">Перегляд директорій</translation>
-    </message>
-</context>
-<context>
     <name>QuickOpenHelp</name>
     <message>
         <location filename="../src/plugins/quickopen/quickopenhelp.cpp" line="49"/>

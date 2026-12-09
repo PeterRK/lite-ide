@@ -71,7 +71,6 @@ public slots:
     void editorCreated(LiteApi::IEditor *editor);
     void currentEditorChanged(LiteApi::IEditor*);
     void execBuildAction(LiteApi::IBuild*,LiteApi::BuildAction*) override;
-    void buildTask(LiteApi::IBuild *build, bool killOld, const QStringList &taskList);
     void execAction(const QString &mime,const QString &id);
     void extOutput(const QByteArray &output,bool bError);
     void extFinish(bool error,int exitCode, QString msg);

@@ -24,7 +24,6 @@
 #include "litedebug.h"
 #include "debugmanager.h"
 #include "debugwidget.h"
-#include "fileutil/fileutil.h"
 #include "liteenvapi/gotoolinstaller.h"
 #include "liteapi/liteids.h"
 #include "litedebug_global.h"
@@ -743,33 +742,6 @@ void LiteDebug::gotoLine(const QString &fileName, int line)
 void LiteDebug::debugCmdInput()
 {
     m_bLastDebugCmdInput = true;
-}
-
-bool LiteDebug::execGocommand(const QStringList &args, const QString &work, bool showLog)
-{
-    QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
-    QString gocmd = FileUtil::lookupGoBin("go",m_liteApp,env,false);
-    if (gocmd.isEmpty()) {
-        debugLog(LiteApi::DebugRuntimeLog,QString("go command not find!").arg(args.join(" "),work));
-        return false;
-    }
-    debugLog(LiteApi::DebugRuntimeLog,QString("%1 %2 [%3]").arg(gocmd).arg(args.join(" "),work));
-    QProcess process;
-    process.setWorkingDirectory(work);
-    process.setEnvironment(LiteApi::getGoEnvironment(m_liteApp).toStringList());
-    process.start(gocmd,args);
-    if (!process.waitForFinished()) {
-        return false;
-    }
-    int code = process.exitCode();
-    if (code == 0) {
-        return true;
-    }
-    if (showLog) {
-        QByteArray data = process.readAllStandardError();
-        debugLog(LiteApi::DebugErrorLog,QString::fromUtf8(data));
-    }
-    return false;
 }
 
 void LiteDebug::enterAppInputText(QString text)

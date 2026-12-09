@@ -26,12 +26,6 @@
 
 #include <QtCore/qglobal.h>
 
-#if defined(GDBDEBUGER_LIBRARY)
-#  define GDBDEBUGERSHARED_EXPORT Q_DECL_EXPORT
-#else
-#  define GDBDEBUGERSHARED_EXPORT Q_DECL_IMPORT
-#endif
-
 #define OPTION_DLVDEBUGGER "option/dlvdebugger"
 #define DLVDEBUGGER_EXTFLAGS "dlvdebugger/extflags"
 #define DLVDEBUGGER_ASMSYNTAX "dlvdebugger/asmsyntax"

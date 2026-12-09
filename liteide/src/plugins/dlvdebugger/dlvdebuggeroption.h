@@ -43,6 +43,8 @@ public:
     virtual void load();
     virtual void save();
 private:
+    void updateExecutableStatus();
+
     LiteApi::IApplication   *m_liteApp;
     QWidget           *m_widget;
     Ui::DlvDebuggerOption *ui;

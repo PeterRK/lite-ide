@@ -34,7 +34,6 @@ public:
     }
     virtual QString package() const;
     virtual QString type() const;
-    virtual QString scheme() const;
     virtual QString comment() const;
     virtual QString codec() const;
     virtual bool tabToSpace() const;
@@ -48,7 +47,6 @@ public:
 
     void setPackage(const QString &package);
     void setType(const QString &type);
-    void setScheme(const QString &scheme);
     void setCodec(const QString &codec);
     void setTabToSpace(const QString &s);
     void setTabWidth(const QString &s);
@@ -65,7 +63,6 @@ protected:
     int     m_tabWidth; //default 4
     QString m_package;
     QString m_type;
-    QString m_scheme;
     QString m_codec;
     QStringList m_comment;
     QStringList m_globPatterns;

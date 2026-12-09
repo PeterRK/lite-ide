@@ -1,5 +1,6 @@
 #include "environmentsettings.h"
 #include "liteenvapi/liteenvapi.h"
+#include <QRegularExpression>
 
 namespace EnvironmentSettings {
 
@@ -15,6 +16,12 @@ bool namesMatch(const QString &first, const QString &second)
 #else
     return first == second;
 #endif
+}
+
+bool isValidName(const QString &name)
+{
+    static const QRegularExpression pattern(QStringLiteral("^[A-Za-z_][A-Za-z0-9_]*$"));
+    return pattern.match(name).hasMatch();
 }
 
 QList<Variable> definitions(LiteApi::IApplication *app)

@@ -38,6 +38,7 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QToolTip>
+#include <QTreeView>
 #include <QUrl>
 #include <functional>
 #include <memory>
@@ -469,8 +470,10 @@ private:
         }
         auto *widget = option ? option->widget() : nullptr;
         auto *retry = widget ? widget->findChild<QPushButton *>(QStringLiteral("retryButton")) : nullptr;
+        auto *install = widget ? widget->findChild<QPushButton *>(QStringLiteral("installButton")) : nullptr;
         auto *hint = widget ? widget->findChild<QLabel *>(QStringLiteral("recoveryLabel")) : nullptr;
-        if (!retry || !hint) {
+        auto *path = widget ? widget->findChild<QLineEdit *>(QStringLiteral("executablePath")) : nullptr;
+        if (!retry || !install || !hint || !path) {
             return "Code Assistance has no gopls recovery controls";
         }
         option->load();
@@ -478,16 +481,10 @@ private:
             return "Code Assistance showed recovery before gopls failed";
         }
 
-#ifdef Q_OS_WIN
-        const auto toolName = QStringLiteral("gopls.exe");
-#else
-        const auto toolName = QStringLiteral("gopls");
-#endif
-        // The runner enables this test only in a temporary extraction.
-        const QString program = QDir(app->applicationPath()).filePath(toolName);
+        const QString program = qEnvironmentVariable("LITEIDE_SMOKE_GOPLS_PATH");
         const QString saved = program + QStringLiteral(".smoke-backup");
-        if (!QFile::rename(program, saved)) {
-            return "Could not stage the bundled gopls for the recovery test";
+        if (program.isEmpty() || !QFile::rename(program, saved)) {
+            return "Could not stage the external gopls for the recovery test";
         }
         QByteArray failure;
         {
@@ -524,7 +521,7 @@ private:
         }
 
         if ((QFileInfo::exists(program) && !QFile::remove(program)) || !QFile::rename(saved, program)) {
-            return "Could not restore the bundled gopls after the recovery test";
+            return "Could not restore the external gopls after the recovery test";
         }
         if (!failure.isEmpty()) {
             return failure;
@@ -558,7 +555,35 @@ private:
         })) {
             return "Cross-module definition navigation failed after Retry gopls";
         }
-        return {};
+
+        QTemporaryDir tools(QDir::temp().filePath(QStringLiteral("Custom Go tools-XXXXXX")));
+        const QString custom = tools.filePath(QFileInfo(program).fileName());
+        QObject *service = app->extension()->findObject("LiteApi.IGoplsService");
+        QProcess *server = service ? service->findChild<QProcess *>() : nullptr;
+        if (!tools.isValid() || !QFile::copy(program, custom) || !server ||
+            !app->fileManager()->openEditor(mainPath)) {
+            return "Could not prepare the custom gopls path test";
+        }
+        const auto applyPath = [&](const QString &value) {
+            path->setText(value);
+            option->save();
+            app->optionManager()->emitApplyOption(type);
+        };
+        const auto running = [&](const QString &expected) {
+            return server->state() == QProcess::Running && definition->isEnabled() &&
+                   QFileInfo(server->program()).canonicalFilePath() == QFileInfo(expected).canonicalFilePath();
+        };
+        applyPath(custom);
+        if (!waitFor([&] { return running(custom); })) {
+            return "Applying a custom executable did not restart gopls";
+        }
+        applyPath(tools.filePath(QStringLiteral("missing")));
+        if (!waitFor([&] { return server->state() == QProcess::NotRunning && !definition->isEnabled(); }) ||
+            hint->isHidden() || !install->isHidden()) {
+            return "An invalid gopls path did not disable the service or showed the installer";
+        }
+        applyPath({});
+        return waitFor([&] { return running(program); }) ? QByteArray() : QByteArray("Clearing the custom gopls path did not restore automatic detection");
     }
 
     static QByteArray verifyWorkspaceEdits(QObject *service, LiteApi::IEditor *editor, QPlainTextEdit *text)
@@ -1035,6 +1060,10 @@ private:
             return "Unexpected language service preference";
         }
         const QDir project = QFileInfo(editor->filePath()).absoluteDir();
+        const QString buildSettings = QStringLiteral("litebuild-custom/") + project.absolutePath();
+        app->settings()->setValue(buildSettings + QStringLiteral("#use_custom_gopath"), true);
+        // Go rejects relative GOPATH values. Subsequent formatting and builds must ignore this retired setting.
+        app->settings()->setValue(buildSettings + QStringLiteral("#gopathOverride"), QStringList{QStringLiteral("retired-relative-path")});
         if (!expectGopls) {
             if (!definition->shortcuts().contains(QKeySequence(QStringLiteral("Ctrl+Alt+8"))) ||
                 !definition->shortcuts().contains(QKeySequence(QStringLiteral("F2")))) {
@@ -1066,6 +1095,28 @@ private:
             markdownText->undo();
             app->editorManager()->closeEditor(markdown);
             app->editorManager()->setCurrentEditor(editor);
+
+            bool hasProjectTemplates = false;
+            driveModalDialog<QDialog>([&] {
+                app->fileManager()->execFileWizard(project.absolutePath(), project.absolutePath());
+            }, [&](QDialog *dialog) {
+                auto *templates = dialog->findChild<QTreeView *>(QStringLiteral("templateTreeView"));
+                QStringList directories;
+                if (templates && templates->model()) {
+                    const auto *model = templates->model();
+                    for (int row = 0; row < model->rowCount(); ++row) {
+                        const auto setup = model->index(row, 0).data(Qt::UserRole + 1).toString();
+                        directories.append(QFileInfo(setup).dir().dirName());
+                    }
+                }
+                hasProjectTemplates = directories.contains(QStringLiteral("gocmdex"))
+                    && directories.contains(QStringLiteral("gopkgex"))
+                    && !directories.contains(QStringLiteral("gocmd"))
+                    && !directories.contains(QStringLiteral("gopkg"))
+                    && !dialog->findChild<QTreeView *>(QStringLiteral("pathTreeView"));
+                dialog->reject();
+            });
+            if (!hasProjectTemplates) return "New Project still exposes retired GOPATH templates or lost its Go templates";
 
             // The save prompt and shortcut file pickers are driven through Qt widgets.
             QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);

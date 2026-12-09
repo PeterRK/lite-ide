@@ -488,14 +488,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Project GOPATH</source>
-        <translation>Projekt-GOPATH</translation>
-    </message>
-    <message>
-        <source>Remove Override</source>
-        <translation>Überschreibung entfernen</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="83"/>
         <source>Show advanced parameters</source>
         <translation>Erweiterte Parameter anzeigen</translation>
@@ -707,6 +699,34 @@
         <source>Go</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Delve executable</source>
+        <translation>Ausführbare Delve-Datei</translation>
+    </message>
+    <message>
+        <source>Find automatically</source>
+        <translation>Automatisch suchen</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Durchsuchen…</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installieren</translation>
+    </message>
+    <message>
+        <source>Delve was not found. Choose an executable or install Delve.</source>
+        <translation>Delve wurde nicht gefunden. Wählen Sie eine ausführbare Datei oder installieren Sie Delve.</translation>
+    </message>
+    <message>
+        <source>Apply the empty path to enable automatic detection and installation.</source>
+        <translation>Übernehmen Sie den leeren Pfad für die automatische Suche und Installation.</translation>
+    </message>
+    <message>
+        <source>The configured Delve executable is unavailable. Choose an executable file or clear the path.</source>
+        <translation>Die konfigurierte Delve-Datei ist nicht verfügbar. Wählen Sie eine ausführbare Datei oder leeren Sie den Pfad.</translation>
+    </message>
 </context>
 <context>
     <name>DocumentBrowser</name>
@@ -915,11 +935,6 @@ Do you want to load?</oldsource>
 Soll es geöffnet werden?</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="302"/>
-        <source>Open Project or File</source>
-        <translation>Projekt oder Datei öffnen</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/filemanager.cpp" line="77"/>
         <source>Show Hidden Files</source>
         <translation>Versteckte Dateien anzeigen</translation>
@@ -999,11 +1014,6 @@ Do you want to reload the file from disk?</source>
         <location filename="../src/liteapp/filemanager.cpp" line="114"/>
         <source>Filter</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="364"/>
-        <source>Open Project</source>
-        <translation>Projekt öffnen</translation>
     </message>
     <message>
         <location filename="../src/liteapp/filemanager.cpp" line="684"/>
@@ -1940,6 +1950,17 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
+    <name>DlvRpcDebugger</name>
+    <message>
+        <source>Delve executable was not found.</source>
+        <translation>Die ausführbare Delve-Datei wurde nicht gefunden.</translation>
+    </message>
+    <message>
+        <source>The configured Delve executable is unavailable: %1</source>
+        <translation>Die konfigurierte Delve-Datei ist nicht verfügbar: %1</translation>
+    </message>
+</context>
+<context>
     <name>GoplsOption</name>
     <message>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="8"/>
@@ -1950,11 +1971,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="12"/>
         <source>Use gopls for code completion, mouse information and navigation</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsoption.ui" line="22"/>
-        <source>gopls is unavailable. Check the LiteIDE installation and PATH, then try again.</source>
-        <translation>gopls ist nicht verfügbar. Prüfen Sie die LiteIDE-Installation und PATH und versuchen Sie es erneut.</translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="28"/>
@@ -1970,6 +1986,34 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsoption.cpp" line="15"/>
         <source>Go to definition with %1+click</source>
         <translation>Mit %1+Klick zur Definition springen</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installieren</translation>
+    </message>
+    <message>
+        <source>gopls was not found. Install it to enable Go language features.</source>
+        <translation>gopls wurde nicht gefunden. Installieren Sie es, um die Go-Sprachfunktionen zu verwenden.</translation>
+    </message>
+    <message>
+        <source>gopls could not start. Check the event log, then try again.</source>
+        <translation>gopls konnte nicht gestartet werden. Prüfen Sie das Ereignisprotokoll und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>gopls executable</source>
+        <translation>Ausführbare gopls-Datei</translation>
+    </message>
+    <message>
+        <source>Find automatically</source>
+        <translation>Automatisch suchen</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Durchsuchen…</translation>
+    </message>
+    <message>
+        <source>Choose an executable file or clear the path to use automatic detection.</source>
+        <translation>Wählen Sie eine ausführbare Datei oder leeren Sie den Pfad für die automatische Suche.</translation>
     </message>
 </context>
 <context>
@@ -2008,6 +2052,14 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1079"/>
         <source>New name:</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>gopls was not found. Install it in Settings → Editor → Code Assistance.</source>
+        <translation>gopls wurde nicht gefunden. Installieren Sie es unter Einstellungen → Editor → Codeunterstützung.</translation>
+    </message>
+    <message>
+        <source>The configured gopls executable is unavailable: %1</source>
+        <translation>Die konfigurierte gopls-Datei ist nicht verfügbar: %1</translation>
     </message>
 </context>
 <context>
@@ -2095,11 +2147,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/liteapp/liteapp.cpp" line="779"/>
         <source>Save All Files</source>
         <translation type="unfinished">Alle Dateien speichern</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="766"/>
-        <source>Open Project</source>
-        <translation>Projekt öffnen</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteapp.cpp" line="738"/>
@@ -2734,6 +2781,61 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <source>Execute File</source>
         <oldsource>Execute</oldsource>
         <translation type="unfinished">Datei Ausführen</translation>
+    </message>
+</context>
+<context>
+    <name>LiteApi::GoToolInstaller</name>
+    <message>
+        <source>Install %1</source>
+        <translation>%1 installieren</translation>
+    </message>
+    <message>
+        <source>Checking the Go toolchain…</source>
+        <translation>Go-Toolchain wird geprüft…</translation>
+    </message>
+    <message>
+        <source>Go was not found. Install the Go SDK or configure its path in Settings.</source>
+        <translation>Go wurde nicht gefunden. Installieren Sie das Go SDK oder konfigurieren Sie den Pfad in den Einstellungen.</translation>
+    </message>
+    <message>
+        <source>Could not install %1.</source>
+        <translation>%1 konnte nicht installiert werden.</translation>
+    </message>
+    <message>
+        <source>Could not determine the native Go target.</source>
+        <translation>Die native Go-Zielplattform konnte nicht ermittelt werden.</translation>
+    </message>
+    <message>
+        <source>Go did not report an installation directory.</source>
+        <translation>Go hat kein Installationsverzeichnis angegeben.</translation>
+    </message>
+    <message>
+        <source>Building and installing %1…</source>
+        <translation>%1 wird erstellt und installiert…</translation>
+    </message>
+    <message>
+        <source>The Go command completed, but %1 was not found at %2.</source>
+        <translation>Der Go-Befehl wurde abgeschlossen, aber %1 wurde unter %2 nicht gefunden.</translation>
+    </message>
+    <message>
+        <source>%1 is installed.</source>
+        <translation>%1 wurde installiert.</translation>
+    </message>
+    <message>
+        <source>Could not create a temporary directory for the installation.</source>
+        <translation>Das temporäre Installationsverzeichnis konnte nicht erstellt werden.</translation>
+    </message>
+    <message>
+        <source>Could not install %1. Check GOPROXY in Settings → Environment Variables → Go, then try again.</source>
+        <translation>%1 konnte nicht installiert werden. Prüfen Sie GOPROXY unter Einstellungen → Umgebungsvariablen → Go und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>Could not create the temporary Go module.</source>
+        <translation>Das temporäre Go-Modul konnte nicht erstellt werden.</translation>
+    </message>
+    <message>
+        <source>Resolving the module for %1…</source>
+        <translation>Modul für %1 wird aufgelöst…</translation>
     </message>
 </context>
 <context>
@@ -3508,8 +3610,12 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <translation>Variable bearbeiten</translation>
     </message>
     <message>
-        <source>Remove a variable to inherit its default value.</source>
-        <translation>Entfernen Sie eine Variable, um ihren Standardwert zu übernehmen.</translation>
+        <source>Edit a listed variable to override its value. Remove an override to use the default again.</source>
+        <translation>Bearbeiten Sie eine Variable in der Liste, um ihren Wert zu überschreiben. Entfernen Sie die Überschreibung, um wieder den Standardwert zu verwenden.</translation>
+    </message>
+    <message>
+        <source>Override</source>
+        <translation>Überschrieben</translation>
     </message>
 </context>
 <context>
@@ -3703,11 +3809,6 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <location filename="../src/liteapp/newfiledialog.ui" line="124"/>
         <source>Browse...</source>
         <translation type="unfinished">Durchsuchen...</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/newfiledialog.ui" line="24"/>
-        <source>GOPATH:</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/liteapp/newfiledialog.ui" line="38"/>
@@ -4087,19 +4188,6 @@ Soll es ersetzt werden?</translation>
         <location filename="../src/utils/processex/processex.cpp" line="84"/>
         <source>an unknown error occurred</source>
         <translation type="unfinished">Ein unbekannter Fehler ist aufgetreten</translation>
-    </message>
-</context>
-<context>
-    <name>ProjectManager</name>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="95"/>
-        <source>Project &lt;%1&gt;</source>
-        <translation>Projekt &lt;%1&gt;</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="119"/>
-        <source>Import Directory &lt;%1&gt;</source>
-        <translation>Import Ordner &lt;%1&gt;</translation>
     </message>
 </context>
 <context>

@@ -61,7 +61,6 @@ signals:
 public slots:
     void hideDebug();
     void appLoaded();
-    void selectedDebug(QAction *act);
     void editorCreated(LiteApi::IEditor*);
     void editorAboutToClose(LiteApi::IEditor*);
     void currentEditorChanged(LiteApi::IEditor*);
@@ -113,7 +112,6 @@ protected:
     QAction *m_runToLineAct;
     QAction *m_switchBreakAct;
     QAction *m_removeAllBreakAct;
-    QStringList m_debugMimeTypes;
     QString  m_debugInfoId;
     QString  m_startDebugFile;
     CurrentLine m_lastLine;

@@ -86,15 +86,6 @@
     </layout>
    </item>
    <item>
-    <widget class="QGroupBox" name="projectGopathGroupBox">
-     <property name="title"><string>Project GOPATH</string></property>
-     <layout class="QHBoxLayout" name="gopathLayout">
-      <item><widget class="QLabel" name="customGopathLabel"><property name="textFormat"><enum>Qt::PlainText</enum></property><property name="wordWrap"><bool>true</bool></property></widget></item>
-      <item><widget class="QPushButton" name="customGopathClear"><property name="text"><string>Remove Override</string></property></widget></item>
-     </layout>
-    </widget>
-   </item>
-   <item>
     <widget class="QDialogButtonBox" name="buttonBox">
      <property name="orientation">
       <enum>Qt::Horizontal</enum>

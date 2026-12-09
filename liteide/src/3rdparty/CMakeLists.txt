@@ -40,10 +40,6 @@ target_compile_definitions(qtctexteditor PRIVATE TEXTEDITOR_LIBRARY)
 target_link_libraries(qtctexteditor PRIVATE colorstyle)
 target_include_directories(qtctexteditor PRIVATE qtc_texteditor)
 
-liteide_library(qtcgdbmi STATIC
-    qtc_gdbmi/gdbmi.h qtc_gdbmi/gdbmi.cpp
-)
-
 liteide_library(qtc_editutil STATIC
     qtc_editutil/filterlineedit.h qtc_editutil/fancylineedit.h qtc_editutil/uncommentselection.h
     qtc_editutil/utils_global.h qtc_editutil/filterlineedit.cpp qtc_editutil/fancylineedit.cpp

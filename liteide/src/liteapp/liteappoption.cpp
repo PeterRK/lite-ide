@@ -32,6 +32,7 @@
 #include <QStandardItemModel>
 #include <QStandardItem>
 #include <QFileDialog>
+#include <QStandardPaths>
 #include <QMessageBox>
 #include <QDebug>
 
@@ -141,7 +142,6 @@ void LiteAppOption::save()
     max = ui->maxEditorCountSpinBox->value();
     m_liteApp->settings()->setValue(LITEAPP_MAXEDITORCOUNT,max);
     //bool b = ui->autoCloseProjecEditorsCheckBox->isChecked();
-   // m_liteApp->settings()->setValue(LITEAPP_AUTOCLOSEPROEJCTFILES,b);
     bool b1 = ui->autoLoadLastSessionCheckBox->isChecked();
     m_liteApp->settings()->setValue(LITEAPP_AUTOLOADLASTSESSION,b1);
     bool b4 = ui->editorTabsClosableCheckBox->isChecked();
@@ -224,7 +224,6 @@ void LiteAppOption::load()
     ui->maxRecentFilesSpinBox->setValue(max);
     max = m_liteApp->settings()->value(LITEAPP_MAXEDITORCOUNT,64).toInt();
     ui->maxEditorCountSpinBox->setValue(max);
-    //bool b = m_liteApp->settings()->value(LITEAPP_AUTOCLOSEPROEJCTFILES,true).toBool();
     //ui->autoCloseProjecEditorsCheckBox->setChecked(b);
     bool b1 = m_liteApp->settings()->value(LITEAPP_AUTOLOADLASTSESSION,true).toBool();
     ui->autoLoadLastSessionCheckBox->setChecked(b1);
@@ -409,7 +408,7 @@ void LiteAppOption::resetShortcuts()
 
 void LiteAppOption::importShortcuts()
 {
-    QString dir = m_liteApp->resourcePath()+"/liteapp/kms";
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     QString filePath = QFileDialog::getOpenFileName(m_liteApp->mainWindow(),tr("Import Keyboard Mapping Scheme"),dir,QString(tr("Keyboard Mapping Scheme (%1)")).arg("*.kms"));
     if (filePath.isEmpty()) {
         return;
@@ -447,7 +446,7 @@ void LiteAppOption::importShortcuts()
 
 void LiteAppOption::exportShortcuts()
 {
-    QString dir = m_liteApp->resourcePath()+"/liteapp/kms";
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     QString filePath = QFileDialog::getSaveFileName(m_liteApp->mainWindow(),tr("Export Keyboard Mapping Scheme"),dir,QString(tr("Keyboard Mapping Scheme (%1)")).arg("*.kms"));
     if (filePath.isEmpty()) {
         return;

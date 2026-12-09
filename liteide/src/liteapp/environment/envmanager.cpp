@@ -34,6 +34,15 @@
 
 namespace {
 
+const QStringList &goEnvironmentKeys()
+{
+    static const QStringList keys{
+        "GOROOT", "GOPATH", "GOEXE", "GOOS", "GOARCH", "GOBIN", "GOVERSION",
+        "GOTOOLCHAIN", "GOMODCACHE"
+    };
+    return keys;
+}
+
 void applyEnvironment(QProcessEnvironment &env, const QList<EnvironmentSettings::Variable> &definitions)
 {
 #ifdef Q_OS_WIN
@@ -151,7 +160,23 @@ QProcessEnvironment &Env::environment()
 
 QMap<QString, QString> Env::goEnvMap() const
 {
-    return m_goEnv;
+    QMap<QString, QString> values;
+    for (const auto &key : goEnvironmentKeys()) {
+        const auto value = m_goEnv.constFind(key);
+        if (value != m_goEnv.cend()) {
+            values.insert(key, value.value());
+        }
+    }
+    return values;
+}
+
+QProcessEnvironment Env::settingsEnvironment() const
+{
+    QProcessEnvironment env = m_env;
+    for (auto it = m_goEnv.cbegin(); it != m_goEnv.cend(); ++it) {
+        env.insert(it.key(), it.value());
+    }
+    return env;
 }
 
 void Env::updateEnvironment()
@@ -202,10 +227,11 @@ void Env::reload()
         return;
     }
     m_query->setProcessEnvironment(m_env);
-    m_query->start(go, {QStringLiteral("env"), QStringLiteral("-json"), QStringLiteral("GOROOT"),
-                        QStringLiteral("GOPATH"), QStringLiteral("GOEXE"), QStringLiteral("GOOS"),
-                        QStringLiteral("GOARCH"), QStringLiteral("GOBIN"), QStringLiteral("GOVERSION"),
-                        QStringLiteral("GO111MODULE"), QStringLiteral("GOTOOLCHAIN"), QStringLiteral("GOMODCACHE")});
+    QStringList arguments{"env", "-json"};
+    arguments += goEnvironmentKeys();
+    // These values are shown in Settings. Go should continue deriving them for each subprocess.
+    arguments += {"GOPROXY", "GOPRIVATE", "GONOPROXY", "GOSUMDB", "GONOSUMDB", "CGO_ENABLED"};
+    m_query->start(go, arguments);
 }
 
 void Env::finished(int code, QProcess::ExitStatus status)

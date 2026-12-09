@@ -43,7 +43,6 @@ public:
     virtual ~BuildConfigDialog();
     void setBuild(LiteApi::IBuild *build, const QString &buildPath);
 private slots:
-    void on_customGopathClear_clicked();
     void on_customResetAllButton_clicked();
 private:
     void saveBuild();
@@ -51,7 +50,6 @@ private:
 
     LiteApi::IApplication *m_liteApp;
     Ui::BuildConfigDialog *ui;
-    bool m_clearGopath = false;
     QString                m_buildPath;
     QStandardItemModel *m_customModel;
 };

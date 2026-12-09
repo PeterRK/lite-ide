@@ -136,54 +136,13 @@ FileManager::~FileManager()
     delete m_folderWindow;
 }
 
-QString FileManager::openAllTypeFilter() const
-{
-    QStringList types;
-    QStringList filter;
-    foreach (IMimeType *mimeType, m_liteApp->mimeTypeManager()->mimeTypeList()) {
-        QStringList patterns = mimeType->allPatterns();
-        types.append(patterns);
-        filter.append(QString("%1 (%2)").arg(mimeType->comment()).arg(patterns.join(" ")));
-    }
-    types.removeDuplicates();
-    filter.removeDuplicates();
-    if (!types.isEmpty()) {
-        QString all = QString(tr("All Support Files (%1)")).arg(types.join(" "));
-        filter.insert(0,all);
-    }
-    filter.append(tr("All Files (*)"));
-    return filter.join(";;");
-}
-
-QString FileManager::openProjectTypeFilter() const
-{
-    QStringList types;
-    QStringList filter;
-    QStringList projectMimeTypes = m_liteApp->projectManager()->mimeTypeList();
-    foreach (IMimeType *mimeType, m_liteApp->mimeTypeManager()->mimeTypeList()) {
-        QStringList patterns = mimeType->allPatterns();
-        if (projectMimeTypes.contains(mimeType->type())) {
-            types.append(patterns);
-            filter.append(QString("%1 (%2)").arg(mimeType->comment()).arg(patterns.join(" ")));
-        }
-    }
-    types.removeDuplicates();
-    filter.removeDuplicates();
-    if (!types.isEmpty()) {
-        QString all = QString(tr("All Support Files (%1)")).arg(types.join(" "));
-        filter.insert(0,all);
-    }
-    filter.append(tr("All Files (*)"));
-    return filter.join(";;");
-}
-
 QString FileManager::openEditorTypeFilter() const
 {
     QStringList types;
     QStringList filter;
-    QStringList projectMimeTypes = m_liteApp->editorManager()->mimeTypeList();
+    QStringList editorMimeTypes = m_liteApp->editorManager()->mimeTypeList();
     foreach (IMimeType *mimeType, m_liteApp->mimeTypeManager()->mimeTypeList()) {
-        if (projectMimeTypes.contains(mimeType->type())) {
+        if (editorMimeTypes.contains(mimeType->type())) {
             QStringList patterns = mimeType->allPatterns();
             types.append(patterns);
             filter.append(QString("%1 (%2)").arg(mimeType->comment()).arg(patterns.join(" ")));
@@ -230,17 +189,7 @@ void FileManager::emitAboutToShowFolderContextMenu(QMenu *menu, FILESYSTEM_CONTE
 
 void FileManager::newFile()
 {
-    QString projPath;
     QString filePath;
-    IProject *project = m_liteApp->projectManager()->currentProject();
-    if (project) {
-        QFileInfo info(project->filePath());
-        if (info.isDir()) {
-            projPath = info.filePath();
-        } else {
-            projPath = info.path();
-        }
-    }
     IEditor *editor = m_liteApp->editorManager()->currentEditor();
     if (editor && !editor->filePath().isEmpty()) {
         filePath = QFileInfo(editor->filePath()).absolutePath();
@@ -248,23 +197,13 @@ void FileManager::newFile()
     if (filePath.isEmpty()) {
         filePath = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
     }
-    if (projPath.isEmpty()) {
-        projPath = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
-    }
+    const auto environment = LiteApi::getSysEnvironment(m_liteApp);
+    const auto gopaths = LiteApi::normalizedGoPaths(environment.value("GOPATH").split(QDir::listSeparator()));
+    const QString gopath = gopaths.value(0);
+    const QString projPath = QDir::isAbsolutePath(gopath)
+                              ? QDir(gopath).filePath("src")
+                              : QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
     execFileWizard(projPath,filePath);
-}
-
-void FileManager::openFiles()
-{
-    QStringList fileNames = QFileDialog::getOpenFileNames(m_liteApp->mainWindow(),
-           tr("Open Project or File"), m_initPath,openAllTypeFilter());
-    if (fileNames.isEmpty())
-        return;
-    foreach (QString fileName, fileNames) {
-        if (openFile(fileName)) {
-            m_initPath = QFileInfo(fileName).canonicalPath();
-        }
-    }
 }
 
 void FileManager::openFolder()
@@ -303,6 +242,11 @@ void FileManager::closeAllFolders()
     m_folderWindow->closeAllFolders();
 }
 
+void FileManager::openFiles()
+{
+    openEditors();
+}
+
 void FileManager::openEditors()
 {
     QStringList fileNames = QFileDialog::getOpenFileNames(m_liteApp->mainWindow(),
@@ -316,41 +260,17 @@ void FileManager::openEditors()
     }
 }
 
-void FileManager::openProjects()
-{
-    QStringList fileNames = QFileDialog::getOpenFileNames(m_liteApp->mainWindow(),
-           tr("Open Project"), m_initPath,openProjectTypeFilter());
-    if (fileNames.isEmpty())
-        return;
-    foreach (QString fileName, fileNames) {
-        if (openProject(fileName)) {
-            m_initPath = QFileInfo(fileName).canonicalPath();
-        }
-    }
-}
-
-void FileManager::execFileWizard(const QString &projPath, const QString &filePath, const QString &gopath)
+void FileManager::execFileWizard(const QString &projPath, const QString &filePath)
 {
     if (!m_newFileDialog) {
         m_newFileDialog = new NewFileDialog(m_liteApp->mainWindow());
         m_newFileDialog->loadTemplate(m_liteApp->resourcePath()+"/liteapp/template");
     }
-    QStringList pathList = LiteApi::getGOPATH(m_liteApp,false);
-    //pathList.append(LiteApi::getGOROOT(m_liteApp));
-    pathList.removeDuplicates();
-    m_newFileDialog->setPathList(pathList);
-    if (!gopath.isEmpty()) {
-        m_newFileDialog->setGopath(gopath);
-    }
     m_newFileDialog->setFileLocation(filePath);
     m_newFileDialog->setProjectLocation(projPath);
     m_newFileDialog->updateLocation();
-    if (pathList.isEmpty() && gopath.isEmpty()) {
-        m_newFileDialog->setGopath(projPath);
-    }
 
     if (m_newFileDialog->exec() == QDialog::Accepted) {
-        //emit fileWizardFinished(m_newFileDialog->openPath(),m_newFileDialog->f)
         emit fileWizardFinished(m_newFileDialog->type(),m_newFileDialog->scheme(),m_newFileDialog->openPath());
         QMessageBox::StandardButton ret;
         ret = QMessageBox::question(m_liteApp->mainWindow(), tr("LiteIDE"),
@@ -373,13 +293,7 @@ void FileManager::execFileWizard(const QString &projPath, const QString &filePat
 
 bool FileManager::openFile(const QString &fileName)
 {
-    QString mimeType = m_liteApp->mimeTypeManager()->findMimeTypeByFile(fileName);
-    if (m_liteApp->projectManager()->mimeTypeList().contains(mimeType)) {
-        return openProject(fileName) != 0;
-    } else {
-        return openEditor(fileName) != 0;
-    }
-    return false;
+    return openEditor(fileName) != nullptr;
 }
 
 IEditor *FileManager::createEditor(const QString &contents, const QString &mimeType)
@@ -445,35 +359,6 @@ IEditor *FileManager::openEditorByFactory(const QString &_fileName, const QStrin
         m_liteApp->recentManager()->removeRecent(fileName,"file");
     }
     return editor;
-}
-
-IProject *FileManager::openProject(const QString &_fileName)
-{
-    QString fileName = QDir::fromNativeSeparators(_fileName);
-    QString mimeType = m_liteApp->mimeTypeManager()->findMimeTypeByFile(fileName);
-    IProject *proj = m_liteApp->projectManager()->openProject(fileName,mimeType);
-    if (proj) {
-        m_liteApp->recentManager()->addRecent(fileName,"proj");
-    } else {
-        m_liteApp->recentManager()->removeRecent(fileName,"proj");
-    }
-    return proj;
-}
-
-IProject *FileManager::openProjectScheme(const QString &_fileName, const QString &scheme)
-{
-    QString fileName = QDir::fromNativeSeparators(_fileName);
-    QString mimeType = m_liteApp->mimeTypeManager()->findMimeTypeByScheme(scheme);
-    if (mimeType.isEmpty()) {
-        return 0;
-    }
-    IProject *proj = m_liteApp->projectManager()->openProject(QDir::fromNativeSeparators(fileName),mimeType);
-    if (proj) {
-        m_liteApp->recentManager()->addRecent(fileName,scheme);
-    } else {
-        m_liteApp->recentManager()->removeRecent(fileName,scheme);
-    }
-    return proj;
 }
 
 void FileManager::applyOption(QString id)

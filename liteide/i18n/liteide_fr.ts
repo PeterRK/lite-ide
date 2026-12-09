@@ -486,14 +486,6 @@
         <translation>Valeur partagée</translation>
     </message>
     <message>
-        <source>Project GOPATH</source>
-        <translation>GOPATH du projet</translation>
-    </message>
-    <message>
-        <source>Remove Override</source>
-        <translation>Supprimer la surcharge</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="83"/>
         <source>Show advanced parameters</source>
         <translation>Afficher les paramètres avancés</translation>
@@ -705,6 +697,34 @@
         <source>Go</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Delve executable</source>
+        <translation>Exécutable Delve</translation>
+    </message>
+    <message>
+        <source>Find automatically</source>
+        <translation>Détecter automatiquement</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Parcourir…</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installer</translation>
+    </message>
+    <message>
+        <source>Delve was not found. Choose an executable or install Delve.</source>
+        <translation>Delve est introuvable. Choisissez un exécutable ou installez Delve.</translation>
+    </message>
+    <message>
+        <source>Apply the empty path to enable automatic detection and installation.</source>
+        <translation>Appliquez le chemin vide pour activer la détection automatique et l’installation.</translation>
+    </message>
+    <message>
+        <source>The configured Delve executable is unavailable. Choose an executable file or clear the path.</source>
+        <translation>L’exécutable Delve configuré est indisponible. Choisissez un exécutable ou effacez le chemin.</translation>
+    </message>
 </context>
 <context>
     <name>DocumentBrowser</name>
@@ -913,11 +933,6 @@ Do you want to load?</oldsource>
 Voulez-vous le charger ?</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="302"/>
-        <source>Open Project or File</source>
-        <translation>Ouvrir un projet ou un fichier</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/filemanager.cpp" line="77"/>
         <source>Show Hidden Files</source>
         <translation>Afficher les fichiers masqués</translation>
@@ -1013,11 +1028,6 @@ Voulez-vous recharger le fichier depuis le disque ?</translation>
         <location filename="../src/liteapp/filemanager.cpp" line="114"/>
         <source>Filter</source>
         <translation>Filtrer</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="364"/>
-        <source>Open Project</source>
-        <translation>Ouvrir un projet</translation>
     </message>
     <message>
         <location filename="../src/liteapp/filemanager.cpp" line="684"/>
@@ -1956,6 +1966,17 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
     </message>
 </context>
 <context>
+    <name>DlvRpcDebugger</name>
+    <message>
+        <source>Delve executable was not found.</source>
+        <translation>L’exécutable Delve est introuvable.</translation>
+    </message>
+    <message>
+        <source>The configured Delve executable is unavailable: %1</source>
+        <translation>L’exécutable Delve configuré est indisponible : %1</translation>
+    </message>
+</context>
+<context>
     <name>GoplsOption</name>
     <message>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="8"/>
@@ -1966,11 +1987,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <location filename="../src/plugins/gopls/goplsoption.ui" line="12"/>
         <source>Use gopls for code completion, mouse information and navigation</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsoption.ui" line="22"/>
-        <source>gopls is unavailable. Check the LiteIDE installation and PATH, then try again.</source>
-        <translation>gopls est indisponible. Vérifiez l’installation de LiteIDE et la variable PATH, puis réessayez.</translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="28"/>
@@ -1986,6 +2002,34 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <location filename="../src/plugins/gopls/goplsoption.cpp" line="15"/>
         <source>Go to definition with %1+click</source>
         <translation>Aller à la définition avec %1+clic</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installer</translation>
+    </message>
+    <message>
+        <source>gopls was not found. Install it to enable Go language features.</source>
+        <translation>gopls est introuvable. Installez-le pour activer les fonctionnalités du langage Go.</translation>
+    </message>
+    <message>
+        <source>gopls could not start. Check the event log, then try again.</source>
+        <translation>Impossible de démarrer gopls. Consultez le journal des événements, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>gopls executable</source>
+        <translation>Exécutable gopls</translation>
+    </message>
+    <message>
+        <source>Find automatically</source>
+        <translation>Détecter automatiquement</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Parcourir…</translation>
+    </message>
+    <message>
+        <source>Choose an executable file or clear the path to use automatic detection.</source>
+        <translation>Choisissez un exécutable ou effacez le chemin pour utiliser la détection automatique.</translation>
     </message>
 </context>
 <context>
@@ -2024,6 +2068,14 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1079"/>
         <source>New name:</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>gopls was not found. Install it in Settings → Editor → Code Assistance.</source>
+        <translation>gopls est introuvable. Installez-le dans Paramètres → Éditeur → Assistance au codage.</translation>
+    </message>
+    <message>
+        <source>The configured gopls executable is unavailable: %1</source>
+        <translation>L’exécutable gopls configuré est indisponible : %1</translation>
     </message>
 </context>
 <context>
@@ -2111,11 +2163,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <location filename="../src/liteapp/liteapp.cpp" line="779"/>
         <source>Save All Files</source>
         <translation>Enregistrer tous les fichiers</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="766"/>
-        <source>Open Project</source>
-        <translation>Ouvrir un projet</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteapp.cpp" line="738"/>
@@ -2749,6 +2796,61 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <source>Execute File</source>
         <oldsource>Execute</oldsource>
         <translation>Exécuter le fichier</translation>
+    </message>
+</context>
+<context>
+    <name>LiteApi::GoToolInstaller</name>
+    <message>
+        <source>Install %1</source>
+        <translation>Installer %1</translation>
+    </message>
+    <message>
+        <source>Checking the Go toolchain…</source>
+        <translation>Vérification de la chaîne d’outils Go…</translation>
+    </message>
+    <message>
+        <source>Go was not found. Install the Go SDK or configure its path in Settings.</source>
+        <translation>Go est introuvable. Installez le SDK Go ou configurez son chemin dans les paramètres.</translation>
+    </message>
+    <message>
+        <source>Could not install %1.</source>
+        <translation>Impossible d’installer %1.</translation>
+    </message>
+    <message>
+        <source>Could not determine the native Go target.</source>
+        <translation>Impossible de déterminer la cible Go native.</translation>
+    </message>
+    <message>
+        <source>Go did not report an installation directory.</source>
+        <translation>Go n’a indiqué aucun répertoire d’installation.</translation>
+    </message>
+    <message>
+        <source>Building and installing %1…</source>
+        <translation>Compilation et installation de %1…</translation>
+    </message>
+    <message>
+        <source>The Go command completed, but %1 was not found at %2.</source>
+        <translation>La commande Go s’est terminée, mais %1 est introuvable à l’emplacement %2.</translation>
+    </message>
+    <message>
+        <source>%1 is installed.</source>
+        <translation>%1 est installé.</translation>
+    </message>
+    <message>
+        <source>Could not create a temporary directory for the installation.</source>
+        <translation>Impossible de créer un répertoire temporaire pour l’installation.</translation>
+    </message>
+    <message>
+        <source>Could not install %1. Check GOPROXY in Settings → Environment Variables → Go, then try again.</source>
+        <translation>Impossible d’installer %1. Vérifiez GOPROXY dans Paramètres → Variables d’environnement → Go, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Could not create the temporary Go module.</source>
+        <translation>Impossible de créer le module Go temporaire.</translation>
+    </message>
+    <message>
+        <source>Resolving the module for %1…</source>
+        <translation>Résolution du module de %1…</translation>
     </message>
 </context>
 <context>
@@ -3523,8 +3625,12 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <translation>Modifier la variable</translation>
     </message>
     <message>
-        <source>Remove a variable to inherit its default value.</source>
-        <translation>Supprimez une variable pour hériter de sa valeur par défaut.</translation>
+        <source>Edit a listed variable to override its value. Remove an override to use the default again.</source>
+        <translation>Modifiez une variable de la liste pour remplacer sa valeur. Supprimez la valeur de remplacement pour rétablir la valeur par défaut.</translation>
+    </message>
+    <message>
+        <source>Override</source>
+        <translation>Remplacée</translation>
     </message>
 </context>
 <context>
@@ -3718,11 +3824,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <location filename="../src/liteapp/newfiledialog.ui" line="124"/>
         <source>Browse...</source>
         <translation>Parcourir...</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/newfiledialog.ui" line="24"/>
-        <source>GOPATH:</source>
-        <translation>GOPATH :</translation>
     </message>
     <message>
         <location filename="../src/liteapp/newfiledialog.ui" line="38"/>
@@ -4102,19 +4203,6 @@ Voulez-vous le remplacer ?</translation>
         <location filename="../src/utils/processex/processex.cpp" line="84"/>
         <source>an unknown error occurred</source>
         <translation>une erreur inconnue s&apos;est produite</translation>
-    </message>
-</context>
-<context>
-    <name>ProjectManager</name>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="95"/>
-        <source>Project &lt;%1&gt;</source>
-        <translation>Projet &lt;%1&gt;</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="119"/>
-        <source>Import Directory &lt;%1&gt;</source>
-        <translation>Répertoire d&apos;import &lt;%1&gt;</translation>
     </message>
 </context>
 <context>

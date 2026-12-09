@@ -31,7 +31,6 @@ namespace Ui {
     class NewFileDialog;
 }
 class QStandardItemModel;
-class QStringListModel;
 class TemplateInfo
 {
 public:
@@ -67,8 +66,6 @@ class NewFileDialog : public QDialog
 public:
     explicit NewFileDialog(QWidget *parent = 0);
     ~NewFileDialog();
-    void setPathList(const QStringList &pathList);
-    void setGopath(const QString &path);
     void setProjectLocation(const QString &path);
     void setFileLocation(const QString &path);
     void updateLocation();
@@ -80,7 +77,6 @@ public:
     QString openPath() const;
 public slots:
     void loadTemplate(const QString &root);
-    void activePath(QModelIndex);
     void activeTemplate(QModelIndex);
     void nameLineChanged(QString);
     void locationLineChanged(QString);
@@ -89,10 +85,8 @@ private slots:
 private:
     Ui::NewFileDialog *ui;
     QStandardItemModel  *m_templateModel;
-    QStringListModel    *m_pathModel;
     QString m_projectLocation;
     QString m_fileLocation;
-    QString m_gopath;
     QString m_openPath;
     QStringList m_openFiles;
     QMap<QString,QString> m_stringMap;

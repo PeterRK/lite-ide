@@ -12,14 +12,13 @@ import tempfile
 
 def check_tools(executable):
     suffix = ".exe" if sys.platform == "win32" else ""
-    for name in ("gocode", "gotools", "gomodifytags"):
+    for name in ("gocode", "gotools", "gomodifytags", "gopls", "dlv"):
         tool = executable.with_name(name + suffix)
         if tool.exists() or tool.is_symlink():
             raise SystemExit(f"Unexpected bundled tool: {tool.name}")
-    for name in ("liteide-go", "gopls"):
-        tool = executable.with_name(name + suffix)
-        if not tool.is_file() or not os.access(tool, os.X_OK):
-            raise SystemExit(f"Archive is missing an executable Go tool: {tool.name}")
+    helper = executable.with_name("liteide-go" + suffix)
+    if not helper.is_file() or not os.access(helper, os.X_OK):
+        raise SystemExit(f"Archive is missing an executable helper: {helper.name}")
 
 
 def check_plugins(plugins, resources):
@@ -251,6 +250,9 @@ def run_ide(launcher, settings_scope, project, report, env, label, expect_gopls,
 
 
 def run(archive, plugin, directory, *, verify_release=False):
+    external_gopls = os.environ.get("LITEIDE_TEST_GOPLS") or shutil.which("gopls")
+    if not external_gopls or not Path(external_gopls).is_file():
+        raise SystemExit("Set LITEIDE_TEST_GOPLS to an external gopls executable or add gopls to PATH")
     installation = directory / "LiteIDE installation"
     installation.mkdir()
     executable, plugins, resources, launcher = unpack(archive, installation)
@@ -333,6 +335,12 @@ def run(archive, plugin, directory, *, verify_release=False):
             )
         case_settings += settings
         case_env = env.copy()
+        tool_dir = case / "Go tools"
+        tool_dir.mkdir()
+        gopls = tool_dir / ("gopls.exe" if sys.platform == "win32" else "gopls")
+        shutil.copy2(external_gopls, gopls)
+        case_env["GOBIN"] = str(tool_dir)
+        case_env["LITEIDE_SMOKE_GOPLS_PATH"] = str(gopls)
         case_env["LITEIDE_SMOKE_GOPLS_RECOVERY"] = "1" if label == "fresh installation" else ""
         case_launcher = launcher
         settings_scope = "--local-setting"

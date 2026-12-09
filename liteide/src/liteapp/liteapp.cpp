@@ -25,7 +25,6 @@
 #include "ai/assistantsettings.h"
 #include "filemanager.h"
 #include "editormanager.h"
-#include "projectmanager.h"
 #include "environment/envmanager.h"
 #include "actionmanager.h"
 #include "mimetypemanager.h"
@@ -35,7 +34,6 @@
 #include "recentmanager.h"
 #include "mainwindow.h"
 #include "liteappoptionfactory.h"
-#include "folderprojectfactory.h"
 #include "textbrowserhtmlwidget.h"
 #include <QPluginLoader>
 #include "liteapp_global.h"
@@ -118,7 +116,32 @@ bool LiteApp::applyTheme(const QString &resourcePath, const QString &fileName)
         qApp->setPalette(*previousPalette);
         previousPalette.reset();
     }
-    qApp->setStyleSheet(QString::fromLatin1(file.readAll()));
+    QString styleSheet = QString::fromLatin1(file.readAll());
+#ifdef Q_OS_WIN
+    if (fileName == QStringLiteral("default.qss")) {
+        // The Windows 11 style paints menu surfaces using the system color scheme.
+        styleSheet += QStringLiteral(R"(
+QMenu {
+    background: palette(base);
+    border: 1px solid #cdd5df;
+    border-radius: 6px;
+    padding: 3px;
+}
+QMenu::item {
+    padding: 4px 22px 4px 8px;
+}
+QMenu::item:selected:enabled {
+    background: #e3eaf2;
+}
+QMenu::separator {
+    background: #cdd5df;
+    height: 1px;
+    margin: 2px 8px;
+}
+)");
+    }
+#endif
+    qApp->setStyleSheet(styleSheet);
     return true;
 }
 
@@ -258,7 +281,6 @@ LiteApp::LiteApp()
     m_toolWindowManager = new ToolWindowManager;
     m_htmlWidgetManager = new HtmlWidgetManager;
     m_actionManager = new ActionManager;
-    m_projectManager = new ProjectManager;
     m_fileManager = new FileManager;
     m_editorManager = new EditorManager;
     m_mimeTypeManager = new MimeTypeManager;
@@ -273,7 +295,6 @@ LiteApp::LiteApp()
     m_toolWindowManager->initWithApp(this);
     m_mimeTypeManager->initWithApp(this);
     m_recentManager->initWithApp(this);
-    m_projectManager->initWithApp(this);
     m_fileManager->initWithApp(this);
     m_editorManager->initWithApp(this);
     m_optionManager->initWithApp(this);
@@ -287,7 +308,6 @@ LiteApp::LiteApp()
     m_htmlWidgetManager->addFactory(new TextBrowserHtmlWidgetFactory(this));
 
     m_extension->addObject("LiteApi.IMimeTypeManager",m_mimeTypeManager);
-    m_extension->addObject("LiteApi.IProjectManager",m_projectManager);
     m_extension->addObject("LiteApi.IEditManager",m_editorManager);
     m_extension->addObject("LiteApi.IOptoinManager",m_optionManager);
     m_extension->addObject("LiteApi.IToolWindowManager",m_toolWindowManager);
@@ -296,7 +316,6 @@ LiteApp::LiteApp()
     m_extension->addObject("LiteApi.IHtmlWidgetManager",m_htmlWidgetManager);
 
     //add actions
-    connect(m_editorManager,SIGNAL(currentEditorChanged(LiteApi::IEditor*)),m_projectManager,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(m_editorManager,SIGNAL(currentEditorChanged(LiteApi::IEditor*)),m_mainwindow,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(m_editorManager,SIGNAL(editorModifyChanged(LiteApi::IEditor*,bool)),m_mainwindow,SLOT(editorModifyChanged(LiteApi::IEditor*,bool)));
     connect(m_editorManager,SIGNAL(currentEditorChanged(LiteApi::IEditor*)),this,SLOT(currentEditorChanged(LiteApi::IEditor*)));
@@ -306,7 +325,6 @@ LiteApp::LiteApp()
     connect(m_editorManager,SIGNAL(editorAboutToClose(LiteApi::IEditor*)),m_fileManager,SLOT(editorAboutToClose(LiteApi::IEditor*)));
     connect(m_editorManager,SIGNAL(doubleClickedTab()),m_mainwindow,SLOT(showOrHideToolWindow()));
     connect(m_optionManager,SIGNAL(applyOption(QString)),m_fileManager,SLOT(applyOption(QString)));
-    connect(m_optionManager,SIGNAL(applyOption(QString)),m_projectManager,SLOT(applyOption(QString)));
     connect(m_optionManager,SIGNAL(applyOption(QString)),m_editorManager,SLOT(applyOption(QString)));
     connect(m_optionManager,SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
 
@@ -373,7 +391,6 @@ bool LiteApp::load(const QString &sessionName, IApplication *baseApp)
     }
 
     emit loaded();
-    m_projectManager->setCurrentProject(0);
 
     qApp->processEvents();
 
@@ -416,7 +433,6 @@ void LiteApp::cleanup()
     }
     m_pluginList.clear();
 
-    delete m_projectManager;
     delete m_editorManager;
     delete m_htmlWidgetManager;
     delete m_liteAppOptionFactory;
@@ -498,11 +514,6 @@ IEditorManager *LiteApp::editorManager()
 IFileManager *LiteApp::fileManager()
 {
     return m_fileManager;
-}
-
-IProjectManager *LiteApp::projectManager()
-{
-    return m_projectManager;
 }
 
 IActionManager  *LiteApp::actionManager()
@@ -863,23 +874,17 @@ void LiteApp::loadSession(const QString &session)
     }
 
     QString sessionKey = "session/"+session;
-    QString projectName = m_settings->value(sessionKey+"_project").toString();
-    QString scheme = m_settings->value(sessionKey+"_scheme").toString();
     QString editorName = m_settings->value(sessionKey+"_cureditor").toString();
     QStringList fileList = m_settings->value(sessionKey+"_alleditor").toStringList();
     QStringList folderList = m_settings->value(sessionKey+"_folderList").toStringList();
 
-    m_fileManager->setFolderList(folderList);
-
-    if (!projectName.isEmpty()) {
-        if (scheme.isEmpty()) {
-            m_fileManager->openProject(projectName);
-        } else {
-            m_fileManager->openProjectScheme(projectName,scheme);
+    if (!m_settings->contains(sessionKey+"_folderList")) {
+        const QFileInfo legacyProject(m_settings->value(sessionKey+"_project").toString());
+        if (legacyProject.isDir()) {
+            folderList.append(legacyProject.absoluteFilePath());
         }
-    } else {
-        m_projectManager->closeProject();
     }
+    m_fileManager->setFolderList(folderList);
 
     if (m_settings->value(LITEAPP_STARTUPRELOADFILES,true).toBool()) {
         foreach(QString fileName, fileList) {
@@ -898,18 +903,7 @@ void LiteApp::saveSession(const QString &session)
     if (session.isEmpty() || session == "empty") {
         return;
     }
-    QString projectName;
     QString editorName;
-    QString scheme;
-    IProject *project = m_projectManager->currentProject();
-    if (project) {
-        projectName = project->filePath();
-        IMimeType *type = m_mimeTypeManager->findMimeType(project->mimeType());
-        if (type) {
-            scheme = type->scheme();
-        }
-    }
-
     QStringList fileList;
     foreach (IEditor* ed,m_editorManager->sortedEditorList()) {
         if (ed->filePath().isEmpty()) {
@@ -923,8 +917,8 @@ void LiteApp::saveSession(const QString &session)
     }
     QString sessionKey = "session/"+session;
 
-    LiteApi::updateSetting(m_settings,sessionKey+"_project",projectName,"");
-    LiteApi::updateSetting(m_settings,sessionKey+"_scheme",scheme,"");
+    m_settings->remove(sessionKey+"_project");
+    m_settings->remove(sessionKey+"_scheme");
     LiteApi::updateSetting(m_settings,sessionKey+"_cureditor",editorName,"");
     LiteApi::updateSetting(m_settings,sessionKey+"_alleditor",fileList,QStringList());
     LiteApi::updateSetting(m_settings,sessionKey+"_folderList",m_fileManager->folderList(),QStringList());
@@ -956,14 +950,12 @@ void LiteApp::dbclickLogOutput(QTextCursor cur)
         if (QFileInfo(candidate).isAbsolute()) {
             paths.append(QFileInfo(candidate).absoluteFilePath());
         } else {
-            IProject *project = m_projectManager->currentProject();
-            if (project) {
-                foreach (QString folder, project->folderList())
-                    paths.append(QFileInfo(folder,candidate).absoluteFilePath());
-            }
             IEditor *current = m_editorManager->currentEditor();
             if (current && !current->filePath().isEmpty())
                 paths.append(QFileInfo(QFileInfo(current->filePath()).absoluteDir(),candidate).absoluteFilePath());
+            for (const QString &folder : m_fileManager->folderList()) {
+                paths.append(QFileInfo(folder,candidate).absoluteFilePath());
+            }
             paths.append(QFileInfo(QDir::current(),candidate).absoluteFilePath());
         }
         foreach (QString path, paths) {

@@ -61,9 +61,7 @@ xcopy "%REPO%\docs\*" "%PACKAGE%\docs\" /e /y /i || goto stage_fail
 for %%F in (liteide.exe liteapp.dll liteide_ctrlc_stub.exe) do (
     copy /y "%IDE_DIR%\bin\%%F" "%PACKAGE%\bin\" || goto stage_fail
 )
-for %%F in (liteide-go.exe gopls.exe) do (
-    copy /y "%REPO%\build\tools\%%F" "%PACKAGE%\bin\" || goto stage_fail
-)
+copy /y "%REPO%\build\tools\liteide-go.exe" "%PACKAGE%\bin\" || goto stage_fail
 if not exist "%LITEIDE_ROOT%\src\plugins\components.list" goto stage_fail
 for /f "usebackq tokens=1" %%P in ("%LITEIDE_ROOT%\src\plugins\components.list") do (
     copy /y "%IDE_DIR%\lib\liteide\plugins\%%P.dll" "%PLUGINS%\" || goto stage_fail

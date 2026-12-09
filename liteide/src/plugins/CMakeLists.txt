@@ -83,7 +83,7 @@ liteide_library(litedebug MODULE
 )
 target_compile_definitions(litedebug PRIVATE LITEDEBUG_LIBRARY)
 target_link_libraries(litedebug PRIVATE
-    liteapi litedebugapi litebuildapi fileutil textoutput colorstyle symboltreeview
+    liteapi liteenvapi litedebugapi litebuildapi fileutil textoutput colorstyle symboltreeview
 )
 
 liteide_library(dlvdebugger MODULE
@@ -93,9 +93,8 @@ liteide_library(dlvdebugger MODULE
     dlvdebugger/dlvrpcdebugger.h dlvdebugger/dlvdebuggeroptionfactory.h
     dlvdebugger/dlvdebuggeroption.h dlvdebugger/dlvdebuggeroption.ui
 )
-target_compile_definitions(dlvdebugger PRIVATE GDBDEBUGER_LIBRARY)
 target_link_libraries(dlvdebugger PRIVATE
-    liteapi litedebugapi fileutil processex qtcgdbmi dlvclient
+    liteapi litedebugapi liteenvapi processex dlvclient
 )
 
 liteide_library(terminal MODULE

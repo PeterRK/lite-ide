@@ -486,14 +486,6 @@
         <translation>Спільне значення</translation>
     </message>
     <message>
-        <source>Project GOPATH</source>
-        <translation>GOPATH проєкту</translation>
-    </message>
-    <message>
-        <source>Remove Override</source>
-        <translation>Вилучити перевизначення</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="83"/>
         <source>Show advanced parameters</source>
         <translation>Показати додаткові параметри</translation>
@@ -705,6 +697,34 @@
         <source>Go</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Delve executable</source>
+        <translation>Виконуваний файл Delve</translation>
+    </message>
+    <message>
+        <source>Find automatically</source>
+        <translation>Знайти автоматично</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Огляд…</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Установити</translation>
+    </message>
+    <message>
+        <source>Delve was not found. Choose an executable or install Delve.</source>
+        <translation>Delve не знайдено. Виберіть виконуваний файл або встановіть Delve.</translation>
+    </message>
+    <message>
+        <source>Apply the empty path to enable automatic detection and installation.</source>
+        <translation>Застосуйте порожній шлях, щоб увімкнути автоматичний пошук і встановлення.</translation>
+    </message>
+    <message>
+        <source>The configured Delve executable is unavailable. Choose an executable file or clear the path.</source>
+        <translation>Вказаний виконуваний файл Delve недоступний. Виберіть виконуваний файл або очистьте шлях.</translation>
+    </message>
 </context>
 <context>
     <name>DocumentBrowser</name>
@@ -913,11 +933,6 @@ Do you want to load?</oldsource>
 Бажаєте його відкрити зараз?</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="302"/>
-        <source>Open Project or File</source>
-        <translation>Відкрити файл або проект</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/filemanager.cpp" line="77"/>
         <source>Show Hidden Files</source>
         <translation>Показувати приховані файли</translation>
@@ -1013,11 +1028,6 @@ Do you want to reload the file from disk?</source>
         <location filename="../src/liteapp/filemanager.cpp" line="114"/>
         <source>Filter</source>
         <translation>Фільтрувати дерево</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="364"/>
-        <source>Open Project</source>
-        <translation>Відкрити проект</translation>
     </message>
     <message>
         <location filename="../src/liteapp/filemanager.cpp" line="684"/>
@@ -1960,6 +1970,17 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
+    <name>DlvRpcDebugger</name>
+    <message>
+        <source>Delve executable was not found.</source>
+        <translation>Виконуваний файл Delve не знайдено.</translation>
+    </message>
+    <message>
+        <source>The configured Delve executable is unavailable: %1</source>
+        <translation>Вказаний виконуваний файл Delve недоступний: %1</translation>
+    </message>
+</context>
+<context>
     <name>GoplsOption</name>
     <message>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="8"/>
@@ -1970,11 +1991,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="12"/>
         <source>Use gopls for code completion, mouse information and navigation</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsoption.ui" line="22"/>
-        <source>gopls is unavailable. Check the LiteIDE installation and PATH, then try again.</source>
-        <translation>gopls недоступний. Перевірте встановлення LiteIDE та змінну PATH, після чого спробуйте ще раз.</translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="28"/>
@@ -1990,6 +2006,34 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsoption.cpp" line="15"/>
         <source>Go to definition with %1+click</source>
         <translation>Переходити до визначення за допомогою %1+клацання</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Установити</translation>
+    </message>
+    <message>
+        <source>gopls was not found. Install it to enable Go language features.</source>
+        <translation>gopls не знайдено. Установіть його, щоб увімкнути мовні можливості Go.</translation>
+    </message>
+    <message>
+        <source>gopls could not start. Check the event log, then try again.</source>
+        <translation>Не вдалося запустити gopls. Перевірте журнал подій і повторіть спробу.</translation>
+    </message>
+    <message>
+        <source>gopls executable</source>
+        <translation>Виконуваний файл gopls</translation>
+    </message>
+    <message>
+        <source>Find automatically</source>
+        <translation>Знайти автоматично</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Огляд…</translation>
+    </message>
+    <message>
+        <source>Choose an executable file or clear the path to use automatic detection.</source>
+        <translation>Виберіть виконуваний файл або очистьте шлях, щоб скористатися автоматичним пошуком.</translation>
     </message>
 </context>
 <context>
@@ -2028,6 +2072,14 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1079"/>
         <source>New name:</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>gopls was not found. Install it in Settings → Editor → Code Assistance.</source>
+        <translation>gopls не знайдено. Установіть його в розділі «Налаштування → Редактор → Допомога з кодом».</translation>
+    </message>
+    <message>
+        <source>The configured gopls executable is unavailable: %1</source>
+        <translation>Вказаний виконуваний файл gopls недоступний: %1</translation>
     </message>
 </context>
 <context>
@@ -2115,11 +2167,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/liteapp/liteapp.cpp" line="779"/>
         <source>Save All Files</source>
         <translation>Зберегти всі файли</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="766"/>
-        <source>Open Project</source>
-        <translation>Відкрити проект...</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteapp.cpp" line="738"/>
@@ -2753,6 +2800,61 @@ Want to replace to all the search items to whitespace?</source>
         <source>Execute File</source>
         <oldsource>Execute</oldsource>
         <translation>Виконати файл</translation>
+    </message>
+</context>
+<context>
+    <name>LiteApi::GoToolInstaller</name>
+    <message>
+        <source>Install %1</source>
+        <translation>Установити %1</translation>
+    </message>
+    <message>
+        <source>Checking the Go toolchain…</source>
+        <translation>Перевірка інструментів Go…</translation>
+    </message>
+    <message>
+        <source>Go was not found. Install the Go SDK or configure its path in Settings.</source>
+        <translation>Go не знайдено. Установіть Go SDK або вкажіть шлях до нього в налаштуваннях.</translation>
+    </message>
+    <message>
+        <source>Could not install %1.</source>
+        <translation>Не вдалося встановити %1.</translation>
+    </message>
+    <message>
+        <source>Could not determine the native Go target.</source>
+        <translation>Не вдалося визначити платформу Go.</translation>
+    </message>
+    <message>
+        <source>Go did not report an installation directory.</source>
+        <translation>Go не повідомив каталог встановлення.</translation>
+    </message>
+    <message>
+        <source>Building and installing %1…</source>
+        <translation>Збирання та встановлення %1…</translation>
+    </message>
+    <message>
+        <source>The Go command completed, but %1 was not found at %2.</source>
+        <translation>Команда Go завершилася, але %1 не знайдено за шляхом %2.</translation>
+    </message>
+    <message>
+        <source>%1 is installed.</source>
+        <translation>%1 установлено.</translation>
+    </message>
+    <message>
+        <source>Could not create a temporary directory for the installation.</source>
+        <translation>Не вдалося створити тимчасовий каталог для встановлення.</translation>
+    </message>
+    <message>
+        <source>Could not install %1. Check GOPROXY in Settings → Environment Variables → Go, then try again.</source>
+        <translation>Не вдалося встановити %1. Перевірте GOPROXY в розділі «Налаштування → Змінні середовища → Go» і повторіть спробу.</translation>
+    </message>
+    <message>
+        <source>Could not create the temporary Go module.</source>
+        <translation>Не вдалося створити тимчасовий модуль Go.</translation>
+    </message>
+    <message>
+        <source>Resolving the module for %1…</source>
+        <translation>Визначення модуля для %1…</translation>
     </message>
 </context>
 <context>
@@ -3527,8 +3629,12 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Змінити змінну</translation>
     </message>
     <message>
-        <source>Remove a variable to inherit its default value.</source>
-        <translation>Вилучіть змінну, щоб успадкувати типове значення.</translation>
+        <source>Edit a listed variable to override its value. Remove an override to use the default again.</source>
+        <translation>Щоб перевизначити значення, відредагуйте змінну у списку. Вилучіть перевизначення, щоб повернутися до типового значення.</translation>
+    </message>
+    <message>
+        <source>Override</source>
+        <translation>Перевизначено</translation>
     </message>
 </context>
 <context>
@@ -3722,11 +3828,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/liteapp/newfiledialog.ui" line="124"/>
         <source>Browse...</source>
         <translation type="unfinished">Відкрити...</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/newfiledialog.ui" line="24"/>
-        <source>GOPATH:</source>
-        <translation>GOPATH:</translation>
     </message>
     <message>
         <location filename="../src/liteapp/newfiledialog.ui" line="38"/>
@@ -4105,19 +4206,6 @@ Do you want to replace it?</source>
         <location filename="../src/utils/processex/processex.cpp" line="84"/>
         <source>an unknown error occurred</source>
         <translation>сталася невідома помилка</translation>
-    </message>
-</context>
-<context>
-    <name>ProjectManager</name>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="95"/>
-        <source>Project &lt;%1&gt;</source>
-        <translation>Проект &lt;%1&gt;</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="119"/>
-        <source>Import Directory &lt;%1&gt;</source>
-        <translation>Імпортувати директорію &lt;%1&gt;</translation>
     </message>
 </context>
 <context>

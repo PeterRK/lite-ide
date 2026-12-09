@@ -18,6 +18,7 @@ struct Variable {
 
 bool isIdeVariable(const QString &name);
 bool namesMatch(const QString &first, const QString &second);
+bool isValidName(const QString &name);
 QList<Variable> definitions(LiteApi::IApplication *app);
 void save(LiteApi::IApplication *app, const QList<Variable> &variables);
 

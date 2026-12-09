@@ -32,17 +32,11 @@ class DebugManager : public LiteApi::IDebuggerManager
 {
     Q_OBJECT
 public:
-    DebugManager(QObject *parent);
-    virtual ~DebugManager();
-    virtual void addDebugger(IDebugger *debug);
-    virtual void removeDebugger(IDebugger *debug);
-    virtual IDebugger *findDebugger(const QString &mimeType);
-    virtual QList<IDebugger*> debuggerList() const;
-    virtual void setCurrentDebugger(IDebugger *debug);
-    virtual IDebugger *currentDebugger();       
-protected:
-    QList<IDebugger*>  m_debugList;
-    IDebugger *m_currentDebug;
+    explicit DebugManager(QObject *parent);
+    void setDebugger(IDebugger *debug) override;
+
+private:
+    IDebugger *m_debugger = nullptr;
 };
 
 #endif // DEBUGMANAGER_H

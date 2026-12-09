@@ -59,7 +59,6 @@ public:
     virtual void reloadCurrentEnv() = 0;
 signals:
     void currentEnvChanged(LiteApi::IEnv*);
-    void projectEnvironmentChanged();
 };
 
 inline IEnvManager *getEnvManager(LiteApi::IApplication* app)
@@ -182,11 +181,6 @@ inline QString getDefaultGOOS()
 	return goos;
 }
 
-inline bool hasGoEnv(const QProcessEnvironment &env)
-{
-    return env.contains("GOROOT") && env.contains("GOARCH");
-}
-
 inline QProcessEnvironment getSysEnvironment(LiteApi::IApplication *app)
 {
     QProcessEnvironment env = getCurrentEnvironment(app);
@@ -197,7 +191,7 @@ inline QProcessEnvironment getSysEnvironment(LiteApi::IApplication *app)
             QMapIterator<QString,QString> i(ce->goEnvMap());
             while(i.hasNext()) {
                 i.next();
-                // Leave Go free to derive the cache from a project's GOPATH.
+                // Let Go derive its default cache unless GOMODCACHE is set in the environment.
                 if (i.key() != "GOMODCACHE") {
                     env.insert(i.key(),i.value());
                 }
@@ -222,16 +216,7 @@ inline QStringList normalizedGoPaths(const QStringList &input)
     return paths;
 }
 
-inline QStringList projectGopathOverride(IApplication *app, const QString &key)
-{
-    auto *settings = app->settings();
-    if (!settings->value(key + "#use_custom_gopath", false).toBool()) {
-        return {};
-    }
-    return normalizedGoPaths(settings->value(key + "#gopathOverride").toStringList());
-}
-
-inline QProcessEnvironment getGoEnvironment(IApplication *app, const QString &projectKey = {})
+inline QProcessEnvironment getGoEnvironment(IApplication *app)
 {
     QProcessEnvironment env = getSysEnvironment(app);
     const auto separator = QDir::listSeparator();
@@ -240,15 +225,7 @@ inline QProcessEnvironment getGoEnvironment(IApplication *app, const QString &pr
         env.insert("GOEXE", goos == "windows" ? QStringLiteral(".exe") : QString());
     }
 
-    QStringList paths;
-    if (!projectKey.isEmpty()) {
-        paths = projectGopathOverride(app, projectKey);
-    }
-    if (!paths.isEmpty()) {
-        env.insert("GOPATH", paths.join(separator));
-    } else {
-        paths = normalizedGoPaths(env.value("GOPATH").split(separator));
-    }
+    QStringList paths = normalizedGoPaths(env.value("GOPATH").split(separator));
 
     const QString goroot = env.value("GOROOT");
     if (!goroot.isEmpty()) {
@@ -270,104 +247,11 @@ inline QProcessEnvironment getGoEnvironment(IApplication *app, const QString &pr
     return env;
 }
 
-inline QStringList getGOPATH(LiteApi::IApplication *app, bool includeGoroot)
+inline QProcessEnvironment getGoEnvironmentForDirectory(IApplication *app, const QString &directory)
 {
     QProcessEnvironment env = getGoEnvironment(app);
-#ifdef Q_OS_WIN
-    QString sep = ";";
-#else
-    QString sep = ":";
-#endif
-    QStringList pathList;
-    QString goroot = QDir::toNativeSeparators(env.value("GOROOT"));
-    if (includeGoroot) {
-        pathList.append(goroot);
-    }
-    foreach (QString path, env.value("GOPATH").split(sep,qtSkipEmptyParts)) {
-        pathList.append(QDir::toNativeSeparators(path));
-    }
-    if (!includeGoroot) {
-        pathList.removeAll(goroot);
-    }
-    pathList.removeDuplicates();
-    return pathList;
-}
-
-inline QString getGOROOT(LiteApi::IApplication *app)
-{
-    QProcessEnvironment env = getGoEnvironment(app);
-    resolveGoToolchainEnvironment(app,env,QString());
-    return env.value("GOROOT");
-}
-
-inline QString lookupSrcRoot(const QString &buildFilePath)
-{
-    int index = buildFilePath.indexOf("/src/");
-    if (index < 0) {
-        return QString();
-    }
-    return buildFilePath.left(index+4);
-}
-
-inline QString lookupParentHasCustom(LiteApi::IApplication *app, const QString &buildFilePath, const QString &srcRoot, QString *pCustomParent = 0)
-{
-    QFileInfo info(buildFilePath);
-    QString parent = info.path();
-
-    if (parent == srcRoot || info.dir().isRoot()) {
-        return QString();
-    }
-    QString customKey = "litebuild-custom/"+parent;
-    bool use_custom_gopath = app->settings()->value(customKey+"#use_custom_gopath",false).toBool();
-    if (use_custom_gopath) {
-        if (pCustomParent) {
-            *pCustomParent = parent;
-        }
-        return customKey;
-    }
-    return lookupParentHasCustom(app,parent,srcRoot,pCustomParent);
-}
-
-inline QProcessEnvironment getProjectGoEnvironment(LiteApi::IApplication *app, const QString &buildFilePath, QString *pCustomBuildPath = 0)
-{
-    if (buildFilePath.isEmpty()) {
-        return getGoEnvironment(app);
-    }
-    QString customKey = "litebuild-custom/"+buildFilePath;
-    QString customBuildPath = buildFilePath;
-    bool use_custom_gopath = app->settings()->value(customKey+"#use_custom_gopath",false).toBool();
-    if (!use_custom_gopath) {
-        QString srcRoot = lookupSrcRoot(buildFilePath);
-        if (!srcRoot.isEmpty()) {
-            customKey = lookupParentHasCustom(app,buildFilePath,srcRoot, &customBuildPath);
-            if (!customKey.isEmpty()) {
-                use_custom_gopath = true;
-            }
-        }
-    }
-    if (use_custom_gopath && pCustomBuildPath) {
-        *pCustomBuildPath = customBuildPath;
-    }
-    return getGoEnvironment(app, use_custom_gopath ? customKey : QString());
-}
-
-inline QProcessEnvironment getCustomGoEnvironment(LiteApi::IApplication *app, const QString &buildFilePath, QString *pCustomBuildPath = 0)
-{
-    QProcessEnvironment env = getProjectGoEnvironment(app,buildFilePath,pCustomBuildPath);
-    resolveGoToolchainEnvironment(app,env,buildFilePath);
+    resolveGoToolchainEnvironment(app, env, directory);
     return env;
-}
-
-inline QProcessEnvironment getCustomGoEnvironment(LiteApi::IApplication *app, LiteApi::IEditor *editor)
-{
-    QString buildFilePath;
-    if (editor) {
-        QString filePath = editor->filePath();
-        if (!filePath.isEmpty()) {
-            buildFilePath = QFileInfo(filePath).path();
-        }
-    }
-    return getCustomGoEnvironment(app,buildFilePath);
 }
 
 } //namespace LiteApi

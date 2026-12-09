@@ -1,8 +1,8 @@
 [SETUP]
-NAME = "Go1 Package Project (Anywhere)"
+NAME = "Go Package Project"
 AUTHOR = visualfc
-INFO = create Go package project anywhere
+INFO = Create a reusable Go package.
 TYPE = project
-FILES = root.go doc.go
-OPEN = root.go
-SCHEME=folderex
+FILES = go.mod package.go doc.go
+OPEN = package.go
+SCHEME=folder

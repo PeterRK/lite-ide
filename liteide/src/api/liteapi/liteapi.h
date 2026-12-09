@@ -51,7 +51,6 @@ namespace LiteApi {
 class IApplication;
 class IManager;
 class IFile;
-class IProject;
 class IEditor;
 /*
 valueForKey
@@ -118,7 +117,6 @@ public:
 
     virtual QString package() const = 0;
     virtual QString type() const = 0;
-    virtual QString scheme() const = 0;
     virtual QString comment() const = 0;
     virtual QString codec() const = 0;
     virtual bool tabToSpace() const = 0;
@@ -143,7 +141,6 @@ public:
     virtual QString findPackageByMimeType(const QString &type) const = 0;
     virtual QString findMimeTypeByFile(const QString &fileName) const = 0;
     virtual QString findMimeTypeBySuffix(const QString &suffix) const = 0;
-    virtual QString findMimeTypeByScheme(const QString &scheme) const = 0;
     virtual QStringList findAllFilesByMimeType(const QString &dir, const QString &type, int deep = 0) const = 0;
 };
 
@@ -159,11 +156,6 @@ inline QString mimeHead(const QString &mimeType)
 inline bool mimeIsText(const QString &mimeType)
 {
     return mimeHead(mimeType) == "text";
-}
-
-inline bool mimeIsFolder(const QString &mimeType)
-{
-    return mimeHead(mimeType) == "folder";
 }
 
 class IFile : public QObject
@@ -192,15 +184,6 @@ public:
     virtual QString id() const = 0;
     virtual QString displayName() const = 0;
     virtual bool testMimeType(const QString &mimeType) = 0;
-};
-
-class IProjectFactory : public QObject
-{
-    Q_OBJECT
-public:
-    IProjectFactory(QObject *parent = 0) : QObject(parent) {}
-    virtual QStringList mimeTypes() const = 0;
-    virtual IProject *open(const QString &fileName, const QString &mimeType) = 0;
 };
 
 enum FILESYSTEM_CONTEXT_FLAG {
@@ -299,14 +282,12 @@ class IFileManager : public IManager
 public:
     IFileManager(QObject *parent = 0) : IManager(parent) {}
 
-    virtual void execFileWizard(const QString &projPath, const QString &filePath, const QString &gopath = QString()) = 0;
+    virtual void execFileWizard(const QString &projPath, const QString &filePath) = 0;
     virtual bool openFile(const QString &fileName) = 0;
     virtual IEditor *openEditor(const QString &fileName, bool bActive = true, bool ignoreNavigationHistory = false) = 0;
     virtual IEditor *openEditorByFactory(const QString &fileName, const QString &factoryId, bool bActive = true, bool ignoreNavigationHistory = false) = 0;
     virtual IEditor *createEditor(const QString &contents, const QString &_mimeType) = 0;
     virtual IEditor *createEditor(const QString &fileName) = 0;
-    virtual IProject *openProject(const QString &fileName) = 0;
-    virtual IProject *openProjectScheme(const QString &fileName, const QString &scheme) = 0;
     //virtual IApplication* openFolderEx(const QString &folder) = 0;
     virtual QStringList folderList() const = 0;
     virtual void setFolderList(const QStringList &folders) = 0;
@@ -322,7 +303,6 @@ public slots:
     virtual void openFiles() = 0;
     virtual void openFolder() = 0;
     virtual void openEditors() = 0;
-    virtual void openProjects() = 0;
 };
 
 class IEditContext : public QObject
@@ -535,37 +515,6 @@ signals:
     void loadFinished(bool);
 };
 
-class IProject : public IView
-{
-    Q_OBJECT
-public:
-    virtual QString filePath() const = 0;
-    virtual QString mimeType() const = 0;
-    virtual QStringList folderList() const = 0;
-    virtual QStringList fileNameList() const = 0;
-    virtual QStringList filePathList() const = 0;
-    virtual QString fileNameToFullPath(const QString &filePath) = 0;
-    virtual QMap<QString,QString> targetInfo() const = 0;
-    virtual void load() = 0;
-signals:
-    void reloaded();
-};
-
-class IFileProject : public IProject
-{
-    Q_OBJECT
-public:
-    virtual bool isFolder() const { return false; }
-};
-
-class IFolderProject : public IProject
-{
-    Q_OBJECT
-public:
-    virtual bool isFolder() const { return true; }
-    virtual QStringList folderList() const = 0;
-};
-
 class IOption : public IView
 {
     Q_OBJECT
@@ -598,31 +547,6 @@ public slots:
     virtual void exec(const QString &mimeType) = 0;
 signals:
     void applyOption(QString);
-};
-
-class IProjectManager : public IManager
-{
-    Q_OBJECT
-public:
-    IProjectManager(QObject *parent = 0) : IManager(parent) {}
-    virtual IFolderProject *openFolder(const QString &folderPath) = 0;
-    virtual IProject *openProject(const QString &fileName, const QString &mimeType) = 0;
-    virtual void addFactory(IProjectFactory *factory) = 0;
-    virtual void removeFactory(IProjectFactory *factory) = 0;
-    virtual QList<IProjectFactory*> factoryList() const = 0;
-    virtual QStringList mimeTypeList() const = 0;
-    virtual bool setCurrentProject(IProject *project) = 0;
-    virtual IProject *currentProject() const = 0;
-    virtual QList<IEditor*> editorList(IProject *project) const = 0;
-    virtual void addImportAction(QAction *act) = 0;
-    virtual QWidget *widget() = 0;
-public slots:
-    virtual bool saveProject(IProject *project = 0) = 0;
-    virtual bool closeProject(IProject *project = 0) = 0;
-    virtual void openSchemeDialog(const QString &scheme) = 0;
-signals:
-    void currentProjectChanged(LiteApi::IProject *project);
-    void projectAboutToClose(LiteApi::IProject *project);
 };
 
 class IToolWindowManager : public IManager
@@ -739,7 +663,6 @@ public:
     virtual QList<IApplication*> instanceList() const = 0;
     virtual bool hasGoProxy() const = 0;
     virtual IGoProxy *createGoProxy(QObject *parent) = 0;
-    virtual IProjectManager *projectManager() = 0;
     virtual IEditorManager  *editorManager() = 0;
     virtual IFileManager    *fileManager() = 0;
     virtual IActionManager  *actionManager() = 0;

@@ -27,7 +27,6 @@
 #include "litedebugapi/litedebugapi.h"
 #include "liteenvapi/liteenvapi.h"
 #include "litettyapi/litettyapi.h"
-#include "qtc_gdbmi/gdbmi.h"
 #include "dlvclient/dlvclient.h"
 #include <QSet>
 
@@ -89,7 +88,6 @@ public:
         VarExpanded
     };
 public:
-    virtual QString mimeType() const;
     virtual QAbstractItemModel *debugModel(LiteApi::DEBUG_MODEL_TYPE type);
     virtual void setWorkingDirectory(const QString &dir);
     virtual void setEnvironment (const QStringList &environment);
@@ -178,7 +176,6 @@ protected:
     QMap<QString,QStandardItem*> m_nameItemMap;
     QSet<QStandardItem*> m_varChangedItemList;
     QString m_dlvFilePath;
-    QString m_runtimeFilePath;
     QByteArray m_inbuffer;
     GdbHandleState m_handleState;
     QMultiMap<QString,int>  m_initBks;

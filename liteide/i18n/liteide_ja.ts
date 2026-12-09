@@ -485,14 +485,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Project GOPATH</source>
-        <translation>プロジェクトの GOPATH</translation>
-    </message>
-    <message>
-        <source>Remove Override</source>
-        <translation>上書きを解除</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="83"/>
         <source>Show advanced parameters</source>
         <translation>詳細パラメーターを表示</translation>
@@ -704,6 +696,34 @@
         <source>Go</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Delve executable</source>
+        <translation>Delve 実行ファイル</translation>
+    </message>
+    <message>
+        <source>Find automatically</source>
+        <translation>自動検出</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>参照…</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>インストール</translation>
+    </message>
+    <message>
+        <source>Delve was not found. Choose an executable or install Delve.</source>
+        <translation>Delve が見つかりません。実行ファイルを選択するか、Delve をインストールしてください。</translation>
+    </message>
+    <message>
+        <source>Apply the empty path to enable automatic detection and installation.</source>
+        <translation>パスを空にして適用すると、自動検出とインストールを利用できます。</translation>
+    </message>
+    <message>
+        <source>The configured Delve executable is unavailable. Choose an executable file or clear the path.</source>
+        <translation>設定された Delve 実行ファイルを使用できません。実行ファイルを選択するか、パスを空にしてください。</translation>
+    </message>
 </context>
 <context>
     <name>DocumentBrowser</name>
@@ -912,11 +932,6 @@ Do you want to load?</oldsource>
 読み込みますか?</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="302"/>
-        <source>Open Project or File</source>
-        <translation>プロジェクトもしくはファイルを開く...</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/filemanager.cpp" line="77"/>
         <source>Show Hidden Files</source>
         <translation>非表示ファイルを表示</translation>
@@ -996,11 +1011,6 @@ Do you want to reload the file from disk?</source>
         <location filename="../src/liteapp/filemanager.cpp" line="114"/>
         <source>Filter</source>
         <translation type="unfinished">フィルタ</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="364"/>
-        <source>Open Project</source>
-        <translation>プロジェクトを開く</translation>
     </message>
     <message>
         <location filename="../src/liteapp/filemanager.cpp" line="684"/>
@@ -1934,6 +1944,17 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
+    <name>DlvRpcDebugger</name>
+    <message>
+        <source>Delve executable was not found.</source>
+        <translation>Delve 実行ファイルが見つかりません。</translation>
+    </message>
+    <message>
+        <source>The configured Delve executable is unavailable: %1</source>
+        <translation>設定された Delve 実行ファイルを使用できません: %1</translation>
+    </message>
+</context>
+<context>
     <name>GoplsOption</name>
     <message>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="8"/>
@@ -1944,11 +1965,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="12"/>
         <source>Use gopls for code completion, mouse information and navigation</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsoption.ui" line="22"/>
-        <source>gopls is unavailable. Check the LiteIDE installation and PATH, then try again.</source>
-        <translation>gopls を利用できません。LiteIDE のインストールと PATH を確認してから再試行してください。</translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="28"/>
@@ -1964,6 +1980,34 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsoption.cpp" line="15"/>
         <source>Go to definition with %1+click</source>
         <translation>%1+クリックで定義に移動</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>インストール</translation>
+    </message>
+    <message>
+        <source>gopls was not found. Install it to enable Go language features.</source>
+        <translation>gopls が見つかりません。インストールすると Go の言語機能を利用できます。</translation>
+    </message>
+    <message>
+        <source>gopls could not start. Check the event log, then try again.</source>
+        <translation>gopls を起動できませんでした。イベントログを確認してから再試行してください。</translation>
+    </message>
+    <message>
+        <source>gopls executable</source>
+        <translation>gopls 実行ファイル</translation>
+    </message>
+    <message>
+        <source>Find automatically</source>
+        <translation>自動検出</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>参照…</translation>
+    </message>
+    <message>
+        <source>Choose an executable file or clear the path to use automatic detection.</source>
+        <translation>実行ファイルを選択するか、パスを空にして自動検出を使用してください。</translation>
     </message>
 </context>
 <context>
@@ -2002,6 +2046,14 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1079"/>
         <source>New name:</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>gopls was not found. Install it in Settings → Editor → Code Assistance.</source>
+        <translation>gopls が見つかりません。「設定 → エディター → コード支援」からインストールしてください。</translation>
+    </message>
+    <message>
+        <source>The configured gopls executable is unavailable: %1</source>
+        <translation>設定された gopls 実行ファイルを使用できません: %1</translation>
     </message>
 </context>
 <context>
@@ -2089,11 +2141,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/liteapp/liteapp.cpp" line="779"/>
         <source>Save All Files</source>
         <translation>全てのファイルを保存</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="766"/>
-        <source>Open Project</source>
-        <translation>プロジェクトを開く</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteapp.cpp" line="738"/>
@@ -2727,6 +2774,61 @@ Want to replace to all the search items to whitespace?</source>
         <source>Execute File</source>
         <oldsource>Execute</oldsource>
         <translation>ファイルを実行</translation>
+    </message>
+</context>
+<context>
+    <name>LiteApi::GoToolInstaller</name>
+    <message>
+        <source>Install %1</source>
+        <translation>%1 をインストール</translation>
+    </message>
+    <message>
+        <source>Checking the Go toolchain…</source>
+        <translation>Go ツールチェーンを確認しています…</translation>
+    </message>
+    <message>
+        <source>Go was not found. Install the Go SDK or configure its path in Settings.</source>
+        <translation>Go が見つかりません。Go SDK をインストールするか、設定でパスを指定してください。</translation>
+    </message>
+    <message>
+        <source>Could not install %1.</source>
+        <translation>%1 をインストールできませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not determine the native Go target.</source>
+        <translation>ネイティブの Go ビルド対象を特定できませんでした。</translation>
+    </message>
+    <message>
+        <source>Go did not report an installation directory.</source>
+        <translation>Go がインストール先を返しませんでした。</translation>
+    </message>
+    <message>
+        <source>Building and installing %1…</source>
+        <translation>%1 をビルドしてインストールしています…</translation>
+    </message>
+    <message>
+        <source>The Go command completed, but %1 was not found at %2.</source>
+        <translation>Go コマンドは完了しましたが、%2 に %1 が見つかりませんでした。</translation>
+    </message>
+    <message>
+        <source>%1 is installed.</source>
+        <translation>%1 をインストールしました。</translation>
+    </message>
+    <message>
+        <source>Could not create a temporary directory for the installation.</source>
+        <translation>インストール用の一時ディレクトリを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not install %1. Check GOPROXY in Settings → Environment Variables → Go, then try again.</source>
+        <translation>%1 をインストールできませんでした。「設定 → 環境変数 → Go」で GOPROXY を確認してから再試行してください。</translation>
+    </message>
+    <message>
+        <source>Could not create the temporary Go module.</source>
+        <translation>一時 Go モジュールを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>Resolving the module for %1…</source>
+        <translation>%1 のモジュールを解決しています…</translation>
     </message>
 </context>
 <context>
@@ -3501,8 +3603,12 @@ Want to replace to all the search items to whitespace?</source>
         <translation>変数を編集</translation>
     </message>
     <message>
-        <source>Remove a variable to inherit its default value.</source>
-        <translation>変数を削除すると既定値を継承します。</translation>
+        <source>Edit a listed variable to override its value. Remove an override to use the default again.</source>
+        <translation>一覧の変数を編集すると値を上書きできます。上書きを削除すると既定値に戻ります。</translation>
+    </message>
+    <message>
+        <source>Override</source>
+        <translation>上書き</translation>
     </message>
 </context>
 <context>
@@ -3696,11 +3802,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/liteapp/newfiledialog.ui" line="124"/>
         <source>Browse...</source>
         <translation>参照...</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/newfiledialog.ui" line="24"/>
-        <source>GOPATH:</source>
-        <translation></translation>
     </message>
     <message>
         <location filename="../src/liteapp/newfiledialog.ui" line="38"/>
@@ -4080,19 +4181,6 @@ Do you want to replace it?</source>
         <location filename="../src/utils/processex/processex.cpp" line="84"/>
         <source>an unknown error occurred</source>
         <translation>エラーが発生</translation>
-    </message>
-</context>
-<context>
-    <name>ProjectManager</name>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="95"/>
-        <source>Project &lt;%1&gt;</source>
-        <translation>プロジェクト &lt;%1&gt;</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="119"/>
-        <source>Import Directory &lt;%1&gt;</source>
-        <translation>インポートディレクトリ &lt;%1&gt;</translation>
     </message>
 </context>
 <context>

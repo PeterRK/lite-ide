@@ -44,7 +44,7 @@ stage_package() (
             plugin_source=$bundle/Contents/PlugIns
             extension=dylib
             rm -rf "$plugins"
-            rm -f "$bin/gocode" "$bin/gotools" "$bin/gomodifytags"
+            rm -f "$bin/gocode" "$bin/gotools" "$bin/gomodifytags" "$bin/gopls" "$bin/dlv"
             ;;
         *)
             prefix=$pkg
@@ -61,7 +61,7 @@ stage_package() (
             fi
             ;;
     esac
-    cp "$out/tools/liteide-go" "$out/tools/gopls" "$bin/"
+    cp "$out/tools/liteide-go" "$bin/"
     mkdir -p "$plugins" "$resources"
     test -s "$src/src/plugins/components.list"
     while read -r component || [ -n "$component" ]; do

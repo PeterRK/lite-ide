@@ -23,7 +23,6 @@
 
 #include "buildconfigdialog.h"
 #include "ui_buildconfigdialog.h"
-#include "liteenvapi/liteenvapi.h"
 #include "liteapi/liteutil.h"
 
 #include <QHeaderView>
@@ -56,13 +55,10 @@ BuildConfigDialog::~BuildConfigDialog()
 void BuildConfigDialog::setBuild(LiteApi::IBuild *build, const QString &buildPath)
 {
     m_buildPath = buildPath;
-    m_clearGopath = false;
     ui->buildIdLabel->setText(build->id());
     ui->buildFileLabel->setText(buildPath);
     const QString key = "litebuild-custom/" + buildPath;
     auto *settings = m_liteApp->settings();
-    ui->projectGopathGroupBox->setVisible(settings->value(key + "#use_custom_gopath", false).toBool());
-    ui->customGopathLabel->setText(LiteApi::projectGopathOverride(m_liteApp, key).join(QDir::listSeparator()));
 
     m_customModel->removeRows(0, m_customModel->rowCount());
     const QHash<QString, QString> labels = {
@@ -109,13 +105,6 @@ void BuildConfigDialog::saveBuild()
         return;
     }
     const QString key = "litebuild-custom/" + m_buildPath;
-    if (m_clearGopath) {
-        auto *settings = m_liteApp->settings();
-        settings->remove(key + "#use_custom_gopath");
-        settings->remove(key + "#gopathOverride");
-        m_clearGopath = false;
-        emit LiteApi::getEnvManager(m_liteApp)->projectEnvironmentChanged();
-    }
     for (int row = 0; row < m_customModel->rowCount(); ++row) {
         const QString setting = key + "#" + m_customModel->item(row)->data().toString();
         auto *value = m_customModel->item(row, 1);
@@ -125,12 +114,6 @@ void BuildConfigDialog::saveBuild()
             LiteApi::updateAppSetting(m_liteApp, setting + "#shared", shared->checkState() == Qt::Checked, true);
         }
     }
-}
-
-void BuildConfigDialog::on_customGopathClear_clicked()
-{
-    m_clearGopath = true;
-    ui->projectGopathGroupBox->hide();
 }
 
 void BuildConfigDialog::on_customResetAllButton_clicked()

@@ -48,8 +48,7 @@ bool DlvDebuggerPlugin::load(LiteApi::IApplication *app)
         return false;
     }
     auto *debug = new DlvRpcDebugger(app);
-    manager->addDebugger(debug);
-    manager->setCurrentDebugger(debug);
+    manager->setDebugger(debug);
     app->optionManager()->addFactory(new DlvDebuggerOptionFactory(app,this));
     return true;
 }

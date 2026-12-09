@@ -584,7 +584,7 @@ void LiteBuild::fmctxGoTool()
 void LiteBuild::fmctxGofmt()
 {
     const QString directory = m_fmctxInfo.filePath();
-    const auto env = LiteApi::getCustomGoEnvironment(m_liteApp, directory);
+    const auto env = LiteApi::getGoEnvironmentForDirectory(m_liteApp, directory);
     const QString gofmt = FileUtil::lookupGoSdkBin("gofmt", env);
     if (gofmt.isEmpty()) {
         m_liteApp->appendLog("LiteBuild", "Cannot find gofmt in the Go SDK or PATH", true);
@@ -1324,7 +1324,7 @@ void LiteBuild::execCommand(const QString &cmd1, const QString &args, const QStr
         return;
     }
     m_task = {};
-    QProcessEnvironment sysenv = LiteApi::getCustomGoEnvironment(m_liteApp,workDir);
+    QProcessEnvironment sysenv = LiteApi::getGoEnvironmentForDirectory(m_liteApp,workDir);
     QString cmd = cmd1.trimmed();
     m_output->setReadOnly(false);
     m_process->setEnvironment(sysenv.toStringList());
@@ -1473,9 +1473,6 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
     bool saved = true;
     if (ba->save() == "project" || ba->save() == "editor") {
         saved = !editor || m_liteApp->editorManager()->saveEditor(editor);
-        if (saved && ba->save() == "project") {
-            saved = m_liteApp->projectManager()->saveProject();
-        }
     } else if (ba->save() == "all") {
         saved = m_liteApp->editorManager()->saveAllEditors();
     }
@@ -1486,7 +1483,7 @@ void LiteBuild::execAction(const QString &mime, const QString &id)
 
     const QString buildFilePath = m_task.directory;
     BuildActionRequest request{mime, id, editorPath, m_task.variables,
-                               LiteApi::getProjectGoEnvironment(m_liteApp, buildFilePath)};
+                               LiteApi::getGoEnvironment(m_liteApp)};
     const auto launch = [this, request](const QProcessEnvironment &environment) mutable {
         request.environment = environment;
         launchBuildAction(request);
@@ -1681,7 +1678,7 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
         m_pendingGoBuild = PendingGoBuild{GoBuildCheck::TestFile, editorPath, commandArguments, sysenv, {}, {}};
         startBuildProcess(cmd, fileTestListArguments.join(' '), fileTestListArguments, codec);
     } else {
-        if (ba->func() == "go-build-for-run" && sysenv.value("GO111MODULE") != "off") {
+        if (ba->func() == "go-build-for-run") {
             const auto buildArgs = QProcess::splitCommand(envToValue("$(BUILDARGS)", env, sysenv));
             const auto parsed = parseGoBuildArguments(buildArgs);
             const QString module = parsed && !parsed->hasOperands ? goModuleDirectory(m_workDir) : QString();

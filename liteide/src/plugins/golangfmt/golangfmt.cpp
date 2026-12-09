@@ -125,7 +125,7 @@ void GolangFmt::syncfmtEditor(LiteApi::IEditor *editor)
 
     const int timeout = m_timeout;
 
-    auto env = LiteApi::getProjectGoEnvironment(m_liteApp, info.absolutePath());
+    auto env = LiteApi::getGoEnvironment(m_liteApp);
     LiteApi::resolveGoToolchainEnvironment(m_liteApp, env, info.absolutePath(), qBound(1, timeout, 3000));
     QStringList args;
     const QString cmd = formatCommand(env, fileName, m_fixImports, args);
@@ -239,7 +239,7 @@ void GolangFmt::startNextFormat()
             continue;
         }
         const QString directory = QFileInfo(request.filePath).absolutePath();
-        request.environment = LiteApi::getProjectGoEnvironment(m_liteApp, directory);
+        request.environment = LiteApi::getGoEnvironment(m_liteApp);
         const auto resolved = [this, request](const QProcessEnvironment &environment) mutable {
             request.environment = environment;
             if (!isCurrentFormat(request) || !startFormatter(request)) startNextFormat();

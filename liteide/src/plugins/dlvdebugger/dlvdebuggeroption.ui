@@ -20,24 +20,69 @@
    <property name="fieldGrowthPolicy">
     <enum>QFormLayout::AllNonFixedFieldsGrow</enum>
    </property>
-   <item row="0" column="0">
+   <item row="0" column="0" colspan="2">
+    <widget class="QWidget" name="delveExecutableSection">
+     <layout class="QVBoxLayout" name="executableSectionLayout">
+      <property name="leftMargin"><number>0</number></property>
+      <property name="topMargin"><number>0</number></property>
+      <property name="rightMargin"><number>0</number></property>
+      <property name="bottomMargin"><number>0</number></property>
+      <item>
+       <layout class="QHBoxLayout" name="executableLayout">
+        <item>
+         <widget class="QLabel" name="executableLabel">
+          <property name="text"><string>Delve executable</string></property>
+          <property name="buddy"><cstring>executablePath</cstring></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLineEdit" name="executablePath">
+          <property name="placeholderText"><string>Find automatically</string></property>
+          <property name="clearButtonEnabled"><bool>true</bool></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="browseExecutableButton">
+          <property name="text"><string>Browse…</string></property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <layout class="QHBoxLayout" name="recoveryLayout" stretch="1,0">
+        <item>
+         <widget class="QLabel" name="executableStatus">
+          <property name="wordWrap"><bool>true</bool></property>
+         </widget>
+        </item>
+        <item alignment="Qt::AlignVCenter">
+         <widget class="QPushButton" name="installButton">
+          <property name="text"><string>Install</string></property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item row="1" column="0">
     <widget class="QLabel" name="flagsLabel">
      <property name="text"><string>Delve Pass Flags</string></property>
      <property name="buddy"><cstring>flagsLineEdit</cstring></property>
     </widget>
    </item>
-   <item row="0" column="1">
+   <item row="1" column="1">
     <widget class="QLineEdit" name="flagsLineEdit">
      <property name="placeholderText"><string>example --check-go-version=false</string></property>
     </widget>
    </item>
-   <item row="1" column="0">
+   <item row="2" column="0">
     <widget class="QLabel" name="syntaxLabel">
      <property name="text"><string>Assembly Syntax</string></property>
      <property name="buddy"><cstring>radioButton</cstring></property>
     </widget>
    </item>
-   <item row="1" column="1">
+   <item row="2" column="1">
     <layout class="QHBoxLayout" name="syntaxLayout" stretch="0,0,0,1">
      <item>
       <widget class="QRadioButton" name="radioButton">

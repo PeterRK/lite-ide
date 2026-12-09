@@ -28,6 +28,7 @@
 #include "environmentsettings.h"
 #include <optional>
 
+class QProcessEnvironment;
 class QTreeWidgetItem;
 
 namespace Ui {
@@ -46,7 +47,11 @@ public:
     virtual QString mimeType() const;
     virtual void load();
     virtual void save();
+signals:
+    void variablesChanged();
 private:
+    QStringList suggestedNames() const;
+    QProcessEnvironment effectiveEnvironment() const;
     void editVariable(QTreeWidgetItem *item);
     void removeVariable();
     void refreshRows();

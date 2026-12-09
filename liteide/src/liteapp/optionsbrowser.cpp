@@ -22,6 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "optionsbrowser.h"
+#include "environment/liteenvoption.h"
 #include "ui_optionswidget.h"
 
 #include <QAbstractItemModel>
@@ -253,7 +254,9 @@ void OptionsBrowser::createPages()
     addPage(Build, tr("Build and Output"), "option/litebuild", {
         section(build, "buildOutputGroup"), section(output, "outputDisplayGroup", tr("Output")),
         advanced(section(build, "commandFilesGroup"))});
-    addPage(Build, tr("Debug"), "option/litedebug", {whole("option/litedebug"), advanced(whole("option/dlvdebugger"))});
+    const auto delve = whole("option/dlvdebugger");
+    addPage(Build, tr("Debug"), "option/litedebug", {
+        section(delve.owner, "delveExecutableSection"), whole("option/litedebug"), advanced(delve)});
     addPage(Assistant, {}, "option/assistant", {whole("option/assistant")});
     for (auto *option : options) {
         addPage(Other, option->name(), option->mimeType(), {{option, option->widget()}});
@@ -307,6 +310,10 @@ void OptionsBrowser::watchChanges(LiteApi::IOption *option)
             m_changed.insert(option);
         }
     };
+    if (auto *environment = qobject_cast<LiteEnvOption *>(option)) {
+        connect(environment, &LiteEnvOption::variablesChanged, this, changed);
+        return;
+    }
     auto *widget = option->widget();
     for (auto *control : widget->findChildren<QAbstractButton *>()) {
         connect(control, &QAbstractButton::toggled, this, changed);

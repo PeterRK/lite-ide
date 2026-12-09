@@ -33,49 +33,21 @@
 #endif
 //lite_memory_check_end
 
-DebugManager::DebugManager(QObject *parent) :
-    IDebuggerManager(parent),
-    m_currentDebug(0)
+DebugManager::DebugManager(QObject *parent)
+    : IDebuggerManager(parent)
 {
 }
 
-DebugManager::~DebugManager()
+void DebugManager::setDebugger(IDebugger *debug)
 {
-    qDeleteAll(m_debugList);
-}
-
-void DebugManager::addDebugger(IDebugger *debug)
-{
-    m_debugList.append(debug);
-}
-
-void DebugManager::removeDebugger(IDebugger *debug)
-{
-    m_debugList.removeOne(debug);
-}
-
-IDebugger *DebugManager::findDebugger(const QString &mimeType)
-{
-    foreach(IDebugger *debug, m_debugList) {
-        if (debug->mimeType() == mimeType) {
-            return debug;
-        }
+    if (debug == m_debugger) {
+        return;
     }
-    return 0;
-}
-
-QList<IDebugger*> DebugManager::debuggerList() const
-{
-    return m_debugList;
-}
-
-void DebugManager::setCurrentDebugger(IDebugger *debug)
-{
-    m_currentDebug = debug;
-    emit currentDebuggerChanged(m_currentDebug);
-}
-
-IDebugger *DebugManager::currentDebugger()
-{
-    return m_currentDebug;
+    auto *previous = m_debugger;
+    m_debugger = debug;
+    if (m_debugger) {
+        m_debugger->setParent(this);
+    }
+    emit debuggerChanged(m_debugger);
+    delete previous;
 }

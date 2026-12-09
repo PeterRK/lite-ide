@@ -41,14 +41,12 @@ public:
     virtual bool initWithApp(IApplication *app);
     virtual ~FileManager();
 public:
-    virtual void execFileWizard(const QString &projPath, const QString &filePath, const QString &gopath = QString());
+    void execFileWizard(const QString &projPath, const QString &filePath) override;
     virtual bool openFile(const QString &fileName);
     virtual IEditor *openEditor(const QString &fileName, bool bActive = true, bool ignoreNavigationHistory = false);
     virtual IEditor *openEditorByFactory(const QString &fileName, const QString &factoryId, bool bActive = true, bool ignoreNavigationHistory = false);
     virtual IEditor *createEditor(const QString &contents, const QString &mimeType);
     virtual IEditor *createEditor(const QString &fileName);
-    virtual IProject *openProject(const QString &fileName);
-    virtual IProject *openProjectScheme(const QString &fileName, const QString &scheme);
 
     virtual QStringList folderList() const;
     virtual void setFolderList(const QStringList &folders);
@@ -56,8 +54,6 @@ public:
     virtual IApplication* openFolderInNewWindow(const QString &folder);
     virtual void emitAboutToShowFolderContextMenu(QMenu *menu, LiteApi::FILESYSTEM_CONTEXT_FLAG flag, const QFileInfo &info, const QString &context);
 public:
-    QString openAllTypeFilter() const;
-    QString openProjectTypeFilter() const;
     QString openEditorTypeFilter() const;
 protected:
     void updateFileState(const QString &fileName);
@@ -69,7 +65,6 @@ public slots:
     void closeAllFolders();
     void newInstance();
     void openEditors();
-    void openProjects();
     void fileChanged(QString);
     void editorSaved(LiteApi::IEditor*);
     void editorCreated(LiteApi::IEditor*);

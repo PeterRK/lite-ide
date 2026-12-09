@@ -35,6 +35,7 @@ public:
     Env(LiteApi::IApplication *app, QObject *parent);
     QProcessEnvironment &environment() override;
     QMap<QString, QString> goEnvMap() const override;
+    QProcessEnvironment settingsEnvironment() const;
     void reload() override;
 
 private:

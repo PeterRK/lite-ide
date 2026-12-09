@@ -30,6 +30,7 @@ public:
     int requestDocumentSymbols(LiteApi::IEditor *editor);
     bool canRetryStart() const;
     void retryStart();
+    void installGopls();
 
 signals:
     void startFailureChanged();
@@ -167,6 +168,7 @@ private:
     bool m_showDiagnostics;
     bool m_startFailed = false;
     bool m_environmentReady = false;
+    QString m_executablePath;
     LiteApi::GoToolchainQuery m_workspaceEnvironmentQuery;
     QProcessEnvironment m_environment;
     QString m_workspaceKey;

@@ -6,6 +6,7 @@ target_compile_definitions(liteapi PRIVATE LITEAPI_LIBRARY)
 
 liteide_library(liteenvapi STATIC
     liteenvapi/liteenvapi.h liteenvapi/gotoolchainquery.h liteenvapi/gotoolchainquery.cpp
+    liteenvapi/gotoolinstaller.h liteenvapi/gotoolinstaller.cpp
 )
 target_link_libraries(liteenvapi PRIVATE liteapi)
 

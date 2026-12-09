@@ -1,9 +1,13 @@
 liteapp/mimetype/qsqleditor.xml
 packages/go/godoc
+packages/go/pkglist
 liteapp/template/goslide
 liteapp/template/goarticle
+liteapp/template/gocmd
+liteapp/template/gopkg
 packages/gopresent
 liteapp/config/go-tools.ini
+liteapp/initial.env
 liteapp/qss/detroit-future.qss
 liteapp/qss/evilworks.qss
 liteapp/qss/vs-dark-hdpi.qss
@@ -13,3 +17,7 @@ liteeditor/color/solarized-light.xml
 welcome
 packages/markdown
 liteapp/qrc
+liteapp/mimetype/folderproject.xml
+liteapp/mimetype/gopackage.xml
+liteapp/kms
+liteapp/template/gopkgex/root.go

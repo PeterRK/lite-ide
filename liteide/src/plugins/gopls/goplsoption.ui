@@ -26,15 +26,44 @@
        </widget>
       </item>
       <item>
-       <widget class="QLabel" name="recoveryLabel">
-        <property name="text"><string>gopls is unavailable. Check the LiteIDE installation and PATH, then try again.</string></property>
-        <property name="wordWrap"><bool>true</bool></property>
-       </widget>
+       <layout class="QHBoxLayout" name="executableLayout">
+        <item>
+         <widget class="QLabel" name="executableLabel">
+          <property name="text"><string>gopls executable</string></property>
+          <property name="buddy"><cstring>executablePath</cstring></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLineEdit" name="executablePath">
+          <property name="placeholderText"><string>Find automatically</string></property>
+          <property name="clearButtonEnabled"><bool>true</bool></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="browseExecutableButton">
+          <property name="text"><string>Browse…</string></property>
+         </widget>
+        </item>
+       </layout>
       </item>
-      <item alignment="Qt::AlignLeft">
-       <widget class="QPushButton" name="retryButton">
-        <property name="text"><string>Retry gopls</string></property>
-       </widget>
+      <item>
+       <layout class="QHBoxLayout" name="recoveryLayout" stretch="1,0,0">
+        <item>
+         <widget class="QLabel" name="recoveryLabel">
+          <property name="wordWrap"><bool>true</bool></property>
+         </widget>
+        </item>
+        <item alignment="Qt::AlignVCenter">
+         <widget class="QPushButton" name="installButton">
+          <property name="text"><string>Install</string></property>
+         </widget>
+        </item>
+        <item alignment="Qt::AlignVCenter">
+         <widget class="QPushButton" name="retryButton">
+          <property name="text"><string>Retry gopls</string></property>
+         </widget>
+        </item>
+       </layout>
       </item>
      </layout>
     </widget>

@@ -36,9 +36,6 @@ struct FileUtil
     static QString normalizedFilePath(const QString &path);
     static QString fileIdentity(const QString &path);
     static bool compareFile(const QString &fileName1, const QString &fileName2, bool canonical = true);
-    static QStringList removeFiles(const QStringList &files);
-    static QStringList removeWorkDir(const QString &workDir, const QStringList &filters);
-    static QMap<QString,QStringList> readFileContext(QIODevice *dev);
     static QString findExecute(const QString &target);
     static QString lookupGoSdkBin(const QString &bin, const QProcessEnvironment &env);
     static QString canExec(QString file, QStringList exts = QStringList());
@@ -46,22 +43,10 @@ struct FileUtil
     static QString lookPathInDir(const QString &fileName,const QString &dir);
     static QString lookupGoBin(const QString &bin, LiteApi::IApplication *app, const QProcessEnvironment env, bool bLiteAppPriority);
     static QString lookupLiteBin(const QString &bin, LiteApi::IApplication *app, const QProcessEnvironment env);
-    static bool CopyDirectory(const QString &src, const QString &dest);
     static void openInExplorer(const QString &path);
     static void openInShell(const QProcessEnvironment &env, const QString &path);
     static bool hasTrash();
     static bool moveToTrash(const QString &fileName);
-};
-
-struct GoExecute
-{
-public:
-    GoExecute(const QString &cmdPath);
-    bool isReady();
-    QString cmd() const;
-    bool exec(const QString &workPath, const QString &target, const QStringList &args = QStringList());
-protected:
-    QString m_goexec;
 };
 
 #endif // FILEUTIL_H

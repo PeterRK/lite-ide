@@ -48,11 +48,6 @@ QString MimeType::type() const
     return m_type;
 }
 
-QString MimeType::scheme() const
-{
-    return m_scheme;
-}
-
 QString MimeType::comment() const
 {
     return m_comment.join("/");
@@ -94,9 +89,6 @@ void MimeType::merge(const IMimeType *mimeType)
 
     if (!mimeType->codec().isEmpty()) {
         m_codec = mimeType->codec();
-    }
-    if (!mimeType->scheme().isEmpty()) {
-        m_scheme = mimeType->scheme();
     }
     if (!mimeType->package().isEmpty()) {
         m_package = mimeType->package();
@@ -140,11 +132,6 @@ void MimeType::setPackage(const QString &package)
 void MimeType::setType(const QString &type)
 {
     m_type = type;
-}
-
-void MimeType::setScheme(const QString &scheme)
-{
-    m_scheme = scheme;
 }
 
 void MimeType::setCodec(const QString &codec)
@@ -225,7 +212,6 @@ bool MimeType::loadMimeTypes(LiteApi::IMimeTypeManager *manager, QIODevice *dev,
                 mimeType->setType(attrs.value("type").toString());
                 mimeType->setPackage(attrs.value("package").toString());
                 mimeType->setCodec(attrs.value("codec").toString());
-                mimeType->setScheme(attrs.value("scheme").toString());
                 mimeType->setTabToSpace(attrs.value("tabtospace").toString());
                 mimeType->setTabWidth(attrs.value("tabwidth").toString());
             } else if (reader.name() == "sub-class-of" && mimeType) {

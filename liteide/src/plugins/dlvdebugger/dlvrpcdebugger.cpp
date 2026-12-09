@@ -22,7 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "dlvrpcdebugger.h"
-#include "fileutil/fileutil.h"
+#include "liteenvapi/gotoolinstaller.h"
 #include "processex/processex.h"
 #include "dlvdebuggeroption.h"
 #include "dlvdebugger_global.h"
@@ -46,43 +46,6 @@
      #define new DEBUG_NEW
 #endif
 //lite_memory_check_end
-
-static void GdbMiValueToItem(QStandardItem *item, const GdbMiValue &value)
-{
-    switch (value.type()) {
-    case GdbMiValue::Invalid:
-        item->appendRow(new QStandardItem("Invalid"));
-        break;
-    case GdbMiValue::Const:
-        if (value.name().isEmpty()) {
-            item->appendRow(new QStandardItem(QString(value.data())));
-        } else {
-            item->appendRow(new QStandardItem(QString(value.name()+"="+value.data())));
-        }
-        break;
-    case GdbMiValue::List: {
-            QStandardItem *in = new QStandardItem(QString(value.name()));
-            item->appendRow(in);
-            for (int i = 0; i < value.childCount(); i++) {
-                QStandardItem *iv = new QStandardItem(QString("[%1]").arg(i));
-                in->appendRow(iv);
-                GdbMiValueToItem(iv,value.childAt(i));
-            }
-            break;
-        }
-    case GdbMiValue::Tuple: {
-            QStandardItem *iv = item;
-            if (!value.name().isEmpty()) {
-                iv = new QStandardItem(QString(value.name()));
-                item->appendRow(iv);
-            }
-            foreach (const GdbMiValue &v, value.children()) {
-                GdbMiValueToItem(iv,v);
-            }
-            break;
-       }
-    }
-}
 
 DlvRpcDebugger::DlvRpcDebugger(LiteApi::IApplication *app, QObject *parent) :
     LiteApi::IDebugger(parent),
@@ -198,11 +161,6 @@ void DlvRpcDebugger::appLoaded()
     m_envManager = LiteApi::findExtensionObject<LiteApi::IEnvManager*>(m_liteApp,"LiteApi.IEnvManager");
 }
 
-QString DlvRpcDebugger::mimeType() const
-{
-    return QLatin1String("debugger/delve");
-}
-
 QAbstractItemModel *DlvRpcDebugger::debugModel(LiteApi::DEBUG_MODEL_TYPE type)
 {
     if (type == LiteApi::ASYNC_MODEL) {
@@ -245,21 +203,12 @@ bool DlvRpcDebugger::start(const QString &cmd, const QString &arguments)
 
     QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
 
-    QString goroot = env.value("GOROOT");
-    if (!goroot.isEmpty()) {
-        m_runtimeFilePath = QFileInfo(QDir(goroot),"src/pkg/runtime/").path();
-    }
-
-    QString dlv = FileUtil::lookupGoBin("dlv",m_liteApp,env,true);
-    if (dlv.isEmpty()) {
-        dlv = FileUtil::lookPath("dlv",env,false);
-    }
-    m_dlvFilePath = dlv;
-
-    //m_checkFuncDecl = false;
+    const QString path = LiteApi::goToolPath(m_liteApp, QStringLiteral("dlv"));
+    m_dlvFilePath = LiteApi::findGoTool(QStringLiteral("dlv"), env, path);
 
     if (m_dlvFilePath.isEmpty()) {
-        m_liteApp->appendLog("DlvRpcDebugger","dlv was not found on system PATH (hint: is Delve installed? \"go install github.com/go-delve/delve/cmd/dlv@latest\")",true);
+        m_liteApp->appendLog("DlvRpcDebugger", path.isEmpty() ? tr("Delve executable was not found.")
+                            : tr("The configured Delve executable is unavailable: %1").arg(QDir::toNativeSeparators(path)), true);
         return false;
     }
 

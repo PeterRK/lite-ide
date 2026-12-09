@@ -4,7 +4,7 @@
  <widget class="QWidget" name="LiteEnvOption">
   <layout class="QVBoxLayout" name="verticalLayout">
    <item><widget class="QLabel" name="inheritLabel">
-    <property name="text"><string>Remove a variable to inherit its default value.</string></property>
+    <property name="text"><string>Edit a listed variable to override its value. Remove an override to use the default again.</string></property>
     <property name="wordWrap"><bool>true</bool></property>
    </widget></item>
    <item>
@@ -13,6 +13,7 @@
      <property name="alternatingRowColors"><bool>true</bool></property>
      <column><property name="text"><string>Name</string></property></column>
      <column><property name="text"><string>Value</string></property></column>
+     <column><property name="text"><string>Override</string></property></column>
     </widget>
    </item>
    <item><layout class="QHBoxLayout" name="buttons">

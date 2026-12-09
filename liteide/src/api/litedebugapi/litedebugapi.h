@@ -61,7 +61,6 @@ public:
     IDebugger(QObject *parent = 0): QObject(parent) {}
     virtual ~IDebugger() {}
 public:
-    virtual QString mimeType() const = 0;
     virtual QAbstractItemModel *debugModel(DEBUG_MODEL_TYPE type) = 0;
     virtual void setWorkingDirectory(const QString &dir) = 0;
     virtual void setEnvironment (const QStringList &environment) = 0;
@@ -105,14 +104,9 @@ class IDebuggerManager : public IManager
     Q_OBJECT
 public:
     IDebuggerManager(QObject *parent = 0) : IManager(parent) {}
-    virtual void addDebugger(IDebugger *debug) = 0;
-    virtual void removeDebugger(IDebugger *debug) = 0;
-    virtual IDebugger *findDebugger(const QString &mimeType) = 0;
-    virtual QList<IDebugger*> debuggerList() const = 0;
-    virtual void setCurrentDebugger(IDebugger *debug) = 0;
-    virtual IDebugger *currentDebugger() = 0;
+    virtual void setDebugger(IDebugger *debug) = 0;
 signals:
-    void currentDebuggerChanged(LiteApi::IDebugger*);
+    void debuggerChanged(LiteApi::IDebugger*);
 };
 
 inline IDebuggerManager *getDebugManager(LiteApi::IApplication *app)

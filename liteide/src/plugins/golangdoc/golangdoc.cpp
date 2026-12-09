@@ -75,7 +75,7 @@ void GolangDoc::openUrl(const QUrl &url, const QVariant &)
     const QString path = url.path();
     const bool localPackage = QDir::isAbsolutePath(path) && QDir(path).exists();
     const QString directory = localPackage ? path : m_goEditorDirectory;
-    const auto env = LiteApi::getCustomGoEnvironment(m_liteApp, directory);
+    const auto env = LiteApi::getGoEnvironmentForDirectory(m_liteApp, directory);
     const QString go = FileUtil::lookupGoSdkBin(QStringLiteral("go"), env);
     if (go.isEmpty()) {
         m_liteApp->appendLog("GolangDoc", "Cannot find go in the Go SDK or PATH", true);

@@ -25,6 +25,7 @@
 #include "debugmanager.h"
 #include "debugwidget.h"
 #include "fileutil/fileutil.h"
+#include "liteenvapi/gotoolinstaller.h"
 #include "liteapi/liteids.h"
 #include "litedebug_global.h"
 #include "selectexternaldialog.h"
@@ -35,7 +36,6 @@
 #include <QMenu>
 #include <QToolBar>
 #include <QAction>
-#include <QActionGroup>
 #include <QVBoxLayout>
 #include <QFileInfo>
 #include <QPushButton>
@@ -66,8 +66,6 @@ LiteDebug::LiteDebug(LiteApi::IApplication *app, QObject *parent) :
 
     m_liteApp->extension()->addObject("LiteApi.ILiteDebug",this);
     m_liteApp->extension()->addObject("LiteApi.IDebuggerManager",m_manager);
-
-    m_debugMimeTypes << "text/x-gosrc" << "text/x-csrc" << "text/x-chdr" << "text/x-c++src";
 
     m_output = new TextOutput(m_liteApp);
     m_output->setReadOnly(true);
@@ -175,7 +173,7 @@ LiteDebug::LiteDebug(LiteApi::IApplication *app, QObject *parent) :
     m_debugMenu->addAction(m_removeAllBreakAct);
     m_debugMenu->addAction(m_startDebugExternal);
 
-    connect(m_manager,SIGNAL(currentDebuggerChanged(LiteApi::IDebugger*)),this,SLOT(setDebugger(LiteApi::IDebugger*)));
+    connect(m_manager,SIGNAL(debuggerChanged(LiteApi::IDebugger*)),this,SLOT(setDebugger(LiteApi::IDebugger*)));
     connect(m_liteApp,SIGNAL(loaded()),this,SLOT(appLoaded()));
 
     connect(m_startDebugExternal,SIGNAL(triggered()),this,SLOT(startDebugExternal()));
@@ -224,41 +222,6 @@ void LiteDebug::appLoaded()
     if (markManager) {
         markManager->registerMark(BreakPointMarkType,QIcon("icon:litedebug/images/breakmark.png"));
         markManager->registerMark(CurrentLineMarkType,QIcon("icon:litedebug/images/linemark.png"));
-    }
-    const auto debuggers = m_manager->debuggerList();
-    if (debuggers.isEmpty()) {
-        return;
-    }
-    const QString mimeType = m_liteApp->settings()->value(LITEDEBUG_CURDEBUGGER, "debugger/delve").toString();
-    auto *current = m_manager->findDebugger(mimeType);
-    if (!current) {
-        current = debuggers.constFirst();
-    }
-    m_manager->setCurrentDebugger(current);
-    if (debuggers.size() > 1) {
-        auto *menu = m_debugMenu->addMenu(tr("Debugger"));
-        auto *group = new QActionGroup(menu);
-        for (auto *debugger : debuggers) {
-            const QString id = debugger->mimeType();
-            auto *action = menu->addAction(id.section(QLatin1Char('/'), -1));
-            action->setObjectName(id);
-            action->setCheckable(true);
-            action->setChecked(debugger == current);
-            group->addAction(action);
-        }
-        connect(group, &QActionGroup::triggered, this, &LiteDebug::selectedDebug);
-    }
-}
-
-void LiteDebug::selectedDebug(QAction *act)
-{
-    stopDebug();
-
-    QString mimeType = act->objectName();
-    LiteApi::IDebugger *debug = m_manager->findDebugger(mimeType);
-    if (debug) {
-        m_manager->setCurrentDebugger(debug);
-        m_liteApp->settings()->setValue(LITEDEBUG_CURDEBUGGER,mimeType);
     }
 }
 
@@ -369,7 +332,7 @@ void LiteDebug::startDebug(const QString &cmd, const QString &args, const QStrin
         return;
     }
 
-    if (!m_envManager) {
+    if (!m_envManager || !checkDebuggerTool()) {
         return;
     }
 
@@ -441,10 +404,7 @@ QWidget *LiteDebug::widget()
 
 bool LiteDebug::canDebug(IEditor *editor) const
 {
-    if (editor && m_debugMimeTypes.contains(editor->mimeType())) {
-        return true;
-    }
-    return false;
+    return editor && editor->mimeType() == "text/x-gosrc";
 }
 
 LiteApi::IDebuggerManager *LiteDebug::debugManager() const
@@ -494,15 +454,13 @@ void LiteDebug::debugLog(LiteApi::DEBUG_LOG_TYPE type, const QString &log)
 
 bool LiteDebug::checkDebuggerTool() const
 {
-    const QString type = m_debugger->mimeType();
-    if (type != QStringLiteral("debugger/delve") && type != QStringLiteral("debugger/delve1")) {
-        return true;
-    }
     const auto environment = LiteApi::getGoEnvironment(m_liteApp);
-    if (!FileUtil::lookupGoBin("dlv", m_liteApp, environment, true).isEmpty()) {
+    const QString path = LiteApi::goToolPath(m_liteApp, QStringLiteral("dlv"));
+    if (!LiteApi::findGoTool(QStringLiteral("dlv"), environment, path).isEmpty()) {
         return true;
     }
-    m_liteApp->appendLog("LiteDebug", "dlv was not found in the configured Go environment", true);
+
+    m_liteApp->optionManager()->exec(QStringLiteral("option/dlvdebugger"));
     return false;
 }
 

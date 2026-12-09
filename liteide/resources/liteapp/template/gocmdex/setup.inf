@@ -1,8 +1,8 @@
 [SETUP]
-NAME = "Go1 Command Project (Anywhere)"
+NAME = "Go Command Project"
 AUTHOR = visualfc
-INFO = create Go command project anywhere
+INFO = Create a runnable Go program.
 TYPE = project
-FILES = main.go doc.go
+FILES = go.mod main.go doc.go
 OPEN = main.go
-SCHEME=folderex
+SCHEME=folder

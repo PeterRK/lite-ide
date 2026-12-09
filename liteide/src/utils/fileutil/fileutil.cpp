@@ -106,86 +106,6 @@ bool FileUtil::compareFile(const QString &fileName1, const QString &fileName2, b
     return QFileInfo(fileName1).filePath() == QFileInfo(fileName2).filePath();
 }
 
-QStringList FileUtil::removeFiles(const QStringList &files)
-{
-    QStringList result;
-    foreach (QString file, files) {
-        if (QFile::exists(file) && QFile::remove(file)) {
-            result << file;
-        }
-    }
-    return result;
-}
-
-QStringList FileUtil::removeWorkDir(const QString &workDir, const QStringList &filters)
-{
-    QStringList result;
-    QDir dir(workDir);
-    if (!dir.exists())
-        return result;
-
-    QFileInfoList dirs = dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot);
-
-    foreach (QFileInfo d, dirs) {
-        removeWorkDir(d.filePath(),filters);
-    }
-
-    QFileInfoList files = dir.entryInfoList(filters,QDir::Files);
-    foreach (QFileInfo f, files) {
-        bool b = QFile::remove(f.filePath());
-        if (b) {
-            result << f.fileName();
-        }
-    }
-    return result;
-}
-
-QMap<QString,QStringList> FileUtil::readFileContext(QIODevice *dev)
-{
-    QMap<QString,QStringList> contextMap;
-    QStringList list;
-    QString line;
-    bool bnext = false;
-    while (!dev->atEnd()) {
-        QByteArray ar = dev->readLine().trimmed();
-        if (!ar.isEmpty() && ar.right(1) == "\\") {
-            bnext = true;
-            ar[ar.length()-1] = ' ';
-        } else {
-            bnext = false;
-        }
-        line.push_back(ar);
-        if (!bnext && !line.isEmpty()) {
-            list.push_back(line);
-            line.clear();
-        }
-    }
-
-    if (!line.isEmpty()) {
-        list.push_back(line);
-    }
-
-    foreach (QString line, list) {
-        if (line.size() >= 1 && line.at(0) == '#')
-            continue;
-        QStringList v = line.split("+=",qtSkipEmptyParts);
-        if (v.count() == 1) {
-            v = line.split("=",qtSkipEmptyParts);
-            if (v.count() == 2) {
-                QStringList v2 = v.at(1).split(" ",qtSkipEmptyParts);
-                if (!v2.isEmpty()) {
-                    contextMap[v.at(0).trimmed()] = v2;
-                }
-            }
-        } else if (v.count() == 2) {
-            QStringList v2 = v.at(1).split(" ",qtSkipEmptyParts);
-            if (!v2.isEmpty())
-                contextMap[v.at(0).trimmed()].append(v2);
-        }
-    }
-    return contextMap;
-}
-
 #ifdef Q_OS_WIN
 QString FileUtil::canExec(QString fileName, QStringList exts)
 {
@@ -363,46 +283,6 @@ QString FileUtil::findExecute(const QString &target)
     return QString();
 }
 
-GoExecute::GoExecute(const QString &cmdPath)
-{
-#ifdef Q_OS_WIN
-    QString goexec = "goexec.exe";
-#else
-    QString goexec = "goexec";
-#endif
-    m_goexec = QFileInfo(QDir(cmdPath),goexec).absoluteFilePath();
-}
-
-bool GoExecute::isReady()
-{
-    return QFile::exists(m_goexec);
-}
-
-QString GoExecute::cmd() const
-{
-    return m_goexec;
-}
-
-bool GoExecute::exec(const QString &workPath, const QString &target, const QStringList &args)
-{
-#ifdef Q_OS_WIN
-    QStringList iargs;
-    if (!workPath.isEmpty()) {
-        iargs << "-w" << workPath;
-    }
-    iargs << target << args;
-    return QProcess::startDetached(m_goexec,iargs);
-#else
-    QStringList iargs;
-    iargs << "-e" << m_goexec;
-    if (!workPath.isEmpty()) {
-        iargs << "-w" << workPath;
-    }
-    iargs << target << args;
-    return QProcess::startDetached("/usr/bin/xterm",iargs);
-#endif
-}
-
 QString FileUtil::lookupGoSdkBin(const QString &bin, const QProcessEnvironment &env)
 {
     const QString goroot = env.value("GOROOT");
@@ -430,24 +310,11 @@ QString FileUtil::lookupGoBin(const QString &bin, LiteApi::IApplication *app, co
 #endif
 
     QString goos = env.value("GOOS");
-//    if (goos.isEmpty()) {
-//        goos = LiteApi::getDefaultGOOS();
-//    }
     QString goarch = env.value("GOARCH");
     QStringList pathList;
     foreach (QString path, env.value("GOPATH").split(sep,qtSkipEmptyParts)) {
         pathList.append(QDir::toNativeSeparators(path));
     }
-//    foreach (QString path, app->settings()->value("liteide/gopath").toStringList()) {
-//        pathList.append(QDir::toNativeSeparators(path));
-//    }
-//    pathList.removeDuplicates();
-//    env.insert("GOPATH",pathList.join(sep));
-
-//    if (!goroot.isEmpty()) {
-//        pathList.prepend(goroot);
-//    }
-
     QStringList binList;
     QString gobin = env.value("GOBIN");
     if (!gobin.isEmpty()) {
@@ -473,25 +340,6 @@ QString FileUtil::lookupLiteBin(const QString &bin, LiteApi::IApplication *app, 
         find = FileUtil::lookPath(bin,env,true);
     }
     return find;
-}
-
-bool FileUtil::CopyDirectory(const QString &src, const QString &dest)
-{
-    QDir dir(src);
-    foreach(QFileInfo info, dir.entryInfoList(QDir::Files)) {
-        if (info.isFile() && !info.isSymLink()) {
-            QFile in(info.filePath());
-            if (!in.open(QFile::ReadOnly)) {
-                return false;
-            }
-            QFile out(dest+"/"+info.fileName());
-            if (!out.open(QFile::WriteOnly)) {
-                return false;
-            }
-            out.write(in.readAll());
-        }
-    }
-    return true;
 }
 
 #ifdef Q_OS_WIN

@@ -27,7 +27,6 @@
 
 #include <QStandardItemModel>
 #include <QStandardItem>
-#include <QStringListModel>
 #include <QDir>
 #include <QFileInfo>
 #include <QSettings>
@@ -35,6 +34,8 @@
 #include <QMessageBox>
 #include <QDateTime>
 #include <QDebug>
+#include <QRegularExpression>
+#include <QSet>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -52,14 +53,7 @@ NewFileDialog::NewFileDialog(QWidget *parent) :
 {
     ui->setupUi(this);
     m_templateModel = new QStandardItemModel(this);
-    m_pathModel = new QStringListModel(this);
-
     ui->templateTreeView->setModel(m_templateModel);
-    ui->pathTreeView->setModel(m_pathModel);
-
-    ui->pathTreeView->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    ui->pathTreeView->setRootIsDecorated(false);
-    ui->pathTreeView->setHeaderHidden(true);
 
     ui->templateTreeView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     ui->templateTreeView->setRootIsDecorated(false);
@@ -68,25 +62,11 @@ NewFileDialog::NewFileDialog(QWidget *parent) :
     connect(ui->templateTreeView,SIGNAL(clicked(QModelIndex)),this,SLOT(activeTemplate(QModelIndex)));
     connect(ui->nameLineEdit,SIGNAL(textChanged(QString)),this,SLOT(nameLineChanged(QString)));
     connect(ui->locationLineEdit,SIGNAL(textChanged(QString)),this,SLOT(locationLineChanged(QString)));
-    connect(ui->pathTreeView,SIGNAL(doubleClicked(QModelIndex)),this,SLOT(activePath(QModelIndex)));
 }
 
 NewFileDialog::~NewFileDialog()
 {
     delete ui;
-}
-
-void NewFileDialog::setPathList(const QStringList &pathList)
-{
-    m_pathModel->setStringList(pathList);
-    if (m_gopath.isEmpty() && !pathList.isEmpty()) {
-        m_gopath = pathList.first();
-    }  
-}
-
-void NewFileDialog::setGopath(const QString &path)
-{
-    m_gopath = path;
 }
 
 void NewFileDialog::setProjectLocation(const QString &path)
@@ -142,6 +122,21 @@ void NewFileDialog::accept()
 
     m_stringMap.clear();    
     m_stringMap.insert("$ROOT$",QFileInfo(name).fileName());    
+    if (m_cur.files.contains(QStringLiteral("go.mod"))) {
+        QString package = QFileInfo(name).fileName().toLower();
+        package.replace(QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("_"));
+        static const QSet<QString> reserved{
+            "break", "case", "chan", "const", "continue", "default", "defer", "else",
+            "fallthrough", "for", "func", "go", "goto", "if", "import", "interface",
+            "main", "map", "package", "range", "return", "select", "struct", "switch",
+            "type", "var",
+        };
+        if (package.isEmpty() || package.startsWith('_') || package.front().isDigit() || reserved.contains(package)) {
+            package.prepend(QStringLiteral("pkg"));
+        }
+        m_stringMap.insert("$PACKAGE$", package);
+        m_stringMap.insert("$MODULE$", QStringLiteral("example.com/") + package);
+    }
     QDate dt = QDate::currentDate();
     QTime tm = QTime::currentTime();
     m_stringMap.insert("$DATE$", QString("%1 %2 %3").arg(dt.day()).arg(shortMonthNames[dt.month()-1]).arg(dt.year()));
@@ -187,24 +182,6 @@ void NewFileDialog::accept()
     QDialog::accept();
 }
 
-void NewFileDialog::activePath(QModelIndex index)
-{
-    if (!index.isValid()) {
-        return;
-    }
-    if (m_cur.type == "project") {
-        m_projectLocation = index.data(Qt::DisplayRole).toString();
-    } else if (m_cur.type == "file"){
-        m_fileLocation = index.data(Qt::DisplayRole).toString();
-    } else if (m_cur.type == "gopath") {
-        m_gopath = index.data(Qt::DisplayRole).toString();
-    }
-    QModelIndex i = ui->templateTreeView->currentIndex();
-    if (i.isValid()) {
-        activeTemplate(i);
-    }
-}
-
 void  NewFileDialog::loadTemplate(const QString &root)
 {
     m_templateModel->clear();
@@ -227,12 +204,15 @@ void  NewFileDialog::loadTemplate(const QString &root)
                 continue;
             }
             QString name = set.value("SETUP/NAME").toString();
-            QString type = set.value("SETUP/type").toString();
+            const QString type = set.value("SETUP/TYPE").toString().toLower();
+            if (!type.isEmpty() && type != "file" && type != "project") {
+                continue;
+            }
             if (!name.isEmpty()) {
                 QStandardItem *item = new QStandardItem(name);
                 item->setData(setup);
                 QFont font = item->font();
-                if (type == "file") {
+                if (type.isEmpty() || type == "file") {
                     font.setItalic(true);
                 } else {
                     font.setBold(true);
@@ -291,18 +271,7 @@ void  NewFileDialog::activeTemplate(QModelIndex index)
         infos.append("Info = "+m_cur.info);
     }
     ui->infoLabel->setText(infos.join("\n"));
-    QString location;
-    bool b = true;
-    if (m_cur.type == "gopath") {
-        location = QFileInfo(m_gopath,"src").filePath();
-        //b = false;
-    } else if (m_cur.type == "project") {
-        location = m_projectLocation;
-    } else {
-        location = m_fileLocation;
-    }
-    ui->locationLineEdit->setEnabled(b);
-    ui->locationBrowseButton->setEnabled(b);
+    const QString location = m_cur.type == "project" ? m_projectLocation : m_fileLocation;
     ui->locationLineEdit->setText(QDir::toNativeSeparators(location));
 
     //update
@@ -385,19 +354,10 @@ void NewFileDialog::locationLineChanged(QString)
 
 void NewFileDialog::nameLineChanged(QString)
 {
-    if (m_cur.type == "file") {
+    if (m_cur.type != "project") {
         return;
     }
-    QString name = ui->nameLineEdit->text();
-    QString location;
-    if (m_cur.type == "gopath") {
-        location = QFileInfo(m_gopath,"src").filePath();
-    } else if (m_cur.type == "project") {
-        location = m_projectLocation;
-    } else {
-        location = m_fileLocation;
-    }
-    location = QFileInfo(location,name).absoluteFilePath();
+    const QString location = QFileInfo(m_projectLocation, ui->nameLineEdit->text()).absoluteFilePath();
     ui->locationLineEdit->blockSignals(true);
     ui->locationLineEdit->setText(QDir::toNativeSeparators(location));
     ui->locationLineEdit->blockSignals(false);

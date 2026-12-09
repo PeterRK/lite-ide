@@ -130,20 +130,6 @@ QString MimeTypeManager::findMimeTypeBySuffix(const QString &suffix) const
     return  QString();
 }
 
-QString MimeTypeManager::findMimeTypeByScheme(const QString &scheme) const
-{
-    foreach (IMimeType *mimeType, m_mimeTypeList) {
-        QString type = mimeType->scheme();
-        if (type.isEmpty()) {
-            type = "file";
-        }
-        if (scheme == type) {
-            return mimeType->type();
-        }
-    }
-    return QString();
-}
-
 void MimeTypeManager::loadMimeTypes(const QString &path)
 {
     QDir dir = path;

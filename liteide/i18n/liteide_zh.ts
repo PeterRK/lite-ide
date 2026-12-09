@@ -486,14 +486,6 @@
         <translation>共享值</translation>
     </message>
     <message>
-        <source>Project GOPATH</source>
-        <translation>项目 GOPATH</translation>
-    </message>
-    <message>
-        <source>Remove Override</source>
-        <translation>移除覆盖</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="83"/>
         <source>Show advanced parameters</source>
         <translation>显示高级参数</translation>
@@ -705,6 +697,34 @@
         <source>Go</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Delve executable</source>
+        <translation>Delve 可执行文件</translation>
+    </message>
+    <message>
+        <source>Find automatically</source>
+        <translation>自动查找</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>安装</translation>
+    </message>
+    <message>
+        <source>Delve was not found. Choose an executable or install Delve.</source>
+        <translation>未找到 Delve。请选择可执行文件，或安装 Delve。</translation>
+    </message>
+    <message>
+        <source>Apply the empty path to enable automatic detection and installation.</source>
+        <translation>应用空路径后即可自动查找和安装。</translation>
+    </message>
+    <message>
+        <source>The configured Delve executable is unavailable. Choose an executable file or clear the path.</source>
+        <translation>配置的 Delve 可执行文件不可用。请选择可执行文件，或清空路径。</translation>
+    </message>
 </context>
 <context>
     <name>DocumentBrowser</name>
@@ -912,11 +932,6 @@ Do you want to load?</oldsource>
         <translation>项目文件 &apos;%1&apos;已建立,是否加载?</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="302"/>
-        <source>Open Project or File</source>
-        <translation>打开项目或文件</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/filemanager.cpp" line="77"/>
         <source>Show Hidden Files</source>
         <translation>显示隐藏文件</translation>
@@ -1010,11 +1025,6 @@ Do you want to reload the file from disk?</source>
         <location filename="../src/liteapp/filemanager.cpp" line="351"/>
         <source>Open Files</source>
         <translation>打开文件</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="364"/>
-        <source>Open Project</source>
-        <translation>打开项目</translation>
     </message>
     <message>
         <location filename="../src/liteapp/filemanager.cpp" line="684"/>
@@ -1950,6 +1960,17 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
+    <name>DlvRpcDebugger</name>
+    <message>
+        <source>Delve executable was not found.</source>
+        <translation>未找到 Delve 可执行文件。</translation>
+    </message>
+    <message>
+        <source>The configured Delve executable is unavailable: %1</source>
+        <translation>配置的 Delve 可执行文件不可用：%1</translation>
+    </message>
+</context>
+<context>
     <name>GoplsOption</name>
     <message>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="17"/>
@@ -1967,11 +1988,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>使用 gopls 提供代码补全、鼠标信息和导航</translation>
     </message>
     <message>
-        <location filename="../src/plugins/gopls/goplsoption.ui" line="22"/>
-        <source>gopls is unavailable. Check the LiteIDE installation and PATH, then try again.</source>
-        <translation>gopls 不可用。请检查 LiteIDE 的安装和 PATH 后重试。</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="28"/>
         <source>Retry gopls</source>
         <translation>重试 gopls</translation>
@@ -1985,6 +2001,34 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsoption.cpp" line="15"/>
         <source>Go to definition with %1+click</source>
         <translation>%1+单击跳转到定义</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>安装</translation>
+    </message>
+    <message>
+        <source>gopls was not found. Install it to enable Go language features.</source>
+        <translation>未找到 gopls。安装后即可使用 Go 语言功能。</translation>
+    </message>
+    <message>
+        <source>gopls could not start. Check the event log, then try again.</source>
+        <translation>gopls 启动失败。请查看事件记录后重试。</translation>
+    </message>
+    <message>
+        <source>gopls executable</source>
+        <translation>gopls 可执行文件</translation>
+    </message>
+    <message>
+        <source>Find automatically</source>
+        <translation>自动查找</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <source>Choose an executable file or clear the path to use automatic detection.</source>
+        <translation>请选择可执行文件，或清空路径以恢复自动查找。</translation>
     </message>
 </context>
 <context>
@@ -2023,6 +2067,14 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1079"/>
         <source>New name:</source>
         <translation>新名称:</translation>
+    </message>
+    <message>
+        <source>gopls was not found. Install it in Settings → Editor → Code Assistance.</source>
+        <translation>未找到 gopls。请在「设置 → 编辑器 → 代码辅助」中安装。</translation>
+    </message>
+    <message>
+        <source>The configured gopls executable is unavailable: %1</source>
+        <translation>配置的 gopls 可执行文件不可用：%1</translation>
     </message>
 </context>
 <context>
@@ -2110,11 +2162,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/liteapp/liteapp.cpp" line="779"/>
         <source>Save All Files</source>
         <translation>保存所有文件</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="766"/>
-        <source>Open Project</source>
-        <translation>打开项目</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteapp.cpp" line="738"/>
@@ -2747,6 +2794,61 @@ Want to replace to all the search items to whitespace?</source>
         <source>Execute File</source>
         <oldsource>Execute</oldsource>
         <translation>执行文件</translation>
+    </message>
+</context>
+<context>
+    <name>LiteApi::GoToolInstaller</name>
+    <message>
+        <source>Install %1</source>
+        <translation>安装 %1</translation>
+    </message>
+    <message>
+        <source>Checking the Go toolchain…</source>
+        <translation>正在检查 Go 工具链…</translation>
+    </message>
+    <message>
+        <source>Go was not found. Install the Go SDK or configure its path in Settings.</source>
+        <translation>未找到 Go。请安装 Go SDK，或在设置中配置路径。</translation>
+    </message>
+    <message>
+        <source>Could not install %1.</source>
+        <translation>无法安装 %1。</translation>
+    </message>
+    <message>
+        <source>Could not determine the native Go target.</source>
+        <translation>无法确定 Go 的本机目标平台。</translation>
+    </message>
+    <message>
+        <source>Go did not report an installation directory.</source>
+        <translation>Go 未返回安装目录。</translation>
+    </message>
+    <message>
+        <source>Building and installing %1…</source>
+        <translation>正在构建并安装 %1…</translation>
+    </message>
+    <message>
+        <source>The Go command completed, but %1 was not found at %2.</source>
+        <translation>Go 命令已完成，但在 %2 中未找到 %1。</translation>
+    </message>
+    <message>
+        <source>%1 is installed.</source>
+        <translation>已安装 %1。</translation>
+    </message>
+    <message>
+        <source>Could not create a temporary directory for the installation.</source>
+        <translation>无法创建安装所需的临时目录。</translation>
+    </message>
+    <message>
+        <source>Could not install %1. Check GOPROXY in Settings → Environment Variables → Go, then try again.</source>
+        <translation>无法安装 %1。请检查「设置 → 环境变量 → Go」中的 GOPROXY，然后重试。</translation>
+    </message>
+    <message>
+        <source>Could not create the temporary Go module.</source>
+        <translation>无法创建临时 Go 模块。</translation>
+    </message>
+    <message>
+        <source>Resolving the module for %1…</source>
+        <translation>正在解析 %1 的模块…</translation>
     </message>
 </context>
 <context>
@@ -3521,8 +3623,12 @@ Want to replace to all the search items to whitespace?</source>
         <translation>编辑变量</translation>
     </message>
     <message>
-        <source>Remove a variable to inherit its default value.</source>
-        <translation>移除变量后将继承默认值。</translation>
+        <source>Edit a listed variable to override its value. Remove an override to use the default again.</source>
+        <translation>编辑变量可覆盖其值。移除覆盖后将恢复默认值。</translation>
+    </message>
+    <message>
+        <source>Override</source>
+        <translation>覆盖</translation>
     </message>
 </context>
 <context>
@@ -3716,11 +3822,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/liteapp/newfiledialog.ui" line="124"/>
         <source>Browse...</source>
         <translation>浏览...</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/newfiledialog.ui" line="24"/>
-        <source>GOPATH:</source>
-        <translation></translation>
     </message>
     <message>
         <location filename="../src/liteapp/newfiledialog.ui" line="38"/>
@@ -4098,19 +4199,6 @@ Do you want to replace it?</source>
         <location filename="../src/utils/processex/processex.cpp" line="84"/>
         <source>an unknown error occurred</source>
         <translation>发生未知错误</translation>
-    </message>
-</context>
-<context>
-    <name>ProjectManager</name>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="95"/>
-        <source>Project &lt;%1&gt;</source>
-        <translation>项目 &lt;%1&gt;</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="119"/>
-        <source>Import Directory &lt;%1&gt;</source>
-        <translation>导入目录 &lt;%1&gt;</translation>
     </message>
 </context>
 <context>

@@ -10,15 +10,11 @@ fail() {
     exit 1
 }
 
-for tool in gopls liteide-go; do
-    test -x "$bin/$tool$extension" || fail "Missing executable: $bin/$tool$extension"
-done
+test -x "$bin/liteide-go$extension" || fail "Missing executable: $bin/liteide-go$extension"
 
-for tool in gocode gotools gomodifytags; do
+for tool in gocode gotools gomodifytags gopls dlv; do
     test ! -e "$bin/$tool$extension" || fail "Unexpected bundled tool: $tool"
 done
-
-"$bin/gopls$extension" version
 
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT

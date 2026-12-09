@@ -476,14 +476,6 @@
         <translation>Paylaşımlı Değer</translation>
     </message>
     <message>
-        <source>Project GOPATH</source>
-        <translation>Proje GOPATH Değeri</translation>
-    </message>
-    <message>
-        <source>Remove Override</source>
-        <translation>Geçersiz Kılmayı Kaldır</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="83"/>
         <source>Show advanced parameters</source>
         <translation>Gelişmiş parametreleri göster</translation>
@@ -3392,8 +3384,12 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Değişkeni Düzenle</translation>
     </message>
     <message>
-        <source>Remove a variable to inherit its default value.</source>
-        <translation>Varsayılan değerini devralmak için değişkeni kaldırın.</translation>
+        <source>Edit a listed variable to override its value. Remove an override to use the default again.</source>
+        <translation>Bir değişkene özel değer vermek için onu listede düzenleyin. Varsayılan değere dönmek için özel değeri kaldırın.</translation>
+    </message>
+    <message>
+        <source>Override</source>
+        <translation>Özel değer</translation>
     </message>
 </context>
 <context>
@@ -3587,11 +3583,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/liteapp/newfiledialog.ui" line="124"/>
         <source>Browse...</source>
         <translation>Araştır...</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/newfiledialog.ui" line="24"/>
-        <source>GOPATH:</source>
-        <translation>GOPATH:</translation>
     </message>
     <message>
         <location filename="../src/liteapp/newfiledialog.ui" line="38"/>

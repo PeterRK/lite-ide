@@ -1,4 +1,5 @@
 #include "goplsplugin.h"
+#include "liteenvapi/gotoolinstaller.h"
 #include "goplsclient.h"
 #include "goplssearchresults.h"
 #include "liteenvapi/liteenvapi.h"
@@ -112,6 +113,7 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     m_liteApp = app;
     m_useFeatures = app->settings()->value(GOPLS_USE_FEATURES, true).toBool();
     m_showDiagnostics = app->settings()->value(GOPLS_SHOW_DIAGNOSTICS,false).toBool();
+    m_executablePath = LiteApi::goToolPath(app, QStringLiteral("gopls"));
     app->optionManager()->addFactory(new GoplsOptionFactory(app,this));
     app->optionManager()->addFactory(new GolangAstOptionFactory(app,this));
     if (auto *manager = LiteApi::getQuickOpenManager(app)) {
@@ -183,11 +185,6 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     }, Qt::DirectConnection);
     auto *environment = LiteApi::getEnvManager(app);
     connect(environment, &LiteApi::IEnvManager::currentEnvChanged, this, &GoplsPlugin::environmentChanged);
-    connect(environment, &LiteApi::IEnvManager::projectEnvironmentChanged, this, [this] {
-        if (m_environmentReady) {
-            environmentChanged(nullptr);
-        }
-    });
     return true;
 }
 
@@ -248,17 +245,6 @@ bool GoplsPlugin::eventFilter(QObject *object, QEvent *event)
 
 QString GoplsPlugin::workspaceRoot() const
 {
-    LiteApi::IProject *project = m_liteApp->projectManager()->currentProject();
-    if (project) {
-        QStringList folders = project->folderList();
-        if (!folders.isEmpty()) {
-            return QFileInfo(folders.first()).absoluteFilePath();
-        }
-        if (!project->filePath().isEmpty()) {
-            QFileInfo info(project->filePath());
-            return info.isDir() ? info.absoluteFilePath() : info.absolutePath();
-        }
-    }
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
     if (editor && !editor->filePath().isEmpty()) {
         return QFileInfo(editor->filePath()).absolutePath();
@@ -378,10 +364,15 @@ void GoplsPlugin::startForCurrentEditor()
     m_workspaceEnvironmentQuery.cancel();
 
     QProcessEnvironment environment = LiteApi::getGoEnvironment(m_liteApp);
-    QString program = FileUtil::lookupGoBin("gopls",m_liteApp,environment,true);
+    const QString program = LiteApi::findGoTool(QStringLiteral("gopls"), environment, m_executablePath);
     if (program.isEmpty()) {
+        if (!m_startFailed) {
+            clientLog(m_executablePath.isEmpty()
+                          ? tr("gopls was not found. Install it in Settings → Editor → Code Assistance.")
+                          : tr("The configured gopls executable is unavailable: %1").arg(QDir::toNativeSeparators(m_executablePath)),
+                      true);
+        }
         setStartFailed(true);
-        clientLog("gopls was not found in the LiteIDE installation or on PATH",true);
         return;
     } else if (!m_loggedProgram) {
         clientLog(QString("Found gopls at %1").arg(program),false);
@@ -400,7 +391,6 @@ void GoplsPlugin::startForCurrentEditor()
         resetStandaloneTags();
     }
 
-    environment = LiteApi::getProjectGoEnvironment(m_liteApp, directory);
     const auto start = [this, program, browsingDependency](const QProcessEnvironment &resolved) {
         startClient(program, resolved, browsingDependency);
     };
@@ -411,6 +401,22 @@ bool GoplsPlugin::canRetryStart() const
 {
     return m_appLoaded && m_useFeatures && m_startFailed &&
            isGoEditor(m_liteApp->editorManager()->currentEditor());
+}
+
+void GoplsPlugin::installGopls()
+{
+    if (!m_executablePath.isEmpty() ||
+        !LiteApi::findGoTool(QStringLiteral("gopls"), LiteApi::getGoEnvironment(m_liteApp)).isEmpty()) {
+        retryStart();
+        return;
+    }
+    QPointer<GoplsPlugin> self(this);
+    LiteApi::installGoTool(m_liteApp, QStringLiteral("gopls"), QStringLiteral("golang.org/x/tools/gopls@latest"), [self] {
+        if (self) {
+            self->startForCurrentEditor();
+            emit self->startFailureChanged();
+        }
+    });
 }
 
 void GoplsPlugin::retryStart()
@@ -472,15 +478,7 @@ void GoplsPlugin::startClient(const QString &program, const QProcessEnvironment 
         m_previousDependencySourceDirs.removeDuplicates();
     }
     m_dependencySourceDirs = dependencySourceDirs;
-    auto serverEnvironment = environment;
-    if (!serverEnvironment.contains("GOGC") && !serverEnvironment.contains("GOMEMLIMIT")) {
-        const QString bundledGopls = FileUtil::findExecute(QDir(m_liteApp->applicationPath()).filePath("gopls"));
-        if (program == bundledGopls) {
-            // Keep the language server's heap smaller for the core package.
-            serverEnvironment.insert("GOGC", "60");
-        }
-    }
-    m_client->start(program, root, serverEnvironment, params);
+    m_client->start(program, root, environment, params);
 }
 
 void GoplsPlugin::clientInitialized()
@@ -558,6 +556,13 @@ void GoplsPlugin::clientStopped()
 void GoplsPlugin::applyOption(const QString &option)
 {
     if (option != OPTION_GOPLS) return;
+    const QString path = LiteApi::goToolPath(m_liteApp, QStringLiteral("gopls"));
+    const bool executableChanged = path != m_executablePath;
+    if (executableChanged) {
+        m_executablePath = path;
+        m_loggedProgram = false;
+        setStartFailed(false);
+    }
     const bool showDiagnostics = m_liteApp->settings()->value(GOPLS_SHOW_DIAGNOSTICS,false).toBool();
     const bool diagnosticsChanged = showDiagnostics != m_showDiagnostics;
     if (diagnosticsChanged) {
@@ -568,7 +573,10 @@ void GoplsPlugin::applyOption(const QString &option)
     }
     const bool enabled = m_liteApp->settings()->value(GOPLS_USE_FEATURES, true).toBool();
     if (enabled == m_useFeatures) {
-        if (diagnosticsChanged && m_ready) {
+        if (executableChanged) {
+            workspaceChanged();
+            emit startFailureChanged();
+        } else if (diagnosticsChanged && m_ready) {
             sendGoplsSettings();
         }
         return;
@@ -1862,7 +1870,7 @@ void GoplsPlugin::environmentChanged(LiteApi::IEnv *)
     if (m_client->isRunning() && isGoEditor(editor)) {
         const QString directory = isDependencySource(editor) ? m_workspaceDirectory
                                                             : QFileInfo(editor->filePath()).absolutePath();
-        const auto environment = LiteApi::getProjectGoEnvironment(m_liteApp, directory);
+        const auto environment = LiteApi::getGoEnvironment(m_liteApp);
         const auto resolved = [this](const QProcessEnvironment &environment) {
             if (m_environment != environment ||
                 m_dependencySourceDirs != dependencySourceDirectories(m_liteApp, environment)) {

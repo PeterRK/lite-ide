@@ -56,4 +56,8 @@ cmake --build build/cmake
 
 ## Optional tools
 
-Install [Delve](https://github.com/go-delve/delve) for Go debugging, [goimports](https://pkg.go.dev/golang.org/x/tools/cmd/goimports) for import-aware formatting, or [gomodifytags](https://github.com/fatih/gomodifytags) for struct tags. Add the tools you use to `PATH`. Install Codex CLI separately to use the AI panel.
+Set the gopls executable in **Settings → Editor → Code Assistance** and the Delve executable in **Settings → Build and Run → Debug**. Leave either path blank to search `GOBIN` and the configured `PATH`, which includes the Go tool directories. If automatic detection fails, click **Install** on the corresponding settings page. Starting a debug session without Delve opens the Debug settings.
+
+The installers use the configured Go SDK and module proxy to build the latest stable releases. They install into `GOBIN` or the first `GOPATH` entry's `bin` directory. A custom path selects an existing executable. If that path is invalid, correct or clear it in Settings.
+
+Install [goimports](https://pkg.go.dev/golang.org/x/tools/cmd/goimports) for import-aware formatting, [gomodifytags](https://github.com/fatih/gomodifytags) for struct tags, or Codex CLI for the AI panel. Add the tools you use to `PATH`.

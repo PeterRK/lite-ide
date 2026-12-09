@@ -210,36 +210,6 @@ protected:
     bool    m_isEscaped;
 };
 
-class BuildTarget
-{
-public:
-    BuildTarget()
-    {
-    }
-    void setId(const QString &id) { m_id = id; }
-    void setCmd(const QString &cmd) { m_cmd = cmd; }
-    void setDebug(const QString &debug) { m_debug = debug; }
-    void setArgs(const QString &args) { m_args = args; }
-    void setWork(const QString &work) { m_work = work; }
-    void setBuildArgs(const QString &args) { m_buildArgs = args; }
-    QString id() const { return m_id; }
-    QString cmd() const { return m_cmd; }
-    QString debug() const { return m_debug; }
-    QString args() const { return m_args; }
-    QString work() const { return m_work; }
-    QString buildArgs() const { return m_buildArgs; }
-    bool isEmpty() {
-        return m_id.isEmpty();
-    }
-protected:
-    QString m_id;
-    QString m_cmd;
-    QString m_debug;
-    QString m_buildArgs;
-    QString m_args;
-    QString m_work;
-};
-
 class IBuild : public QObject
 {
     Q_OBJECT
@@ -253,7 +223,6 @@ public:
     virtual QList<BuildAction*> actionList() const = 0;
     virtual QList<BuildConfig*> configList() const = 0;
     virtual QList<BuildCustom*> customList() const = 0;
-    virtual QList<BuildTarget*>  targetList() const = 0;
     virtual BuildAction *findAction(const QString &name) = 0;
     virtual QList<QAction*> actions() = 0;
 signals:
@@ -275,15 +244,6 @@ signals:
     void buildChanged(LiteApi::IBuild*);
 };
 
-struct TargetInfo {
-    QString buildRootPath;
-    QString targetName;
-    QString debugName;
-    QString buildArgs;
-    QString targetArgs;
-    QString targetWorkDir;
-};
-
 class ILiteBuild : public IObject
 {
     Q_OBJECT
@@ -292,15 +252,11 @@ public:
     {
     }
 public:
-    virtual QString buildTag() const = 0;
     virtual QMap<QString,QString> buildEnvMap() const = 0;
-    virtual TargetInfo getTargetInfo() = 0;
     virtual IBuildManager *buildManager() const = 0;   
     virtual QString envValue(LiteApi::IBuild *build, const QString &value) = 0;
     virtual QString buildPathEnvValue(LiteApi::IBuild *build, const QString &buildFilePath, const QString &value) = 0;
     virtual void appendOutput(const QString &str, const QBrush &brush, bool active, bool updateExistsTextColor = true) = 0;
-    virtual void execCommand(const QString &cmd, const QString &args, const QString &workDir, bool updateExistsTextColor = true, bool activateOutputCheck = true, bool navigate = true, bool command = true) = 0;
-    virtual bool execGoCommand(const QStringList &args, const QString &work, bool waitFinish = true) = 0;
 public slots:
     virtual void execBuildAction(LiteApi::IBuild*,LiteApi::BuildAction*) = 0;
 };

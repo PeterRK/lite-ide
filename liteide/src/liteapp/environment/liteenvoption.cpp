@@ -91,7 +91,7 @@ void LiteEnvOption::load()
 QStringList LiteEnvOption::suggestedNames() const
 {
     if (m_ideVariables) {
-        return {"LITEIDE_TERM", "LITEIDE_TERMARGS", "LITEIDE_EXEC", "LITEIDE_EXECOPT", "LITEIDE_SHELL"};
+        return {"LITEIDE_EXEC", "LITEIDE_EXECOPT"};
     }
     return {"GOROOT", "GOPATH", "GOBIN", "PATH", "GOMODCACHE", "GOPROXY", "GOPRIVATE", "GONOPROXY",
             "GOSUMDB", "GONOSUMDB", "GOTOOLCHAIN", "GOOS", "GOARCH", "CGO_ENABLED"};

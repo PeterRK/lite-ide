@@ -58,7 +58,6 @@ private slots:
     void hoverRequested(const QTextCursor &cursor, const QPoint &position, bool navigation);
     void serverRequest(int id, const QString &method, const QJsonValue &params);
     void renameSymbol();
-    void formatDocument();
     void organizeImports();
     void completionAccepted(const QString &text, const QString &kind, const QString &info);
     void workspaceChanged();
@@ -153,7 +152,6 @@ private:
     QHash<LiteApi::IEditor*,int> m_pendingHovers;
     QHash<QObject*,LiteApi::IEditor*> m_hoverViewports;
     QAction *m_renameAction;
-    QAction *m_formatAction;
     QAction *m_organizeImportsAction;
     struct EditRequest {
         QPointer<LiteApi::IEditor> editor;

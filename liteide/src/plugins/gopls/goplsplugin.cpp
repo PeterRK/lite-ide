@@ -95,7 +95,7 @@ static QString goplsMarkdownToText(QString text)
 GoplsPlugin::GoplsPlugin() : m_liteApp(0), m_client(0), m_completer(0), m_ready(false),
     m_restartClient(false),
     m_searchResults(0), m_definitionAction(0), m_referencesAction(0), m_implementationAction(0)
-    , m_renameAction(0), m_formatAction(0), m_organizeImportsAction(0), m_appLoaded(false), m_loggedProgram(false), m_useFeatures(false), m_showDiagnostics(false)
+    , m_renameAction(0), m_organizeImportsAction(0), m_appLoaded(false), m_loggedProgram(false), m_useFeatures(false), m_showDiagnostics(false)
 {
 }
 
@@ -132,11 +132,10 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     m_referencesAction = new QAction(this);
     m_implementationAction = new QAction(tr("Find All Implementations (gopls)"),this);
     m_renameAction = new QAction(this);
-    m_formatAction = new QAction(tr("Format Document (gopls)"),this);
     m_organizeImportsAction = new QAction(tr("Organize Imports (gopls)"),this);
     actions->regAction(m_implementationAction,"Implementation","");
-    actions->regAction(m_formatAction,"Format","");
-    actions->regAction(m_organizeImportsAction,"OrganizeImports","");
+    m_organizeImportsAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    actions->regAction(m_organizeImportsAction, "OrganizeImports", "Ctrl+Alt+I");
     m_hoverAction = new QAction(this);
     connect(m_hoverAction, &QAction::triggered, this, [this] {
         auto *editor = m_liteApp->editorManager()->currentEditor();
@@ -152,7 +151,6 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     connect(m_referencesAction,SIGNAL(triggered()),this,SLOT(findReferences()));
     connect(m_implementationAction,SIGNAL(triggered()),this,SLOT(findImplementations()));
     connect(m_renameAction,SIGNAL(triggered()),this,SLOT(renameSymbol()));
-    connect(m_formatAction,SIGNAL(triggered()),this,SLOT(formatDocument()));
     connect(m_organizeImportsAction,SIGNAL(triggered()),this,SLOT(organizeImports()));
     app->extension()->addObject("LiteApi.IGoplsService",m_client);
     app->extension()->addObject("LiteApi.GoplsDefinitionAction",m_definitionAction);
@@ -624,7 +622,7 @@ void GoplsPlugin::clientLog(const QString &message, bool error)
 void GoplsPlugin::setServerActionsEnabled(bool enabled)
 {
     for (QAction *action : {m_hoverAction, m_definitionAction, m_referencesAction, m_implementationAction,
-                            m_renameAction, m_formatAction, m_organizeImportsAction}) {
+                            m_renameAction, m_organizeImportsAction}) {
         action->setEnabled(enabled);
     }
 }
@@ -1160,7 +1158,7 @@ void GoplsPlugin::clientResponse(int id, const QString &method, const QJsonValue
         emit documentSymbolsReady(id, result.toArray(), error.isEmpty());
         return;
     }
-    if (method == "textDocument/rename" || method == "textDocument/formatting" || method == "textDocument/codeAction") {
+    if (method == "textDocument/rename" || method == "textDocument/codeAction") {
         handleEditResponse(id,method,result,error);
         return;
     }
@@ -1193,8 +1191,6 @@ void GoplsPlugin::handleEditResponse(int id, const QString &method, const QJsonV
     }
     if (method == "textDocument/rename") {
         failure = applyWorkspaceEdit(result.toObject(), request.revisions);
-    } else if (method == "textDocument/formatting") {
-        failure = applyTextEdits(request.uri, result.toArray());
     } else {
         QJsonArray actions = result.toArray();
         foreach (QJsonValue value, actions) {
@@ -1406,7 +1402,7 @@ void GoplsPlugin::addEditorActions(LiteApi::IEditor *editor)
         return;
     }
     editor->widget()->addActions({m_definitionAction, m_referencesAction, m_renameAction,
-                                  m_formatAction, m_organizeImportsAction});
+                                  m_organizeImportsAction});
 }
 
 void GoplsPlugin::requestLocations(const QString &method)
@@ -1801,17 +1797,6 @@ void GoplsPlugin::renameSymbol()
                        {"position",QJsonObject{{"line",cursor.blockNumber()},{"character",cursor.positionInBlock()}}},
                        {"newName",newName}};
     requestDocumentEdit(editor, "textDocument/rename", params);
-}
-
-void GoplsPlugin::formatDocument()
-{
-    LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
-    LiteApi::ITextEditor *textEditor = LiteApi::getTextEditor(editor);
-    if (!m_ready || !isGoEditor(editor) || !textEditor) return;
-    changeDocument(editor);
-    QJsonObject params{{"textDocument",QJsonObject{{"uri",documentUri(editor)}}},
-                       {"options",QJsonObject{{"tabSize",4},{"insertSpaces",false}}}};
-    requestDocumentEdit(editor, "textDocument/formatting", params);
 }
 
 void GoplsPlugin::organizeImports()

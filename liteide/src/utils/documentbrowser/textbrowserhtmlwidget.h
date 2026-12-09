@@ -18,32 +18,39 @@
 ** These rights are included in the file LGPL_EXCEPTION.txt in this package.
 **
 **************************************************************************/
-// Module: goproxy.h
+// Module: textbrowserhtmlwidget.h
 // Creator: visualfc <visualfc@gmail.com>
 
-#ifndef GOPROXY_H
-#define GOPROXY_H
+#ifndef TEXTBROWSERHTMLWIDGET_H
+#define TEXTBROWSERHTMLWIDGET_H
 
-#include "liteapi/liteapi.h"
-#include <QMap>
+#include "liteapi/litehtml.h"
 
-class GoProxy : public LiteApi::IGoProxy
+using namespace LiteApi;
+
+class QTextBrowser;
+
+class TextBrowserHtmlWidget : public IHtmlWidget
 {
     Q_OBJECT
 public:
-    explicit GoProxy(QObject *parent = 0);
-    static bool hasProxy();
-    virtual bool isValid() const;
-    virtual bool isRunning() const;
-    virtual QByteArray commandId() const;
-    virtual void writeStdin(const QByteArray &data);
-public slots:
-    virtual void call(const QByteArray &id, const QByteArray &args = QByteArray());
+    TextBrowserHtmlWidget(QObject *parent);
 public:
-    void callback(char *id, int id_size, char *reply, int reply_size, int err);
+    virtual QWidget *widget() const;
+    virtual void setSearchPaths(const QStringList &paths);
+    virtual void setHtml(const QString &html, const QUrl &url);
+    virtual QUrl url() const;
+    virtual void clear();
+    virtual void scrollToAnchor(const QString &anchor);
+    virtual void setScrollBarValue(Qt::Orientation orientation, int value) ;
+    virtual int scrollBarValue(Qt::Orientation orientation) const;
+    virtual int scrollBarMinimum(Qt::Orientation orientation) const;
+    virtual int scrollBarMaximum(Qt::Orientation orientation) const;
+    virtual QString selectedText() const;
+    virtual bool findText(const QString & exp, QTextDocument::FindFlags options);
 protected:
-    bool m_isRuning;
-    QByteArray m_id;
+    QTextBrowser *m_widget;
+    QUrl          m_url;
 };
 
-#endif // GOPROXY_H
+#endif // TEXTBROWSERHTMLWIDGET_H

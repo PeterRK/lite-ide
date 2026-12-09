@@ -212,7 +212,6 @@ void FolderListView::customContextMenuRequested(const QPoint &pos)
         menu.addAction(m_closeFolderAct);
         menu.addSeparator();
         menu.addAction(m_openExplorerAct);
-        menu.addAction(m_openShellAct);
         menu.addAction(m_openTerminalAct);
     } else if (flag == LiteApi::FILESYSTEM_FOLDER) {
         menu.addAction(m_newFileAct);
@@ -222,7 +221,6 @@ void FolderListView::customContextMenuRequested(const QPoint &pos)
         menu.addAction(m_removeFolderAct);
         menu.addSeparator();
         menu.addAction(m_openExplorerAct);
-        menu.addAction(m_openShellAct);
         menu.addAction(m_openTerminalAct);
     } else if (flag == LiteApi::FILESYSTEM_FILES) {
         menu.addAction(m_openEditorAct);
@@ -235,7 +233,6 @@ void FolderListView::customContextMenuRequested(const QPoint &pos)
         menu.addAction(m_removeFileAct);
         menu.addSeparator();
         menu.addAction(m_openExplorerAct);
-        menu.addAction(m_openShellAct);
         menu.addAction(m_openTerminalAct);
     }
     emit aboutToShowContextMenu(&menu,flag,m_contextInfo);

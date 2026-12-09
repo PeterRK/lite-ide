@@ -20,7 +20,7 @@ liteide_library(liteeditor MODULE
 target_compile_definitions(liteeditor PRIVATE LITEEDITOR_LIBRARY)
 target_link_libraries(liteeditor PRIVATE
     liteapi liteeditorapi quickopenapi extension mimetype colorstyle editorutil folderview
-    navigate qtctexteditor qtc_editutil treemodelcompleter elidedlabel textcodec Qt6::PrintSupport
+    navigate qtctexteditor qtc_editutil treemodelcompleter textcodec
 )
 
 liteide_library(litefind MODULE
@@ -58,19 +58,9 @@ liteide_library(litebuild MODULE
 )
 target_compile_definitions(litebuild PRIVATE LITEBUILD_LIBRARY)
 target_link_libraries(litebuild PRIVATE
-    liteapi liteenvapi litebuildapi golangdocapi elidedlabel fileutil processex textoutput
+    liteapi liteenvapi litebuildapi golangdocapi fileutil processex textoutput
     colorstyle textcodec
 )
-
-liteide_library(litetty MODULE
-    litetty/sockettty.cpp litetty/sockettty.h litetty/litettyplugin.cpp litetty/litetty.cpp
-    litetty/litettyplugin.h litetty/litetty_global.h litetty/litetty.h
-)
-target_compile_definitions(litetty PRIVATE LITETTY_LIBRARY)
-target_link_libraries(litetty PRIVATE liteapi litettyapi Qt6::Network)
-if(UNIX)
-    target_sources(litetty PRIVATE litetty/fifotty.cpp litetty/fifotty.h)
-endif()
 
 liteide_library(litedebug MODULE
     litedebug/litedebugplugin.cpp litedebug/debugmanager.cpp litedebug/debugwidget.cpp

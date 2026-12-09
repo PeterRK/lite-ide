@@ -690,11 +690,6 @@ void LiteDebug::debugStoped()
         m_liteApp->fileManager()->openEditor(m_startDebugFile,true);
     }
 
-    if (!m_removeDebugFilePath.isEmpty()) {
-        QFile::remove(m_removeDebugFilePath);
-    }
-    m_removeDebugFilePath.clear();
-
     emit debugVisible(false);
 
     emit debugEnd();

@@ -92,7 +92,6 @@ public slots:
     void tabContextCloseSameFolderFiles();
     void tabContextCopyPathToClipboard();
     void tabContextShowInExplorer();
-    void tabContextOpenInShell();
     void tabContextOpenInTerminal();
     void goBack();
     void goForward();

@@ -29,7 +29,6 @@
 
 #include <qjsondocument.h>
 
-#include "qjsonrpc/src/qjsonrpcservicereply.h"
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -42,7 +41,6 @@
 
 DlvClient::DlvClient(QObject *parent) : QObject(parent)
 {
-    m_isCommandBlock = false;
     m_callTimeout = 5000;
 }
 
@@ -69,7 +67,6 @@ bool DlvClient::Connect(const QString &service)
         return false;
     }
     m_addr = service;
-    m_isCommandBlock = false;
     m_dlv.reset(new QJsonRpcSocket(tcpSocket,this));
     return true;
 }
@@ -197,62 +194,6 @@ DebuggerState DlvClient::Rewind() const
     CommandOut out;
     callBlocked("Command",&in,&out);
     return out.State;
-}
-
-bool DlvClient::CallNext()
-{
-   DebuggerCommand cmd("next");
-   return callDebuggerCommand(cmd);
-}
-
-bool DlvClient::CallStep()
-{
-    DebuggerCommand cmd("step");
-    return callDebuggerCommand(cmd);
-}
-
-bool DlvClient::CallStepOut()
-{
-    DebuggerCommand cmd("stepOut");
-    return callDebuggerCommand(cmd);
-}
-
-bool DlvClient::CallStepInstruction()
-{
-    DebuggerCommand cmd("stepInstruction");
-    return callDebuggerCommand(cmd);
-}
-
-bool DlvClient::CallSwitchThread(int threadID)
-{
-    DebuggerCommand cmd("switchThread");
-    cmd.ThreadID = threadID;
-    return callDebuggerCommand(cmd);
-}
-
-bool DlvClient::CallSwitchGoroutine(int goroutineID)
-{
-    DebuggerCommand cmd("switchGoroutine");
-    cmd.GoroutineID = goroutineID;
-    return callDebuggerCommand(cmd);
-}
-
-bool DlvClient::CallHalt()
-{
-    DebuggerCommand cmd("halt");
-    return callDebuggerCommand(cmd);
-}
-
-bool DlvClient::CallContinue()
-{
-    DebuggerCommand cmd("continue");
-    return callDebuggerCommand(cmd);
-}
-
-bool DlvClient::CallRewind()
-{
-    DebuggerCommand cmd("rewind");
-    return callDebuggerCommand(cmd);
 }
 
 BreakpointPointer DlvClient::CreateBreakpoint(const Breakpoint &bp) const
@@ -570,64 +511,6 @@ bool DlvClient::SetAPIVersion(int version) const
     return callBlocked("SetApiVersion",&in,&out);
 }
 
-QVariant DlvClient::LastJsonData() const
-{
-    return m_lastJsonData;
-}
-
-bool DlvClient::callCommand(const QString &cmd)
-{
-    DebuggerCommand dc(cmd);
-    return callDebuggerCommand(dc);
-}
-
-bool DlvClient::callDebuggerCommand(const DebuggerCommand &cmd)
-{
-    if (m_isCommandBlock) {
-        return false;
-    }
-    m_isCommandBlock = true;
-    m_lastCommand = cmd;
-    QVariantMap param;
-    cmd.toMap(param);
-    QJsonRpcMessage request = QJsonRpcMessage::createRequest("RPCServer.Command", QJsonValue::fromVariant(param));
-    QJsonRpcServiceReply *reply = m_dlv->sendMessage(request);
-    if (!reply) {
-        m_isCommandBlock = false;
-        return false;
-    }
-    connect(reply,SIGNAL(finished()),this,SLOT(finishedCommandReply()));
-    m_lastReply.reset(reply);
-    return true;
-}
-
-bool DlvClient::isCommandBlocked() const
-{
-    return m_isCommandBlock;
-}
-
-void DlvClient::finishedCommandReply()
-{
-    m_isCommandBlock = false;
-    QJsonRpcServiceReply *reply = (QJsonRpcServiceReply*)(sender());
-    m_lastJsonData = reply->response().result().toVariant();
-    if (reply->response().type() == QJsonRpcMessage::Error) {
-        int code = reply->response().errorCode();
-        QString msg = reply->response().errorMessage();
-        if (msg.isEmpty()) {
-            ResponseError resp;
-            resp.fromMap(reply->response().toObject().toVariantMap());
-            msg = resp.error;
-        }
-        emit commandError(code,msg);
-    } else {
-        CommandOut out;
-        QVariant data = reply->response().result().toVariant();
-        out.fromMap(data.toMap());
-        emit commandSuccess(m_lastCommand.Name,out.State,data.toMap());
-    }
-}
-
 bool DlvClient::callBlocked(const QString &method, const JsonDataIn *in, JsonDataOut *out) const
 {
     QVariantMap param;
@@ -639,7 +522,6 @@ bool DlvClient::callBlocked(const QString &method, const JsonDataIn *in, JsonDat
         //qDebug("error(%d): %s", response.errorCode(), response.errorMessage().toLocal8Bit().data());//
         return false;
     }
-    m_lastJsonData = response.result().toVariant();
     out->fromMap(response.result().toVariant().toMap());
     return true;
 }

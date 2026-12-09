@@ -274,7 +274,6 @@ void FolderView::customContextMenuRequested(const QPoint &pos)
         m_contextMenu->addAction(m_newFolderAct);
         m_contextMenu->addSeparator();
         m_contextMenu->addAction(m_openExplorerAct);
-        m_contextMenu->addAction(m_openShellAct);
         m_contextMenu->addAction(m_openTerminalAct);
     } else if (flag == LiteApi::FILESYSTEM_ROOTFOLDER) {
 #ifdef Q_OS_MAC
@@ -294,7 +293,6 @@ void FolderView::customContextMenuRequested(const QPoint &pos)
         m_contextMenu->addAction(m_copyFullPathToClipboardAct);
         m_contextMenu->addSeparator();
         m_contextMenu->addAction(m_openExplorerAct);
-        m_contextMenu->addAction(m_openShellAct);
         m_contextMenu->addAction(m_openTerminalAct);
     } else if (flag == LiteApi::FILESYSTEM_FOLDER) {
 #ifdef Q_OS_MAC
@@ -320,7 +318,6 @@ void FolderView::customContextMenuRequested(const QPoint &pos)
         m_contextMenu->addAction(m_copyFullPathToClipboardAct);
         m_contextMenu->addSeparator();
         m_contextMenu->addAction(m_openExplorerAct);
-        m_contextMenu->addAction(m_openShellAct);
         m_contextMenu->addAction(m_openTerminalAct);
     } else if (flag == LiteApi::FILESYSTEM_FILES) {
         m_contextMenu->addAction(m_openEditorAct);
@@ -344,7 +341,6 @@ void FolderView::customContextMenuRequested(const QPoint &pos)
         m_contextMenu->addAction(m_copyFullPathToClipboardAct);
         m_contextMenu->addSeparator();
         m_contextMenu->addAction(m_openExplorerAct);
-        m_contextMenu->addAction(m_openShellAct);
         m_contextMenu->addAction(m_openTerminalAct);
     }
     m_pasteFileAct->setEnabled(this->canPasteFile());

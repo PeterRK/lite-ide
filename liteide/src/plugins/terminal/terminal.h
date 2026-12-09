@@ -105,8 +105,6 @@ public slots:
     void appLoaded();
     void aboutToShowListMenu();
     void triggeredListAction(QAction* act);
-    void aboutToShowFolderContextMenu(QMenu* menu, LiteApi::FILESYSTEM_CONTEXT_FLAG flag, const QFileInfo &info, const QString &context);
-    void fmctxOpenTerminal();
     void updateFont();
 protected:
     LiteApi::IApplication *m_liteApp;
@@ -122,8 +120,6 @@ protected:
     QActionGroup *m_listGroup;
     QList<Command> m_cmdList;
     QString  m_curName;
-    QFileInfo m_fmctxFileInfo;
-    //QAction *m_fmctxOpenTerminalAct;
     bool m_loginMode;
     int m_indexId;
     QFont m_terminalFont;

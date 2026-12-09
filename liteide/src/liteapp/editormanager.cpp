@@ -24,7 +24,6 @@
 #include "editormanager.h"
 #include "liteapp_global.h"
 #include "liteapi/liteids.h"
-#include "liteenvapi/liteenvapi.h"
 #include "terminalapi/terminalapi.h"
 #include <QFileInfo>
 #include <QTabWidget>
@@ -142,11 +141,6 @@ bool EditorManager::initWithApp(IApplication *app)
     QAction *showInExplorer = new QAction(tr("Show Containing Folder"),this);
 #endif
 
-#ifdef Q_OS_WIN
-    QAction *openInShell = new QAction(tr("Open Command Prompt Here"),this);
-#else
-    QAction *openInShell = new QAction(tr("Open Terminal Here"),this);
-#endif
     QAction *openTerminal = new QAction(tr("Open in Integrated Terminal"),this);
 
 
@@ -163,7 +157,6 @@ bool EditorManager::initWithApp(IApplication *app)
     m_tabContextFileMenu->addSeparator();
     m_tabContextFileMenu->addAction(copyPathToClipboard);
     m_tabContextFileMenu->addAction(showInExplorer);
-    m_tabContextFileMenu->addAction(openInShell);
     m_tabContextFileMenu->addAction(openTerminal);
     m_tabContextFileMenu->addSeparator();
     m_tabContextFileMenu->addAction(moveToAct);
@@ -183,7 +176,6 @@ bool EditorManager::initWithApp(IApplication *app)
     connect(closeOtherFolderFiles,SIGNAL(triggered()),this,SLOT(tabContextCloseOtherFolderFiles()));
     connect(copyPathToClipboard,SIGNAL(triggered()),this,SLOT(tabContextCopyPathToClipboard()));
     connect(showInExplorer,SIGNAL(triggered()),this,SLOT(tabContextShowInExplorer()));
-    connect(openInShell,SIGNAL(triggered()),this,SLOT(tabContextOpenInShell()));
     connect(openTerminal,SIGNAL(triggered()),this,SLOT(tabContextOpenInTerminal()));
     connect(moveToAct,SIGNAL(triggered()),this,SLOT(moveToNewWindow()));
     connect(qApp,SIGNAL(focusChanged(QWidget*,QWidget*)),this,SLOT(focusChanged(QWidget*,QWidget*)));
@@ -967,16 +959,6 @@ void EditorManager::tabContextShowInExplorer()
         return;
     }
     FileUtil::openInExplorer(filePath);
-}
-
-void EditorManager::tabContextOpenInShell()
-{
-    QString filePath = tabContextFilePath();
-    if (filePath.isEmpty()) {
-        return;
-    }
-    QProcessEnvironment env = LiteApi::getCurrentEnvironment(m_liteApp);
-    FileUtil::openInShell(env,filePath);
 }
 
 void EditorManager::tabContextOpenInTerminal()

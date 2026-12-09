@@ -52,12 +52,6 @@
 #include <QStandardItem>
 #include <QTextCursor>
 #include <QToolTip>
-#include <QFileDialog>
-#include <QPrinter>
-#include <QTextDocumentWriter>
-#include <QPrintDialog>
-#include <QPrintPreviewDialog>
-#include <QPageSetupDialog>
 #include <QDebug>
 #include <QPalette>
 #include <QTimer>
@@ -972,74 +966,6 @@ void LiteEditor::updateTip(const QString &func,const QString &kind,const QString
         m_funcTip = new FunctionTooltip(m_liteApp,this,m_editorWidget->textLexer(),20);
     }
     m_funcTip->showFunctionHint(this->position(),tip);
-}
-
-void LiteEditor::filePrintPreview()
-{
-#ifndef QT_NO_PRINTER
-    QPrinter printer(QPrinter::HighResolution);
-    QPrintPreviewDialog preview(&printer, m_widget);
-    preview.resize(this->m_editorWidget->size());
-    connect(&preview, SIGNAL(paintRequested(QPrinter*)), SLOT(printPreview(QPrinter*)));
-    preview.exec();
-#endif
-}
-
-void LiteEditor::printPreview(QPrinter *printer)
-{
-#ifdef QT_NO_PRINTER
-    Q_UNUSED(printer);
-#else
-    QPlainTextEdit::LineWrapMode mode = m_editorWidget->lineWrapMode();
-    m_editorWidget->setLineWrapMode(QPlainTextEdit::WidgetWidth);
-    m_editorWidget->print(printer);
-    m_editorWidget->setLineWrapMode(mode);
-#endif
-}
-
-void LiteEditor::exportPdf()
-{
-#ifndef QT_NO_PRINTER
-//! [0]
-    QString title;
-    if (m_file) {
-        title = QFileInfo(m_file->filePath()).completeBaseName();
-    }
-    QString fileName = QFileDialog::getSaveFileName(m_widget, tr("Export PDF"),
-                                                    title, "*.pdf");
-    if (!fileName.isEmpty()) {
-        if (QFileInfo(fileName).suffix().isEmpty()) {
-            fileName.append(".pdf");
-        }
-        QPrinter printer(QPrinter::HighResolution);
-        printer.setOutputFormat(QPrinter::PdfFormat);
-        printer.setOutputFileName(fileName);
-        QPlainTextEdit::LineWrapMode mode = m_editorWidget->lineWrapMode();
-        m_editorWidget->setLineWrapMode(QPlainTextEdit::WidgetWidth);
-        m_editorWidget->print(&printer);
-        m_editorWidget->setLineWrapMode(mode);
-    }
-//! [0]
-#endif
-}
-
-void LiteEditor::filePrint()
-{
-#ifndef QT_NO_PRINTER
-    QPrinter printer(QPrinter::HighResolution);
-    QPrintDialog *dlg = new QPrintDialog(&printer, m_widget);
-    if (m_editorWidget->textCursor().hasSelection()) {
-        dlg->setOption(QAbstractPrintDialog::PrintSelection);
-    }
-    dlg->setWindowTitle(tr("Print Document"));
-    if (dlg->exec() == QDialog::Accepted) {
-        QPlainTextEdit::LineWrapMode mode = m_editorWidget->lineWrapMode();
-        m_editorWidget->setLineWrapMode(QPlainTextEdit::WidgetWidth);
-        m_editorWidget->print(&printer);
-        m_editorWidget->setLineWrapMode(mode);
-    }
-    delete dlg;
-#endif
 }
 
 void LiteEditor::codecComboBoxChanged(QString codec)

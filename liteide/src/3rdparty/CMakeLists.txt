@@ -56,10 +56,6 @@ liteide_library(qtc_searchresult STATIC
     qtc_searchresult/searchresultwidget.cpp
 )
 
-liteide_library(elidedlabel STATIC
-    elidedlabel/elidedlabel.h elidedlabel/elidedlabel.cpp
-)
-
 liteide_library(cplusplus STATIC
     cplusplus/cppassert.h cplusplus/Lexer.h cplusplus/SimpleLexer.h cplusplus/Token.h
     cplusplus/BackwardsScanner.h cplusplus/gopredecl.kwgen cplusplus/gokeyword.cpp

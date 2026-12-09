@@ -327,7 +327,7 @@ def run(archive, plugin, directory, *, verify_release=False):
                 "FolderSplitMode=true\nBoxFolderSplitter=old\n"
                 "AutoIdleSaveDocuments=true\nAutoIdelSaveDocumentsTime=1\nAutoIdelSaveDocumentsEmitMessage=true\n"
                 "CustomeIcon=true\nCustomeIconPath=gray\n"
-                "[keybord_shortcuts]\nDefinition=Ctrl+Alt+8\n"
+                "[keybord_shortcuts]\nDefinition=Ctrl+Alt+8\nFormat=Ctrl+Alt+7\nGoImports=Ctrl+Alt+9\n"
                 "[Recent1]\nsession=default, dir:example\n"
                 "[markdown]\n"
                 "batch_css=1\nbatch_usecss=true\nbatch_oupath=exports\n"
@@ -372,10 +372,14 @@ def run(archive, plugin, directory, *, verify_release=False):
             retired = {"WelcomePageVisible", "SplashVisible", "session", "batch_css", "batch_usecss", "batch_oupath",
                        "batch_hr", "batch_page-break", "FolderSplitMode", "BoxFolderSplitter",
                        "AutoIdleSaveDocuments", "AutoIdelSaveDocumentsTime", "AutoIdelSaveDocumentsEmitMessage",
-                       "CustomeIcon", "CustomeIconPath", "Definition"}
-            remaining = {line.partition("=")[0].strip() for line in settings_file.read_text(encoding="utf-8").splitlines()}
-            if retired & remaining:
-                raise SystemExit("Retired preferences still present: " + ", ".join(sorted(retired & remaining)))
+                       "CustomeIcon", "CustomeIconPath", "Definition", "Format", "GoImports"}
+            remaining = dict(line.split("=", 1) for line in
+                             settings_file.read_text(encoding="utf-8").splitlines() if "=" in line)
+            found = retired.intersection(remaining)
+            if found:
+                raise SystemExit("Retired preferences still present: " + ", ".join(sorted(found)))
+            if "Ctrl+Alt+7" not in remaining.get("Gofmt", "") or "Ctrl+Alt+9" not in remaining.get("OrganizeImports", ""):
+                raise SystemExit("Custom shortcuts for Go formatting or imports did not migrate")
         if verify_release and short_path_case and (summary_path := os.environ.get("GITHUB_STEP_SUMMARY")):
             outcome = "passed" if ran else "skipped (no distinct short name available)"
             with Path(summary_path).open("a", encoding="utf-8") as summary:

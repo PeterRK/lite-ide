@@ -226,11 +226,6 @@
         <translation>Удалить папку</translation>
     </message>
     <message>
-        <location filename="../src/utils/folderview/basefolderview.cpp" line="100"/>
-        <source>Open Terminal Here</source>
-        <translation>Запустить терминал в папке</translation>
-    </message>
-    <message>
         <location filename="../src/utils/folderview/basefolderview.cpp" line="104"/>
         <source>Open Folder...</source>
         <oldsource>Add Folder...</oldsource>
@@ -348,11 +343,6 @@
         <location filename="../src/utils/folderview/basefolderview.cpp" line="94"/>
         <source>Show Containing Folder</source>
         <translation>Открыть каталог файла</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/basefolderview.cpp" line="98"/>
-        <source>Open Command Prompt Here</source>
-        <translation>Запустить консоль в каталоге</translation>
     </message>
     <message>
         <location filename="../src/utils/folderview/basefolderview.cpp" line="77"/>
@@ -850,11 +840,6 @@
         <translation>Сохранить как...</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="161"/>
-        <source>Open Terminal Here</source>
-        <translation>Запустить терминал в каталоге</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/editormanager.cpp" line="153"/>
         <source>Show in Finder</source>
         <translation>Открыть в Finder</translation>
@@ -863,11 +848,6 @@
         <location filename="../src/liteapp/editormanager.cpp" line="155"/>
         <source>Show Containing Folder</source>
         <translation>Открыть каталог файла</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="159"/>
-        <source>Open Command Prompt Here</source>
-        <translation>Запустить консоль в каталоге</translation>
     </message>
     <message>
         <location filename="../src/liteapp/editormanager.cpp" line="112"/>
@@ -888,24 +868,6 @@
         <location filename="../src/liteapp/editormanager.cpp" line="230"/>
         <source>Go to previous tab</source>
         <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FiFoTty</name>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="86"/>
-        <source>Cannot create temporary file: %1</source>
-        <translation>Не удалось создать временный файл: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="97"/>
-        <source>Cannot create FiFo %1: %2</source>
-        <translation>Не удалось создать FIFO %1: %2</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="104"/>
-        <source>Cannot open FiFo %1: %2</source>
-        <translation>Не удалось открыть FIFO %1: %2</translation>
     </message>
 </context>
 <context>
@@ -1266,11 +1228,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="102"/>
         <source>Rename Folder...</source>
         <translation>Переименовать папку...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="105"/>
-        <source>Open Terminal Here</source>
-        <translation>Запустить терминал в папке</translation>
     </message>
     <message>
         <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="106"/>
@@ -1948,11 +1905,6 @@ Want to replace to all the search items to whitespace?</source>
         <oldsource>Format Code (goimports)</oldsource>
         <translation>Отформатировать код</translation>
     </message>
-    <message>
-        <location filename="../src/plugins/golangfmt/golangfmtplugin.cpp" line="59"/>
-        <source>Format Code (Adjusts Imports)</source>
-        <translation>Отформатировать код с настройкой импортов</translation>
-    </message>
 </context>
 <context>
     <name>GolangSymbol</name>
@@ -2034,11 +1986,6 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
         <source>Find All Implementations (gopls)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="113"/>
-        <source>Format Document (gopls)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2659,10 +2606,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Собрать все пакеты</translation>
     </message>
     <message>
-        <source>Force Rebuild</source>
-        <translation>Пересобрать принудительно</translation>
-    </message>
-    <message>
         <source>Build Current File</source>
         <translation>Собрать текущий файл</translation>
     </message>
@@ -2711,10 +2654,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Сгенерировать код</translation>
     </message>
     <message>
-        <source>Run Make</source>
-        <translation>Запустить Make</translation>
-    </message>
-    <message>
         <source>Initialize Module</source>
         <translation>Инициализировать модуль</translation>
     </message>
@@ -2729,10 +2668,6 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <source>Show Dependency Graph</source>
         <translation>Показать граф зависимостей</translation>
-    </message>
-    <message>
-        <source>Vendor Dependencies</source>
-        <translation>Скопировать зависимости в vendor</translation>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="222"/>
@@ -2772,26 +2707,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/litebuild/litebuildoption.ui" line="23"/>
         <source>Scroll to new output</source>
         <translation>Прокручивать к новому выводу</translation>
-    </message>
-</context>
-<context>
-    <name>LiteBuildPlugin</name>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="102"/>
-        <source>Close</source>
-        <translation>Закрыть</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="105"/>
-        <source>Execute:</source>
-        <oldsource>Exec:</oldsource>
-        <translation>Выполнить:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="112"/>
-        <source>Execute File</source>
-        <oldsource>Execute</oldsource>
-        <translation>Запустить файл</translation>
     </message>
 </context>
 <context>
@@ -3056,32 +2971,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="779"/>
         <source>Code Folding</source>
         <translation>Сворачивание кода</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1228"/>
-        <source>Export PDF</source>
-        <translation>Экспорт в PDF</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1258"/>
-        <source>Print Document</source>
-        <translation>Печать документа</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="287"/>
-        <source>Print Preview...</source>
-        <oldsource>Print Preview Document</oldsource>
-        <translation>Предпросмотр печати...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="285"/>
-        <source>Export PDF...</source>
-        <translation>Экспорт в PDF...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="286"/>
-        <source>Print...</source>
-        <translation>Печать...</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="296"/>
@@ -3569,11 +3458,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/liteeditor/liteeditorplugin.cpp" line="77"/>
         <source>Edit Navigation Bar</source>
         <translation>Панель навигации редактора</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditorplugin.cpp" line="75"/>
-        <source>Print and Export</source>
-        <translation>Печать и экспорт</translation>
     </message>
 </context>
 <context>

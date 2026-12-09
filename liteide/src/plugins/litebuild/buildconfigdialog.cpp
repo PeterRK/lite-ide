@@ -90,9 +90,9 @@ void BuildConfigDialog::setBuild(LiteApi::IBuild *build, const QString &buildPat
 void BuildConfigDialog::showAdvancedParameters(bool show)
 {
     static const QStringList advanced = {
-        "TargetName", "ForceBuildArgs", "InstallArgs", "BenchmarkArgs", "TestBuildArgs", "TestCoverArgs",
+        "TargetName", "InstallArgs", "BenchmarkArgs", "TestBuildArgs", "TestCoverArgs",
         "ToolCoverArgs", "ToolCoverHtmlArgs", "VetArgs", "GenerateArgs", "DebugName", "DebugTestName",
-        "DebugWorkDir", "DebugBuildArgs", "DebugTestBuildArgs", "Makefile", "MakeArgs"
+        "DebugWorkDir", "DebugBuildArgs", "DebugTestBuildArgs"
     };
     for (int row = 0; row < m_customModel->rowCount(); ++row) {
         ui->customTableView->setRowHidden(row, !show && advanced.contains(m_customModel->item(row)->data().toString()));

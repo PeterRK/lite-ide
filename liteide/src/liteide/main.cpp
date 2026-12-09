@@ -30,7 +30,7 @@
 #endif
 //lite_memory_check_end
 
-#include "../liteapp/cdrv.h"
+#include "../liteapp/liteapp_global.h"
 
 int main(int argc, char *argv[])
 {
@@ -38,5 +38,5 @@ int main(int argc, char *argv[])
     _CrtSetDbgFlag(_CrtSetDbgFlag(_CRTDBG_REPORT_FLAG) | _CRTDBG_LEAK_CHECK_DF);
 #endif
 
-    return cdrv_main(argc,argv);
+    return liteapp_main(argc, argv);
 }

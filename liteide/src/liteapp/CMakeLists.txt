@@ -11,20 +11,18 @@ liteide_library(liteapp SHARED
     editormanager.cpp actionmanager.cpp aboutdialog.cpp mimetypemanager.cpp
     optionmanager.cpp newfiledialog.cpp optionsbrowser.cpp liteappoption.cpp
     liteappoptionfactory.cpp toolmainwindow.cpp toolwindowmanager.cpp
-    goproxy.cpp htmlwidgetmanager.cpp textbrowserhtmlwidget.cpp
     sidewindowstyle.cpp outputoption.cpp recentmanager.cpp multifolderwindow.cpp
     mainwindow.h liteapp.h liteapp_global.h filemanager.h editormanager.h
     actionmanager.h aboutdialog.h mimetypemanager.h optionmanager.h
     newfiledialog.h optionsbrowser.h liteappoption.h liteappoptionfactory.h toolmainwindow.h
-    toolwindowmanager.h goproxy.h cdrv.h
-    htmlwidgetmanager.h textbrowserhtmlwidget.h sidewindowstyle.h outputoption.h
+    toolwindowmanager.h sidewindowstyle.h outputoption.h
     recentmanager.h multifolderwindow.h aboutdialog.ui newfiledialog.ui
     optionswidget.ui liteappoption.ui outputoption.ui liteapp.qrc
 )
 target_compile_definitions(liteapp PRIVATE LITEAPP_LIBRARY "LITEIDE_VERSION=\"${LITEIDE_VERSION}\"")
 target_link_libraries(liteapp PRIVATE
     liteapi fileutil processex liteenvapi mimetype textoutput extension folderview
-    symboltreeview colorstyle tabwidget elidedlabel qtc_editutil Qt6::PrintSupport
+    symboltreeview colorstyle tabwidget qtc_editutil
 )
 
 set_target_properties(liteapp PROPERTIES

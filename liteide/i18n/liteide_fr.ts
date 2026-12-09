@@ -231,11 +231,6 @@
         <translation>Supprimer le répertoire</translation>
     </message>
     <message>
-        <location filename="../src/utils/folderview/basefolderview.cpp" line="100"/>
-        <source>Open Terminal Here</source>
-        <translation>Ouvrir un terminal ici</translation>
-    </message>
-    <message>
         <location filename="../src/utils/folderview/basefolderview.cpp" line="90"/>
         <source>Show in Explorer</source>
         <oldsource>Open Explorer Here</oldsource>
@@ -255,11 +250,6 @@
         <location filename="../src/utils/folderview/basefolderview.cpp" line="94"/>
         <source>Show Containing Folder</source>
         <translation>Afficher les répertoires contenus</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/basefolderview.cpp" line="98"/>
-        <source>Open Command Prompt Here</source>
-        <translation>Ouvrir une ligne de commande ici</translation>
     </message>
     <message>
         <location filename="../src/utils/folderview/basefolderview.cpp" line="102"/>
@@ -840,16 +830,6 @@
         <translation>Montrer son répertoire parent</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="159"/>
-        <source>Open Command Prompt Here</source>
-        <translation>Ouvrir une ligne de commande ici</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="161"/>
-        <source>Open Terminal Here</source>
-        <translation>Ouvrir un terminal ici</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/editormanager.cpp" line="163"/>
         <source>Open in Integrated Terminal</source>
         <translation type="unfinished">Ouvrir dans le terminal intégré</translation>
@@ -889,24 +869,6 @@
         <location filename="../src/liteapp/editormanager.cpp" line="533"/>
         <source>Save As</source>
         <translation>Enregistrer sous</translation>
-    </message>
-</context>
-<context>
-    <name>FiFoTty</name>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="86"/>
-        <source>Cannot create temporary file: %1</source>
-        <translation>Impossible de créer le fichier temporaire : %1</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="97"/>
-        <source>Cannot create FiFo %1: %2</source>
-        <translation>Impossible de créer FiFo %1 : %2</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="104"/>
-        <source>Cannot open FiFo %1: %2</source>
-        <translation>Impossible d&apos;ouvrir FiFo %1 : %2</translation>
     </message>
 </context>
 <context>
@@ -1267,11 +1229,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="102"/>
         <source>Rename Folder...</source>
         <translation>Renommer le répertoire...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="105"/>
-        <source>Open Terminal Here</source>
-        <translation>Ouvrir le terminal ici</translation>
     </message>
     <message>
         <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="106"/>
@@ -1951,11 +1908,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <oldsource>Format Code (goimports)</oldsource>
         <translation>Formatage du code (goimports)</translation>
     </message>
-    <message>
-        <location filename="../src/plugins/golangfmt/golangfmtplugin.cpp" line="59"/>
-        <source>Format Code (Adjusts Imports)</source>
-        <translation>Formatage du code (ajustement des imports)</translation>
-    </message>
 </context>
 <context>
     <name>GolangSymbol</name>
@@ -2037,11 +1989,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
         <source>Find All Implementations (gopls)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="113"/>
-        <source>Format Document (gopls)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2663,10 +2610,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <translation>Compiler tous les paquets</translation>
     </message>
     <message>
-        <source>Force Rebuild</source>
-        <translation>Forcer la recompilation</translation>
-    </message>
-    <message>
         <source>Build Current File</source>
         <translation>Compiler le fichier actif</translation>
     </message>
@@ -2715,10 +2658,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <translation>Générer le code</translation>
     </message>
     <message>
-        <source>Run Make</source>
-        <translation>Exécuter Make</translation>
-    </message>
-    <message>
         <source>Initialize Module</source>
         <translation>Initialiser le module</translation>
     </message>
@@ -2733,10 +2672,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
     <message>
         <source>Show Dependency Graph</source>
         <translation>Afficher le graphe des dépendances</translation>
-    </message>
-    <message>
-        <source>Vendor Dependencies</source>
-        <translation>Copier les dépendances dans vendor</translation>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="222"/>
@@ -2776,26 +2711,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <location filename="../src/plugins/litebuild/litebuildoption.ui" line="23"/>
         <source>Scroll to new output</source>
         <translation>Défiler vers les nouvelles sorties</translation>
-    </message>
-</context>
-<context>
-    <name>LiteBuildPlugin</name>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="102"/>
-        <source>Close</source>
-        <translation>Fermer</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="105"/>
-        <source>Execute:</source>
-        <oldsource>Exec:</oldsource>
-        <translation>Exécuter :</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="112"/>
-        <source>Execute File</source>
-        <oldsource>Execute</oldsource>
-        <translation>Exécuter le fichier</translation>
     </message>
 </context>
 <context>
@@ -3137,32 +3052,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="779"/>
         <source>Code Folding</source>
         <translation>Pliage de bloc</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1228"/>
-        <source>Export PDF</source>
-        <translation>Exporter en PDF</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1258"/>
-        <source>Print Document</source>
-        <translation>Imprimer le document</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="287"/>
-        <source>Print Preview...</source>
-        <oldsource>Print Preview Document</oldsource>
-        <translation>Aperçu de l&apos;impression...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="285"/>
-        <source>Export PDF...</source>
-        <translation>Exporter en PDF...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="286"/>
-        <source>Print...</source>
-        <translation>Imprimer...</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="289"/>
@@ -3579,11 +3468,6 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <location filename="../src/plugins/liteeditor/liteeditorplugin.cpp" line="77"/>
         <source>Edit Navigation Bar</source>
         <translation>Modifier la barre de navigation</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditorplugin.cpp" line="75"/>
-        <source>Print and Export</source>
-        <translation>Imprimer et exporter</translation>
     </message>
 </context>
 <context>

@@ -44,7 +44,6 @@ public:
 public slots:
     void fmtStarted();
     void gofmt();
-    void goimports();
     void fmtOutput(QByteArray,bool);
     void fmtFinish(bool,int,QString);
     void editorAboutToSave(LiteApi::IEditor*);

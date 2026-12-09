@@ -30,11 +30,9 @@
 #include "mimetypemanager.h"
 #include "optionmanager.h"
 #include "toolwindowmanager.h"
-#include "htmlwidgetmanager.h"
 #include "recentmanager.h"
 #include "mainwindow.h"
 #include "liteappoptionfactory.h"
-#include "textbrowserhtmlwidget.h"
 #include <QPluginLoader>
 #include "liteapp_global.h"
 #ifdef Q_OS_MAC
@@ -279,7 +277,6 @@ LiteApp::LiteApp()
     m_mainwindow->createWorkspace(this);
 
     m_toolWindowManager = new ToolWindowManager;
-    m_htmlWidgetManager = new HtmlWidgetManager;
     m_actionManager = new ActionManager;
     m_fileManager = new FileManager;
     m_editorManager = new EditorManager;
@@ -287,7 +284,6 @@ LiteApp::LiteApp()
     m_optionManager = new OptionManager;
     m_recentManager = new RecentManager;
 
-    m_goProxy = new GoProxy(this);
     m_actionManager->initWithApp(this);
 
     m_mainwindow->createToolWindowMenu();
@@ -305,15 +301,12 @@ LiteApp::LiteApp()
     m_mainwindow->splitter()->setStretchFactor(0,50);
     //m_mainwindow->setStatusBar(m_outputManager->statusBar());
 
-    m_htmlWidgetManager->addFactory(new TextBrowserHtmlWidgetFactory(this));
-
     m_extension->addObject("LiteApi.IMimeTypeManager",m_mimeTypeManager);
     m_extension->addObject("LiteApi.IEditManager",m_editorManager);
     m_extension->addObject("LiteApi.IOptoinManager",m_optionManager);
     m_extension->addObject("LiteApi.IToolWindowManager",m_toolWindowManager);
     m_extension->addObject("LiteApi.QMainWindow",m_mainwindow);
     m_extension->addObject("LiteApi.QMainWindow.QSplitter",m_mainwindow->splitter());
-    m_extension->addObject("LiteApi.IHtmlWidgetManager",m_htmlWidgetManager);
 
     //add actions
     connect(m_editorManager,SIGNAL(currentEditorChanged(LiteApi::IEditor*)),m_mainwindow,SLOT(currentEditorChanged(LiteApi::IEditor*)));
@@ -351,7 +344,6 @@ LiteApp::LiteApp()
 
     m_optionManager->addFactory(m_liteAppOptionFactory);
 
-    connect(m_goProxy,SIGNAL(stdoutput(QByteArray)),this,SLOT(goproxyDone(QByteArray)));
     //connect(this,SIGNAL(key_escape()),m_mainwindow,SLOT(hideOutputWindow()));
     connect(m_mainwindow,SIGNAL(fullScreenStateChanged(bool)),m_fullScreent,SLOT(setChecked(bool)));
 }
@@ -399,11 +391,6 @@ bool LiteApp::load(const QString &sessionName, IApplication *baseApp)
         this->appendLog("Load session",sessionName);
     }
 
-    this->appendLog("HtmlWidgetFactory",m_htmlWidgetManager->classNameList().join(" "));
-    this->appendLog("DefaultHtmlWidgetFactory",m_htmlWidgetManager->defaultClassName());
-
-    m_goProxy->call("version");
-	
     appendLog("LiteApp","Finished loading");
     return true;
 }
@@ -434,7 +421,6 @@ void LiteApp::cleanup()
     m_pluginList.clear();
 
     delete m_editorManager;
-    delete m_htmlWidgetManager;
     delete m_liteAppOptionFactory;
     delete m_fileManager;
     delete m_mimeTypeManager;
@@ -486,16 +472,6 @@ void LiteApp::applyOption(QString id)
     //m_openFolderNewWindowAct->setVisible(!b);
 }
 
-bool LiteApp::hasGoProxy() const
-{
-    return GoProxy::hasProxy();
-}
-
-IGoProxy *LiteApp::createGoProxy(QObject *parent)
-{
-    return new GoProxy(parent);
-}
-
 IApplication *LiteApp::newInstance(const QString &sessionName)
 {
     return LiteApp::NewApplication(sessionName,this);
@@ -534,11 +510,6 @@ IOptionManager  *LiteApp::optionManager()
 IToolWindowManager *LiteApp::toolWindowManager()
 {
     return m_toolWindowManager;
-}
-
-IHtmlWidgetManager *LiteApp::htmlWidgetManager()
-{
-    return m_htmlWidgetManager;
 }
 
 IRecentManager *LiteApp::recentManager()
@@ -785,7 +756,6 @@ void LiteApp::createMenus()
     m_fileMenu->addAction(m_saveAct);
     m_fileMenu->addAction(m_saveAsAct);
     m_fileMenu->addAction(m_saveAllAct);
-    m_fileMenu->addMenu(m_actionManager->loadMenu(ID_MENU_EXPORT));
     m_fileMenu->addSeparator();
     m_fileMenu->addAction(m_closeAct);
     m_fileMenu->addAction(m_closeAllAct);
@@ -798,11 +768,7 @@ void LiteApp::createMenus()
     m_fileMenu->addAction(m_exitAct);
 
 #ifdef Q_OS_MAC
-    if (MacSupport::isLionOrHigh()) {
-        MacSupport::setFullScreen(m_mainwindow);
-    } else {
-        m_viewMenu->addAction(m_fullScreent);
-    }
+    MacSupport::setFullScreen(m_mainwindow);
 #else
     m_viewMenu->addAction(m_fullScreent);
 #endif
@@ -977,9 +943,4 @@ void LiteApp::dbclickLogOutput(QTextCursor cur)
             textEditor->gotoLine(line-1,qMax(0,column-1),true);
         }
     }
-}
-
-void LiteApp::goproxyDone(const QByteArray &reply)
-{
-    this->appendLog("GoProxy",QString("%1 = %2").arg(QString::fromUtf8(m_goProxy->commandId())).arg(QString::fromUtf8(reply).trimmed()));
 }

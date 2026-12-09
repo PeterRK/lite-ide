@@ -44,7 +44,6 @@ struct FileUtil
     static QString lookupGoBin(const QString &bin, LiteApi::IApplication *app, const QProcessEnvironment env, bool bLiteAppPriority);
     static QString lookupLiteBin(const QString &bin, LiteApi::IApplication *app, const QProcessEnvironment env);
     static void openInExplorer(const QString &path);
-    static void openInShell(const QProcessEnvironment &env, const QString &path);
     static bool hasTrash();
     static bool moveToTrash(const QString &fileName);
 };

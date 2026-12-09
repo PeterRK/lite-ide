@@ -28,9 +28,6 @@
 #include <QFile>
 #include <QTextCursor>
 #include <QTextBlock>
-#ifndef QT_NO_PRINTER
-#include <QPrinter>
-#endif
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -54,11 +51,6 @@ TextBrowserHtmlWidget::TextBrowserHtmlWidget(QObject *parent) :
 QWidget *TextBrowserHtmlWidget::widget() const
 {
     return m_widget;
-}
-
-QString TextBrowserHtmlWidget::className() const
-{
-    return QLatin1String("QTextBrowser");
 }
 
 void TextBrowserHtmlWidget::setSearchPaths(const QStringList &paths)
@@ -162,77 +154,4 @@ bool TextBrowserHtmlWidget::findText(const QString &exp, QTextDocument::FindFlag
         return true;
     }
     return false;
-}
-
-#ifndef QT_NO_PRINTER
-void TextBrowserHtmlWidget::print(QPrinter *printer)
-{
-    m_widget->print(printer);
-}
-#endif
-
-TextBrowserHtmlWidgetFactory::TextBrowserHtmlWidgetFactory(QObject *parent)
-    : IHtmlWidgetFactory(parent)
-{
-}
-
-QString TextBrowserHtmlWidgetFactory::className() const
-{
-    return "QTextBrowser";
-}
-
-IHtmlWidget *TextBrowserHtmlWidgetFactory::create(QObject *parent)
-{
-    return new TextBrowserHtmlWidget(parent);
-}
-
-IHtmlDocument *TextBrowserHtmlWidgetFactory::createDocument(QObject *parent)
-{
-    return new TextBrowserHtmlDocument(parent);
-}
-
-
-TextBrowserHtmlDocument::TextBrowserHtmlDocument(QObject *parent) :
-    IHtmlDocument(parent)
-{
-    m_doc = new QTextBrowser;
-    m_doc->setVisible(false);
-}
-
-TextBrowserHtmlDocument::~TextBrowserHtmlDocument()
-{
-    delete m_doc;
-}
-
-void TextBrowserHtmlDocument::setHtml(const QString &html, const QUrl &url)
-{
-    m_doc->setHtml(html);
-    if (!url.isEmpty()) {
-        QString file = url.toLocalFile();
-        if (!file.isEmpty()) {
-            QFileInfo info(file);
-            QStringList paths = m_doc->searchPaths();
-            paths.append(info.path());
-            paths.removeDuplicates();
-            m_doc->setSearchPaths(paths);
-        }
-    }
-    emit loadFinished(true);
-}
-
-#ifndef QT_NO_PRINTER
-void TextBrowserHtmlDocument::print(QPrinter *printer)
-{
-    m_doc->print(printer);
-}
-#endif
-
-QString TextBrowserHtmlDocument::toHtml() const
-{
-    return m_doc->toHtml();
-}
-
-QString TextBrowserHtmlDocument::toPlainText() const
-{
-    return m_doc->toPlainText();
 }

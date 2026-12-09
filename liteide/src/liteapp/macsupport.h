@@ -25,17 +25,11 @@
 #define MACSUPPORT_H
 
 #include <QMainWindow>
-#include <QOperatingSystemVersion>
 
 class MacSupport
 {
 public:
     static void setFullScreen(QMainWindow *window);
-    static bool isLionOrHigh()
-    {
-        return QOperatingSystemVersion::current()
-                >= QOperatingSystemVersion(QOperatingSystemVersion::MacOS, 10, 7);
-    }
 };
 
 #endif // MACSUPPORT_H

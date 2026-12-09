@@ -28,7 +28,6 @@
 #define ID_MENU_RECENT "menu/recent"
 #define ID_MENU_VIEW "menu/view"
 #define ID_MENU_OUTPUT "menu/view/output"
-#define ID_MENU_EXPORT "menu/file/export"
 #define ID_MENU_EDIT "menu/edit"
 #define ID_MENU_FIND "menu/find"
 #define ID_MENU_BUILD "menu/build"

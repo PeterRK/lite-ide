@@ -12,17 +12,19 @@ Right-click a panel title or tab to move it to the left, right, or bottom. Panel
 
 Use the [shortcut reference](shortcuts.html) for file and symbol navigation. **View → Command Palette** searches commands by name or ID. Advanced edit and build actions are available there.
 
-Use **Find → File Search** to search or replace text across files. For printing or export, use **File → Print and Export**. To read Go package documentation, place the cursor on an import path and choose **Find → Go Navigation → View Package Documentation**, or use the same command from a Go package folder’s context menu.
+Use **Find → File Search** to search or replace text across files. To read Go package documentation, place the cursor on an import path and choose **Find → Go Navigation → View Package Documentation**, or use the same command from a Go package folder’s context menu.
 
-Under **Editor → Editing and Saving**, configure formatting on save and select goimports if installed. Open **Editor → Code Assistance** to install gopls for completion, definition jumps, references and rename. If an installed gopls fails to start, use **Retry gopls** there.
+Use **Format Code** to format the current Go file with gofmt and **Organize Imports** to organize its imports with gopls. Under **Editor → Editing and Saving**, configure formatting on save and select goimports if installed. Open **Editor → Code Assistance** to install gopls for completion, definition jumps, references and rename. If an installed gopls fails to start, use **Retry gopls** there.
 
 ## Go environment and builds
 
-**Settings → Environment Variables → Go** lists common keys and their detected values, including `GOROOT`, `GOPATH` and `GOPROXY`. Edit a row to override its value, or add a custom key. Removing an override restores the inherited value or the Go default. The adjacent **LiteIDE** page shows external terminal defaults for your operating system. To cross-compile, set `GOOS` and `GOARCH` on the **Go** page.
+**Settings → Environment Variables → Go** lists common keys and their detected values, including `GOROOT`, `GOPATH` and `GOPROXY`. Edit a row to override its value, or add a custom key. Removing an override restores the inherited value or the Go default. The adjacent **LiteIDE** page shows the settings for running a built program in an external terminal. To cross-compile, set `GOOS` and `GOARCH` on the **Go** page.
 
 Overrides are stored in the user-level `liteide.ini` under `liteide/environmentVariables`. With `--local-setting`, LiteIDE uses `liteapp/config/liteide.ini` in the installation's resource directory.
 
 Open a Go file in a runnable package and choose **Build → Build and Run**. When a module has multiple entry points, open a file in the package you want to run or specify the build target in **Build → Build Configuration**. For a standalone example, search for **Run Current File** in the command palette while a Go source file is open.
+
+To run a command such as `make` or `go mod vendor`, right-click a folder or file tab and choose **Open in Integrated Terminal**.
 
 **Build Configuration** sets the target, executable name, arguments, build flags and other project options. Use **Settings → Build and Run → Build and Output** for output wrapping, clearing and line limits. Choose **Debug → Start Debugging** to begin a session. If LiteIDE cannot find Delve, it opens the **Debug** settings so you can select an executable or install it.
 

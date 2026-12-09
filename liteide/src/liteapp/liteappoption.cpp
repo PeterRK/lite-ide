@@ -433,7 +433,8 @@ void LiteAppOption::importShortcuts()
             }
             const QVariant current = read.value(root->text() + "/" + id->text());
             const QString legacyId = ActionManager::legacyGoShortcutId(id->text());
-            const QVariant legacy = legacyId.isEmpty() ? QVariant() : read.value("Gopls/" + legacyId);
+            const QString legacyGroup = id->text() == "OrganizeImports" ? "GoFmt/" : "Gopls/";
+            const QVariant legacy = legacyId.isEmpty() ? QVariant() : read.value(legacyGroup + legacyId);
             if (legacy.isValid()) {
                 const QString shortcuts = current.isValid() ? current.toString() : bind->text();
                 bind->setText(ActionManager::mergeShortcuts(shortcuts, legacy.toString()));

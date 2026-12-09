@@ -30,11 +30,6 @@ liteide_library(litedebugapi STATIC
 )
 target_link_libraries(litedebugapi PRIVATE liteapi)
 
-liteide_library(litettyapi STATIC
-    litettyapi/litettyapi.h
-)
-target_link_libraries(litettyapi PRIVATE liteapi)
-
 liteide_library(docbrowserapi STATIC
     docbrowserapi/docbrowserapi.h
 )

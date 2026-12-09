@@ -22,6 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "documentbrowser.h"
+#include "textbrowserhtmlwidget.h"
 #include "extension/extension.h"
 
 #include <QTextBrowser>
@@ -55,7 +56,7 @@ DocumentBrowser::DocumentBrowser(LiteApi::IApplication *app, QObject *parent) :
 {
     m_widget = new QWidget;
 
-    m_htmlWidget = app->htmlWidgetManager()->createByName(this,"QTextBrowser");
+    m_htmlWidget = new TextBrowserHtmlWidget(this);
 
     m_toolBar = new QToolBar;
     m_toolBar->setIconSize(LiteApi::getToolBarIconSize(m_liteApp));

@@ -53,16 +53,12 @@ public:
     explicit LiteBuild(LiteApi::IApplication *app, QObject *parent = 0);
     virtual ~LiteBuild();
 public:
-    virtual QString buildTag() const;
     virtual QMap<QString,QString> buildEnvMap() const;
     virtual QMap<QString,QString> liteideEnvMap() const;
-    virtual LiteApi::TargetInfo getTargetInfo();
     virtual QString envValue(LiteApi::IBuild *build, const QString &value);
     virtual QString buildPathEnvValue(LiteApi::IBuild *build, const QString &buildFilePath, const QString &value);
     virtual LiteApi::IBuildManager *buildManager() const;
     virtual void appendOutput(const QString &str, const QBrush &brush, bool active, bool updateExistsTextColor = true);
-    virtual void execCommand(const QString &cmd, const QString &args, const QString &workDir,bool updateExistsTextColor = true, bool activateOutputCheck = true, bool navigate = true, bool command = true);
-    virtual bool execGoCommand(const QStringList &args, const QString &workDir, bool waitFinish);
     QMap<QString,QString> buildEnvMap(LiteApi::IBuild *build, const QString &buildTag) const;
 public:
     QString envToValue(const QString &value,const QMap<QString,QString> &liteEnv,const QProcessEnvironment &env);
@@ -70,10 +66,7 @@ public:
     void loadBuildPath(const QString &buildPath, const QString &buildName, const QString &buildInfo);
     void loadBuildType(const QString &mimeType);
     bool isLockBuildRoot() const;
-    QString currentBuildPath() const;
     void lockBuildRootByMimeType(const QString &path, const QString &mimeType);
-signals:
-    void buildPathChanged(const QString &buildPath);
 public slots:
     void currentEnvChanged(LiteApi::IEnv*);
     void editorCreated(LiteApi::IEditor *editor);
@@ -93,8 +86,6 @@ public slots:
     void fmctxDebugFile();
     void fmctxGoLockBuild();
     void fmctxGoBuildConfigure();
-    void fmctxGoTool();
-    void fmctxGofmt();
     void fmctxGodoc();
     void applyOption(const QString &option);
     void lockBuildRoot(bool b);
@@ -135,6 +126,7 @@ private:
     void finishBuildOutput();
     void launchBuildAction(const BuildActionRequest &request);
     void cancelPendingBuild();
+    void runExecutable(const QString &cmd, const QString &workDir);
     void runAfterStop(std::function<void()> action);
     void submitBuildTask(LiteApi::IBuild *build, QStringList actions, bool killOld);
     bool buildRunning() const;
@@ -168,22 +160,10 @@ protected:
     QAction     *m_stopAct;
     QAction     *m_clearAct;
     QAction     *m_outputAct;
-    QMenu       *m_fmctxGoToolMenu;
-    QMenu       *m_fmctxNoGoToolMenu;
     QAction     *m_fmctxExecuteFileAct;
     QAction     *m_fmctxDebugFileAct;
     QAction     *m_fmctxGoLockBuildAct;
     QAction     *m_fmctxGoBuildConfigAct;
-    QAction     *m_fmctxGoBuildAct;
-    QAction     *m_fmctxGoBuildAllAct;
-    QAction     *m_fmctxGoInstallAct;
-    QAction     *m_fmctxGoInstallAllAct;
-    QAction     *m_fmctxGoTestAct;
-    QAction     *m_fmctxGoTestAllAct;
-    QAction     *m_fmctxGoCleanAct;
-    QAction     *m_fmctxGoCleanAllAct;
-    QAction     *m_fmctxGoFmtAct;
-    QAction     *m_fmctxGoVetAct;
     QAction     *m_fmctxGodocAct;
     QCheckBox   *m_checkBoxLockBuild;
     QFileInfo   m_fmctxInfo;

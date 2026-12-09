@@ -231,11 +231,6 @@
         <translation>Klasör Sil</translation>
     </message>
     <message>
-        <location filename="../src/utils/folderview/basefolderview.cpp" line="99"/>
-        <source>Open Terminal Here</source>
-        <translation>Burada Terminal Aç</translation>
-    </message>
-    <message>
         <location filename="../src/utils/folderview/basefolderview.cpp" line="89"/>
         <source>Show in Explorer</source>
         <oldsource>Open Explorer Here</oldsource>
@@ -255,11 +250,6 @@
         <location filename="../src/utils/folderview/basefolderview.cpp" line="93"/>
         <source>Show Containing Folder</source>
         <translation>İçeren Klasörü Göster</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/basefolderview.cpp" line="97"/>
-        <source>Open Command Prompt Here</source>
-        <translation>Burada Komut Satırını Aç</translation>
     </message>
     <message>
         <location filename="../src/utils/folderview/basefolderview.cpp" line="102"/>
@@ -767,16 +757,6 @@
         <translation>İçeren Klasörü Göster</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="157"/>
-        <source>Open Command Prompt Here</source>
-        <translation>Komut İstemi&apos;ni Burada Açın</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="159"/>
-        <source>Open Terminal Here</source>
-        <translation>Terminal&apos;i Burada Açın</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/editormanager.cpp" line="220"/>
         <source>Navigate Backward</source>
         <translation>Geri Git</translation>
@@ -801,24 +781,6 @@
         <location filename="../src/liteapp/editormanager.cpp" line="522"/>
         <source>Save As</source>
         <translation>Farklı Kaydet</translation>
-    </message>
-</context>
-<context>
-    <name>FiFoTty</name>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="86"/>
-        <source>Cannot create temporary file: %1</source>
-        <translation>Geçici dosya oluşturulamıyor: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="97"/>
-        <source>Cannot create FiFo %1: %2</source>
-        <translation>FiFo oluşturulamıyor %1:%2</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="104"/>
-        <source>Cannot open FiFo %1: %2</source>
-        <translation>FiFo açılamıyor %1:%2</translation>
     </message>
 </context>
 <context>
@@ -1189,11 +1151,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="101"/>
         <source>Rename Folder...</source>
         <translation>Klasör Adı Değiştir...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="104"/>
-        <source>Open Terminal Here</source>
-        <translation>Terminali Burada Aç</translation>
     </message>
     <message>
         <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="105"/>
@@ -1873,11 +1830,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <oldsource>Format Code (goimports)</oldsource>
         <translation>Kodu Biçimlendir</translation>
     </message>
-    <message>
-        <location filename="../src/plugins/golangfmt/golangfmtplugin.cpp" line="59"/>
-        <source>Format Code (Adjusts Imports)</source>
-        <translation>Kodu Biçimlendir (İçe Aktarmaları Ayarlar)</translation>
-    </message>
 </context>
 <context>
     <name>GolangSymbol</name>
@@ -2477,10 +2429,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Tüm Paketleri Derle</translation>
     </message>
     <message>
-        <source>Force Rebuild</source>
-        <translation>Yeniden Derlemeye Zorla</translation>
-    </message>
-    <message>
         <source>Build Current File</source>
         <translation>Geçerli Dosyayı Derle</translation>
     </message>
@@ -2529,10 +2477,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Kod Üret</translation>
     </message>
     <message>
-        <source>Run Make</source>
-        <translation>Make Çalıştır</translation>
-    </message>
-    <message>
         <source>Initialize Module</source>
         <translation>Modülü Başlat</translation>
     </message>
@@ -2547,10 +2491,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
     <message>
         <source>Show Dependency Graph</source>
         <translation>Bağımlılık Grafiğini Göster</translation>
-    </message>
-    <message>
-        <source>Vendor Dependencies</source>
-        <translation>Bağımlılıkları vendor Dizinine Kopyala</translation>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="222"/>
@@ -2590,26 +2530,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/plugins/litebuild/litebuildoption.ui" line="23"/>
         <source>Scroll to new output</source>
         <translation>Yeni çıktıya kaydır</translation>
-    </message>
-</context>
-<context>
-    <name>LiteBuildPlugin</name>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="102"/>
-        <source>Close</source>
-        <translation>Kapat</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="105"/>
-        <source>Execute:</source>
-        <oldsource>Exec:</oldsource>
-        <translation>Çalıştır:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="112"/>
-        <source>Execute File</source>
-        <oldsource>Execute</oldsource>
-        <translation>Dosya Çalıştır</translation>
     </message>
 </context>
 <context>
@@ -2921,32 +2841,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="778"/>
         <source>Code Folding</source>
         <translation>Kodu Kapat</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1227"/>
-        <source>Export PDF</source>
-        <translation>PDF Dışa Aktar</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1252"/>
-        <source>Print Document</source>
-        <translation>Dosya Yazdır</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="286"/>
-        <source>Print Preview...</source>
-        <oldsource>Print Preview Document</oldsource>
-        <translation>Baskı-Önizleme...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="284"/>
-        <source>Export PDF...</source>
-        <translation>PDF Dışa Aktar...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="285"/>
-        <source>Print...</source>
-        <translation>Yazdır...</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="288"/>
@@ -3338,11 +3232,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/plugins/liteeditor/liteeditorplugin.cpp" line="77"/>
         <source>Edit Navigation Bar</source>
         <translation>Gezinme Çubuğunu Düzenle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditorplugin.cpp" line="75"/>
-        <source>Print and Export</source>
-        <translation>Yazdırma ve dışa aktarma</translation>
     </message>
 </context>
 <context>
@@ -4527,11 +4416,6 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/plugins/terminal/terminal.cpp" line="741"/>
         <source>Terminal</source>
         <translation>Terminal</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="251"/>
-        <source>Open in Integrated Terminal</source>
-        <translation>Gömülü Terminalde Aç</translation>
     </message>
     <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="741"/>

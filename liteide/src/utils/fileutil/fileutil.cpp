@@ -398,40 +398,6 @@ void FileUtil::openInExplorer(const QString &path)
     }
 }
 
-void FileUtil::openInShell(const QProcessEnvironment &env, const QString &file)
-{
-    const QFileInfo info(file);
-    const QString directory = info.isDir() ? info.absoluteFilePath() : info.absolutePath();
-    const auto launch = [&](const QString &command, QStringList args) {
-        if (command.isEmpty()) {
-            return false;
-        }
-        const QString executable = FileUtil::lookPath(command, env, false);
-        if (executable.isEmpty()) {
-            return false;
-        }
-#ifdef Q_OS_MACOS
-        args.append(directory);
-#endif
-        QProcess process;
-        process.setProcessEnvironment(env);
-        process.setProgram(executable);
-        process.setArguments(args);
-        process.setWorkingDirectory(directory);
-        return process.startDetached();
-    };
-    for (const auto &entry : env.value("LITEIDE_SHELL").split(';', Qt::SkipEmptyParts)) {
-        QStringList args = QProcess::splitCommand(entry);
-        if (!args.isEmpty()) {
-            const QString command = args.takeFirst();
-            if (launch(command, args)) {
-                return;
-            }
-        }
-    }
-    launch(env.value("LITEIDE_TERM"), QProcess::splitCommand(env.value("LITEIDE_TERMARGS")));
-}
-
 struct Trash
 {
     Trash()

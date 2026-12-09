@@ -37,8 +37,7 @@
 #include <QtGlobal>
 #include "mainwindow.h"
 #include "liteapp.h"
-#include "goproxy.h"
-#include "cdrv.h"
+#include "liteapp_global.h"
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -232,9 +231,4 @@ int main(int argc, char *argv[])
 
     int ret = app.exec();
     return ret;
-}
-
-int cdrv_main(int argc, char **argv)
-{
-    return liteapp_main(argc,argv);
 }

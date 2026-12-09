@@ -21,3 +21,4 @@ liteapp/mimetype/folderproject.xml
 liteapp/mimetype/gopackage.xml
 liteapp/kms
 liteapp/template/gopkgex/root.go
+litebuild/command

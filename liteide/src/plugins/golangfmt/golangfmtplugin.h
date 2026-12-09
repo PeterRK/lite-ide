@@ -39,7 +39,6 @@ protected slots:
     void editorCreated(LiteApi::IEditor*);
 protected:
     QAction   *m_gofmtAct;
-    QAction   *m_goimportsAct;
     GolangFmt *m_fmt;
 };
 

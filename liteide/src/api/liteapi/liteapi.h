@@ -505,16 +505,6 @@ public:
     virtual void onActive(){}
 };
 
-class IWebKitBrowser : public IBrowserEditor
-{
-    Q_OBJECT
-public:
-    IWebKitBrowser(QObject *parent = 0)  : IBrowserEditor(parent) {}
-    virtual void openUrl(const QUrl &url) = 0;
-signals:
-    void loadFinished(bool);
-};
-
 class IOption : public IView
 {
     Q_OBJECT
@@ -636,24 +626,6 @@ public:
     virtual IActionContext *actionContextForName(const QString &name) = 0;
 };
 
-class IGoProxy : public QObject
-{
-    Q_OBJECT
-public:
-    IGoProxy(QObject *parent) : QObject(parent) {}
-    virtual bool isValid() const = 0;
-    virtual bool isRunning() const = 0;
-    virtual QByteArray commandId() const = 0;
-    virtual void writeStdin(const QByteArray &data) = 0;
-signals:
-    void started();
-    void stdoutput(const QByteArray &data);
-    void stderror(const QByteArray &data);
-    void finished(int code, const QByteArray &msg);
-public slots:
-    virtual void call(const QByteArray &id, const QByteArray &args = QByteArray()) = 0;
-};
-
 class IApplication : public IObject
 {
     Q_OBJECT
@@ -661,15 +633,12 @@ public:
     virtual ~IApplication() {}
     virtual IApplication    *newInstance(const QString &session) = 0;
     virtual QList<IApplication*> instanceList() const = 0;
-    virtual bool hasGoProxy() const = 0;
-    virtual IGoProxy *createGoProxy(QObject *parent) = 0;
     virtual IEditorManager  *editorManager() = 0;
     virtual IFileManager    *fileManager() = 0;
     virtual IActionManager  *actionManager() = 0;
     virtual IMimeTypeManager *mimeTypeManager() = 0;
     virtual IOptionManager  *optionManager() = 0;
     virtual IToolWindowManager *toolWindowManager() = 0;
-    virtual IHtmlWidgetManager *htmlWidgetManager() = 0;
     virtual IRecentManager *recentManager() = 0;
 
     virtual QMainWindow *mainWindow() const = 0;
@@ -765,11 +734,6 @@ inline QSize getToolBarIconSize(LiteApi::IApplication *app) {
         return QSize(24,24);
     }
     return QSize(16,16);
-}
-
-inline IWebKitBrowser *getWebKitBrowser(LiteApi::IApplication *app)
-{
-    return static_cast<IWebKitBrowser*>(app->extension()->findObject("LiteApp.IWebKitBrowser"));
 }
 
 inline QString findPackageByMimeType(LiteApi::IApplication *app, const QString mimeType)

@@ -231,11 +231,6 @@
         <translation>删除目录</translation>
     </message>
     <message>
-        <location filename="../src/utils/folderview/basefolderview.cpp" line="100"/>
-        <source>Open Terminal Here</source>
-        <translation>在此打开终端</translation>
-    </message>
-    <message>
         <location filename="../src/utils/folderview/basefolderview.cpp" line="90"/>
         <source>Show in Explorer</source>
         <oldsource>Open Explorer Here</oldsource>
@@ -255,11 +250,6 @@
         <location filename="../src/utils/folderview/basefolderview.cpp" line="94"/>
         <source>Show Containing Folder</source>
         <translation>显示包含文件夹</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/basefolderview.cpp" line="98"/>
-        <source>Open Command Prompt Here</source>
-        <translation>在此打开命令提示符</translation>
     </message>
     <message>
         <location filename="../src/utils/folderview/basefolderview.cpp" line="102"/>
@@ -840,16 +830,6 @@
         <translation>显示包含文件夹</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="159"/>
-        <source>Open Command Prompt Here</source>
-        <translation>在此打开命令提示符</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="161"/>
-        <source>Open Terminal Here</source>
-        <translation>在此打开终端</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/editormanager.cpp" line="163"/>
         <source>Open in Integrated Terminal</source>
         <translation>打开集成终端</translation>
@@ -889,24 +869,6 @@
         <location filename="../src/liteapp/editormanager.cpp" line="533"/>
         <source>Save As</source>
         <translation>另存为</translation>
-    </message>
-</context>
-<context>
-    <name>FiFoTty</name>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="86"/>
-        <source>Cannot create temporary file: %1</source>
-        <translation>无法建立临时文件: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="97"/>
-        <source>Cannot create FiFo %1: %2</source>
-        <translation>无法建立FiFo %1: %2</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="104"/>
-        <source>Cannot open FiFo %1: %2</source>
-        <translation>无法打开 FiFo %1: %2</translation>
     </message>
 </context>
 <context>
@@ -1264,11 +1226,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="102"/>
         <source>Rename Folder...</source>
         <translation>重命名目录...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="105"/>
-        <source>Open Terminal Here</source>
-        <translation>打开终端</translation>
     </message>
     <message>
         <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="106"/>
@@ -1945,11 +1902,6 @@ Want to replace to all the search items to whitespace?</source>
         <oldsource>Format Code (goimports)</oldsource>
         <translation>代码格式化</translation>
     </message>
-    <message>
-        <location filename="../src/plugins/golangfmt/golangfmtplugin.cpp" line="59"/>
-        <source>Format Code (Adjusts Imports)</source>
-        <translation>代码格式化(调整导入行)</translation>
-    </message>
 </context>
 <context>
     <name>GolangSymbol</name>
@@ -2037,11 +1989,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
         <source>Find All Implementations (gopls)</source>
         <translation>查找所有实现 (gopls)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="113"/>
-        <source>Format Document (gopls)</source>
-        <translation>格式化文档 (gopls)</translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="114"/>
@@ -2661,10 +2608,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>编译所有包</translation>
     </message>
     <message>
-        <source>Force Rebuild</source>
-        <translation>强制重新编译</translation>
-    </message>
-    <message>
         <source>Build Current File</source>
         <translation>编译当前文件</translation>
     </message>
@@ -2713,10 +2656,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>生成代码</translation>
     </message>
     <message>
-        <source>Run Make</source>
-        <translation>运行 Make</translation>
-    </message>
-    <message>
         <source>Initialize Module</source>
         <translation>初始化模块</translation>
     </message>
@@ -2731,10 +2670,6 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <source>Show Dependency Graph</source>
         <translation>查看依赖图</translation>
-    </message>
-    <message>
-        <source>Vendor Dependencies</source>
-        <translation>复制依赖到 vendor</translation>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="222"/>
@@ -2774,26 +2709,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/litebuild/litebuildoption.ui" line="23"/>
         <source>Scroll to new output</source>
         <translation>自动滚动至最新输出</translation>
-    </message>
-</context>
-<context>
-    <name>LiteBuildPlugin</name>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="102"/>
-        <source>Close</source>
-        <translation>关闭</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="105"/>
-        <source>Execute:</source>
-        <oldsource>Exec:</oldsource>
-        <translation>执行:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="112"/>
-        <source>Execute File</source>
-        <oldsource>Execute</oldsource>
-        <translation>执行文件</translation>
     </message>
 </context>
 <context>
@@ -3160,32 +3075,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="779"/>
         <source>Code Folding</source>
         <translation>代码折叠</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1228"/>
-        <source>Export PDF</source>
-        <translation>输出PDF文档</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1258"/>
-        <source>Print Document</source>
-        <translation>文档打印</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="287"/>
-        <source>Print Preview...</source>
-        <oldsource>Print Preview Document</oldsource>
-        <translation>打印预览...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="285"/>
-        <source>Export PDF...</source>
-        <translation>导出PDF...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="286"/>
-        <source>Print...</source>
-        <translation>打印...</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="289"/>
@@ -3577,11 +3466,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/liteeditor/liteeditorplugin.cpp" line="77"/>
         <source>Edit Navigation Bar</source>
         <translation>编辑导航栏</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditorplugin.cpp" line="75"/>
-        <source>Print and Export</source>
-        <translation>打印与导出</translation>
     </message>
 </context>
 <context>

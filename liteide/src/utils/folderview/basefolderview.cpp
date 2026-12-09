@@ -22,7 +22,6 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "basefoldeview.h"
-#include "liteenvapi/liteenvapi.h"
 #include "terminalapi/terminalapi.h"
 #include "fileutil/fileutil.h"
 #include "folderdialog.h"
@@ -90,11 +89,6 @@ BaseFolderView::BaseFolderView(LiteApi::IApplication *app, QWidget *parent) :
     m_openExplorerAct = new QAction(tr("Show Containing Folder"),this);
 #endif
 
-#ifdef Q_OS_WIN
-    m_openShellAct = new QAction(tr("Open Command Prompt Here"),this);
-#else
-    m_openShellAct = new QAction(tr("Open Terminal Here"),this);
-#endif
     m_openTerminalAct = new QAction(tr("Open in Integrated Terminal"),this);
 
     m_openFolderAct = new QAction(tr("Open Folder..."),this);
@@ -120,7 +114,6 @@ BaseFolderView::BaseFolderView(LiteApi::IApplication *app, QWidget *parent) :
     connect(m_newFolderAct,SIGNAL(triggered()),this,SLOT(newFolder()));
     connect(m_renameFolderAct,SIGNAL(triggered()),this,SLOT(renameFolder()));
     connect(m_removeFolderAct,SIGNAL(triggered()),this,SLOT(removeFolder()));
-    connect(m_openShellAct,SIGNAL(triggered()),this,SLOT(openShell()));
     connect(m_openTerminalAct,SIGNAL(triggered()),this,SLOT(openTerminal()));
     connect(m_openExplorerAct,SIGNAL(triggered()),this,SLOT(openExplorer()));
     connect(m_openFolderAct,SIGNAL(triggered()),this,SLOT(openFolder()));
@@ -686,10 +679,4 @@ QFileInfo BaseFolderView::fileInfo(const QModelIndex &index) const
 QModelIndexList BaseFolderView::selectionCopyOrRemoveList() const
 {
     return QModelIndexList();
-}
-
-void BaseFolderView::openShell()
-{
-    QProcessEnvironment env = LiteApi::getCurrentEnvironment(m_liteApp);
-    FileUtil::openInShell(env, contextDir().path());
 }

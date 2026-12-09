@@ -27,7 +27,6 @@
 #include "liteapi/liteapi.h"
 #include "liteeditorapi/liteeditorapi.h"
 #include "extension/extension.h"
-#include "elidedlabel/elidedlabel.h"
 #include "folderview/folderview.h"
 #include "navigate/navigate.h"
 #include <QSet>
@@ -139,10 +138,6 @@ public slots:
     void findNextText();
 #endif
     void updateTip(const QString &func,const QString &kind,const QString &info);
-    void exportPdf();
-    void filePrint();
-    void filePrintPreview();
-    void printPreview(QPrinter *printer);
     void codecComboBoxChanged(QString);
     void editPositionChanged();
     void navigationStateChanged(const QByteArray &state);

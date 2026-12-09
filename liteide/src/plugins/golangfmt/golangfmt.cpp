@@ -295,18 +295,6 @@ void GolangFmt::gofmt()
     fmtEditor(editor, false, false);
 }
 
-void GolangFmt::goimports()
-{
-    LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
-    if (!editor) {
-        return;
-    }
-    if (!m_liteApp->editorManager()->saveEditor(editor,false)) {
-        return;
-    }
-    fmtEditor(editor, false, true);
-}
-
 void GolangFmt::fmtStarted()
 {
     const QString text = m_process->userData(1).toString();

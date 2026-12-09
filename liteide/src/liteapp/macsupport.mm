@@ -25,10 +25,6 @@
 #include <AppKit/NSView.h>
 #include <AppKit/NSWindow.h>
 
-#ifndef NSWindowCollectionBehaviorFullScreenPrimary
-#define NSWindowCollectionBehaviorFullScreenPrimary 1 << 7
-#endif
-
 void MacSupport::setFullScreen(QMainWindow *window)
 {
     NSView *nsview = (NSView*)window->winId();

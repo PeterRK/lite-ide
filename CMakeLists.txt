@@ -38,7 +38,7 @@ else()
 endif()
 
 find_package(Qt6 6 REQUIRED
-    COMPONENTS Widgets PrintSupport Network Xml
+    COMPONENTS Widgets Network Xml
     OPTIONAL_COMPONENTS SvgWidgets)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -124,13 +124,8 @@ if(LITEIDE_UPDATE_TRANSLATIONS)
     foreach(locale IN ITEMS zh zh_TW ru ja fr de uk)
         list(APPEND translation_catalogs "${CMAKE_CURRENT_SOURCE_DIR}/liteide/i18n/liteide_${locale}.ts")
     endforeach()
-    if(WIN32)
-        # Keep the Unix terminal messages when updating catalogs on Windows.
-        set(translation_sources SOURCES "${ide_src}/plugins/litetty/fifotty.cpp")
-    endif()
     qt_add_lupdate(
         SOURCE_TARGETS ${translation_targets}
-        ${translation_sources}
         TS_FILES ${translation_catalogs}
         OPTIONS -no-obsolete)
 endif()

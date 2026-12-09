@@ -129,7 +129,6 @@ DlvRpcDebugger::DlvRpcDebugger(LiteApi::IApplication *app, QObject *parent) :
 //    m_headlessProcess->setUseCtrlC(true);
 
     m_dlvClient = new DlvClient(this);
-    connect(m_dlvClient,SIGNAL(commandSuccess(QString,DebuggerState,QVariant)),this,SLOT(clientCommandSuccess(QString,DebuggerState,QVariant)));
 
     m_dlvRunningCmdList << "c" << "continue"
         << "n" << "next"
@@ -572,7 +571,7 @@ void DlvRpcDebugger::handleResponse(const QByteArray &buff)
                 emit setCurrentLine(fileName,n-1);
             }
         }
-        m_handleState.setStopped(true);
+        m_paused = true;
 
         m_asyncItem->removeRows(0,m_asyncItem->rowCount());
         m_asyncItem->setText("stopped");
@@ -612,7 +611,7 @@ void DlvRpcDebugger::clear()
     m_dlvExit = false;
     m_readDataBusy = false;
     m_writeDataBusy = false;
-    m_handleState.clear();
+    m_paused = false;
     m_checkVarsMap.clear();
     m_watchNameMap.clear();
     m_watchList.clear();
@@ -882,10 +881,7 @@ void DlvRpcDebugger::readStdOutput()
     }
     m_inbuffer.clear();
 
-    if (m_handleState.exited() && !m_dlvExit) {
-        m_dlvExit = true;
-        stop();
-    } else if (m_handleState.stopped()) {
+    if (m_paused) {
         DebuggerState state = m_dlvClient->GetState();
         if (state.pCurrentThread) {
             m_updateCmdList.clear();
@@ -902,7 +898,7 @@ void DlvRpcDebugger::readStdOutput()
         }
     }
 
-    m_handleState.clear();
+    m_paused = false;
 
     if (!m_updateCmdList.isEmpty()) {
         foreach(QString cmd, m_updateCmdList.takeFirst().split("|")) {
@@ -1224,11 +1220,6 @@ void DlvRpcDebugger::error(QProcess::ProcessError err)
     cleanup();
 }
 
-void DlvRpcDebugger::readTty(const QByteArray &data)
-{
-    emit debugLog(LiteApi::DebugApplationLog,QString::fromUtf8(data));
-}
-
 void DlvRpcDebugger::headlessReadStdError()
 {
     QString data = QString::fromUtf8(m_headlessProcess->readAllStandardError());
@@ -1236,53 +1227,6 @@ void DlvRpcDebugger::headlessReadStdError()
     emit debugLog(LiteApi::DebugErrorLog,data);
 }
 
-
-static void buildMap(QStandardItem *item, const QMap<QString, QVariant> &m)
-{
-    QMapIterator<QString,QVariant> i(m);
-    while (i.hasNext()) {
-        i.next();
-        QString key = i.key();
-        QVariant value = i.value();
-        if (!key.isEmpty() && value.isValid()) {
-            if (value.type() == QVariant::Map) {
-                QStandardItem *child = new QStandardItem(key);
-                buildMap(child,value.toMap());
-                item->appendRow(child);
-            } else if (value.type() == QVariant::List) {
-                QStandardItem *child = new QStandardItem(key);
-                item->appendRow(child);
-                int index = 0;
-                foreach (QVariant v, value.toList()) {
-                    QStandardItem *aitem = new QStandardItem(QString("[%1]").arg(index++));
-                    child->appendRow(aitem);
-                    if (v.type() == QVariant::Map) {
-                        buildMap(aitem,v.toMap());
-                    } else {
-                        aitem->appendColumn(QList<QStandardItem*>() << new QStandardItem(v.toString()));
-                    }
-                }
-            } else {
-                item->appendRow(QList<QStandardItem*>() << new QStandardItem(key) << new QStandardItem(value.toString()));
-            }
-        }
-    }
-}
-
-static void buildMapId(QStandardItem *item, const QVariant &var, const QString &id)
-{
-    item->setText(id);
-    buildMap(item,var.toMap().value(id).toMap());
-}
-
-static void buildListId(QStandardItem *item, const QVariant &var, const QString &id)
-{
-    item->setText(id);
-    //buildMap(item,var.toMap().value(id).toList());
-    foreach (QVariant li, var.toMap().value(id).toList()) {
-        buildMap(item,li.toMap());
-    }
-}
 
 void DlvRpcDebugger::headlessReadStdOutput()
 {
@@ -1338,49 +1282,6 @@ void DlvRpcDebugger::headlessError(QProcess::ProcessError err)
     emit debugStoped();
     emit debugLog(LiteApi::DebugRuntimeLog,QString("Dlv server error! %1").arg(ProcessEx::processErrorText(err)));
     cleanup();
-}
-
-void DlvRpcDebugger::clientCommandSuccess(const QString &/*method*/, const DebuggerState &/*state*/, const QVariant &/*jsonData*/)
-{
-
-}
-
-void DlvRpcDebugger::updateState(const DebuggerState &state, const QVariant &jsonData)
-{
-    if (state.Exited) {
-        stop();
-    }
-    if (state.NextInProgress) {
-        m_asyncItem->setText("Running");
-    } else {
-        m_asyncItem->setText("Stopped");
-    }
-    m_asyncItem->removeRows(0,m_asyncItem->rowCount());
-    if (state.pCurrentThread) {
-        QString fileName = state.pCurrentThread->File;
-        int line = state.pCurrentThread->Line;
-        if (!fileName.isEmpty() && line >= 0) {
-            emit setCurrentLine(fileName,line-1);
-        }
-        QList<QStandardItem*> items;
-        items << new QStandardItem(QString("goroutine(%1)").arg(state.pCurrentThread->GoroutineID));
-        if (state.pCurrentThread->pFunction) {
-            items << new QStandardItem(QString("func=%1").arg(state.pCurrentThread->pFunction->Name));
-        }
-        items << new QStandardItem(QString("file=%1").arg(fileName));
-        items << new QStandardItem(QString("line=%1").arg(line));
-        m_asyncItem->appendRows(items);
-    }
-//    m_asyncItem->removeRows(0,m_asyncItem->rowCount());
-//    buildMapId(m_asyncItem,jsonData,"State");
-//    if (!state.pCurrentThread.isNull()) {
-//        QString fileName = state.pCurrentThread->File;
-//        int line = state.pCurrentThread->Line;
-//        if (!fileName.isEmpty() && line >= 0) {
-//            emit setCurrentLine(fileName,line-1);
-//        }
-//    }
-    emit setExpand(LiteApi::ASYNC_MODEL,m_asyncModel->indexFromItem(m_asyncItem),true);
 }
 
 void DlvRpcDebugger::watchItemChanged(QStandardItem *item)

@@ -32,6 +32,8 @@
 #  define LITEIDESHARED_EXPORT Q_DECL_IMPORT
 #endif
 
+int LITEIDESHARED_EXPORT liteapp_main(int argc, char **argv);
+
 #define LITEIDE_STORELOCAL "LiteIDE/StoreLocal"
 
 #define OPTION_LITEAPP "option/liteapp"

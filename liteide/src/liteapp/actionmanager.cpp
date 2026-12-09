@@ -65,12 +65,6 @@ bool ActionManager::initWithApp(IApplication *app)
     auto *recentMenu = new QMenu(tr("Open &Recent"), fileMenu);
     recentMenu->setObjectName(ID_MENU_RECENT);
     m_idMenuMap.insert(ID_MENU_RECENT, recentMenu);
-    auto *exports = new QMenu(QCoreApplication::translate("LiteEditorPlugin", "Print and Export"), fileMenu);
-    exports->setObjectName(ID_MENU_EXPORT);
-    m_idMenuMap.insert(ID_MENU_EXPORT, exports);
-    connect(fileMenu, &QMenu::aboutToShow, exports, [exports] {
-        exports->menuAction()->setVisible(!exports->isEmpty());
-    });
     insertMenu(ID_MENU_EDIT,tr("&Edit"));
     insertMenu(ID_MENU_FIND,tr("F&ind"));
     m_viewMenu = insertMenu(ID_MENU_VIEW,tr("&View"));
@@ -302,6 +296,8 @@ QString ActionManager::legacyGoShortcutId(const QString &id)
         {"JumpToDeclaration", "Definition"},
         {"FindUsages", "References"},
         {"RenameSymbol", "Rename"},
+        {"Gofmt", "Format"},
+        {"OrganizeImports", "GoImports"},
     };
     return aliases.value(id);
 }

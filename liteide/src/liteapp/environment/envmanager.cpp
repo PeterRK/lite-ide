@@ -74,14 +74,13 @@ void applyEnvironment(QProcessEnvironment &env, const QList<EnvironmentSettings:
 void applyTerminalDefaults(QProcessEnvironment &env)
 {
     QString terminal;
-    QString terminalArgs;
     QString execOptions;
 #if defined(Q_OS_WIN)
     terminal = env.value(QStringLiteral("ComSpec"), QStringLiteral("cmd.exe"));
     execOptions = QStringLiteral("/C");
 #elif defined(Q_OS_MACOS)
     terminal = QStringLiteral("/usr/bin/open");
-    terminalArgs = execOptions = QStringLiteral("-a Terminal");
+    execOptions = QStringLiteral("-a Terminal");
 #else
     struct Terminal { const char *name; const char *execOption; };
     static constexpr Terminal candidates[] = {
@@ -107,8 +106,6 @@ void applyTerminalDefaults(QProcessEnvironment &env)
                 env.insert(key, value);
             }
         };
-        setDefault(QStringLiteral("LITEIDE_TERM"), terminal);
-        setDefault(QStringLiteral("LITEIDE_TERMARGS"), terminalArgs);
         setDefault(QStringLiteral("LITEIDE_EXEC"), terminal);
         setDefault(QStringLiteral("LITEIDE_EXECOPT"), execOptions);
     }

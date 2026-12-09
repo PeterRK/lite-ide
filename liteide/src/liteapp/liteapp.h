@@ -27,7 +27,6 @@
 #include "liteapi/liteapi.h"
 #include "textoutput/textoutput.h"
 #include "extension/extension.h"
-#include "goproxy.h"
 
 using namespace LiteApi;
 
@@ -38,7 +37,6 @@ class ActionManager;
 class MimeTypeManager;
 class OptionManager;
 class ToolWindowManager;
-class HtmlWidgetManager;
 class QuickOpenManager;
 class RecentManager;
 class QSettings;
@@ -64,15 +62,12 @@ public:
     virtual IExtension *extension();
     virtual IApplication *newInstance(const QString &sessionName);
     virtual QList<IApplication*> instanceList() const;
-    virtual bool hasGoProxy() const;
-    virtual IGoProxy *createGoProxy(QObject *parent);
     virtual IEditorManager  *editorManager();
     virtual IFileManager    *fileManager();
     virtual IActionManager  *actionManager();
     virtual IMimeTypeManager *mimeTypeManager();
     virtual IOptionManager  *optionManager();
     virtual IToolWindowManager *toolWindowManager();
-    virtual IHtmlWidgetManager *htmlWidgetManager();
     virtual IRecentManager *recentManager();
 
     virtual QMainWindow *mainWindow() const;
@@ -110,7 +105,6 @@ public:
     void loadMimeType();
     bool initComponents();
 protected slots:
-    void goproxyDone(const QByteArray &reply);
     void dbclickLogOutput(QTextCursor);
     void currentEditorChanged(LiteApi::IEditor *editor);
     void editorModifyChanged(bool);
@@ -132,7 +126,6 @@ protected:
     Extension     *m_extension;
     MainWindow      *m_mainwindow;
     ToolWindowManager *m_toolWindowManager;
-    HtmlWidgetManager *m_htmlWidgetManager;
     RecentManager     *m_recentManager;
     ActionManager  *m_actionManager;
     EditorManager   *m_editorManager;
@@ -167,8 +160,6 @@ protected:
     QMenu       *m_fileMenu;
     QMenu       *m_viewMenu;
     QMenu       *m_helpMenu;    
-protected:
-    GoProxy     *m_goProxy;
 };
 
 #endif // LITEAPP_H

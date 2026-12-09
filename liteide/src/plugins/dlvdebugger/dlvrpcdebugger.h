@@ -26,35 +26,12 @@
 
 #include "litedebugapi/litedebugapi.h"
 #include "liteenvapi/liteenvapi.h"
-#include "litettyapi/litettyapi.h"
 #include "dlvclient/dlvclient.h"
 #include <QSet>
 
 class QProcess;
 class LiteProcess;
 class Process;
-class GdbHandleState
-{
-public:
-    GdbHandleState() : m_exited(false),m_stopped(false) {}
-    void clear()
-    {
-        m_reason.clear();
-        m_exited = false;
-        m_stopped = false;
-    }
-    void setExited(bool b) {m_exited = b;}
-    void setStopped(bool b) {m_stopped = b;}
-    void setReason(const QByteArray &reason) { m_reason = reason; }
-    bool exited() const { return m_exited; }
-    bool stopped() const { return m_stopped; }
-    QByteArray reason() const { return m_reason; }
-public:
-    bool       m_exited;
-    bool       m_stopped;
-    QByteArray m_reason;
-};
-
 class QStandardItemModel;
 class QStandardItem;
 
@@ -132,13 +109,10 @@ public slots:
     void readStdOutput();
     void finished(int);
     void error(QProcess::ProcessError);
-    void readTty(const QByteArray &data);
     void headlessReadStdError();
     void headlessReadStdOutput();
     void headlessFinished(int);
     void headlessError(QProcess::ProcessError err);
-    void clientCommandSuccess(const QString &method, const DebuggerState &state, const QVariant &jsonData);
-    void updateState(const DebuggerState &state, const QVariant &jsonData);
     void watchItemChanged(QStandardItem* item);
 protected:
     void handleResponse(const QByteArray &buff);
@@ -177,7 +151,7 @@ protected:
     QSet<QStandardItem*> m_varChangedItemList;
     QString m_dlvFilePath;
     QByteArray m_inbuffer;
-    GdbHandleState m_handleState;
+    bool m_paused = false;
     QMultiMap<QString,int>  m_initBks;
     QMap<QString,QString> m_locationBkMap;
     QList<QByteArray> m_cmdList;

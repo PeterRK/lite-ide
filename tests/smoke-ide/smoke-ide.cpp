@@ -951,9 +951,18 @@ private:
         for (int row = 0; row < model->rowCount(); ++row)
             commands.append(model->index(row, 0).data().toString().section('.', -1));
         for (const auto *id : {"QuickOpen", "QuickOpenEditor", "QuickOpenSymbol", "UpperCase",
-                               "GoImports", "TestBench", "ToolWindow_BuildOutput"}) {
+                               "Gofmt", "TestBench", "ToolWindow_BuildOutput"}) {
             if (commands.count(QLatin1String(id)) != 1)
                 return QByteArray("Missing or duplicated palette command: ") + id;
+        }
+        auto *imports = action(app, "OrganizeImports");
+        if (!imports || !editor->widget()->actions().contains(imports) ||
+            commands.count("OrganizeImports") != (imports->isEnabled() ? 1 : 0))
+            return "Organize Imports must have one Go editor action";
+        for (const auto *id : {"Format", "GoImports", "Make", "ForceBuild", "Go Module Vendor",
+                               "PrintDocument", "PrintPreview", "ExportPdf"}) {
+            if (app->actionManager()->actionInfo(QLatin1String(id)))
+                return QByteArray("Retired action still registered: ") + id;
         }
         // An output must be reachable from the strip while collapsed and must
         // restore its own content when reopening the saved workspace.

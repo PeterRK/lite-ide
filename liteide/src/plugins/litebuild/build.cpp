@@ -53,7 +53,6 @@ Build::~Build()
     qDeleteAll(m_actionList);
     qDeleteAll(m_configList);
     qDeleteAll(m_customList);
-    qDeleteAll(m_targetList);
     qDeleteAll(m_idMenuMap);
 }
 
@@ -90,11 +89,6 @@ QList<BuildConfig*> Build::configList() const
 QList<BuildCustom*> Build::customList() const
 {
     return m_customList;
-}
-
-QList<BuildTarget*>  Build::targetList() const
-{
-    return m_targetList;
 }
 
 BuildAction *Build::findAction(const QString &id)
@@ -176,7 +170,6 @@ QAction *Build::makeAction(BuildAction *ba)
         {"RunTerm", QT_TRANSLATE_NOOP("LiteBuild", "Run in Terminal")},
         {"FileRun", QT_TRANSLATE_NOOP("LiteBuild", "Run Current File")},
         {"BuildAll", QT_TRANSLATE_NOOP("LiteBuild", "Build All Packages")},
-        {"ForceBuild", QT_TRANSLATE_NOOP("LiteBuild", "Force Rebuild")},
         {"FileBuild", QT_TRANSLATE_NOOP("LiteBuild", "Build Current File")},
         {"Install", QT_TRANSLATE_NOOP("LiteBuild", "Install Package")},
         {"Clean", QT_TRANSLATE_NOOP("LiteBuild", "Clean Build Files")},
@@ -189,12 +182,10 @@ QAction *Build::makeAction(BuildAction *ba)
         {"GoFmt", QT_TRANSLATE_NOOP("LiteBuild", "Format Package")},
         {"GoVet", QT_TRANSLATE_NOOP("LiteBuild", "Run Go Vet")},
         {"GoGenerate", QT_TRANSLATE_NOOP("LiteBuild", "Generate Code")},
-        {"Make", QT_TRANSLATE_NOOP("LiteBuild", "Run Make")},
         {"Go Module Init", QT_TRANSLATE_NOOP("LiteBuild", "Initialize Module")},
         {"Go Module Tidy", QT_TRANSLATE_NOOP("LiteBuild", "Tidy Dependencies")},
         {"Go Module Verify", QT_TRANSLATE_NOOP("LiteBuild", "Verify Dependencies")},
         {"Go Module Graph", QT_TRANSLATE_NOOP("LiteBuild", "Show Dependency Graph")},
-        {"Go Module Vendor", QT_TRANSLATE_NOOP("LiteBuild", "Vendor Dependencies")},
     };
     const bool isGoBuild = m_mimeType == QStringLiteral("text/x-gosrc") ||
                            m_mimeType == QStringLiteral("text/x-gomod");
@@ -303,11 +294,6 @@ void Build::appendCustom(BuildCustom *custom)
     m_customList.append(custom);
 }
 
-void Build::appendDebug(BuildTarget *debug)
-{
-    m_targetList.append(debug);
-}
-
 bool Build::loadBuild(LiteApi::IBuildManager *manager, const QString &fileName)
 {
     QFile file(fileName);
@@ -328,7 +314,6 @@ bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev, const QSt
     BuildAction *act = 0;
     BuildConfig *config = 0;
     BuildCustom *custom = 0;
-    BuildTarget  *target = 0;
     while (!reader.atEnd()) {
         switch (reader.readNext()) {
         case QXmlStreamReader::StartElement:
@@ -394,14 +379,6 @@ bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev, const QSt
                 if (attrs.hasAttribute("escaped")) {
                     custom->setEscaped(attrs.value("escaped").toString());
                 }
-            } else if (reader.name() == "target" && target == 0 && build != 0) {
-                target = new BuildTarget;
-                target->setId(attrs.value("id").toString());
-                target->setCmd(attrs.value("cmd").toString());
-                target->setDebug(attrs.value("debug").toString());
-                target->setArgs(attrs.value("args").toString());
-                target->setWork(attrs.value("work").toString());
-                target->setBuildArgs(attrs.value("buildargs").toString());
             }
             break;
         case QXmlStreamReader::EndElement:
@@ -425,11 +402,6 @@ bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev, const QSt
                     build->appendCustom(custom);
                 }
                 custom = 0;
-            } else if (reader.name() == "target") {
-                if (build && target) {
-                    build->appendDebug(target);
-                }
-                target = 0;
             }
             break;
         default:

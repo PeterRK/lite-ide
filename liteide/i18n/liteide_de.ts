@@ -233,11 +233,6 @@
         <translation type="unfinished">Ordner löschen</translation>
     </message>
     <message>
-        <location filename="../src/utils/folderview/basefolderview.cpp" line="100"/>
-        <source>Open Terminal Here</source>
-        <translation type="unfinished">Terminal hier öffnen</translation>
-    </message>
-    <message>
         <location filename="../src/utils/folderview/basefolderview.cpp" line="90"/>
         <source>Show in Explorer</source>
         <oldsource>Open Explorer Here</oldsource>
@@ -256,11 +251,6 @@
     <message>
         <location filename="../src/utils/folderview/basefolderview.cpp" line="94"/>
         <source>Show Containing Folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/basefolderview.cpp" line="98"/>
-        <source>Open Command Prompt Here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -842,16 +832,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="159"/>
-        <source>Open Command Prompt Here</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="161"/>
-        <source>Open Terminal Here</source>
-        <translation type="unfinished">Terminal hier öffnen</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/editormanager.cpp" line="163"/>
         <source>Open in Integrated Terminal</source>
         <translation type="unfinished"></translation>
@@ -891,24 +871,6 @@
         <location filename="../src/liteapp/editormanager.cpp" line="533"/>
         <source>Save As</source>
         <translation>Speichern unter</translation>
-    </message>
-</context>
-<context>
-    <name>FiFoTty</name>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="86"/>
-        <source>Cannot create temporary file: %1</source>
-        <translation>Temporäre Datei kann nicht erstellt werden: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="97"/>
-        <source>Cannot create FiFo %1: %2</source>
-        <translation>FiFo kann nicht erstellt werden %1:%2</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litetty/fifotty.cpp" line="104"/>
-        <source>Cannot open FiFo %1: %2</source>
-        <translation>FiFo kann nicht geöffnet werden %1:%2</translation>
     </message>
 </context>
 <context>
@@ -1251,11 +1213,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="102"/>
         <source>Rename Folder...</source>
         <translation>Ordner umbenennen...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="105"/>
-        <source>Open Terminal Here</source>
-        <translation>Terminal hier öffnen</translation>
     </message>
     <message>
         <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="106"/>
@@ -1935,11 +1892,6 @@ Want to replace to all the search items to whitespace?</source>
         <oldsource>Format Code (goimports)</oldsource>
         <translation type="unfinished">Code formatieren</translation>
     </message>
-    <message>
-        <location filename="../src/plugins/golangfmt/golangfmtplugin.cpp" line="59"/>
-        <source>Format Code (Adjusts Imports)</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>GolangSymbol</name>
@@ -2021,11 +1973,6 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
         <source>Find All Implementations (gopls)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="113"/>
-        <source>Format Document (gopls)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2648,10 +2595,6 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <translation>Alle Pakete erstellen</translation>
     </message>
     <message>
-        <source>Force Rebuild</source>
-        <translation>Neuaufbau erzwingen</translation>
-    </message>
-    <message>
         <source>Build Current File</source>
         <translation>Aktuelle Datei erstellen</translation>
     </message>
@@ -2700,10 +2643,6 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <translation>Code generieren</translation>
     </message>
     <message>
-        <source>Run Make</source>
-        <translation>Make ausführen</translation>
-    </message>
-    <message>
         <source>Initialize Module</source>
         <translation>Modul initialisieren</translation>
     </message>
@@ -2718,10 +2657,6 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
     <message>
         <source>Show Dependency Graph</source>
         <translation>Abhängigkeitsgraph anzeigen</translation>
-    </message>
-    <message>
-        <source>Vendor Dependencies</source>
-        <translation>Abhängigkeiten nach vendor kopieren</translation>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="222"/>
@@ -2761,26 +2696,6 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <location filename="../src/plugins/litebuild/litebuildoption.ui" line="23"/>
         <source>Scroll to new output</source>
         <translation>Zur neuen Ausgabe scrollen</translation>
-    </message>
-</context>
-<context>
-    <name>LiteBuildPlugin</name>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="102"/>
-        <source>Close</source>
-        <translation type="unfinished">Schließen</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="105"/>
-        <source>Execute:</source>
-        <oldsource>Exec:</oldsource>
-        <translation type="unfinished">Ausführen:</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litebuild/litebuildplugin.cpp" line="112"/>
-        <source>Execute File</source>
-        <oldsource>Execute</oldsource>
-        <translation type="unfinished">Datei Ausführen</translation>
     </message>
 </context>
 <context>
@@ -3147,32 +3062,6 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="779"/>
         <source>Code Folding</source>
         <translation type="unfinished">Code-Faltung</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1228"/>
-        <source>Export PDF</source>
-        <translation>Exportiere PDF</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1258"/>
-        <source>Print Document</source>
-        <translation type="unfinished">Dokument drucken</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="287"/>
-        <source>Print Preview...</source>
-        <oldsource>Print Preview Document</oldsource>
-        <translation type="unfinished">Druckvorschau...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="285"/>
-        <source>Export PDF...</source>
-        <translation type="unfinished">Exportiere PDF...</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="286"/>
-        <source>Print...</source>
-        <translation type="unfinished">Drucken...</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="289"/>
@@ -3564,11 +3453,6 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <location filename="../src/plugins/liteeditor/liteeditorplugin.cpp" line="77"/>
         <source>Edit Navigation Bar</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditorplugin.cpp" line="75"/>
-        <source>Print and Export</source>
-        <translation>Drucken und Exportieren</translation>
     </message>
 </context>
 <context>

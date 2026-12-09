@@ -186,75 +186,10 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
 
     m_fmctxGoBuildConfigAct = new QAction(tr("Build Path Configuration"),this);
 
-    m_fmctxGoToolMenu = new QMenu("Go Tool");
-    m_fmctxNoGoToolMenu = new QMenu("Go Tool");
-
-    m_fmctxGoBuildAct = new QAction("Go Build",this);
-    m_fmctxGoBuildAct->setData("build $(BUILDARGS)");
-
-    m_fmctxGoBuildAllAct = new QAction("Go Build All",this);
-    m_fmctxGoBuildAllAct->setData("build $(BUILDARGS) ./...");
-
-    m_fmctxGoInstallAct = new QAction("Go Install",this);
-    m_fmctxGoInstallAct->setData("install $(INSTALLARGS)");
-
-    m_fmctxGoInstallAllAct = new QAction("Go Install All",this);
-    m_fmctxGoInstallAllAct->setData("install $(INSTALLARGS) ./...");
-
-    m_fmctxGoTestAct = new QAction("Go Test",this);
-    m_fmctxGoTestAct->setData("test $(TESTARGS)");
-
-    m_fmctxGoTestAllAct = new QAction("Go Test All",this);
-    m_fmctxGoTestAllAct->setData("test $(TESTARGS) ./...");
-
-    m_fmctxGoCleanAct = new QAction("Go Clean",this);
-    m_fmctxGoCleanAct->setData("clean -x");
-
-    m_fmctxGoCleanAllAct = new QAction("Go Clean All",this);
-    m_fmctxGoCleanAllAct->setData("clean -x ./...");
-
-
-    m_fmctxGoVetAct = new QAction("Go Vet",this);
-    m_fmctxGoVetAct->setData("vet $(VETARGS)");
-
-    m_fmctxGoFmtAct = new QAction("GoFmt",this);
-
     m_fmctxGodocAct = new QAction(tr("View Package Documentation"),this);
-
-    m_fmctxGoToolMenu->addAction(m_fmctxGoBuildAct);
-    m_fmctxGoToolMenu->addAction(m_fmctxGoBuildAllAct);
-    m_fmctxGoToolMenu->addSeparator();
-    m_fmctxGoToolMenu->addAction(m_fmctxGoInstallAct);
-    m_fmctxGoToolMenu->addAction(m_fmctxGoInstallAllAct);
-    m_fmctxGoToolMenu->addSeparator();
-    m_fmctxGoToolMenu->addAction(m_fmctxGoTestAct);
-    m_fmctxGoToolMenu->addAction(m_fmctxGoTestAllAct);
-    m_fmctxGoToolMenu->addSeparator();
-    m_fmctxGoToolMenu->addAction(m_fmctxGoCleanAct);
-    m_fmctxGoToolMenu->addAction(m_fmctxGoCleanAllAct);
-    m_fmctxGoToolMenu->addSeparator();
-    m_fmctxGoToolMenu->addAction(m_fmctxGoVetAct);
-    m_fmctxGoToolMenu->addSeparator();
-    m_fmctxGoToolMenu->addAction(m_fmctxGoFmtAct);
-
-//    m_fmctxNoGoToolMenu->addAction(m_fmctxGoBuildAllAct);
-    m_fmctxNoGoToolMenu->addAction(m_fmctxGoInstallAllAct);
-    m_fmctxNoGoToolMenu->addAction(m_fmctxGoTestAllAct);
-    m_fmctxNoGoToolMenu->addAction(m_fmctxGoCleanAllAct);
 
     connect(m_fmctxGoLockBuildAct,SIGNAL(triggered()),this,SLOT(fmctxGoLockBuild()));
     connect(m_fmctxGoBuildConfigAct,SIGNAL(triggered()),this,SLOT(fmctxGoBuildConfigure()));
-    connect(m_fmctxGoBuildAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoBuildAllAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoInstallAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoInstallAllAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoTestAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoTestAllAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoCleanAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoCleanAllAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-    connect(m_fmctxGoVetAct,SIGNAL(triggered()),this,SLOT(fmctxGoTool()));
-
-    connect(m_fmctxGoFmtAct,SIGNAL(triggered()),this,SLOT(fmctxGofmt()));
     connect(m_fmctxGodocAct,SIGNAL(triggered(bool)),this,SLOT(fmctxGodoc()));
 
     connect(m_stopAct,SIGNAL(triggered()),this,SLOT(stopAction()));
@@ -328,31 +263,7 @@ LiteBuild::~LiteBuild()
     if (!m_nullMenu->parent()) {
         delete m_nullMenu;
     }
-    delete m_fmctxGoToolMenu;
-    delete m_fmctxNoGoToolMenu;
 }
-
-bool LiteBuild::execGoCommand(const QStringList &args, const QString &workDir, bool waitFinish)
-{
-    cancelPendingBuild();
-    m_process->stopAndWait(100,2000);
-    m_process->setWorkingDirectory(workDir);
-    QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
-    QString gocmd = FileUtil::lookupGoBin("go",m_liteApp,env,false);
-    if (gocmd.isEmpty()) {
-        return false;
-    }
-    this->execCommand(gocmd,args.join(" "),workDir);
-    if (!waitFinish) {
-        return true;
-    }
-    if (!m_process->waitForFinished(30000)) {
-        m_process->kill();
-        return false;
-    }
-    return m_process->exitCode() == 0;
-}
-
 
 QString LiteBuild::envValue(LiteApi::IBuild *build, const QString &value)
 {
@@ -407,11 +318,6 @@ QString LiteBuild::envToValue(const QString &value,const QMap<QString,QString> &
         }
     }
     return v;
-}
-
-QString LiteBuild::buildTag() const
-{
-    return m_buildRootPath;
 }
 
 LiteApi::IBuildManager *LiteBuild::buildManager() const
@@ -471,42 +377,16 @@ void LiteBuild::aboutToShowFolderContextMenu(QMenu *menu, LiteApi::FILESYSTEM_CO
             return;
         }
 #endif
-        bool hasGo = false;
-        bool hasTest = false;
-        foreach(QFileInfo info, QDir(info.filePath()).entryInfoList(QDir::Files)) {
-            if (info.fileName().endsWith("_test.go")) {
-                hasGo = true;
-                hasTest = true;
-                break;
+        const QDir directory(info.filePath());
+        const bool hasGo = !directory.entryList({QStringLiteral("*.go")}, QDir::Files).isEmpty();
+        if (hasGo || QFileInfo(directory.filePath(QStringLiteral("go.mod"))).isFile()) {
+            QAction *before = menu->actions().value(0);
+            menu->insertAction(before, m_fmctxGoLockBuildAct);
+            menu->insertAction(before, m_fmctxGoBuildConfigAct);
+            if (hasGo && LiteApi::findExtensionObject<LiteApi::IGolangDoc*>(m_liteApp, "LiteApi.IGolangDoc")) {
+                menu->insertAction(before, m_fmctxGodocAct);
             }
-            if (info.suffix() == "go") {
-                hasGo = true;
-            }
-        }
-        if (hasGo) {
-            QAction *act = 0;
-            if (!menu->actions().isEmpty()) {
-                act = menu->actions().at(0);
-            }
-            menu->insertAction(act,m_fmctxGoLockBuildAct);
-            menu->insertAction(act,m_fmctxGoBuildConfigAct);
-            menu->insertSeparator(act);            
-            //m_fmctxGoTestAct->setEnabled(hasTest);
-            menu->insertMenu(act,m_fmctxGoToolMenu);
-
-            LiteApi::IGolangDoc *doc = LiteApi::findExtensionObject<LiteApi::IGolangDoc*>(m_liteApp,"LiteApi.IGolangDoc");
-            if (doc) {
-                menu->insertSeparator(act);
-                menu->insertAction(act,m_fmctxGodocAct);
-            }
-            menu->insertSeparator(act);
-        } else {
-            QAction *act = 0;
-            if (!menu->actions().isEmpty()) {
-                act = menu->actions().at(0);
-            }
-            menu->insertSeparator(act);
-            menu->insertMenu(act,m_fmctxNoGoToolMenu);
+            menu->insertSeparator(before);
         }
     }
 }
@@ -516,7 +396,7 @@ void LiteBuild::fmctxExecuteFile()
     QString cmd = FileUtil::lookPathInDir(m_fmctxInfo.fileName(),m_fmctxInfo.path());
     if (!cmd.isEmpty()) {
         runAfterStop([this, cmd, directory = m_fmctxInfo.path()] {
-            execCommand(cmd, {}, directory, true, true, false);
+            runExecutable(cmd, directory);
         });
     }
 }
@@ -555,50 +435,6 @@ void LiteBuild::fmctxGoBuildConfigure()
     dlg.exec();
 }
 
-void LiteBuild::fmctxGoTool()
-{
-    QAction *act = (QAction*)sender();
-    if (!act) {
-        return;
-    }
-    LiteApi::IBuild *build = m_buildManager->findBuild("text/x-gosrc");
-    if (!build) {
-        m_liteApp->appendLog("litebuild","not found LiteApi::IBuild interface by mime type text/x-gosrc",true);
-        return;
-    }
-
-
-    QString args = act->data().toString();
-    QMap<QString,QString> env = buildEnvMap(build,m_fmctxInfo.filePath());
-    QProcessEnvironment sysenv = LiteApi::getGoEnvironment(m_liteApp);
-    QString cmd = FileUtil::lookupGoBin("go",m_liteApp,sysenv,false);
-    args = this->envToValue(args,env,sysenv);
-
-    if (!cmd.isEmpty() && m_liteApp->editorManager()->saveAllEditors()) {
-        runAfterStop([this, cmd, args, directory = m_fmctxInfo.filePath()] {
-            execCommand(cmd, args, directory, true, true, true, false);
-        });
-    }
-}
-
-void LiteBuild::fmctxGofmt()
-{
-    const QString directory = m_fmctxInfo.filePath();
-    const auto env = LiteApi::getGoEnvironmentForDirectory(m_liteApp, directory);
-    const QString gofmt = FileUtil::lookupGoSdkBin("gofmt", env);
-    if (gofmt.isEmpty()) {
-        m_liteApp->appendLog("LiteBuild", "Cannot find gofmt in the Go SDK or PATH", true);
-        return;
-    }
-
-    if (!m_liteApp->editorManager()->saveAllEditors()) {
-        return;
-    }
-    runAfterStop([this, gofmt, directory] {
-        execCommand(gofmt, "-l -w .", directory, true, true, true, false);
-    });
-}
-
 void LiteBuild::fmctxGodoc()
 {
     QString path = m_fmctxInfo.filePath();
@@ -635,11 +471,6 @@ bool LiteBuild::isLockBuildRoot() const
     return m_bLockBuildRoot;
 }
 
-QString LiteBuild::currentBuildPath() const
-{
-    return m_buildRootPath;
-}
-
 void LiteBuild::currentEnvChanged(LiteApi::IEnv*)
 {
     m_process->setProcessEnvironment(LiteApi::getGoEnvironment(m_liteApp));
@@ -651,28 +482,6 @@ QMap<QString,QString> LiteBuild::liteideEnvMap() const
     env.insert(m_buildInfo);
     env.insert(m_editorInfo);
     return env;
-}
-
-LiteApi::TargetInfo LiteBuild::getTargetInfo()
-{
-    LiteApi::TargetInfo info;
-    if (!m_build) {
-        return info;
-    }
-    QList<BuildTarget*> lists = m_build->targetList();
-    if (!lists.isEmpty()) {
-        BuildTarget *target = lists.first();
-
-        QMap<QString,QString> env = buildEnvMap(m_build,m_buildRootPath);
-        QProcessEnvironment sysenv = LiteApi::getGoEnvironment(m_liteApp);
-        info.buildRootPath = m_buildRootPath;
-        info.targetName = this->envToValue(target->cmd(),env,sysenv);
-        info.debugName = this->envToValue(target->debug(),env,sysenv);
-        info.buildArgs = this->envToValue(target->buildArgs(),env,sysenv);
-        info.targetArgs = this->envToValue(target->args(),env,sysenv);
-        info.targetWorkDir = this->envToValue(target->work(),env,sysenv);
-    }
-    return info;
 }
 
 struct GoBuildArguments
@@ -779,7 +588,6 @@ void LiteBuild::loadBuildPath(const QString &buildPath, const QString &buildName
         m_checkBoxLockBuild->setText(buildName);
         m_checkBoxLockBuild->setToolTip(QString("%1 : %2").arg(tr("Lock Build")).arg(buildInfo));
     }
-    emit buildPathChanged(buildPath);
     if (buildPath.isEmpty()) {
         return;
     }
@@ -1311,44 +1119,31 @@ void LiteBuild::runAfterStop(std::function<void()> action)
 #endif
 }
 
-void LiteBuild::execCommand(const QString &cmd1, const QString &args, const QString &workDir, bool updateExistsTextColor, bool activateOutputCheck, bool navigate, bool command)
+void LiteBuild::runExecutable(const QString &cmd, const QString &workDir)
 {
-    if (updateExistsTextColor) {
-        m_output->updateExistsTextColor();
-    }
-    if (activateOutputCheck) {
-        m_outputAct->setChecked(activateOutputCheck);
-    }
+    m_output->updateExistsTextColor();
+    m_outputAct->setChecked(true);
     if (buildRunning()) {
         m_output->append(tr("A process is currently running.  Stop the current action first.")+"\n",Qt::red);
         return;
     }
     m_task = {};
-    QProcessEnvironment sysenv = LiteApi::getGoEnvironmentForDirectory(m_liteApp,workDir);
-    QString cmd = cmd1.trimmed();
+    const auto environment = LiteApi::getGoEnvironmentForDirectory(m_liteApp, workDir);
     m_output->setReadOnly(false);
-    m_process->setEnvironment(sysenv.toStringList());
-    m_process->setUserData(ID_CODEC,"utf-8");
-    m_process->setUserData(ID_INPUTTYPE,command ? INPUT_COMMAND: INPUT_ACTION);
-    m_process->setUserData(ID_NAVIGATE,navigate);
+    m_process->setProcessEnvironment(environment);
+    m_process->setUserData(ID_CODEC, "utf-8");
+    m_process->setUserData(ID_INPUTTYPE, INPUT_COMMAND);
+    m_process->setUserData(ID_NAVIGATE, false);
     m_process->setUserData(ID_REGEXP, QString());
     m_process->setUserData(ID_ACTIONID, QString());
     m_process->setUserData(ID_TAKEALL, false);
-    m_process->setUserData(ID_ACTIVATEOUTPUT_CHECK,activateOutputCheck);
-    QString shell = FileUtil::lookPathInDir(cmd,workDir);
-    if (shell.isEmpty()) {
-        shell = FileUtil::lookPath(cmd,sysenv,false);
-    }
-    if (!shell.isEmpty()) {
-        cmd = shell;
-    }
+    m_process->setUserData(ID_ACTIVATEOUTPUT_CHECK, true);
     m_workDir = workDir;
     m_process->setWorkingDirectory(workDir);
-    m_output->appendTag(QString("%1 %2 [%3]\n")
-                         .arg(cmd).arg(args).arg(workDir));
+    m_output->appendTag(QString("%1 [%2]\n").arg(cmd, workDir));
     m_bFirstRunOutput = true;
     beginBuildOutput();
-    m_process->startEx(cmd,args);
+    m_process->startEx(cmd, QStringList());
 }
 
 void LiteBuild::execBuildAction(LiteApi::IBuild *build, LiteApi::BuildAction *action)

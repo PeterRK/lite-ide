@@ -18,10 +18,20 @@ bool namesMatch(const QString &first, const QString &second)
 #endif
 }
 
+static bool isRetiredTerminalSetting(const QString &name)
+{
+    for (const auto *retired : {"LITEIDE_TERM", "LITEIDE_TERMARGS", "LITEIDE_SHELL"}) {
+        if (namesMatch(name, QLatin1String(retired))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool isValidName(const QString &name)
 {
     static const QRegularExpression pattern(QStringLiteral("^[A-Za-z_][A-Za-z0-9_]*$"));
-    return pattern.match(name).hasMatch();
+    return !isRetiredTerminalSetting(name) && pattern.match(name).hasMatch();
 }
 
 QList<Variable> definitions(LiteApi::IApplication *app)
@@ -31,8 +41,10 @@ QList<Variable> definitions(LiteApi::IApplication *app)
     const auto rows = settings->value(LiteApi::ENVIRONMENT_VARIABLES).toList();
     for (const auto &row : rows) {
         const auto values = row.toMap();
-        variables.append({values.value("name").toString(), values.value("value").toString(),
-                          values.value("expand", true).toBool()});
+        const QString name = values.value("name").toString();
+        if (!isRetiredTerminalSetting(name)) {
+            variables.append({name, values.value("value").toString(), values.value("expand", true).toBool()});
+        }
     }
     return variables;
 }

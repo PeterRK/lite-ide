@@ -41,6 +41,7 @@ liteide_library(colorstyle STATIC
 
 liteide_library(documentbrowser STATIC
     documentbrowser/documentbrowser.cpp documentbrowser/documentbrowser.h
+    documentbrowser/textbrowserhtmlwidget.cpp documentbrowser/textbrowserhtmlwidget.h
 )
 target_link_libraries(documentbrowser PRIVATE docbrowserapi extension)
 

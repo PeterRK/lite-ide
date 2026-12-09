@@ -30,22 +30,8 @@
 #include <QMutex>
 #include <QThread>
 #include <QWaitCondition>
-#include "qjsonrpc/src/qjsonrpcservicereply.h"
 #include "qjsonrpc/src/qjsonrpcsocket.h"
 #include "dlvtypes.h"
-
-struct ResponseError
-{
-    QString error;
-    QString id;
-    QVariant result;
-    void fromMap(const QVariantMap &map)
-    {
-        error = map["error"].toString();
-        id = map["id"].toString();
-        result = map["result"];
-    }
-};
 
 #define DLV_COMMAND_NEXT "next"
 #define DLV_COMMAND_STEP "step"
@@ -79,15 +65,6 @@ public:
     DebuggerState Halt() const;
     DebuggerState Continue() const;
     DebuggerState Rewind() const;
-    bool CallNext();
-    bool CallStep();
-    bool CallStepOut();
-    bool CallStepInstruction();
-    bool CallSwitchThread(int threadID);
-    bool CallSwitchGoroutine(int goroutineID);
-    bool CallHalt();
-    bool CallContinue();
-    bool CallRewind();
     BreakpointPointer CreateBreakpoint(const Breakpoint &bp) const;
     BreakpointPointer CreateBreakpointByFuncName(const QString &funcName) const;
     BreakpointPointer GetBreakpoint(int id) const;
@@ -122,27 +99,11 @@ public:
     int GetAPIVersion() const;
     QString GetDelveVersion() const;
     bool SetAPIVersion(int version) const;
-public:
-    QVariant LastJsonData() const;
-public:
-    bool isCommandBlocked() const;
-signals:
-    void commandSuccess(const QString &method, const DebuggerState &state, const QVariant &jsonData);
-    void commandError(int code, const QString &errorMessage);
-public slots:
-    bool callCommand(const QString &cmd);
-    bool callDebuggerCommand(const DebuggerCommand &cmd);
-protected slots:
-    void finishedCommandReply();
 protected:
     bool callBlocked(const QString &method, const JsonDataIn *in, JsonDataOut *out) const;
 protected:
     QScopedPointer<QJsonRpcSocket> m_dlv;
     QString m_addr;
-    QScopedPointer<QJsonRpcServiceReply> m_lastReply;
-    DebuggerCommand m_lastCommand;
-    mutable QVariant m_lastJsonData;
-    bool m_isCommandBlock;
     int m_callTimeout;
 };
 

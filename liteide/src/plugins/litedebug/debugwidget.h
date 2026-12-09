@@ -74,7 +74,6 @@ protected:
     SymbolTreeView *m_varsView;
     SymbolTreeView *m_watchView;
     QTreeView *m_framesView;
-    QTreeView *m_libraryView;
     QTreeView *m_threadsView;
     QTreeView *m_regsView;
     QTreeView *m_asmView;

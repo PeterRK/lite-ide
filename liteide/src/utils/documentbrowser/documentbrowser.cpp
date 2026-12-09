@@ -22,22 +22,16 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "documentbrowser.h"
-#include "textbrowserhtmlwidget.h"
 #include "extension/extension.h"
 
 #include <QTextBrowser>
 #include <QVBoxLayout>
-#include <QHBoxLayout>
 #include <QScrollBar>
 #include <QStatusBar>
 #include <QComboBox>
 #include <QToolBar>
-#include <QToolButton>
-#include <QCheckBox>
 #include <QAction>
 #include <QFileInfo>
-#include <QDir>
-#include <QDebug>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -56,7 +50,9 @@ DocumentBrowser::DocumentBrowser(LiteApi::IApplication *app, QObject *parent) :
 {
     m_widget = new QWidget;
 
-    m_htmlWidget = new TextBrowserHtmlWidget(this);
+    m_textBrowser = new QTextBrowser(m_widget);
+    m_textBrowser->setOpenLinks(false);
+    m_textBrowser->setOpenExternalLinks(false);
 
     m_toolBar = new QToolBar;
     m_toolBar->setIconSize(LiteApi::getToolBarIconSize(m_liteApp));
@@ -91,7 +87,7 @@ DocumentBrowser::DocumentBrowser(LiteApi::IApplication *app, QObject *parent) :
     mainLayout->setSpacing(0);
 
     mainLayout->addWidget(m_toolBar);
-    mainLayout->addWidget(m_htmlWidget->widget());
+    mainLayout->addWidget(m_textBrowser);
     m_widget->setLayout(mainLayout);
 
     m_widget->addAction(m_increaseFontSize);
@@ -101,10 +97,7 @@ DocumentBrowser::DocumentBrowser(LiteApi::IApplication *app, QObject *parent) :
     connect(m_increaseFontSize,SIGNAL(triggered()),this,SLOT(increaseFontSize()));
     connect(m_decreaseFontSize,SIGNAL(triggered()),this,SLOT(decreaseFontSize()));
     connect(m_resetFontSize,SIGNAL(triggered()),this,SLOT(resetFontSize()));
-    connect(m_htmlWidget,SIGNAL(linkHovered(QUrl)),this,SIGNAL(linkHovered(QUrl)));
-    connect(m_htmlWidget,SIGNAL(linkClicked(QUrl)),this,SLOT(linkClicked(QUrl)));
-    connect(m_htmlWidget,SIGNAL(loadFinished(bool)),this,SIGNAL(documentLoaded()));
-    connect(m_htmlWidget,SIGNAL(anchorChanged(QString)),this,SIGNAL(anchorChanged(QString)));
+    connect(m_textBrowser, &QTextBrowser::anchorClicked, this, &DocumentBrowser::linkClicked);
     connect(m_backwardAct,SIGNAL(triggered()),this,SLOT(backward()));
     connect(m_forwardAct,SIGNAL(triggered()),this,SLOT(forward()));
     connect(m_reloadUrlAct,SIGNAL(triggered()),this,SLOT(reloadUrl()));
@@ -113,16 +106,14 @@ DocumentBrowser::DocumentBrowser(LiteApi::IApplication *app, QObject *parent) :
     connect(this,SIGNAL(forwardAvailable(bool)),m_forwardAct,SLOT(setEnabled(bool)));
 
     m_extension->addObject("LiteApi.IDocumentBrowser",this);
-    m_extension->addObject("LiteApi.IHtmlWidget",m_htmlWidget);
-    m_extension->addObject("LiteApi.QTextBrowser",m_htmlWidget->widget());
-    m_htmlWidget->installEventFilter(m_liteApp->editorManager());
+    m_extension->addObject("LiteApi.QTextBrowser",m_textBrowser);
 
     requestFontZoom(0);
 
-    QPalette p = m_htmlWidget->widget()->palette();
+    QPalette p = m_textBrowser->palette();
     p.setBrush(QPalette::Highlight,Qt::yellow);
     p.setColor(QPalette::HighlightedText,Qt::black);
-    m_htmlWidget->widget()->setPalette(p);
+    m_textBrowser->setPalette(p);
 
     emit backwardAvailable(false);
     emit forwardAvailable(false);
@@ -168,112 +159,37 @@ void DocumentBrowser::setName(const QString &t)
     m_name = t;
 }
 
-void DocumentBrowser::setSearchPaths(const QStringList &paths)
-{
-    m_htmlWidget->setSearchPaths(paths);
-}
-
-QUrl DocumentBrowser::resolveUrl(const QUrl &url) const
-{
-    if (!url.isRelative())
-        return url;
-
-    // For the second case QUrl can merge "#someanchor" with "foo.html"
-    // correctly to "foo.html#someanchor"
-    if (!(m_url.isRelative()
-          || (m_url.scheme() == QLatin1String("file")
-              && !QFileInfo(m_url.toLocalFile()).isAbsolute()))
-          || (url.hasFragment() && url.path().isEmpty())) {
-        return m_url.resolved(url);
-    }
-
-    // this is our last resort when current url and new url are both relative
-    // we try to resolve against the current working directory in the local
-    // file system.
-    QFileInfo fi(m_url.toLocalFile());
-    if (fi.exists()) {
-        return QUrl::fromLocalFile(fi.absolutePath() + QDir::separator()).resolved(url);
-    }
-
-    return url;
-}
-
-QToolBar *DocumentBrowser::toolBar()
-{
-    return m_toolBar;
-}
-
 QComboBox *DocumentBrowser::urlComboBox()
 {
     return m_urlComboBox;
 }
 
-LiteApi::IHtmlWidget *DocumentBrowser::htmlWidget()
-{
-    return m_htmlWidget;
-}
-
 void DocumentBrowser::scrollToAnchor(const QString &text)
 {
-    const HistoryEntry &historyEntry = createHistoryEntry();
-
-    m_url.setFragment(text);
-
-    if (text.isEmpty()) {
-        m_htmlWidget->setScrollBarValue(Qt::Horizontal,0);
-        m_htmlWidget->setScrollBarValue(Qt::Vertical,0);
-    } else {
-        m_htmlWidget->scrollToAnchor(text);
-    }
-
-    m_urlComboBox->blockSignals(true);
-    int index = m_urlComboBox->findText(m_url.toString());
-    if (index == -1) {
-        m_urlComboBox->addItem(m_url.toString());
-        index = m_urlComboBox->count()-1;
-    }
-    m_urlComboBox->setCurrentIndex(index);
-    m_urlComboBox->blockSignals(false);
-
-    emit documentLoaded();
-
-    if (!m_backwardStack.isEmpty() && m_url == m_backwardStack.top().url)
-    {
-        //restoreHistoryEntry(m_backwardStack.top());
-        return;
-    }
-
-    if (!m_backwardStack.isEmpty()) {
-        m_backwardStack.top() = historyEntry;
-    }
-
-    HistoryEntry entry;
-    entry.url = m_url;
-    m_backwardStack.push(entry);
-
-    emit backwardAvailable(m_backwardStack.count() > 1);
-
-    if (!m_forwardStack.isEmpty() && m_url == m_forwardStack.top().url) {
-        m_forwardStack.pop();
-        emit forwardAvailable(m_forwardStack.count() > 0);
-    } else {
-        m_forwardStack.clear();
-        emit forwardAvailable(false);
-    }
+    QUrl url = m_url;
+    url.setFragment(text);
+    setUrlHtml(url, {});
 }
 
 void DocumentBrowser::setUrlHtml(const QUrl &url,const QString &data)
 {
-    const HistoryEntry &historyEntry = createHistoryEntry();
+    const QUrl previousUrl = m_url;
     if (!data.isEmpty()) {
-        m_htmlWidget->setHtml(data,url);
+        m_textBrowser->setHtml(data);
+        const QString localFile = url.toLocalFile();
+        if (!localFile.isEmpty()) {
+            QStringList paths = m_textBrowser->searchPaths();
+            paths.append(QFileInfo(localFile).path());
+            paths.removeDuplicates();
+            m_textBrowser->setSearchPaths(paths);
+        }
     }
     m_url = url;
     if (!url.fragment().isEmpty()) {
-        m_htmlWidget->scrollToAnchor(url.fragment());
+        m_textBrowser->scrollToAnchor(url.fragment());
     } else {
-        m_htmlWidget->setScrollBarValue(Qt::Horizontal,0);
-        m_htmlWidget->setScrollBarValue(Qt::Vertical,0);
+        m_textBrowser->horizontalScrollBar()->setValue(0);
+        m_textBrowser->verticalScrollBar()->setValue(0);
     }
 
     m_urlComboBox->blockSignals(true);
@@ -285,23 +201,20 @@ void DocumentBrowser::setUrlHtml(const QUrl &url,const QString &data)
     m_urlComboBox->setCurrentIndex(index);
     m_urlComboBox->blockSignals(false);
 
-    if (!m_backwardStack.isEmpty() && url == m_backwardStack.top().url)
+    if (!m_backwardStack.isEmpty() && url == m_backwardStack.top())
     {
-    //    restoreHistoryEntry(m_backwardStack.top());
         return;
     }
 
     if (!m_backwardStack.isEmpty()) {
-        m_backwardStack.top() = historyEntry;
+        m_backwardStack.top() = previousUrl;
     }
 
-    HistoryEntry entry;
-    entry.url = url;
-    m_backwardStack.push(entry);
+    m_backwardStack.push(url);
 
     emit backwardAvailable(m_backwardStack.count() > 1);
 
-    if (!m_forwardStack.isEmpty() && url == m_forwardStack.top().url) {
+    if (!m_forwardStack.isEmpty() && url == m_forwardStack.top()) {
         m_forwardStack.pop();
         emit forwardAvailable(m_forwardStack.count() > 0);
     } else {
@@ -319,30 +232,14 @@ void DocumentBrowser::activatedUrl(QString text)
     requestUrl(url);
 }
 
-DocumentBrowser::HistoryEntry DocumentBrowser::createHistoryEntry() const
-{
-    HistoryEntry entry;
-    entry.url = m_url;
-    entry.hpos = m_htmlWidget->scrollBarValue(Qt::Horizontal);
-    entry.vpos = m_htmlWidget->scrollBarValue(Qt::Vertical);
-    return entry;
-}
-
-void DocumentBrowser::restoreHistoryEntry(const HistoryEntry &entry)
-{
-    m_url = entry.url;
-    m_htmlWidget->setScrollBarValue(Qt::Horizontal,entry.hpos);
-    m_htmlWidget->setScrollBarValue(Qt::Vertical,entry.vpos);
-}
-
 void DocumentBrowser::backward()
 {
     if (m_backwardStack.count() <= 1) {
         return;
     }
-    m_forwardStack.push(createHistoryEntry());
+    m_forwardStack.push(m_url);
     m_backwardStack.pop();
-    emit requestUrl(m_backwardStack.top().url);
+    emit requestUrl(m_backwardStack.top());
     emit backwardAvailable(m_backwardStack.count() > 1);
     emit forwardAvailable(true);
 }
@@ -366,10 +263,9 @@ void DocumentBrowser::resetFontSize()
 {
     int fontSize = m_liteApp->settings()->value(DOCUMENT_FONTSIZE,12).toInt();
     m_liteApp->settings()->setValue(DOCUMENT_FONTZOOM,100);
-    QWidget *widget = m_htmlWidget->widget();
-    QFont font = widget->font();
+    QFont font = m_textBrowser->font();
     font.setPointSize(fontSize);
-    widget->setFont(font);
+    m_textBrowser->setFont(font);
 }
 
 void DocumentBrowser::requestFontZoom(int zoom)
@@ -381,10 +277,9 @@ void DocumentBrowser::requestFontZoom(int zoom)
         return;
     }
     m_liteApp->settings()->setValue(DOCUMENT_FONTZOOM,fontZoom);
-    QWidget *widget = m_htmlWidget->widget();
-    QFont font = widget->font();
+    QFont font = m_textBrowser->font();
     font.setPointSize(fontSize*fontZoom/100.0);
-    widget->setFont(font);
+    m_textBrowser->setFont(font);
 }
 
 void DocumentBrowser::forward()
@@ -393,10 +288,10 @@ void DocumentBrowser::forward()
         return;
     }
     if (!m_backwardStack.isEmpty()) {
-        m_backwardStack.top() = createHistoryEntry();
+        m_backwardStack.top() = m_url;
     }
     m_backwardStack.push(m_forwardStack.pop());
-    emit requestUrl(m_backwardStack.top().url);
+    emit requestUrl(m_backwardStack.top());
     emit backwardAvailable(true);
     emit forwardAvailable(m_forwardStack.count() > 0);
 }
@@ -405,7 +300,6 @@ void DocumentBrowser::linkClicked(QUrl url)
 {
     if (url.path().isEmpty() && !url.fragment().isEmpty()) {
         m_liteApp->mainWindow()->statusBar()->clearMessage();
-        //m_textBrowser->scrollToAnchor(url.fragment());
         this->scrollToAnchor(url.fragment());
         return;
     }

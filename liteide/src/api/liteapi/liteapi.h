@@ -26,7 +26,6 @@
 
 #include "liteqt.h"
 #include "liteobj.h"
-#include "litehtml.h"
 
 #include <QWidget>
 #include <QMenu>

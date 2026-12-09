@@ -35,7 +35,6 @@
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QToolBar>
-#include <QInputDialog>
 #include <QActionGroup>
 #include <QTemporaryFile>
 #include <QApplication>
@@ -121,7 +120,7 @@ static QStringList GetUnixShellList()
 }
 
 Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerminal(parent),
-    m_liteApp(app), m_indexId(0)
+    m_liteApp(app)
 {
     qRegisterMetaType<TabInfoData>("TabInfoData");
 
@@ -238,7 +237,6 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
 
     connect(m_liteApp,SIGNAL(loaded()),this,SLOT(appLoaded()));
     connect(m_liteApp->optionManager(),SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
-//    connect(m_tab->tabBar(),SIGNAL(tabBarDoubleClicked(int)),this,SLOT(tabBarDoubleClicked(int)));
 
     m_liteApp->extension()->addObject("LiteApi.ITerminal",this);
 
@@ -387,9 +385,7 @@ void Terminal::openDefaultTerminal(const QString &workDir)
 
 
     QString cmdName = m_curName;
-    //QString title = QString("%1 %2").arg(m_curName).arg(++m_indexId);
     dir = QDir::toNativeSeparators(workDir);
-    //openNewTerminal(cmdName,m_loginMode,title,dir,env);
     VTermWidget *term = new VTermWidget(m_liteApp, m_terminalFont, m_widget);
 
     QString title = makeTitle(QFileInfo(dir).fileName());
@@ -400,7 +396,6 @@ void Terminal::openDefaultTerminal(const QString &workDir)
 
 void Terminal::appLoaded()
 {
-    QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
     m_liteApp->settings()->beginGroup("terminal/tabs");
     foreach(QString key,m_liteApp->settings()->childKeys()) {
         TabInfoData data = m_liteApp->settings()->value(key).value<TabInfoData>();
@@ -412,7 +407,6 @@ void Terminal::appLoaded()
         }
     }
     m_liteApp->settings()->endGroup();
-    m_indexId = m_tab->count();
     if (m_tab->count() >= 1) {
         m_tab->setCurrentIndex(m_tab->count()-1);
     }
@@ -602,7 +596,6 @@ bool Terminal::eventFilter(QObject *obj, QEvent *e)
 void Terminal::newTerminal()
 {
     QString cmdName = m_curName;
-    //QString title = QString("%1 %2").arg(m_curName).arg(++m_indexId);
     QString dir;
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
     if (editor && !editor->filePath().isEmpty()) {
@@ -613,7 +606,6 @@ void Terminal::newTerminal()
     }
     dir = QDir::toNativeSeparators(dir);
     QString title = makeTitle(QFileInfo(dir).fileName());
-    //openNewTerminal(cmdName,m_loginMode,title,dir,env);
     VTermWidget *term = new VTermWidget(m_liteApp, m_terminalFont, m_widget);
     int index = m_tab->addTab(term,title,QDir::toNativeSeparators(dir));
 
@@ -733,19 +725,6 @@ void Terminal::tabCurrentChanged(int index)
     m_tab->setTabData(index,QVariant::fromValue(data));
     VTermWidget *term = static_cast<VTermWidget*>(m_tab->widget(index));
     openTerminal(index,term,data.cmd,data.login,data.dir);
-}
-
-void Terminal::tabBarDoubleClicked(int index)
-{
-    QString text = m_tab->tabText(index);
-    bool ok = false;
-    text = QInputDialog::getText(m_widget,tr("Terminal"),tr("Rename Tab Title"),QLineEdit::Normal,text,&ok);
-    if (ok && !text.isEmpty()) {
-        m_tab->setTabText(index,text);
-        TabInfoData data = m_tab->tabData(index).value<TabInfoData>();
-        data.title = text;
-        m_tab->setTabData(index,QVariant::fromValue(data));
-    }
 }
 
 void Terminal::closeAllTab()

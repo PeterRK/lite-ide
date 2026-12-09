@@ -97,7 +97,6 @@ public slots:
     void termTitleChanged(QString title);
     void tabCloseRequested(int index);
     void tabCurrentChanged(int index);
-    void tabBarDoubleClicked(int index);
     void closeAllTab();
     void triggeredCmd(QAction* act);
     void toggledLoginMode(bool checked);
@@ -121,7 +120,6 @@ protected:
     QList<Command> m_cmdList;
     QString  m_curName;
     bool m_loginMode;
-    int m_indexId;
     QFont m_terminalFont;
 };
 

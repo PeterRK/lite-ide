@@ -609,12 +609,6 @@
         <translation>Registers</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litedebug/debugwidget.cpp" line="228"/>
-        <source>Libraries</source>
-        <oldsource>Library</oldsource>
-        <translation>Kitaplık</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litedebug/debugwidget.cpp" line="229"/>
         <source>Console</source>
         <translation>Konsol</translation>
@@ -4416,11 +4410,6 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/plugins/terminal/terminal.cpp" line="741"/>
         <source>Terminal</source>
         <translation>Terminal</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="741"/>
-        <source>Rename Tab Title</source>
-        <translation>Sekme Başlığını Teniden Adlandır</translation>
     </message>
 </context>
 <context>

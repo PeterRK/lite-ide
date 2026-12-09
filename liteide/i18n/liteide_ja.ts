@@ -618,12 +618,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/plugins/litedebug/debugwidget.cpp" line="246"/>
-        <source>Libraries</source>
-        <oldsource>Library</oldsource>
-        <translation>ライブラリ</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litedebug/debugwidget.cpp" line="247"/>
         <source>Disassemble</source>
         <translation type="unfinished"></translation>
@@ -4655,11 +4649,6 @@ Do you want to replace it?</source>
         <location filename="../src/plugins/terminal/terminal.cpp" line="783"/>
         <source>Terminal</source>
         <translation type="unfinished">ターミナル</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="783"/>
-        <source>Rename Tab Title</source>
-        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

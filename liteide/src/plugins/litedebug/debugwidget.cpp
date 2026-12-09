@@ -79,7 +79,6 @@ DebugWidget::DebugWidget(LiteApi::IApplication *app, QObject *parent) :
     m_varsView = new SymbolTreeView(false);
     m_watchView = new SymbolTreeView(false);
     m_framesView = new QTreeView;
-    m_libraryView = new QTreeView;
     m_goroutinesView = new SymbolTreeView(false);
     m_threadsView = new QTreeView;
     m_regsView = new QTreeView;
@@ -98,7 +97,6 @@ DebugWidget::DebugWidget(LiteApi::IApplication *app, QObject *parent) :
     m_goroutinesView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
     m_asmView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
 
-    m_libraryView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_threadsView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_goroutinesView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_regsView->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -145,7 +143,6 @@ DebugWidget::DebugWidget(LiteApi::IApplication *app, QObject *parent) :
     connect(m_threadsView,SIGNAL(doubleClicked(QModelIndex)),this,SLOT(dbclickView(QModelIndex)));
     connect(m_goroutinesView,SIGNAL(doubleClicked(QModelIndex)),this,SLOT(dbclickView(QModelIndex)));
     connect(m_regsView,SIGNAL(doubleClicked(QModelIndex)),this,SLOT(dbclickView(QModelIndex)));
-    connect(m_libraryView,SIGNAL(doubleClicked(QModelIndex)),this,SLOT(dbclickView(QModelIndex)));
     connect(m_asmView,SIGNAL(doubleClicked(QModelIndex)),this,SLOT(dbclickView(QModelIndex)));
 }
 
@@ -158,7 +155,6 @@ DebugWidget::~DebugWidget()
     delete m_threadsView;
     delete m_goroutinesView;
     delete m_regsView;
-    delete m_libraryView;
     delete m_asmView;
 
     if (m_widget) {
@@ -232,7 +228,6 @@ void DebugWidget::setDebugger(LiteApi::IDebugger *debug)
     updateView(m_threadsView,debug,LiteApi::THREADS_MODEL,tr("Threads"));
     updateView(m_goroutinesView,debug,LiteApi::GOROUTINES_MODEL,tr("Goroutines"));
     updateView(m_regsView,debug,LiteApi::REGS_MODEL,tr("Registers"));
-    updateView(m_libraryView,debug,LiteApi::LIBRARY_MODEL,tr("Libraries"));
     updateView(m_asmView,debug,LiteApi::ASM_MODEL,tr("Disassemble"));
     m_tabWidget->addTab(m_debugLogEdit,tr("Console"));
 
@@ -279,9 +274,6 @@ QTreeView* DebugWidget::viewForType(LiteApi::DEBUG_MODEL_TYPE type)
         break;
     case LiteApi::REGS_MODEL:
         view = m_regsView;
-        break;
-    case LiteApi::LIBRARY_MODEL:
-        view = m_libraryView;
         break;
     case LiteApi::ASM_MODEL:
         view = m_asmView;
@@ -400,8 +392,6 @@ void DebugWidget::dbclickView(QModelIndex index)
         m_debugger->dbclickItem(index,LiteApi::FRAMES_MODEL);
     } else if (view == m_threadsView) {
         m_debugger->dbclickItem(index,LiteApi::THREADS_MODEL);
-    } else if (view == m_libraryView) {
-        m_debugger->dbclickItem(index,LiteApi::LIBRARY_MODEL);
     } else if (view == m_regsView) {
         m_debugger->dbclickItem(index,LiteApi::REGS_MODEL);
     } else if (view == m_goroutinesView) {

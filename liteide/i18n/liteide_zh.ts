@@ -619,12 +619,6 @@
         <translation></translation>
     </message>
     <message>
-        <location filename="../src/plugins/litedebug/debugwidget.cpp" line="246"/>
-        <source>Libraries</source>
-        <oldsource>Library</oldsource>
-        <translation>动态库</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litedebug/debugwidget.cpp" line="247"/>
         <source>Disassemble</source>
         <translation type="unfinished"></translation>
@@ -4673,11 +4667,6 @@ Do you want to replace it?</source>
         <location filename="../src/plugins/terminal/terminal.cpp" line="783"/>
         <source>Terminal</source>
         <translation>终端</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="783"/>
-        <source>Rename Tab Title</source>
-        <translation>重命名标签</translation>
     </message>
 </context>
 <context>

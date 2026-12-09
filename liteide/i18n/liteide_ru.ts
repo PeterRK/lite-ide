@@ -597,12 +597,6 @@
         <translation>Стек вызовов</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litedebug/debugwidget.cpp" line="246"/>
-        <source>Libraries</source>
-        <oldsource>Library</oldsource>
-        <translation>Библиотеки</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litedebug/debugwidget.cpp" line="248"/>
         <source>Console</source>
         <translation>Консоль</translation>
@@ -4635,11 +4629,6 @@ Do you want to replace it?</source>
         <location filename="../src/plugins/terminal/terminal.cpp" line="783"/>
         <source>Terminal</source>
         <translation type="unfinished">Командная строка</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="783"/>
-        <source>Rename Tab Title</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="143"/>

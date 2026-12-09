@@ -34,16 +34,12 @@ public:
     BuildManager(QObject *parent);
     ~BuildManager();
     virtual void addBuild(IBuild *build);
-    virtual void removeBuild(IBuild *build);
     virtual IBuild *findBuild(const QString &mimeType);
     virtual QList<IBuild*> buildList() const;
-    virtual void setCurrentBuild(LiteApi::IBuild *build);
-    virtual IBuild *currentBuild() const;
 public:
     void load(const QString &path);
 protected:
     QList<IBuild*>  m_buildList;
-    LiteApi::IBuild *m_build;
 };
 
 #endif // BUILDMANAGER_H

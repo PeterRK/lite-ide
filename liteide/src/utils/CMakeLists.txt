@@ -59,22 +59,18 @@ if(NOT WIN32)
 endif()
 
 liteide_library(folderview STATIC
-    folderview/folderview.cpp folderview/basefolderview.cpp folderview/folderlistview.cpp
-    folderview/folderlistmodel.cpp folderview/filesystemmodelex.cpp folderview/folderdialog.cpp
-    folderview/abstractmultiproxymodel.cpp folderview/dirsortfilterproxymodel.cpp
-    folderview/multifoldermodel.cpp folderview/multiindexmodel.cpp
-    folderview/multifolderview.cpp folderview/folderview.h folderview/basefoldeview.h
-    folderview/folderlistview.h folderview/folderlistmodel.h folderview/filesystemmodelex.h
-    folderview/folderdialog.h folderview/abstractmultiproxymodel_p.h
-    folderview/abstractmultiproxymodel.h folderview/dirsortfilterproxymodel.h
-    folderview/multifoldermodel.h folderview/multiindexmodel_p.h folderview/multiindexmodel.h
+    folderview/basefolderview.cpp folderview/filesystemmodelex.cpp folderview/folderdialog.cpp
+    folderview/abstractmultiproxymodel.cpp folderview/multifoldermodel.cpp
+    folderview/multiindexmodel.cpp folderview/multifolderview.cpp
+    folderview/basefoldeview.h folderview/filesystemmodelex.h folderview/folderdialog.h
+    folderview/abstractmultiproxymodel.h folderview/abstractmultiproxymodel_p.h
+    folderview/multifoldermodel.h folderview/multiindexmodel.h folderview/multiindexmodel_p.h
     folderview/multifolderview.h
 )
 target_link_libraries(folderview PRIVATE fileutil symboltreeview)
 
 liteide_library(dlvclient STATIC
-    dlvclient/dlvclient.h dlvclient/dlvtypes.h dlvclient/varianthelper.h dlvclient/dlvclient.cpp
-    dlvclient/varianthelper.cpp
+    dlvclient/dlvclient.h dlvclient/dlvtypes.h dlvclient/dlvclient.cpp
 )
 target_link_libraries(dlvclient PUBLIC qjsonrpc Qt6::Network)
 

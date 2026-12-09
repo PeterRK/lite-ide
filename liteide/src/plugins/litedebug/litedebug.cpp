@@ -155,7 +155,7 @@ LiteDebug::LiteDebug(LiteApi::IApplication *app, QObject *parent) :
     m_debugMenu->addAction(m_startDebugAct);
     if (auto *test = m_debugMenu->addAction(tr("Debug Tests"), this, &LiteDebug::startDebugTest)) {
         connect(m_debugMenu, &QMenu::aboutToShow, test, [this, test] {
-            auto *build = m_liteBuild ? m_liteBuild->buildManager()->currentBuild() : nullptr;
+            auto *build = m_liteBuild ? m_liteBuild->currentBuild() : nullptr;
             auto *action = build ? build->findAction(QStringLiteral("DebugTest")) : nullptr;
             test->setEnabled(action && action->isDebug() && m_debugger && !m_debugger->isRunning());
         });
@@ -476,7 +476,7 @@ void LiteDebug::startDebug()
     if (!m_liteBuild) {
         return;
     }
-    LiteApi::IBuild *build = m_liteBuild->buildManager()->currentBuild();
+    LiteApi::IBuild *build = m_liteBuild->currentBuild();
     if (!build) {
         return;
     }
@@ -495,7 +495,7 @@ void LiteDebug::startDebugTest()
     if (!m_liteBuild || !m_debugger || m_debugger->isRunning()) {
         return;
     }
-    auto *build = m_liteBuild->buildManager()->currentBuild();
+    auto *build = m_liteBuild->currentBuild();
     auto *action = build ? build->findAction(QStringLiteral("DebugTest")) : nullptr;
     if (action && action->isDebug() && checkDebuggerTool()) {
         m_liteBuild->execBuildAction(build, action);

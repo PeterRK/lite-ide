@@ -27,8 +27,6 @@
 #include <QUrl>
 #include <QDebug>
 
-#include <qjsondocument.h>
-
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -41,17 +39,6 @@
 
 DlvClient::DlvClient(QObject *parent) : QObject(parent)
 {
-    m_callTimeout = 5000;
-}
-
-bool DlvClient::IsConnect() const
-{
-    return !m_dlv.isNull();
-}
-
-QString DlvClient::Address() const
-{
-    return m_addr;
 }
 
 bool DlvClient::Connect(const QString &service)
@@ -66,35 +53,8 @@ bool DlvClient::Connect(const QString &service)
                servicePort);
         return false;
     }
-    m_addr = service;
     m_dlv.reset(new QJsonRpcSocket(tcpSocket,this));
     return true;
-}
-
-void DlvClient::SetCallTimeout(int timeout)
-{
-    m_callTimeout = timeout;
-}
-
-int DlvClient::CallTimeout() const
-{
-    return m_callTimeout;
-}
-
-int DlvClient::ProcessPid() const
-{
-    ProcessPidIn in;
-    ProcessPidOut out;
-    callBlocked("ProcessPid",&in,&out);
-    return out.Pid;
-}
-
-QDateTime DlvClient::LastModified() const
-{
-    LastModifiedIn in;
-    LastModifiedOut out;
-    callBlocked("LastModified",&in,&out);
-    return out.Time;
 }
 
 bool DlvClient::Detach() const
@@ -103,189 +63,6 @@ bool DlvClient::Detach() const
     in.Kill = true;
     DetachOut out;
     return callBlocked("Detach",&in,&out);
-}
-
-QList<DiscardedBreakpoint> DlvClient::Restart() const
-{
-    RestartIn in;
-    RestartOut out;
-    callBlocked("Restart",&in,&out);
-    return out.DiscardedBreakpoints;
-}
-
-QList<DiscardedBreakpoint> DlvClient::RestartFrom(const QString &pos) const
-{
-    RestartIn in;
-    in.Position = pos;
-    RestartOut out;
-    callBlocked("Restart",&in,&out);
-    return out.DiscardedBreakpoints;
-}
-
-DebuggerState DlvClient::Next() const
-{
-    DebuggerCommand in("next");
-    CommandOut out;
-    callBlocked("Command",&in,&out);
-    return out.State;
-}
-
-DebuggerState DlvClient::Step() const
-{
-    DebuggerCommand in("step");
-    CommandOut out;
-    callBlocked("Command",&in,&out);
-    return out.State;
-}
-
-DebuggerState DlvClient::StepOut() const
-{
-    DebuggerCommand in("stepOut");
-    CommandOut out;
-    callBlocked("Command",&in,&out);
-    return out.State;
-}
-
-DebuggerState DlvClient::StepInstruction() const
-{
-    DebuggerCommand in("stepInstruction");
-    CommandOut out;
-    callBlocked("Command",&in,&out);
-    return out.State;
-}
-
-DebuggerState DlvClient::SwitchThread(int threadID) const
-{
-    DebuggerCommand in("switchThread");
-    in.ThreadID = threadID;
-    CommandOut out;
-    callBlocked("Command",&in,&out);
-    return out.State;
-}
-
-DebuggerState DlvClient::SwitchGoroutine(int goroutineID) const
-{
-    DebuggerCommand in("switchGoroutine");
-    in.GoroutineID = goroutineID;
-    CommandOut out;
-    callBlocked("Command",&in,&out);
-    return out.State;
-}
-
-DebuggerState DlvClient::Halt() const
-{
-    DebuggerCommand in("halt");
-    CommandOut out;
-    callBlocked("Command",&in,&out);
-    return out.State;
-}
-
-DebuggerState DlvClient::Continue() const
-{
-    DebuggerCommand in("continue");
-    CommandOut out;
-    callBlocked("Command",&in,&out);
-    return out.State;
-}
-
-DebuggerState DlvClient::Rewind() const
-{
-    DebuggerCommand in("rewind");
-    CommandOut out;
-    callBlocked("Command",&in,&out);
-    return out.State;
-}
-
-BreakpointPointer DlvClient::CreateBreakpoint(const Breakpoint &bp) const
-{
-    CreateBreakpointIn in;
-    in.Breakpoint = bp;
-    CreateBreakpointOut out;
-    callBlocked("CreateBreakpoint",&in,&out);
-    return out.pBreakpoint;
-}
-
-BreakpointPointer DlvClient::CreateBreakpointByFuncName(const QString &funcName) const
-{
-    Breakpoint bp;
-    bp.FunctionName = funcName;
-    return CreateBreakpoint(bp);
-}
-
-BreakpointPointer DlvClient::GetBreakpoint(int id) const
-{
-    GetBreakpointIn in;
-    in.Id = id;
-    GetBreakpointOut out;
-    callBlocked("GetBreakpoint",&in,&out);
-    return out.pBreakpoint;
-}
-
-BreakpointPointer DlvClient::GetBreakpointByName(const QString &name) const
-{
-    GetBreakpointIn in;
-    in.Name = name;
-    GetBreakpointOut out;
-    callBlocked("GetBreakpoint",&in,&out);
-    return out.pBreakpoint;
-}
-
-QList<Breakpoint> DlvClient::ListBreakpoints() const
-{
-    ListBreakpointsIn in;
-    ListBreakpointsOut out;
-    callBlocked("ListBreakpoints",&in,&out);
-    return out.Breakpoints;
-}
-
-BreakpointPointer DlvClient::ClearBreakpoint(int id) const
-{
-    CleartBreakpointIn in;
-    in.Id = id;
-    ClearBreakpointOut out;
-    callBlocked("ClearBreakpoint",&in,&out);
-    return out.pBreakpoint;
-}
-
-BreakpointPointer DlvClient::ClearBreakpointByName(const QString &name) const
-{
-    CleartBreakpointIn in;
-    in.Name = name;
-    ClearBreakpointOut out;
-    callBlocked("ClearBreakpoint",&in,&out);
-    return out.pBreakpoint;
-}
-
-bool DlvClient::AmendBreakpoint(const Breakpoint &bp) const
-{
-    AmendBreakpointIn in;
-    in.Breakpoint = bp;
-    AmendBreakpointOut out;
-    return callBlocked("AmendBreakpoint",&in,&out);
-}
-
-bool DlvClient::CancelNext() const
-{
-    CancelNextIn in;
-    CancelNextOut out;
-    return callBlocked("CancelNext",&in,&out);
-}
-
-QList<Thread> DlvClient::ListThreads() const
-{
-    ListThreadsIn in;
-    ListThreadsOut out;
-    callBlocked("ListThreads",&in,&out);
-    return out.Threads;
-}
-
-ThreadPointer DlvClient::GetThread(int id) const
-{
-    GetThreadIn in;
-    in.Id = id;
-    GetThreadOut out;
-    callBlocked("GetThread",&in,&out);
-    return out.pThread;
 }
 
 VariablePointer DlvClient::EvalVariable(const EvalScope &scope, const QString &expr, const LoadConfig &cfg) const
@@ -299,59 +76,12 @@ VariablePointer DlvClient::EvalVariable(const EvalScope &scope, const QString &e
     return out.pVariable;
 }
 
-bool DlvClient::SetVariable(const EvalScope &scope, const QString &symbol, const QString &value)
-{
-    SetIn in;
-    in.Scope = scope;
-    in.Symbol = symbol;
-    in.Value = value;
-    SetOut out;
-    return callBlocked("Set",&in,&out);
-}
-
-QStringList DlvClient::ListSources(const QString &filter)
-{
-    ListSourcesIn in;
-    in.Filter = filter;
-    ListSourcesOut out;
-    callBlocked("ListSources",&in,&out);
-    return out.Sources;
-}
-
-QStringList DlvClient::ListFunctions(const QString &filter)
-{
-    ListFunctionsIn in;
-    in.Filter = filter;
-    ListFunctionsOut out;
-    callBlocked("ListFunctions",&in,&out);
-    return out.Funcs;
-}
-
 DebuggerState DlvClient::GetState() const
 {
     StateIn in;
     StateOut out;
     callBlocked("State",&in,&out);
     return out.State;
-}
-
-QStringList DlvClient::ListTypes(const QString &filter) const
-{
-    ListTypesIn in;
-    in.Filter = filter;
-    ListTypesOut out;
-    callBlocked("ListTypes",&in,&out);
-    return out.Types;
-}
-
-QList<Variable> DlvClient::ListPackageVariables(const QString &filter, const LoadConfig &cfg) const
-{
-    ListPackageVarsIn in;
-    in.Filter = filter;
-    in.Cfg = cfg;
-    ListPackageVarsOut out;
-    callBlocked("ListPackageVars",&in,&out);
-    return out.Variables;
 }
 
 QList<Variable> DlvClient::ListLocalVariables(const EvalScope &scope, const LoadConfig &cfg) const
@@ -404,36 +134,6 @@ QList<Stackframe> DlvClient::Stacktrace(int goroutineId, int depth, const LoadCo
     return out.Locations;
 }
 
-bool DlvClient::AttachedToExistingProcess() const
-{
-    AttachedToExistingProcessIn in;
-    AttachedToExistingProcessOut out;
-    callBlocked("AttachedToExistingProcess",&in,&out);
-    return out.Answer;
-}
-
-QList<Location> DlvClient::FindLocation(const EvalScope &scope, const QString &loc) const
-{
-    FindLocationIn in;
-    in.Scope= scope;
-    in.Loc = loc;
-    FindLocationOut out;
-    callBlocked("FindLocation",&in,&out);
-    return out.Locations;
-}
-
-QList<AsmInstruction> DlvClient::DisassembleRange(const EvalScope &scope, quint64 startPC, quint64 endPC, AssemblyFlavour flavour) const
-{
-    DisassembleIn in;
-    in.Scope = scope;
-    in.StartPC = startPC;
-    in.EndPC = endPC;
-    in.Flavour = flavour;
-    DisassembleOut out;
-    callBlocked("Disassemble",&in,&out);
-    return out.Disassemble;
-}
-
 QList<AsmInstruction> DlvClient::DisassemblePC(const EvalScope &scope, quint64 pc, AssemblyFlavour flavour) const
 {
     DisassembleIn in;
@@ -446,78 +146,14 @@ QList<AsmInstruction> DlvClient::DisassemblePC(const EvalScope &scope, quint64 p
     return out.Disassemble;
 }
 
-bool DlvClient::Recorded() const
-{
-    RecordedIn in;
-    RecordedOut out;
-    callBlocked("Recorded",&in,&out);
-    return out.Recorded;
-}
-
-QString DlvClient::TraceDirectory() const
-{
-    RecordedIn in;
-    RecordedOut out;
-    callBlocked("Recorded",&in,&out);
-    return out.TraceDirectory;
-}
-
-int DlvClient::Checkpoint(const QString &where) const
-{
-    CheckpointIn in;
-    in.Where = where;
-    CheckpointOut out;
-    callBlocked("Checkpoint",&in,&out);
-    return out.ID;
-}
-
-QList<struct Checkpoint> DlvClient::ListCheckpoints() const
-{
-    ListCheckpointsIn in;
-    ListCheckpointsOut out;
-    callBlocked("ListCheckpoints",&in,&out);
-    return out.Checkpoints;
-}
-
-bool DlvClient::ClearCheckpoint(int id) const
-{
-    ClearCheckpointIn in;
-    in.ID = id;
-    ClearBreakpointOut out;
-    return callBlocked("ClearCheckpoint",&in,&out);
-}
-
-int DlvClient::GetAPIVersion() const
-{
-    GetVersionIn in;
-    GetVersionOut out;
-    callBlocked("GetVersion",&in,&out);
-    return out.APIVersion;
-}
-
-QString DlvClient::GetDelveVersion() const
-{
-    GetVersionIn in;
-    GetVersionOut out;
-    callBlocked("GetVersion",&in,&out);
-    return out.DelveVersion;
-}
-
-bool DlvClient::SetAPIVersion(int version) const
-{
-    SetAPIVersionIn in;
-    in.APIVersion = version;
-    SetAPIVersionOut out;
-    return callBlocked("SetApiVersion",&in,&out);
-}
-
 bool DlvClient::callBlocked(const QString &method, const JsonDataIn *in, JsonDataOut *out) const
 {
     QVariantMap param;
     in->toMap(param);
     QJsonRpcMessage request = QJsonRpcMessage::createRequest("RPCServer."+method, QJsonValue::fromVariant(param));
 
-    QJsonRpcMessage response = m_dlv->sendMessageBlocking(request,m_callTimeout);
+    constexpr int rpcTimeoutMs = 5000;
+    QJsonRpcMessage response = m_dlv->sendMessageBlocking(request, rpcTimeoutMs);
     if (response.type() == QJsonRpcMessage::Error) {
         //qDebug("error(%d): %s", response.errorCode(), response.errorMessage().toLocal8Bit().data());//
         return false;

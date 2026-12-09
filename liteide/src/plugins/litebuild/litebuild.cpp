@@ -135,8 +135,7 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     if (m_buildManager->initWithApp(m_liteApp)) {
         m_buildManager->load(m_liteApp->resourcePath()+"/litebuild");
         m_liteApp->extension()->addObject("LiteApi.IBuildManager",m_buildManager);
-    }    
-    m_bProjectBuild = false;
+    }
 
     m_buildToolBar = m_liteApp->actionManager()->insertToolBar(ID_TOOLBAR_BUILD,tr("Build Toolbar"));
     m_liteApp->actionManager()->insertViewMenu(LiteApi::ViewMenuToolBarPos,m_buildToolBar->toggleViewAction());
@@ -265,26 +264,6 @@ LiteBuild::~LiteBuild()
     }
 }
 
-QString LiteBuild::envValue(LiteApi::IBuild *build, const QString &value)
-{
-    QString buildFilePath;
-    if (m_buildRootPath.isEmpty()) {
-        LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
-        if (editor) {
-            QString filePath = editor->filePath();
-            if (!filePath.isEmpty()) {
-                buildFilePath = QFileInfo(filePath).path();
-            }
-        }
-    } else {
-        buildFilePath = m_buildRootPath;
-    }
-
-    QMap<QString,QString> env = buildEnvMap(build,buildFilePath);
-    QProcessEnvironment sysenv = LiteApi::getGoEnvironment(m_liteApp);
-    return this->envToValue(value,env,sysenv);
-}
-
 QString LiteBuild::buildPathEnvValue(IBuild *build, const QString &buildFilePath, const QString &value)
 {
     if (!build) {
@@ -318,6 +297,11 @@ QString LiteBuild::envToValue(const QString &value,const QMap<QString,QString> &
         }
     }
     return v;
+}
+
+LiteApi::IBuild *LiteBuild::currentBuild() const
+{
+    return m_build;
 }
 
 LiteApi::IBuildManager *LiteBuild::buildManager() const
@@ -466,11 +450,6 @@ void LiteBuild::lockBuildRoot(bool b)
     }
 }
 
-bool LiteBuild::isLockBuildRoot() const
-{
-    return m_bLockBuildRoot;
-}
-
 void LiteBuild::currentEnvChanged(LiteApi::IEnv*)
 {
     m_process->setProcessEnvironment(LiteApi::getGoEnvironment(m_liteApp));
@@ -610,8 +589,6 @@ void LiteBuild::loadBuildType(const QString &mimeType)
     }
     m_build = build;
     m_buildMimeType = mimeType;
-
-    m_buildManager->setCurrentBuild(m_build);
 
     QMenu *menu = 0;
     BuildBarInfo *info = m_buildBarInfoMap.value(mimeType);

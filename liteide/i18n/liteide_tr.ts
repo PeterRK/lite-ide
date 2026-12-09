@@ -1446,81 +1446,11 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
     </message>
 </context>
 <context>
-    <name>FolderListView</name>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="249"/>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="259"/>
-        <source>Delete File</source>
-        <translation>Dosya Sil</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="250"/>
-        <source>Are you sure that you want to permanently delete this file?</source>
-        <translation>Bu dosyayı kalıcı olarak silmek istediğinizden emin misiniz?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="260"/>
-        <source>Failed to delete the file!</source>
-        <translation>Dosya silinemedi!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="272"/>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="282"/>
-        <source>Delete Folder</source>
-        <translation>Klasör Sil</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="273"/>
-        <source>Are you sure that you want to permanently delete this folder and all of its contents?</source>
-        <translation>Bu klasörü ve tüm içeriğini kalıcı olarak silmek istediğinizden emin misiniz?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="283"/>
-        <source>Failed to delete the folder!</source>
-        <translation>Klasör Silinemedi!</translation>
-    </message>
-</context>
-<context>
     <name>FolderRecent</name>
     <message>
         <location filename="../src/liteapp/recentmanager.h" line="166"/>
         <source>Folders</source>
         <translation>Klasörler</translation>
-    </message>
-</context>
-<context>
-    <name>FolderView</name>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="173"/>
-        <location filename="../src/utils/folderview/folderview.cpp" line="183"/>
-        <source>Delete File</source>
-        <translation>Dosya Sil</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="174"/>
-        <source>Are you sure that you want to permanently delete this file?</source>
-        <translation>Bu dosyayı kalıcı olarak silmek istediğinizden emin misiniz?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="184"/>
-        <source>Failed to delete the file!</source>
-        <translation>Dosya Silinemedi!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="230"/>
-        <location filename="../src/utils/folderview/folderview.cpp" line="240"/>
-        <source>Delete Folder</source>
-        <translation>Klasör Sil</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="231"/>
-        <source>Are you sure that you want to permanently delete this folder and all of its contents?</source>
-        <translation>Bu klasörü ve tüm içeriğini kalıcı olarak silmek istediğinizden emin misiniz?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="241"/>
-        <source>Failed to delete the folder!</source>
-        <translation>Klasör Silinemedi!</translation>
     </message>
 </context>
 <context>

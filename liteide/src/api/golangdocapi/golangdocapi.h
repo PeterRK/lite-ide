@@ -28,33 +28,6 @@
 
 namespace LiteApi {
 
-enum PkgApiEnum {
-    NullApi = 0,
-    PkgApi = 0x0001,
-    ConstApi = 0x0002,
-    VarApi = 0x0004,
-    StructApi = 0x0008,
-    InterfaceApi = 0x0010,
-    TypeApi = 0x0020,
-    FuncApi = 0x0040,
-    TypeMethodApi = 0x0080,
-    TypeVarApi = 0x0100,
-    AllTypeApi = StructApi | InterfaceApi | TypeApi,
-    AllGolangApi = PkgApi | ConstApi | VarApi | StructApi | InterfaceApi | TypeApi | FuncApi | TypeMethodApi | TypeVarApi
-};
-
-class IGolangApi : public QObject
-{
-    Q_OBJECT
-public:
-    IGolangApi(QObject *parent) : QObject(parent) {}
-public:
-    virtual QStringList all(int flag = AllGolangApi) const = 0;
-    virtual PkgApiEnum findExp(const QString &tag, QString &exp) const = 0;
-    virtual QStringList findDocUrl(const QString &tag) const = 0;
-    virtual QString findDocInfo(const QString &tag) const = 0;
-};
-
 class IGolangDoc : public IObject
 {
     Q_OBJECT

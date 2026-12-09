@@ -19,7 +19,7 @@ liteide_library(liteeditor MODULE
 )
 target_compile_definitions(liteeditor PRIVATE LITEEDITOR_LIBRARY)
 target_link_libraries(liteeditor PRIVATE
-    liteapi liteeditorapi quickopenapi extension mimetype colorstyle editorutil folderview
+    liteapi liteeditorapi quickopenapi extension mimetype colorstyle editorutil
     navigate qtctexteditor qtc_editutil treemodelcompleter textcodec
 )
 

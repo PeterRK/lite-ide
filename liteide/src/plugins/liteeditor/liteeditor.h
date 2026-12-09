@@ -27,7 +27,6 @@
 #include "liteapi/liteapi.h"
 #include "liteeditorapi/liteeditorapi.h"
 #include "extension/extension.h"
-#include "folderview/folderview.h"
 #include "navigate/navigate.h"
 #include <QSet>
 #include <QHash>

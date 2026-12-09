@@ -53,25 +53,24 @@ public:
     explicit LiteBuild(LiteApi::IApplication *app, QObject *parent = 0);
     virtual ~LiteBuild();
 public:
-    virtual QMap<QString,QString> buildEnvMap() const;
+    QMap<QString,QString> buildEnvMap() const override;
     virtual QMap<QString,QString> liteideEnvMap() const;
-    virtual QString envValue(LiteApi::IBuild *build, const QString &value);
-    virtual QString buildPathEnvValue(LiteApi::IBuild *build, const QString &buildFilePath, const QString &value);
-    virtual LiteApi::IBuildManager *buildManager() const;
-    virtual void appendOutput(const QString &str, const QBrush &brush, bool active, bool updateExistsTextColor = true);
+    QString buildPathEnvValue(LiteApi::IBuild *build, const QString &buildFilePath, const QString &value) override;
+    LiteApi::IBuild *currentBuild() const override;
+    LiteApi::IBuildManager *buildManager() const override;
+    void appendOutput(const QString &str, const QBrush &brush, bool active, bool updateExistsTextColor = true) override;
     QMap<QString,QString> buildEnvMap(LiteApi::IBuild *build, const QString &buildTag) const;
 public:
     QString envToValue(const QString &value,const QMap<QString,QString> &liteEnv,const QProcessEnvironment &env);
     void loadEditorInfo(const QString &filePath);
     void loadBuildPath(const QString &buildPath, const QString &buildName, const QString &buildInfo);
     void loadBuildType(const QString &mimeType);
-    bool isLockBuildRoot() const;
     void lockBuildRootByMimeType(const QString &path, const QString &mimeType);
 public slots:
     void currentEnvChanged(LiteApi::IEnv*);
     void editorCreated(LiteApi::IEditor *editor);
     void currentEditorChanged(LiteApi::IEditor*);
-    void execBuildAction(LiteApi::IBuild*,LiteApi::BuildAction*);
+    void execBuildAction(LiteApi::IBuild*,LiteApi::BuildAction*) override;
     void buildTask(LiteApi::IBuild *build, bool killOld, const QStringList &taskList);
     void execAction(const QString &mime,const QString &id);
     void extOutput(const QByteArray &output,bool bError);
@@ -171,7 +170,6 @@ protected:
     QString     m_buildRootPath;
     bool        m_bOutputAutoClear;
     bool        m_bLockBuildRoot;
-    bool        m_bProjectBuild;
     bool        m_bFirstRunOutput;
     QMap<QString,QString> m_liteAppInfo;
     QMap<QString,QString> m_editorInfo;

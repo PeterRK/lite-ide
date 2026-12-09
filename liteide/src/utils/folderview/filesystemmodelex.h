@@ -37,7 +37,6 @@ public:
     void setShowDetails(bool b);
     bool isShowDetails() const;
 public:
-    friend class FolderListModel;
     static QString fileSize(qint64 bytes);
 public:
     bool m_isShowDetails;

@@ -116,9 +116,9 @@ FuncState updateFuncState(const Token &tk, FuncState funcState)
 GolangHighlighter::GolangHighlighter(LiteApi::ITextEditor *editor, QTextDocument *document) :
     TextEditor::SyntaxHighlighter(document)
 {
-    m_todoList = QString("TODO,BUG,FIXME,NOTE,SECBUG").split(",");
+    const QStringList todoMarkers = QString("TODO,BUG,FIXME,NOTE,SECBUG").split(",");
     m_todoRegexp.setPatternOptions(QRegularExpression::UseUnicodePropertiesOption);
-    m_todoRegexp.setPattern(QString("^(%1)([\\s\\:\\(\\,]|$)").arg(m_todoList.join("|")));
+    m_todoRegexp.setPattern(QString("^(%1)([\\s\\:\\(\\,]|$)").arg(todoMarkers.join("|")));
     m_gotagList = QString("+build").split(",");
     TextEditor::SyntaxComment comment;
     comment.singleLineComment = "//";
@@ -134,22 +134,6 @@ GolangHighlighter::~GolangHighlighter()
 }
 
 void GolangHighlighter::highlightBlock(const QString &text)
-{
-    int blockNumber = this->currentBlock().blockNumber();
-    m_currentTodo.clear();
-    highlightBlockHelper(text);
-    QString old = m_todoInfoMap.value(blockNumber);
-    if (m_currentTodo != old) {
-        if (m_currentTodo.isEmpty()) {
-            m_todoInfoMap.remove(blockNumber);
-        } else {
-            m_todoInfoMap.insert(blockNumber,m_currentTodo);
-        }
-    }
-}
-
-
-void GolangHighlighter::highlightBlockHelper(const QString &text)
 {
     const int previousBlockState_ = previousBlockState();
     int lexerState = 0, initialBraceDepth = 0;
@@ -565,7 +549,6 @@ void GolangHighlighter::highlightCommentLine(const QString &text, int position, 
                     if (todoLen < length) {
                         setFormat(start+todoLen,length-todoLen, format);
                     }
-                    m_currentTodo = text.mid(start);
                     break;
                 }
                 if (m_gotagList.contains(text.mid(start,tokenLength))) {

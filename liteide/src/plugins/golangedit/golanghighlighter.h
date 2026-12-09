@@ -40,7 +40,6 @@ public:
     virtual ~GolangHighlighter();
     virtual void highlightBlock(const QString &text);
 private:
-    void highlightBlockHelper(const QString &text);
     void setFoldingIndent(const QTextBlock &block, int indent);
     void highlightWord(QStringView word, int position, int length);
     void highlightLine(const QString &line, int position, int length,
@@ -49,11 +48,8 @@ private:
 
     bool isPPKeyword(QStringView text) const;
 protected:
-    QStringList m_todoList;
     QStringList m_gotagList;
     QRegularExpression     m_todoRegexp;
-    QString     m_currentTodo;
-    QMap<int,QString> m_todoInfoMap;
 };
 
 #endif // GOLANGHIGHLIGHTER_H

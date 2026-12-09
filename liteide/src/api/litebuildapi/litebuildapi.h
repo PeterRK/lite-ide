@@ -235,13 +235,8 @@ class IBuildManager : public IManager
 public:
     IBuildManager(QObject *parent = 0) : IManager(parent) {}
     virtual void addBuild(IBuild *build) = 0;
-    virtual void removeBuild(IBuild *build) = 0;
     virtual IBuild *findBuild(const QString &mimeType) = 0;
     virtual QList<IBuild*> buildList() const = 0;
-    virtual void setCurrentBuild(IBuild *build) = 0;
-    virtual IBuild *currentBuild() const = 0;
-signals:
-    void buildChanged(LiteApi::IBuild*);
 };
 
 class ILiteBuild : public IObject
@@ -253,8 +248,8 @@ public:
     }
 public:
     virtual QMap<QString,QString> buildEnvMap() const = 0;
+    virtual IBuild *currentBuild() const = 0;
     virtual IBuildManager *buildManager() const = 0;   
-    virtual QString envValue(LiteApi::IBuild *build, const QString &value) = 0;
     virtual QString buildPathEnvValue(LiteApi::IBuild *build, const QString &buildFilePath, const QString &value) = 0;
     virtual void appendOutput(const QString &str, const QBrush &brush, bool active, bool updateExistsTextColor = true) = 0;
 public slots:

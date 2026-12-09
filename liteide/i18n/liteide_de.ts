@@ -1511,81 +1511,11 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
-    <name>FolderListView</name>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="252"/>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="262"/>
-        <source>Delete File</source>
-        <translation type="unfinished">Datei löschen</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="253"/>
-        <source>Are you sure that you want to permanently delete this file?</source>
-        <translation type="unfinished">Sind Sie sicher, dass Sie diese Datei unwiderruflich löschen wollen?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="263"/>
-        <source>Failed to delete the file!</source>
-        <translation type="unfinished">Die Datei konnte nicht gelöscht werden!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="275"/>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="285"/>
-        <source>Delete Folder</source>
-        <translation type="unfinished">Ordner löschen</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="276"/>
-        <source>Are you sure that you want to permanently delete this folder and all of its contents?</source>
-        <translation type="unfinished">Sind Sie sicher, dass Sie den ganzen Ordner und dessen Inhalt unwiderruflich löschen wollen?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderlistview.cpp" line="286"/>
-        <source>Failed to delete the folder!</source>
-        <translation type="unfinished">Der Ordner konnte nicht gelöscht werden!</translation>
-    </message>
-</context>
-<context>
     <name>FolderRecent</name>
     <message>
         <location filename="../src/liteapp/recentmanager.h" line="166"/>
         <source>Folders</source>
         <translation type="unfinished">Ordner</translation>
-    </message>
-</context>
-<context>
-    <name>FolderView</name>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="173"/>
-        <location filename="../src/utils/folderview/folderview.cpp" line="183"/>
-        <source>Delete File</source>
-        <translation type="unfinished">Datei löschen</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="174"/>
-        <source>Are you sure that you want to permanently delete this file?</source>
-        <translation type="unfinished">Sind Sie sicher, dass Sie diese Datei unwiderruflich löschen wollen?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="184"/>
-        <source>Failed to delete the file!</source>
-        <translation type="unfinished">Die Datei konnte nicht gelöscht werden!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="230"/>
-        <location filename="../src/utils/folderview/folderview.cpp" line="240"/>
-        <source>Delete Folder</source>
-        <translation type="unfinished">Ordner löschen</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="231"/>
-        <source>Are you sure that you want to permanently delete this folder and all of its contents?</source>
-        <translation type="unfinished">Sind Sie sicher, dass Sie den ganzen Ordner und dessen Inhalt unwiderruflich löschen wollen?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/folderview/folderview.cpp" line="241"/>
-        <source>Failed to delete the folder!</source>
-        <translation type="unfinished">Der Ordner konnte nicht gelöscht werden!</translation>
     </message>
 </context>
 <context>

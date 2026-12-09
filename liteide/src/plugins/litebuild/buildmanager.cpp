@@ -41,7 +41,6 @@
 BuildManager::BuildManager(QObject *parent)
     : LiteApi::IBuildManager(parent)
 {
-    m_build = 0;
 }
 
 BuildManager::~BuildManager()
@@ -52,11 +51,6 @@ BuildManager::~BuildManager()
 void BuildManager::addBuild(IBuild *build)
 {
     m_buildList.append(build);
-}
-
-void BuildManager::removeBuild(IBuild *build)
-{
-    m_buildList.removeAll(build);
 }
 
 IBuild *BuildManager::findBuild(const QString &mimeType)
@@ -72,20 +66,6 @@ IBuild *BuildManager::findBuild(const QString &mimeType)
 QList<IBuild*> BuildManager::buildList() const
 {
     return m_buildList;
-}
-
-void BuildManager::setCurrentBuild(LiteApi::IBuild *build)
-{
-    if (m_build == build) {
-        return;
-    }
-    m_build = build;
-    emit buildChanged(m_build);
-}
-
-IBuild *BuildManager::currentBuild() const
-{
-    return m_build;
 }
 
 void BuildManager::load(const QString &path)

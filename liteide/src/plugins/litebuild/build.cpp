@@ -99,17 +99,25 @@ QString Build::actionLabel(const QString &id)
 {
     static const QHash<QString, const char *> labels = {
         {"BuildAndRun", QT_TRANSLATE_NOOP("LiteBuild", "Build and Run")},
-        {"Build", QT_TRANSLATE_NOOP("LiteBuild", "Build Package")},
-        {"Test", QT_TRANSLATE_NOOP("LiteBuild", "Test Package")},
+        {"Build", QT_TRANSLATE_NOOP("LiteBuild", "Build")},
+        {"Test", QT_TRANSLATE_NOOP("LiteBuild", "Test")},
+        {"RunOptions", QT_TRANSLATE_NOOP("LiteBuild", "Run")},
+        {"OtherOptions", QT_TRANSLATE_NOOP("LiteBuild", "Other Actions")},
         {"Run", QT_TRANSLATE_NOOP("LiteBuild", "Run Existing Binary")},
         {"RunTerm", QT_TRANSLATE_NOOP("LiteBuild", "Run in Terminal")},
         {"FileRun", QT_TRANSLATE_NOOP("LiteBuild", "Run Current File")},
         {"BuildAll", QT_TRANSLATE_NOOP("LiteBuild", "Build All Packages")},
+        {"Install", QT_TRANSLATE_NOOP("LiteBuild", "Install Package")},
+        {"Clean", QT_TRANSLATE_NOOP("LiteBuild", "Clean")},
         {"TestAll", QT_TRANSLATE_NOOP("LiteBuild", "Test All Packages")},
         {"FileTest", QT_TRANSLATE_NOOP("LiteBuild", "Test Current File")},
         {"TestBench", QT_TRANSLATE_NOOP("LiteBuild", "Run Benchmarks")},
+        {"TestCover", QT_TRANSLATE_NOOP("LiteBuild", "Test with Coverage")},
         {"GoVet", QT_TRANSLATE_NOOP("LiteBuild", "Run Go Vet")},
+        {"GoGenerate", QT_TRANSLATE_NOOP("LiteBuild", "Generate Code")},
         {"Go Module Tidy", QT_TRANSLATE_NOOP("LiteBuild", "Tidy Dependencies")},
+        {"Go Module Verify", QT_TRANSLATE_NOOP("LiteBuild", "Verify Dependencies")},
+        {"Go Module Graph", QT_TRANSLATE_NOOP("LiteBuild", "Show Module Graph")},
     };
     const char *label = labels.value(id);
     return label ? QCoreApplication::translate("LiteBuild", label) : id;
@@ -223,6 +231,7 @@ bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev)
                 act->setId(attrs.value("id").toString());
                 act->setOs(attrs.value("os").toString());
                 act->setPrimary(attrs.value("primary") == "true");
+                act->setMenu(attrs.value("menu").toString());
                 act->setKey(attrs.value("key").toString());
                 act->setCmd(attrs.value("cmd").toString());
                 act->setDebug(attrs.value("debug").toString());

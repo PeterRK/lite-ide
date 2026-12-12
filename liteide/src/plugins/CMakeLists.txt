@@ -52,11 +52,11 @@ liteide_library(litebuild MODULE
     litebuild/litebuildplugin.cpp litebuild/litebuild.cpp litebuild/build.cpp
     litebuild/gopackages.cpp litebuild/gopackages.h
     litebuild/buildmanager.cpp litebuild/litebuildoptionfactory.cpp
-    litebuild/litebuildoption.cpp litebuild/buildconfigdialog.cpp litebuild/litebuildplugin.h
+    litebuild/litebuildoption.cpp litebuild/buildconfigoption.cpp litebuild/litebuildplugin.h
     litebuild/litebuild_global.h litebuild/litebuild.h litebuild/build.h
     litebuild/buildmanager.h litebuild/litebuildoptionfactory.h litebuild/litebuildoption.h
-    litebuild/buildconfigdialog.h litebuild/litebuild.qrc litebuild/litebuildoption.ui
-    litebuild/buildconfigdialog.ui
+    litebuild/buildconfigoption.h litebuild/litebuild.qrc litebuild/litebuildoption.ui
+    litebuild/buildconfigoption.ui
 )
 target_compile_definitions(litebuild PRIVATE LITEBUILD_LIBRARY)
 target_link_libraries(litebuild PRIVATE

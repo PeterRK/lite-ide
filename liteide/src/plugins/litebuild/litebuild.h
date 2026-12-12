@@ -57,6 +57,7 @@ public:
     virtual QMap<QString,QString> liteideEnvMap() const;
     QString buildPathEnvValue(LiteApi::IBuild *build, const QString &buildFilePath, const QString &value) override;
     LiteApi::IBuild *currentBuild() const override;
+    QPair<LiteApi::IBuild *, QString> configurationTarget() const;
     LiteApi::IBuildManager *buildManager() const override;
     void appendOutput(const QString &str, const QBrush &brush, bool active, bool updateExistsTextColor = true) override;
     QMap<QString,QString> buildEnvMap(LiteApi::IBuild *build, const QString &buildTag) const;
@@ -144,6 +145,7 @@ protected:
     QToolBar    *m_buildToolBar;
     QMenu       *m_buildMenu;
     QHash<QString, QAction *> m_buildActions;
+    QHash<QString, QMenu *> m_buildSubmenus;
     QString m_workDir;
     ProcessEx *m_process;
     TextOutput *m_output;
@@ -159,6 +161,7 @@ protected:
     QCheckBox   *m_checkBoxLockBuild;
     QFileInfo   m_fmctxInfo;
     QString     m_buildRootPath;
+    QString     m_configFolder;
     bool        m_bOutputAutoClear;
     bool        m_bLockBuildRoot;
     bool        m_bFirstRunOutput;

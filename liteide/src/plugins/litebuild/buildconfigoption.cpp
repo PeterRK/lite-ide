@@ -18,22 +18,25 @@
 ** These rights are included in the file LGPL_EXCEPTION.txt in this package.
 **
 **************************************************************************/
-// Module: buildconfigdialog.cpp
+// Module: buildconfigoption.cpp
 // Creator: visualfc <visualfc@gmail.com>
 
-#include "buildconfigdialog.h"
-#include "ui_buildconfigdialog.h"
+#include "buildconfigoption.h"
+#include "ui_buildconfigoption.h"
 #include "liteapi/liteutil.h"
+#include "litebuild.h"
+#include "litebuild_global.h"
 
 #include <QHeaderView>
 #include <QPushButton>
 #include <QStandardItemModel>
 
-BuildConfigDialog::BuildConfigDialog(LiteApi::IApplication *app, QWidget *parent)
-    : QDialog(parent), m_liteApp(app), ui(new Ui::BuildConfigDialog),
+BuildConfigOption::BuildConfigOption(LiteApi::IApplication *app, LiteBuild *build, QObject *parent)
+    : LiteApi::IOption(parent), m_liteApp(app), m_build(build),
+      m_widget(new QWidget), ui(new Ui::BuildConfigOption),
       m_customModel(new QStandardItemModel(0, 3, this))
 {
-    ui->setupUi(this);
+    ui->setupUi(m_widget);
     m_customModel->setHorizontalHeaderLabels({tr("Name"), tr("Value"), tr("SharedValue")});
     ui->customTableView->setModel(m_customModel);
     ui->customTableView->verticalHeader()->hide();
@@ -42,25 +45,41 @@ BuildConfigDialog::BuildConfigDialog(LiteApi::IApplication *app, QWidget *parent
     header->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     header->setSectionResizeMode(1, QHeaderView::Stretch);
     header->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    connect(ui->showAllParameters, &QCheckBox::toggled, this, &BuildConfigDialog::showAdvancedParameters);
-    connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &BuildConfigDialog::saveBuild);
-    connect(ui->buttonBox->button(QDialogButtonBox::Apply), &QPushButton::clicked, this, &BuildConfigDialog::saveBuild);
+    connect(ui->showAllParameters, &QCheckBox::toggled, this, &BuildConfigOption::showAdvancedParameters);
+    connect(ui->customResetAllButton, &QPushButton::clicked, this, &BuildConfigOption::resetParameters);
 }
 
-BuildConfigDialog::~BuildConfigDialog()
+BuildConfigOption::~BuildConfigOption()
 {
     delete ui;
+    delete m_widget;
 }
 
-void BuildConfigDialog::setBuild(LiteApi::IBuild *build, const QString &buildPath)
+QString BuildConfigOption::name() const
 {
-    m_buildPath = buildPath;
-    ui->buildIdLabel->setText(build->id());
-    ui->buildFileLabel->setText(buildPath);
-    const QString key = "litebuild-custom/" + buildPath;
-    auto *settings = m_liteApp->settings();
+    return m_widget->windowTitle();
+}
 
+QString BuildConfigOption::mimeType() const
+{
+    return LITEBUILD_CONFIG_OPTION;
+}
+
+void BuildConfigOption::load()
+{
+    const auto [build, path] = m_build->configurationTarget();
     m_customModel->removeRows(0, m_customModel->rowCount());
+    m_buildPath = build ? path : QString();
+    const bool available = !m_buildPath.isEmpty();
+    ui->customTableView->setEnabled(available);
+    ui->customResetAllButton->setEnabled(available);
+    ui->showAllParameters->setEnabled(available);
+    ui->buildIdLabel->setText(available ? build->id() : QString());
+    ui->buildFileLabel->setText(available ? path : tr("Open a Go file or go.mod to configure the build."));
+    if (!available) return;
+
+    const QString key = "litebuild-custom/" + m_buildPath;
+    auto *settings = m_liteApp->settings();
     const QHash<QString, QString> labels = {
         {"TargetBaseName", tr("Executable name")}, {"TargetArgs", tr("Program arguments")},
         {"TargetWorkDir", tr("Working directory")}, {"BuildFlags", tr("Shared build flags")},
@@ -87,7 +106,7 @@ void BuildConfigDialog::setBuild(LiteApi::IBuild *build, const QString &buildPat
     showAdvancedParameters(ui->showAllParameters->isChecked());
 }
 
-void BuildConfigDialog::showAdvancedParameters(bool show)
+void BuildConfigOption::showAdvancedParameters(bool show)
 {
     static const QStringList advanced = {
         "TargetName", "BenchmarkArgs", "VetArgs", "DebugName", "DebugTestName",
@@ -98,7 +117,7 @@ void BuildConfigDialog::showAdvancedParameters(bool show)
     }
 }
 
-void BuildConfigDialog::saveBuild()
+void BuildConfigOption::save()
 {
     if (m_buildPath.isEmpty()) {
         return;
@@ -115,7 +134,7 @@ void BuildConfigDialog::saveBuild()
     }
 }
 
-void BuildConfigDialog::on_customResetAllButton_clicked()
+void BuildConfigOption::resetParameters()
 {
     for (int row = 0; row < m_customModel->rowCount(); ++row) {
         auto *value = m_customModel->item(row, 1);

@@ -20,7 +20,7 @@ Open a project folder and a Go file, then choose **Build → Build and Run**.
 
 - **Go SDK.** LiteIDE can still open, edit, and search files without it. If `go` is missing, the event log reports it. Building, running from source, and testing require `go`. Standard Go formatting requires `gofmt`.
 - **gopls.** Without it, language-server features such as Go completion, definition jumps, and rename are unavailable. Formatting, builds, and tests still work with the Go SDK. Use **Settings → Editor → Code Assistance** to select an executable or install gopls when automatic detection cannot find it.
-- **Delve.** Without it, Go debugging is unavailable. If LiteIDE cannot find Delve when you start debugging, it opens **Settings → Build and Run → Debug**, where you can select an executable or install Delve.
+- **Delve.** Without it, Go debugging is unavailable. If LiteIDE cannot find Delve when you start debugging, it opens **Settings → Build and Run → Debugger**, where you can select an executable or install Delve.
 - **Codex CLI.** If LiteIDE cannot find the executable, it disables the AI assistant and hides its entry in the **View** menu. Install Codex on `PATH` or select its executable in **Settings → AI Assistant**, where you can also enter a DeepSeek key. Then open **View → AI Assistant** and use the panel's project selector to set its working directory.
 
 See the [user guide](docs/en/guide.md) for keyboard shortcuts, panel layout, Go environment settings and AI controls.

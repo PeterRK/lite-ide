@@ -23,6 +23,9 @@
 
 #include "litebuildoptionfactory.h"
 #include "litebuildoption.h"
+#include "buildconfigoption.h"
+#include "litebuild.h"
+#include "litebuild_global.h"
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -33,20 +36,21 @@
 #endif
 //lite_memory_check_end
 
-LiteBuildOptionFactory::LiteBuildOptionFactory(LiteApi::IApplication *app, QObject *parent)
-    : LiteApi::IOptionFactory(parent),
-      m_liteApp(app)
+LiteBuildOptionFactory::LiteBuildOptionFactory(LiteApi::IApplication *app, LiteBuild *build)
+    : LiteApi::IOptionFactory(build), m_liteApp(app), m_build(build)
 {
 }
 
 QStringList LiteBuildOptionFactory::mimeTypes() const
 {
-    return QStringList() << "option/litebuild";
+    return {LITEBUILD_OPTION, LITEBUILD_CONFIG_OPTION};
 }
 
 LiteApi::IOption *LiteBuildOptionFactory::create(const QString &mimeType)
 {
-    if (mimeType == "option/litebuild") {
+    if (mimeType == LITEBUILD_CONFIG_OPTION)
+        return new BuildConfigOption(m_liteApp, m_build, this);
+    if (mimeType == LITEBUILD_OPTION) {
         return new LiteBuildOption(m_liteApp,this);
     }
     return 0;

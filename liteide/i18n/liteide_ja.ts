@@ -413,82 +413,86 @@
     </message>
 </context>
 <context>
-    <name>BuildConfigDialog</name>
+    <name>BuildConfigOption</name>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="14"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="14"/>
         <source>Build Configuration</source>
         <oldsource>Build Config Dialog</oldsource>
         <translation>ビルド設定</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="71"/>
         <source>Build ID</source>
         <translation>ビルドID</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="45"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="45"/>
         <source>Build Path</source>
         <oldsource>Build File</oldsource>
         <translation>ビルドパス</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="343"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="343"/>
         <source>Reset all to initial value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="73"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="77"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="73"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="77"/>
         <source>Name</source>
         <translation type="unfinished">名前</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="74"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="78"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="74"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="78"/>
         <source>Value</source>
         <translation type="unfinished">値</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="79"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="79"/>
         <source>SharedValue</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="83"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="83"/>
         <source>Show advanced parameters</source>
         <translation>詳細パラメーターを表示</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
         <source>Executable name</source>
         <translation>実行ファイル名</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
         <source>Program arguments</source>
         <translation>プログラムの引数</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
         <source>Working directory</source>
         <translation>作業ディレクトリ</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
         <source>Shared build flags</source>
         <translation>共通のビルドフラグ</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="71"/>
         <source>Build arguments</source>
         <translation>ビルド引数</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="71"/>
         <source>Test arguments</source>
         <translation>テスト引数</translation>
+    </message>
+    <message>
+        <source>Open a Go file or go.mod to configure the build.</source>
+        <translation>ビルドを設定するには Go ファイルまたは go.mod を開いてください。</translation>
     </message>
 </context>
 <context>
@@ -2021,8 +2025,8 @@ Want to replace to all the search items to whitespace?</source>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="169"/>
-        <source>Stop Action</source>
-        <translation>アクションを停止</translation>
+        <source>Stop</source>
+        <translation>停止</translation>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="173"/>
@@ -2115,12 +2119,48 @@ Want to replace to all the search items to whitespace?</source>
         <translation>ビルドして実行</translation>
     </message>
     <message>
-        <source>Build Package</source>
-        <translation>パッケージをビルド</translation>
+        <source>Build</source>
+        <translation>ビルド</translation>
     </message>
     <message>
-        <source>Test Package</source>
-        <translation>パッケージをテスト</translation>
+        <source>Test</source>
+        <translation>テスト</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>実行</translation>
+    </message>
+    <message>
+        <source>Other Actions</source>
+        <translation>その他の操作</translation>
+    </message>
+    <message>
+        <source>Install Package</source>
+        <translation>パッケージをインストール</translation>
+    </message>
+    <message>
+        <source>Clean</source>
+        <translation>クリーン</translation>
+    </message>
+    <message>
+        <source>Test with Coverage</source>
+        <translation>カバレッジを測定してテスト</translation>
+    </message>
+    <message>
+        <source>Generate Code</source>
+        <translation>コードを生成</translation>
+    </message>
+    <message>
+        <source>Verify Dependencies</source>
+        <translation>依存関係を検証</translation>
+    </message>
+    <message>
+        <source>Show Module Graph</source>
+        <translation>モジュールの依存グラフを表示</translation>
+    </message>
+    <message>
+        <source>More Commands</source>
+        <translation>その他のコマンド</translation>
     </message>
     <message>
         <source>Run Existing Binary</source>
@@ -3115,8 +3155,9 @@ Do you want to replace it?</source>
         <translation>Go のナビゲーション</translation>
     </message>
     <message>
-        <source>Debug</source>
-        <translation>デバッグ</translation>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="262"/>
+        <source>Debugger</source>
+        <translation>デバッガー</translation>
     </message>
     <message>
         <source>Environment Variables</source>
@@ -3160,9 +3201,9 @@ Do you want to replace it?</source>
         <translation>詳細設定</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/optionsbrowser.cpp" line="239"/>
-        <source>Build and Output</source>
-        <translation>ビルドと出力</translation>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="258"/>
+        <source>Output Display</source>
+        <translation>出力表示</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionsbrowser.cpp" line="151"/>

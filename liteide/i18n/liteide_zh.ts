@@ -414,82 +414,86 @@
     </message>
 </context>
 <context>
-    <name>BuildConfigDialog</name>
+    <name>BuildConfigOption</name>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="14"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="14"/>
         <source>Build Configuration</source>
         <oldsource>Build Config Dialog</oldsource>
         <translation>编译配置</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="71"/>
         <source>Build ID</source>
         <translation>编译 ID</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="45"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="45"/>
         <source>Build Path</source>
         <oldsource>Build File</oldsource>
         <translation>编译目录</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="343"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="343"/>
         <source>Reset all to initial value</source>
         <translation>全部重置为初始值</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="73"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="77"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="73"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="77"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="74"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="78"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="74"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="78"/>
         <source>Value</source>
         <translation>值</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="79"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="79"/>
         <source>SharedValue</source>
         <translation>共享值</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="83"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="83"/>
         <source>Show advanced parameters</source>
         <translation>显示高级参数</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
         <source>Executable name</source>
         <translation>可执行文件名</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
         <source>Program arguments</source>
         <translation>运行参数</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
         <source>Working directory</source>
         <translation>工作目录</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
         <source>Shared build flags</source>
         <translation>共享构建标志</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="71"/>
         <source>Build arguments</source>
         <translation>构建参数</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="71"/>
         <source>Test arguments</source>
         <translation>测试参数</translation>
+    </message>
+    <message>
+        <source>Open a Go file or go.mod to configure the build.</source>
+        <translation>请打开 Go 文件或 go.mod 后再配置编译参数。</translation>
     </message>
 </context>
 <context>
@@ -2037,8 +2041,8 @@ Want to replace to all the search items to whitespace?</source>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="169"/>
-        <source>Stop Action</source>
-        <translation>停止执行</translation>
+        <source>Stop</source>
+        <translation>停止</translation>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="173"/>
@@ -2130,12 +2134,48 @@ Want to replace to all the search items to whitespace?</source>
         <translation>编译并运行</translation>
     </message>
     <message>
-        <source>Build Package</source>
-        <translation>编译包</translation>
+        <source>Build</source>
+        <translation>编译</translation>
     </message>
     <message>
-        <source>Test Package</source>
-        <translation>测试包</translation>
+        <source>Test</source>
+        <translation>测试</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>运行</translation>
+    </message>
+    <message>
+        <source>Other Actions</source>
+        <translation>其他操作</translation>
+    </message>
+    <message>
+        <source>Install Package</source>
+        <translation>安装包</translation>
+    </message>
+    <message>
+        <source>Clean</source>
+        <translation>清理</translation>
+    </message>
+    <message>
+        <source>Test with Coverage</source>
+        <translation>覆盖率测试</translation>
+    </message>
+    <message>
+        <source>Generate Code</source>
+        <translation>生成代码</translation>
+    </message>
+    <message>
+        <source>Verify Dependencies</source>
+        <translation>校验依赖</translation>
+    </message>
+    <message>
+        <source>Show Module Graph</source>
+        <translation>查看模块依赖图</translation>
+    </message>
+    <message>
+        <source>More Commands</source>
+        <translation>更多命令</translation>
     </message>
     <message>
         <source>Run Existing Binary</source>
@@ -2163,11 +2203,11 @@ Want to replace to all the search items to whitespace?</source>
     </message>
     <message>
         <source>Run Benchmarks</source>
-        <translation>运行基准测试</translation>
+        <translation>运行 Benchmark</translation>
     </message>
     <message>
         <source>Run Go Vet</source>
-        <translation>运行 Go Vet</translation>
+        <translation>运行 go vet</translation>
     </message>
     <message>
         <source>Tidy Dependencies</source>
@@ -3124,8 +3164,9 @@ Do you want to replace it?</source>
         <translation>Go 导航</translation>
     </message>
     <message>
-        <source>Debug</source>
-        <translation>调试</translation>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="262"/>
+        <source>Debugger</source>
+        <translation>调试器</translation>
     </message>
     <message>
         <source>Build and Run</source>
@@ -3173,9 +3214,9 @@ Do you want to replace it?</source>
         <translation>高级设置</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/optionsbrowser.cpp" line="239"/>
-        <source>Build and Output</source>
-        <translation>构建与输出</translation>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="258"/>
+        <source>Output Display</source>
+        <translation>输出显示</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionsbrowser.cpp" line="151"/>

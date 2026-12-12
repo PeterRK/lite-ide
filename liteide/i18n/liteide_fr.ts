@@ -414,82 +414,86 @@
     </message>
 </context>
 <context>
-    <name>BuildConfigDialog</name>
+    <name>BuildConfigOption</name>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="14"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="14"/>
         <source>Build Configuration</source>
         <oldsource>Build Config Dialog</oldsource>
         <translation>Configuration de la compilation</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="71"/>
         <source>Build ID</source>
         <translation>ID de compilation</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="45"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="45"/>
         <source>Build Path</source>
         <oldsource>Build File</oldsource>
         <translation>Chemin de configuration</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="343"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="343"/>
         <source>Reset all to initial value</source>
         <translation>Réaffecter les valeurs initiales</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="73"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="77"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="73"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="77"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="74"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="78"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="74"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="78"/>
         <source>Value</source>
         <translation>Valeur</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="79"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="79"/>
         <source>SharedValue</source>
         <translation>Valeur partagée</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="83"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="83"/>
         <source>Show advanced parameters</source>
         <translation>Afficher les paramètres avancés</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
         <source>Executable name</source>
         <translation>Nom de l’exécutable</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
         <source>Program arguments</source>
         <translation>Arguments du programme</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
         <source>Working directory</source>
         <translation>Répertoire de travail</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
         <source>Shared build flags</source>
         <translation>Options de compilation partagées</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="71"/>
         <source>Build arguments</source>
         <translation>Arguments de compilation</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="71"/>
         <source>Test arguments</source>
         <translation>Arguments de test</translation>
+    </message>
+    <message>
+        <source>Open a Go file or go.mod to configure the build.</source>
+        <translation>Ouvrez un fichier Go ou go.mod pour configurer la compilation.</translation>
     </message>
 </context>
 <context>
@@ -2043,8 +2047,8 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="169"/>
-        <source>Stop Action</source>
-        <translation>Arrêter l&apos;action</translation>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="173"/>
@@ -2137,12 +2141,48 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <translation>Compiler et exécuter</translation>
     </message>
     <message>
-        <source>Build Package</source>
-        <translation>Compiler le paquet</translation>
+        <source>Build</source>
+        <translation>Compiler</translation>
     </message>
     <message>
-        <source>Test Package</source>
-        <translation>Tester le paquet</translation>
+        <source>Test</source>
+        <translation>Tester</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Exécuter</translation>
+    </message>
+    <message>
+        <source>Other Actions</source>
+        <translation>Autres actions</translation>
+    </message>
+    <message>
+        <source>Install Package</source>
+        <translation>Installer le paquet</translation>
+    </message>
+    <message>
+        <source>Clean</source>
+        <translation>Nettoyer</translation>
+    </message>
+    <message>
+        <source>Test with Coverage</source>
+        <translation>Tester avec couverture de code</translation>
+    </message>
+    <message>
+        <source>Generate Code</source>
+        <translation>Générer le code</translation>
+    </message>
+    <message>
+        <source>Verify Dependencies</source>
+        <translation>Vérifier les dépendances</translation>
+    </message>
+    <message>
+        <source>Show Module Graph</source>
+        <translation>Afficher le graphe des modules</translation>
+    </message>
+    <message>
+        <source>More Commands</source>
+        <translation>Autres commandes</translation>
     </message>
     <message>
         <source>Run Existing Binary</source>
@@ -3137,8 +3177,9 @@ Voulez-vous le remplacer ?</translation>
         <translation>Navigation Go</translation>
     </message>
     <message>
-        <source>Debug</source>
-        <translation>Débogage</translation>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="262"/>
+        <source>Debugger</source>
+        <translation>Débogueur</translation>
     </message>
     <message>
         <source>Environment Variables</source>
@@ -3182,9 +3223,9 @@ Voulez-vous le remplacer ?</translation>
         <translation>Paramètres avancés</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/optionsbrowser.cpp" line="239"/>
-        <source>Build and Output</source>
-        <translation>Compilation et sortie</translation>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="258"/>
+        <source>Output Display</source>
+        <translation>Affichage de la sortie</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionsbrowser.cpp" line="151"/>

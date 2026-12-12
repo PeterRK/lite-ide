@@ -413,82 +413,86 @@
     </message>
 </context>
 <context>
-    <name>BuildConfigDialog</name>
+    <name>BuildConfigOption</name>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="14"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="14"/>
         <source>Build Configuration</source>
         <oldsource>Build Config Dialog</oldsource>
         <translation>Конфигурация сборки</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="71"/>
         <source>Build ID</source>
         <translation>ID сборки</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="45"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="45"/>
         <source>Build Path</source>
         <oldsource>Build File</oldsource>
         <translation>Каталог сборки</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="343"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="343"/>
         <source>Reset all to initial value</source>
         <translation>Сбросить всё в исходное состояние</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="73"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="77"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="73"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="77"/>
         <source>Name</source>
         <translation>Имя</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="74"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="78"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="74"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="78"/>
         <source>Value</source>
         <translation>Значение</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="79"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="79"/>
         <source>SharedValue</source>
         <translation>Общее значение</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="83"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="83"/>
         <source>Show advanced parameters</source>
         <translation>Показать дополнительные параметры</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
         <source>Executable name</source>
         <translation>Имя исполняемого файла</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
         <source>Program arguments</source>
         <translation>Аргументы программы</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
         <source>Working directory</source>
         <translation>Рабочий каталог</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
         <source>Shared build flags</source>
         <translation>Общие флаги сборки</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="71"/>
         <source>Build arguments</source>
         <translation>Аргументы сборки</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="71"/>
         <source>Test arguments</source>
         <translation>Аргументы тестов</translation>
+    </message>
+    <message>
+        <source>Open a Go file or go.mod to configure the build.</source>
+        <translation>Откройте файл Go или go.mod, чтобы настроить сборку.</translation>
     </message>
 </context>
 <context>
@@ -2046,8 +2050,8 @@ Want to replace to all the search items to whitespace?</source>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="169"/>
-        <source>Stop Action</source>
-        <translation>Прервать</translation>
+        <source>Stop</source>
+        <translation>Остановить</translation>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="173"/>
@@ -2138,12 +2142,48 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Собрать и запустить</translation>
     </message>
     <message>
-        <source>Build Package</source>
-        <translation>Собрать пакет</translation>
+        <source>Build</source>
+        <translation>Собрать</translation>
     </message>
     <message>
-        <source>Test Package</source>
-        <translation>Протестировать пакет</translation>
+        <source>Test</source>
+        <translation>Тестировать</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Запуск</translation>
+    </message>
+    <message>
+        <source>Other Actions</source>
+        <translation>Другие действия</translation>
+    </message>
+    <message>
+        <source>Install Package</source>
+        <translation>Установить пакет</translation>
+    </message>
+    <message>
+        <source>Clean</source>
+        <translation>Очистить</translation>
+    </message>
+    <message>
+        <source>Test with Coverage</source>
+        <translation>Тестировать с оценкой покрытия</translation>
+    </message>
+    <message>
+        <source>Generate Code</source>
+        <translation>Сгенерировать код</translation>
+    </message>
+    <message>
+        <source>Verify Dependencies</source>
+        <translation>Проверить зависимости</translation>
+    </message>
+    <message>
+        <source>Show Module Graph</source>
+        <translation>Показать граф модулей</translation>
+    </message>
+    <message>
+        <source>More Commands</source>
+        <translation>Другие команды</translation>
     </message>
     <message>
         <source>Run Existing Binary</source>
@@ -3133,8 +3173,9 @@ Do you want to replace it?</source>
         <translation>Навигация в Go</translation>
     </message>
     <message>
-        <source>Debug</source>
-        <translation>Отладка</translation>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="262"/>
+        <source>Debugger</source>
+        <translation>Отладчик</translation>
     </message>
     <message>
         <source>Environment Variables</source>
@@ -3178,9 +3219,9 @@ Do you want to replace it?</source>
         <translation>Дополнительные настройки</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/optionsbrowser.cpp" line="239"/>
-        <source>Build and Output</source>
-        <translation>Сборка и вывод</translation>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="258"/>
+        <source>Output Display</source>
+        <translation>Отображение вывода</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionsbrowser.cpp" line="151"/>

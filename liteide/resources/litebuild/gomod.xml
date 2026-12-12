@@ -19,14 +19,20 @@
 		<action id="Build" primary="true" img="build.png" key="Ctrl+B;F7" cmd="$(GO)" args="build $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="BuildForRun" hidden="true" func="go-build-for-run" cmd="$(GO)" args="build -o $(TARGETNAME) $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="Test" primary="true" img="test.png" key = "Ctrl+T" cmd="$(GO)" args="test $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
-		<action id="Run" cmd="$(TARGETNAME)" args="$(TARGETARGS)" output="true" codec="utf-8" readline="true"/>
-		<action id="RunTerm" func="go-run-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME) $(TARGETARGS)" output="false" readline="true"/>
-		<action id="RunTerm" os="macosx" func="go-open-mac-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME)" output="false" readline="true"/>
-		<action id="BuildAll" cmd="$(GO)" args="build -v ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
-		<action id="TestAll" cmd="$(GO)" args="test $(TESTARGS) ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
-		<action id="TestBench" cmd="$(GO)" args="test $(BENCHMARKARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
-		<action id="GoVet" cmd="$(GO)" args="vet $(VETARGS)" save="all" output="true" regex="$(ERRREGEX)" navigate="true" work="$(EDITOR_DIR_PATH)"/>
-		<action id="Go Module Tidy" cmd="$(GO)" args="mod tidy" save="all" output="true" regex="$(ERRREGEX)" navigate="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="Clean" menu="main" cmd="$(GO)" args="clean" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="TestCover" menu="main" cmd="$(GO)" args="test -cover $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="TestBench" menu="main" cmd="$(GO)" args="test $(BENCHMARKARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="Run" menu="RunOptions" cmd="$(TARGETNAME)" args="$(TARGETARGS)" output="true" codec="utf-8" readline="true"/>
+		<action id="RunTerm" menu="RunOptions" func="go-run-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME) $(TARGETARGS)" output="false" readline="true"/>
+		<action id="RunTerm" menu="RunOptions" os="macosx" func="go-open-mac-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME)" output="false" readline="true"/>
+		<action id="BuildAll" menu="OtherOptions" cmd="$(GO)" args="build -v ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="TestAll" menu="OtherOptions" cmd="$(GO)" args="test $(TESTARGS) ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
+		<action id="Install" menu="OtherOptions" cmd="$(GO)" args="install $(BUILDFLAGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="GoGenerate" menu="OtherOptions" cmd="$(GO)" args="generate $(BUILDFLAGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="GoVet" menu="OtherOptions" cmd="$(GO)" args="vet $(VETARGS)" save="all" output="true" regex="$(ERRREGEX)" navigate="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="Go Module Tidy" menu="OtherOptions" cmd="$(GO)" args="mod tidy" save="all" output="true" regex="$(ERRREGEX)" navigate="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="Go Module Verify" menu="OtherOptions" cmd="$(GO)" args="mod verify" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="Go Module Graph" menu="OtherOptions" cmd="$(GO)" args="mod graph" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="buildDebug" hidden="true" cmd="$(GO)" args="build $(DEBUGBUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="runDebug" hidden="true" debug="true" cmd="$(DEBUGNAME)" args="$(TARGETARGS)" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="buildDebugTest" hidden="true" cmd="$(GO)" args="test $(DEBUGTESTBUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>

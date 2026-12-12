@@ -56,7 +56,7 @@ cmake --build build/cmake
 
 ## Optional tools
 
-Set the gopls executable in **Settings → Editor → Code Assistance** and the Delve executable in **Settings → Build and Run → Debug**. Leave either path blank to search `GOBIN` and the configured `PATH`, which includes the Go tool directories. If automatic detection fails, click **Install** on the corresponding settings page. Starting a debug session without Delve opens the Debug settings.
+Set the gopls executable in **Settings → Editor → Code Assistance** and the Delve executable in **Settings → Build and Run → Debugger**. Leave either path blank to search `GOBIN` and the configured `PATH`, which includes the Go tool directories. If automatic detection fails, click **Install** on the corresponding settings page. Starting a debug session without Delve opens the **Debugger** page.
 
 The installers use the configured Go SDK and module proxy to build the latest stable releases. They install into `GOBIN` or the first `GOPATH` entry's `bin` directory. A custom path selects an existing executable. If that path is invalid, correct or clear it in Settings.
 

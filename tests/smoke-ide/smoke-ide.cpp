@@ -11,6 +11,7 @@
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QCheckBox>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
@@ -36,6 +37,7 @@
 #include <QSettings>
 #include <QStringConverter>
 #include <QTabBar>
+#include <QTableView>
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextLayout>
@@ -820,6 +822,48 @@ private:
         return {};
     }
 
+    static bool verifyBuildConfiguration(LiteApi::IApplication *app, const QString &directory)
+    {
+        const QString key = "litebuild-custom/" + directory + "#TargetArgs";
+        for (bool reopen : {false, true}) {
+            bool valid = false;
+            driveModalDialog<QDialog>([&] {
+                if (reopen)
+                    app->optionManager()->exec("option/buildconfig");
+                else
+                    action(app, "Config")->trigger();
+            }, [&](QDialog *dialog) {
+                auto *path = dialog->findChild<QLabel *>("buildFileLabel");
+                auto *table = dialog->findChild<QTableView *>("customTableView");
+                auto *buttons = dialog->findChild<QDialogButtonBox *>("buttonBox", Qt::FindDirectChildrenOnly);
+                if (!path || path->text() != directory || !table || !table->isVisible() || !buttons) {
+                    dialog->reject();
+                    return;
+                }
+                auto *model = table->model();
+                for (int row = 0; row < model->rowCount(); ++row) {
+                    if (model->index(row, 0).data(Qt::UserRole + 1) != "TargetArgs") continue;
+                    const auto args = model->index(row, 1);
+                    if (reopen) {
+                        valid = args.data().toString() == "applied";
+                        model->setData(args, QString());
+                        buttons->button(QDialogButtonBox::Ok)->click();
+                    } else {
+                        model->setData(args, "applied");
+                        buttons->button(QDialogButtonBox::Apply)->click();
+                        valid = app->settings()->value(key).toString() == "applied";
+                        model->setData(args, "discarded");
+                        buttons->button(QDialogButtonBox::Cancel)->click();
+                    }
+                    return;
+                }
+                dialog->reject();
+            });
+            if (!valid) return false;
+        }
+        return app->settings()->value(key).toString().isEmpty();
+    }
+
     static QByteArray verifyFileSearch(LiteApi::IApplication *app, const QDir &project, bool protectedSdk = false)
     {
         auto *manager = LiteApi::getFileSearchManager(app);
@@ -1138,8 +1182,7 @@ private:
         for (const auto *id : {"Format", "GoImports", "Make", "ForceBuild", "Go Module Vendor",
                                "PrintDocument", "PrintPreview", "ExportPdf", "GoAddTags", "GoRemoveTags",
                                "GotoNextCharater", "GotoDocStart", "TitleCase", "SwapCase", "FileBuild",
-                               "Install", "Clean", "TestBuild", "TestCover", "TestCoverHtml", "GoFmt",
-                               "GoGenerate", "Go Module Init", "Go Module Graph", "Go Module Verify"}) {
+                               "TestBuild", "TestCoverHtml", "GoFmt", "Go Module Init"}) {
             if (app->actionManager()->actionInfo(QLatin1String(id)))
                 return QByteArray("Retired action still registered: ") + id;
         }
@@ -1162,12 +1205,48 @@ private:
                 item->shortcuts().isEmpty() || item->icon().isNull() || commands.count(id) != 1)
                 return "Build menu, toolbar and palette do not share " + id.toUtf8();
         }
-        for (const auto *id : {"FileRun", "FileTest", "TestAll", "RunTerm", "GoVet", "Go Module Tidy"}) {
-            auto *item = action(app, QLatin1String(id));
-            if (!item || !item->shortcuts().isEmpty() || buildMenu->actions().contains(item) ||
-                commands.count(QLatin1String(id)) != 1)
-                return QByteArray("Expected a palette command without a default shortcut: ") + id;
-        }
+        const QMap<QString, QString> buildKeys{
+            {"Stop", "Ctrl+F2"}, {"FileRun", "Alt+Shift+R"}
+        };
+        const auto checkBuildMenu = [&](bool source) {
+            const auto top = primary + QStringList{"RunOptions", "Stop", "Clean", "TestCover",
+                                                    "TestBench", "OtherOptions", "Config"};
+            QMap<QString, QStringList> groups{
+                {"RunOptions", {"Run", "RunTerm", "FileRun"}},
+                {"OtherOptions", {"BuildAll", "TestAll", "FileTest", "Install", "GoGenerate", "GoVet",
+                                  "Go Module Tidy", "Go Module Verify", "Go Module Graph"}}
+            };
+            if (!source) {
+                groups["OtherOptions"].removeAll("FileTest");
+                groups["RunOptions"].removeAll("FileRun");
+            }
+            const auto checkAction = [&](QAction *item) {
+                const auto id = item->data().toString();
+                if (item != action(app, id)) return false;
+                if (primary.contains(id)) return true;
+                if (id != "Stop" && id != "Config" && commands.count(id) != 1) return false;
+                return buildKeys.contains(id) ? item->shortcuts() == QList<QKeySequence>{QKeySequence(buildKeys[id])}
+                                              : item->shortcuts().isEmpty();
+            };
+            QStringList actual;
+            for (auto *entry : buildMenu->actions()) {
+                if (entry->isSeparator()) continue;
+                if (auto *group = entry->menu()) {
+                    actual.append(group->objectName());
+                    QStringList children;
+                    for (auto *item : group->actions()) {
+                        if (!checkAction(item)) return false;
+                        children.append(item->data().toString());
+                    }
+                    if (children != groups.value(group->objectName())) return false;
+                } else {
+                    if (!checkAction(entry)) return false;
+                    actual.append(entry->data().toString());
+                }
+            }
+            return actual == top;
+        };
+        if (!checkBuildMenu(true)) return "Unexpected Go build menu, shortcuts or palette entries";
         // An output must be reachable from the strip while collapsed and must
         // restore its own content when reopening the saved workspace.
         auto *window = app->mainWindow();
@@ -1285,6 +1364,8 @@ private:
             if (!QFile::exists(QStringLiteral("icon:images/filter.png"))) {
                 return "The file tree cannot load its built-in icon";
             }
+            if (!verifyBuildConfiguration(app, project.absolutePath()))
+                return "Build Configuration did not apply, discard or restore directory settings";
             auto *files = app->fileManager();
             const auto previousFolders = files->folderList();
             QTemporaryDir secondRoot;
@@ -1321,7 +1402,7 @@ private:
             if (!markdownText || markdown->mimeType() != "text/x-markdown" ||
                 markdownText->lineWrapMode() != QPlainTextEdit::WidgetWidth ||
                 app->actionManager()->actionContextForName("Markdown") ||
-                !buildButtons().isEmpty() || app->mainWindow()->actions().contains(action(app, "FileTest"))) {
+                !buildButtons().isEmpty() || !buildMenu->actions().isEmpty() || buildMenu->isEnabled()) {
                 return "Markdown editing or build profile deactivation failed";
             }
             markdownText->insertPlainText("# ");
@@ -1389,12 +1470,23 @@ private:
 
             auto *module = files->openEditor(project.filePath(QStringLiteral("go.mod")));
             if (!module || buildButtons() != primary || !buildBar->actions().contains(action(app, "BuildAndRun")) ||
-                app->mainWindow()->actions().contains(action(app, "FileRun")) ||
-                !app->mainWindow()->actions().contains(action(app, "TestAll")))
+                !checkBuildMenu(false))
                 return "Module profile did not reuse the shared build commands";
+            const auto runAndFind = [&](const QString &id, const QString &expected) {
+                action(app, id)->trigger();
+                return waitFor([&] {
+                    if (!buildFinished(app)) return false;
+                    for (auto *view : app->mainWindow()->findChildren<QPlainTextEdit *>()) {
+                        if (view->isReadOnly() && !view->document()->find(expected).isNull()) return true;
+                    }
+                    return false;
+                });
+            };
+            if (!runAndFind("Go Module Graph", "smoke.test/project smoke.test/library@v0.0.0"))
+                return "Module graph did not list the local dependency";
             app->editorManager()->closeEditor(module);
             app->editorManager()->setCurrentEditor(editor);
-            if (buildButtons() != primary || app->mainWindow()->actions().count(action(app, "FileRun")) != 1)
+            if (buildButtons() != primary || !checkBuildMenu(true))
                 return "Go source profile did not restore file actions exactly once";
 
             auto *example = files->openEditor(project.filePath(QStringLiteral("../Example 文件/hello world.go")));
@@ -1520,6 +1612,7 @@ private:
             if (!app->fileManager()->openEditor(project.filePath(QStringLiteral("selected_test.go")))) {
                 return "Could not open the selected Go test file";
             }
+            if (!runAndFind("TestCover", "coverage:")) return "Test with Coverage did not print coverage";
             auto *test = action(app, QStringLiteral("FileTest"));
             if (!test || !test->isEnabled()) {
                 return "Test Current File is unavailable";

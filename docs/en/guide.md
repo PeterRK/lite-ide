@@ -24,13 +24,19 @@ Overrides are stored under `liteide/environmentVariables` in `liteide-y/liteide.
 
 With `--local-setting`, LiteIDE uses `liteapp/config/liteide.ini` in the installation's resource directory. If that directory is read-only or inside a macOS app bundle, LiteIDE reports the fallback in the event log and uses your user settings. In that case, `--reset-setting` leaves your user settings intact.
 
-Open a Go file in a runnable package and choose **Build → Build and Run**. When a module has multiple entry points, open a file in the package you want to run or specify the build target in **Build → Build Configuration**. For a standalone example, search for **Run Current File** in the command palette while a Go source file is open.
+Open a Go file in a runnable package and choose **Build → Build and Run**. When a module has multiple entry points, open a file in the package you want to run or specify the build target in **Build → Build Configuration**.
 
-The build toolbar lets you lock the target, build and run, build a package, or test it. Use the command palette for **Test Current File**, **Run Benchmarks** and **Tidy Dependencies**. These commands have no default shortcuts.
+The build toolbar lets you lock the target or choose **Build and Run**, **Build**, or **Test**. **Build** and **Test** apply to the current package by default. Use the **Build** menu, the command palette, or [keyboard shortcuts](shortcuts.html) for other commands.
 
-Right-click a folder or file tab and choose **Open in Integrated Terminal** to run commands such as `go generate`, `go mod graph` or `go test -cover ./...`. For tasks like bulk struct tag edits or Markdown formatting, you can also ask the AI assistant. Check the working directory and scope of changes first.
+- The top level also lets you clean build outputs, run benchmarks, or test with coverage. Coverage appears in the build output.
+- **Run** lets you run an existing binary, run in a terminal, or run the current Go file.
+- **Other Actions** lets you build or test all packages or test the current file. You can also install a package, generate code, run `go vet`, tidy or verify dependencies, or view the module graph. Generating code executes the project's `//go:generate` directives.
 
-**Build Configuration** sets the target, executable name, arguments, build flags and other project options. Use **Settings → Build and Run → Build and Output** for output wrapping, clearing and line limits. Choose **Debug → Start Debugging** to begin a session. If LiteIDE cannot find Delve, it opens the **Debug** settings so you can select an executable or install it.
+When you open `go.mod`, the two current-file commands are hidden. For custom commands, right-click a folder or file tab and choose **Open in Integrated Terminal**. For bulk struct tag edits or Markdown formatting, you can also ask the AI assistant. Check the working directory and scope of changes first.
+
+**Build → Build Configuration** opens **Settings → Build and Run → Build Configuration**. The target, executable name, arguments and build flags are saved per build directory. You can also right-click a folder and choose **Build Path Configuration** to edit its settings.
+
+Use **Settings → Build and Run → Output Display** for output wrapping, clearing and line limits. Choose **Debug → Start Debugging** to begin a session. If LiteIDE cannot find Delve, it opens the **Debugger** page so you can select an executable or install it.
 
 ## AI assistant
 

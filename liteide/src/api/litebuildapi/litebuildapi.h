@@ -34,6 +34,7 @@ class BuildAction
 public:
     void setId(const QString &id) { m_id = id; }
     void setOs(const QString &os) { m_os = os; }
+    void setMenu(const QString &menu) { m_menu = menu; }
     void setPrimary(bool primary) { m_primary = primary; }
     void setKey(const QString &key) { m_key = key; }
     void setFunc(const QString &func) { m_func = func; }
@@ -69,6 +70,7 @@ public:
     QString work() const { return m_work; }
     QString id() const { return m_id; }
     QString os() const { return m_os; }
+    QString menu() const { return m_menu; }
     bool isPrimary() const { return m_primary; }
     QString key() const { return m_key; }
     QString cmd() const { return m_cmd; }
@@ -109,6 +111,7 @@ protected:
     bool m_primary = false;
     bool m_takeall = false;
     bool m_hidden = false;
+    QString m_menu;
 };
 
 class BuildConfig

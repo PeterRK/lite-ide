@@ -34,7 +34,7 @@
 #include "fileutil/fileutil.h"
 #include "processex/processex.h"
 #include "textoutput/textoutput.h"
-#include "buildconfigdialog.h"
+#include <QScopedValueRollback>
 #include "litedebugapi/litedebugapi.h"
 #include "liteeditorapi/liteeditorapi.h"
 #include "qtc_texteditor/basetextdocumentlayout.h"
@@ -122,9 +122,9 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     m_output->setFilterTermColor(true);
     m_output->setTerminalInput(true);
 
-    m_stopAct = new QAction(tr("Stop Action"),this);
+    m_stopAct = new QAction(tr("Stop"),this);
     m_stopAct->setIcon(QIcon("icon:litebuild/images/stopaction.png"));
-    actionContext->regAction(m_stopAct,"Stop","");
+    actionContext->regAction(m_stopAct,"Stop","Ctrl+F2");
 
     m_clearAct = new QAction(tr("Clear Output"),this);
     m_clearAct->setIcon(QIcon("icon:images/cleanoutput.png"));
@@ -262,16 +262,16 @@ void LiteBuild::appendOutput(const QString &str, const QBrush &brush, bool activ
     m_output->append(str,brush);
 }
 
+QPair<LiteApi::IBuild *, QString> LiteBuild::configurationTarget() const
+{
+    if (!m_configFolder.isEmpty())
+        return {m_buildManager->findBuild("text/x-gosrc"), m_configFolder};
+    return {m_build, m_buildRootPath};
+}
+
 void LiteBuild::config()
 {
-    if (!m_build) {
-        return;
-    }
-
-    BuildConfigDialog dlg(m_liteApp, m_liteApp->mainWindow());
-    dlg.setBuild(m_build,m_buildRootPath);
-
-    dlg.exec();
+    m_liteApp->optionManager()->exec(LITEBUILD_CONFIG_OPTION);
 }
 
 void LiteBuild::aboutToShowFolderContextMenu(QMenu *menu, LiteApi::FILESYSTEM_CONTEXT_FLAG flag, const QFileInfo &info,const QString &context)
@@ -346,19 +346,8 @@ void LiteBuild::fmctxGoLockBuild()
 
 void LiteBuild::fmctxGoBuildConfigure()
 {
-    QString buildPath = m_fmctxInfo.filePath();
-    //this->lockBuildRootByMimeType(buildPath,"text/x-gosrc");
-
-    LiteApi::IBuild *build = m_buildManager->findBuild("text/x-gosrc");
-    if (!build) {
-        m_liteApp->appendLog("LiteBuild","not found LiteApi::IBuild interface by mime type text/x-gosrc");
-        return;
-    }
-
-    BuildConfigDialog dlg(m_liteApp, m_liteApp->mainWindow());
-    dlg.setBuild(build,buildPath);
-
-    dlg.exec();
+    const QScopedValueRollback folder(m_configFolder, m_fmctxInfo.filePath());
+    config();
 }
 
 void LiteBuild::fmctxGodoc()
@@ -510,28 +499,48 @@ void LiteBuild::loadBuildType(const QString &mimeType)
     if (build == m_build) {
         return;
     }
-    auto *window = m_liteApp->mainWindow();
-    for (auto *action : std::as_const(m_buildActions)) {
-        m_buildToolBar->removeAction(action);
-        window->removeAction(action);
-    }
+    for (auto *action : std::as_const(m_buildActions)) m_buildToolBar->removeAction(action);
+    for (auto *menu : std::as_const(m_buildSubmenus)) menu->clear();
     m_buildMenu->clear();
     m_build = build;
     m_buildMenu->setEnabled(build != nullptr);
     m_checkBoxLockBuild->setEnabled(build != nullptr);
     if (!build) return;
 
-    for (const auto *command : build->actionList()) {
-        if (command->isHidden()) continue;
+    const auto commands = build->actionList();
+    for (const auto *command : commands) {
+        if (command->isHidden() || !command->isPrimary()) continue;
         auto *action = m_buildActions.value(command->id());
-        if (command->isPrimary()) {
-            m_buildToolBar->addAction(action);
-            m_buildMenu->addAction(action);
-        } else {
-            window->addAction(action);
-        }
+        m_buildToolBar->addAction(action);
+        m_buildMenu->addAction(action);
     }
     m_buildMenu->addAction(m_stopAct);
+    m_buildMenu->addSeparator();
+
+    // Menu-only commands stay off the toolbar.
+    for (const auto *command : commands) {
+        if (!command->isHidden() && !command->isPrimary() && command->menu() == "main")
+            m_buildMenu->addAction(m_buildActions.value(command->id()));
+    }
+    m_buildMenu->addSeparator();
+
+    // Reuse the same menus across profiles, in the order groups first appear.
+    for (const auto *command : commands) {
+        if (command->isHidden() || command->isPrimary() || command->menu() == "main") continue;
+        const QString group = command->menu();
+        auto &menu = m_buildSubmenus[group];
+        if (!menu) {
+            menu = new QMenu(group.isEmpty() ? tr("More Commands") : Build::actionLabel(group), m_buildMenu);
+            menu->setObjectName(group);
+        }
+        if (menu->isEmpty()) {
+            if (group == "RunOptions")
+                m_buildMenu->insertMenu(m_stopAct, menu);
+            else
+                m_buildMenu->addMenu(menu);
+        }
+        menu->addAction(m_buildActions.value(command->id()));
+    }
     m_buildMenu->addSeparator();
     m_buildMenu->addAction(m_configAct);
 }

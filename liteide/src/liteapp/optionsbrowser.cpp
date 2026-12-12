@@ -39,6 +39,7 @@
 #include <QHeaderView>
 #include <QStyle>
 #include <QTextEdit>
+#include <QTableView>
 #include <QTreeView>
 
 namespace {
@@ -251,11 +252,14 @@ void OptionsBrowser::createPages()
     addPage(Editing, tr("File Types"), "editor/filetypes", {section(editor, "fileTypesPage")});
     addPage(Environment, QStringLiteral("Go"), "option/liteenv", {whole("option/liteenv")});
     addPage(Environment, QStringLiteral("LiteIDE"), "option/ideenvironment", {whole("option/ideenvironment")});
-    addPage(Build, tr("Build and Output"), "option/litebuild", {
+    const auto config = whole("option/buildconfig");
+    if (config.owner)
+        addPage(Build, config.owner->name(), config.owner->mimeType(), {config});
+    addPage(Build, tr("Output Display"), "option/litebuild", {
         section(build, "buildOutputGroup"), section(output, "outputDisplayGroup", tr("Output")),
         advanced(section(build, "commandFilesGroup"))});
     const auto delve = whole("option/dlvdebugger");
-    addPage(Build, tr("Debug"), "option/litedebug", {
+    addPage(Build, tr("Debugger"), "option/litedebug", {
         section(delve.owner, "delveExecutableSection"), whole("option/litedebug"), advanced(delve)});
     addPage(Assistant, {}, "option/assistant", {whole("option/assistant")});
     for (auto *option : options) {
@@ -337,7 +341,8 @@ void OptionsBrowser::watchChanges(LiteApi::IOption *option)
     for (auto *control : widget->findChildren<QDoubleSpinBox *>()) {
         connect(control, &QDoubleSpinBox::valueChanged, this, changed);
     }
-    for (auto *view : widget->findChildren<QTreeView *>()) {
+    for (auto *view : widget->findChildren<QAbstractItemView *>()) {
+        if (!qobject_cast<QTreeView *>(view) && !qobject_cast<QTableView *>(view)) continue;
         if (view->model() && view->editTriggers() != QAbstractItemView::NoEditTriggers) {
             connect(view->model(), &QAbstractItemModel::dataChanged, this, changed);
             connect(view->model(), &QAbstractItemModel::rowsInserted, this, changed);

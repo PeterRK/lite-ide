@@ -18,40 +18,43 @@
 ** These rights are included in the file LGPL_EXCEPTION.txt in this package.
 **
 **************************************************************************/
-// Module: buildconfigdialog.h
+// Module: buildconfigoption.h
 // Creator: visualfc <visualfc@gmail.com>
 
-#ifndef BUILDCONFIGDIALOG_H
-#define BUILDCONFIGDIALOG_H
+#ifndef BUILDCONFIGOPTION_H
+#define BUILDCONFIGOPTION_H
 
-#include <QDialog>
-#include <QModelIndex>
 #include "liteapi/liteapi.h"
-#include "litebuildapi/litebuildapi.h"
 
 namespace Ui {
-    class BuildConfigDialog;
+    class BuildConfigOption;
 }
 
+class LiteBuild;
 class QStandardItemModel;
-class BuildConfigDialog : public QDialog
+
+class BuildConfigOption : public LiteApi::IOption
 {
     Q_OBJECT
-
 public:
-    explicit BuildConfigDialog(LiteApi::IApplication *app, QWidget *parent = 0);
-    virtual ~BuildConfigDialog();
-    void setBuild(LiteApi::IBuild *build, const QString &buildPath);
-private slots:
-    void on_customResetAllButton_clicked();
+    BuildConfigOption(LiteApi::IApplication *app, LiteBuild *build, QObject *parent);
+    ~BuildConfigOption() override;
+    QWidget *widget() override { return m_widget; }
+    QString name() const override;
+    QString mimeType() const override;
+    void load() override;
+    void save() override;
+
 private:
-    void saveBuild();
+    void resetParameters();
     void showAdvancedParameters(bool show);
 
     LiteApi::IApplication *m_liteApp;
-    Ui::BuildConfigDialog *ui;
-    QString                m_buildPath;
+    LiteBuild *m_build;
+    QWidget *m_widget;
+    Ui::BuildConfigOption *ui;
+    QString m_buildPath;
     QStandardItemModel *m_customModel;
 };
 
-#endif // BUILDCONFIGDIALOG_H
+#endif // BUILDCONFIGOPTION_H

@@ -33,6 +33,7 @@
 #endif
 
 #define LITEBUILD_OPTION   "option/litebuild"
+#define LITEBUILD_CONFIG_OPTION "option/buildconfig"
 #define LITEBUILD_OUTPUTLINEWRAP "litebuild/outputlinewrap"
 #define LITEBUILD_OUTPUTAUTOCLEAR "litebuild/outputautoclear"
 #define LITEBUILD_OUTPUTAUTOPOSCURSOR "litebuild/outputautoposcursor"

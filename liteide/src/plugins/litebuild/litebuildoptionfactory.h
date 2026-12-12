@@ -26,14 +26,17 @@
 
 #include "liteapi/liteapi.h"
 
+class LiteBuild;
+
 class LiteBuildOptionFactory : public LiteApi::IOptionFactory
 {
 public:
-    LiteBuildOptionFactory(LiteApi::IApplication *app, QObject *parent);
+    LiteBuildOptionFactory(LiteApi::IApplication *app, LiteBuild *build);
     virtual QStringList mimeTypes() const;
     virtual LiteApi::IOption *create(const QString &mimeType);
 protected:
     LiteApi::IApplication *m_liteApp;
+    LiteBuild *m_build;
 
 };
 

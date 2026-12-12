@@ -37,7 +37,7 @@
 
 bool LiteBuildPlugin::load(LiteApi::IApplication *app)
 {
-    new LiteBuild(app, this);
-    app->optionManager()->addFactory(new LiteBuildOptionFactory(app, this));
+    auto *build = new LiteBuild(app, this);
+    app->optionManager()->addFactory(new LiteBuildOptionFactory(app, build));
     return true;
 }

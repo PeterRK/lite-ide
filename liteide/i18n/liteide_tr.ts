@@ -414,82 +414,86 @@
     </message>
 </context>
 <context>
-    <name>BuildConfigDialog</name>
+    <name>BuildConfigOption</name>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="14"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="14"/>
         <source>Build Configuration</source>
         <oldsource>Build Config Dialog</oldsource>
         <translation>Derleme Ayarları</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="71"/>
         <source>Build ID</source>
         <translation>Derleme ID</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="45"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="45"/>
         <source>Build Path</source>
         <oldsource>Build File</oldsource>
         <translation>Derleme Yolu</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="343"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="343"/>
         <source>Reset all to initial value</source>
         <translation>Tümünü başlangıç değerine sıfırla</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="73"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="77"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="73"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="77"/>
         <source>Name</source>
         <translation>İsim</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="74"/>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="78"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="74"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="78"/>
         <source>Value</source>
         <translation>Değer</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="79"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="79"/>
         <source>SharedValue</source>
         <translation>Paylaşımlı Değer</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.ui" line="83"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.ui" line="83"/>
         <source>Show advanced parameters</source>
         <translation>Gelişmiş parametreleri göster</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
         <source>Executable name</source>
         <translation>Çalıştırılabilir dosya adı</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="69"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="69"/>
         <source>Program arguments</source>
         <translation>Program argümanları</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
         <source>Working directory</source>
         <translation>Çalışma dizini</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="70"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="70"/>
         <source>Shared build flags</source>
         <translation>Ortak derleme bayrakları</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="71"/>
         <source>Build arguments</source>
         <translation>Derleme argümanları</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/buildconfigdialog.cpp" line="71"/>
+        <location filename="../src/plugins/litebuild/buildconfigoption.cpp" line="71"/>
         <source>Test arguments</source>
         <translation>Test argümanları</translation>
+    </message>
+    <message>
+        <source>Open a Go file or go.mod to configure the build.</source>
+        <translation>Derlemeyi yapılandırmak için bir Go dosyası veya go.mod açın.</translation>
     </message>
 </context>
 <context>
@@ -1881,8 +1885,8 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="167"/>
-        <source>Stop Action</source>
-        <translation>İşlemi Durdur</translation>
+        <source>Stop</source>
+        <translation>Durdur</translation>
     </message>
     <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="171"/>
@@ -1975,12 +1979,48 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Derle ve Çalıştır</translation>
     </message>
     <message>
-        <source>Build Package</source>
-        <translation>Paketi Derle</translation>
+        <source>Build</source>
+        <translation>Derle</translation>
     </message>
     <message>
-        <source>Test Package</source>
-        <translation>Paketi Test Et</translation>
+        <source>Test</source>
+        <translation>Test Et</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Çalıştır</translation>
+    </message>
+    <message>
+        <source>Other Actions</source>
+        <translation>Diğer işlemler</translation>
+    </message>
+    <message>
+        <source>Install Package</source>
+        <translation>Paketi yükle</translation>
+    </message>
+    <message>
+        <source>Clean</source>
+        <translation>Temizle</translation>
+    </message>
+    <message>
+        <source>Test with Coverage</source>
+        <translation>Kod kapsamını ölçerek test et</translation>
+    </message>
+    <message>
+        <source>Generate Code</source>
+        <translation>Kod oluştur</translation>
+    </message>
+    <message>
+        <source>Verify Dependencies</source>
+        <translation>Bağımlılıkları doğrula</translation>
+    </message>
+    <message>
+        <source>Show Module Graph</source>
+        <translation>Modül grafiğini göster</translation>
+    </message>
+    <message>
+        <source>More Commands</source>
+        <translation>Diğer komutlar</translation>
     </message>
     <message>
         <source>Run Existing Binary</source>
@@ -2920,8 +2960,9 @@ Değiştirmek istiyor musun?</translation>
         <translation>Go Gezinme</translation>
     </message>
     <message>
-        <source>Debug</source>
-        <translation>Hata Ayıklama</translation>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="262"/>
+        <source>Debugger</source>
+        <translation>Hata Ayıklayıcı</translation>
     </message>
     <message>
         <source>Environment Variables</source>
@@ -2965,9 +3006,9 @@ Değiştirmek istiyor musun?</translation>
         <translation>Gelişmiş ayarlar</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/optionsbrowser.cpp" line="239"/>
-        <source>Build and Output</source>
-        <translation>Derleme ve çıktı</translation>
+        <location filename="../src/liteapp/optionsbrowser.cpp" line="258"/>
+        <source>Output Display</source>
+        <translation>Çıktı Görünümü</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionsbrowser.cpp" line="151"/>

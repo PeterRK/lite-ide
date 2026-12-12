@@ -1,12 +1,12 @@
 # Changes in this fork
 
 - LiteIDE Y now has a separate user settings file and macOS bundle identifier. [User settings](guide.md) are migrated on first use. If saving fails during Build and Run, the running program and its output are preserved.
-- Removed the Markdown formatting menus, Go struct tag dialogs and dedicated actions for coverage reports, code generation and dependency graphs. Markdown editing, highlighting and word wrap remain available.
-- Only **Build and Run**, **Build Package** and **Test Package** keep default shortcuts among Go build commands. You can still find commands such as Run Current File and Test All Packages in the command palette and assign your own shortcuts. Bindings for removed commands no longer work.
-- Custom build XML files now ignore `folder` and `separator` entries. Set `primary="true"` on an `action` to show it in the Build menu and toolbar.
+- Removed the Markdown formatting menus and Go struct tag dialogs. Markdown editing, highlighting and word wrap remain available.
+- The **Build** menu now includes **Clean**, **Run Benchmarks** and **Test with Coverage**. **Run** groups the other ways to run a program. **Other Actions** groups commands for building and testing all packages, testing the current file, installation, code generation, checks and dependency management. See [keyboard shortcuts](shortcuts.html).
+- In custom build XML, `primary="true"` puts a command at the top level of the Build menu and on the toolbar. `menu="main"` puts it at the top level only. Other visible commands are grouped by the `menu` attribute and default to More Commands. Legacy `folder` and `separator` entries are ignored.
 - The workbench uses Qt 6, and the release workflow targets Linux x86-64, Windows x86-64 and Apple Silicon macOS.
 - Go editing starts the external gopls server on demand. LiteIDE offers to install gopls and Delve when needed.
-- Go project templates create modules. Go environment overrides and per-project build settings are managed from Settings and Build Configuration.
+- Go project templates create modules. Settings now includes Go environment overrides and per-directory build parameters. The Build menu links directly to Build Configuration.
 - Removed the project-specific GOPATH override and templates specific to GOPATH mode.
 - Removed legacy project import, GDB/MI code, debugger selection, and the bundled shortcut scheme.
 - The main menus focus on daily operations. Advanced commands are available in the command palette. Panels can be moved or collapsed independently.

@@ -61,7 +61,10 @@ func printTestPattern(fileName string) error {
 			continue
 		}
 		name := fn.Name.Name
-		if hasTestPrefix(name, "Test") || hasTestPrefix(name, "Fuzz") || hasTestPrefix(name, "Benchmark") {
+		if name == "TestMain" && isTestHarness(fn) {
+			continue
+		}
+		if hasTestPrefix(name, "Test") || hasTestPrefix(name, "Fuzz") {
 			names = append(names, regexp.QuoteMeta(name))
 		}
 	}
@@ -71,10 +74,31 @@ func printTestPattern(fileName string) error {
 		}
 	}
 	if len(names) == 0 {
-		return fmt.Errorf("no test functions or runnable examples found in %s", fileName)
+		// A valid file without -run targets has an empty pattern. The IDE
+		// reports it as skipped, without invoking go test with an empty filter.
+		return nil
 	}
 	_, err = fmt.Fprintf(os.Stdout, "^(%s)$\n", strings.Join(names, "|"))
 	return err
+}
+
+// TestMain(*testing.M) wraps the package tests. TestMain(*testing.T) is a regular test.
+func isTestHarness(fn *ast.FuncDecl) bool {
+	params := fn.Type.Params.List
+	if len(params) != 1 {
+		return false
+	}
+	ptr, ok := params[0].Type.(*ast.StarExpr)
+	if !ok {
+		return false
+	}
+	switch typ := ptr.X.(type) {
+	case *ast.SelectorExpr:
+		return typ.Sel.Name == "M"
+	case *ast.Ident:
+		return typ.Name == "M"
+	}
+	return false
 }
 
 func hasTestPrefix(name, prefix string) bool {

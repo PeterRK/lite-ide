@@ -183,6 +183,10 @@ def create_fixture(directory):
         'package main\nimport "testing"\nfunc TestSelected(t *testing.T) { recordTest("selected") }\n',
         encoding="utf-8",
     )
+    (project / "bench_test.go").write_text(
+        'package main\nimport "testing"\nfunc BenchmarkSmoke(b *testing.B) { recordTest("benchmark") }\n',
+        encoding="utf-8",
+    )
     (project / "other_test.go").write_text(
         'package main\nimport ("os"; "testing"; "strings")\nvar ran []string\n'
         'func recordTest(name string) { ran = append(ran, name) }\n'
@@ -200,6 +204,12 @@ def create_fixture(directory):
         'package main\nimport "os"\nfunc main() { os.WriteFile("run result 🚀.txt", []byte("first"), 0600) }\n',
         encoding="utf-8",
     )
+
+    nested = target / "nested command"
+    nested.mkdir()
+    (nested / "go.mod").write_text("module smoke.test/nested\n\ngo 1.23\n", encoding="utf-8")
+    (nested / "main.go").write_text('package main\nfunc main() { println("nested-command-marker") }\n',
+                                    encoding="utf-8")
 
     tagged = directory / "Tagged command"
     if sys.platform.startswith("linux") or sys.platform == "darwin":

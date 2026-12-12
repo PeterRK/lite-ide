@@ -45,6 +45,8 @@
 #include <QCompleter>
 #include <QDebug>
 #include "editorutil/checkdata.h"
+#include "editorutil/editorutil.h"
+#include "fileutil/fileutil.h"
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -75,14 +77,14 @@ void FindThread::findDir(const QRegularExpression &reg, const QString &path)
 
     foreach(QFileInfo info, dir.entryInfoList(nameFilter,QDir::Files|QDir::NoSymLinks)) {
         findFile(reg,info.filePath());
-        if (!finding) {
+        if (isInterruptionRequested()) {
             return;
         }
     }
     if (findSub) {
         foreach(QFileInfo info, dir.entryInfoList(QDir::Dirs|QDir::NoDotAndDotDot)) {
             findDir(reg,info.filePath());
-            if(!finding) {
+            if (isInterruptionRequested()) {
                 return;
             }
         }
@@ -92,23 +94,22 @@ void FindThread::findDir(const QRegularExpression &reg, const QString &path)
 void FindThread::findFile(const QRegularExpression &reg, const QString &fileName)
 {
     QFile file(fileName);
-    if (!file.open(QIODevice::ReadOnly)) {
-        return;
+    QTextStream stream;
+    auto snapshot = openFiles.isEmpty() ? openFiles.end() : openFiles.find(FileUtil::fileIdentity(fileName));
+    if (snapshot != openFiles.end()) {
+        stream.setString(&snapshot.value(), QIODevice::ReadOnly);
+    } else {
+        if (!file.open(QIODevice::ReadOnly)) return;
+        const QByteArray head = file.peek(32);
+        if (!QStringConverter::encodingForData(head) && HasBinaryData(head, 32)) return;
+        stream.setDevice(&file);
     }
-    //skip binary data
-    QByteArray head = file.read(32);
-    if (!QStringConverter::encodingForData(head) && HasBinaryData(head,32)) {
-        return;
-    }
-    file.seek(0);
-
-    QTextStream stream(&file);
     QString line;
     int lineNr = 1;
-    while (!stream.atEnd()) {
+    while (!isInterruptionRequested() && !stream.atEnd()) {
         line = stream.readLine();
         auto matches = reg.globalMatch(line);
-        while (finding && matches.hasNext()) {
+        while (!isInterruptionRequested() && matches.hasNext()) {
             const auto match = matches.next();
             const auto start = match.capturedStart();
             const auto length = match.capturedLength();
@@ -125,25 +126,17 @@ void FindThread::findFile(const QRegularExpression &reg, const QString &fileName
             emit findResult(LiteApi::FileSearchResult(fileName, line, lineNr, start, length));
         }
         lineNr++;
-        if (!finding) {
-            break;
-        }
     }
 }
 
 
 void FindThread::stop()
 {
-    finding = false;
-    if (this->isRunning()) {
-        if (!this->wait(200))
-            this->terminate();
-    }
+    requestInterruption();
 }
 
 void FindThread::run()
 {
-    finding = true;
     QString pattern = useRegExp ? findText : QRegularExpression::escape(findText);
     if (useRegExp && matchWord) {
         pattern = QStringLiteral("\\b(?:%1)\\b").arg(pattern);
@@ -154,7 +147,7 @@ void FindThread::run()
     if (!findText.isEmpty() && expression.isValid()) {
         findDir(expression, findPath);
     }
-    finding = false;
+    openFiles.clear();
 }
 
 ResultTextEdit::ResultTextEdit(QWidget *parent) :
@@ -310,6 +303,7 @@ FileSearch::~FileSearch()
 
     if (m_thread) {
         m_thread->stop();
+        m_thread->wait();
         delete m_thread;
     }
     if (m_findWidget) {
@@ -412,6 +406,7 @@ void FileSearch::findInFiles()
 {
     if (m_thread->isRunning()) {
         m_thread->stop();
+        m_thread->wait();
     }
     QString text = m_findCombo->currentText();
     QString path = m_findPathCombo->currentText();
@@ -419,8 +414,18 @@ void FileSearch::findInFiles()
         return;
     }
 
-    if (!m_liteApp->editorManager()->saveAllEditors(false)) {
-        return;
+    m_thread->nameFilter = m_filterCombo->currentText().split(';', Qt::SkipEmptyParts);
+    if (m_thread->nameFilter.isEmpty()) m_thread->nameFilter.append("*");
+
+    // Capture editor text on the GUI thread. The worker still applies the directory
+    // and filename filters before choosing between the snapshot and the disk file.
+    for (auto *editor : m_liteApp->editorManager()->editorList()) {
+        const auto fileName = editor->filePath();
+        if (fileName.isEmpty() || !QDir::match(m_thread->nameFilter, QFileInfo(fileName).fileName()) ||
+            !FileUtil::isUnderDirectory(fileName, path)) continue;
+        if (auto *edit = LiteApi::getPlainTextEdit(editor)) {
+            m_thread->openFiles.insert(FileUtil::fileIdentity(fileName), EditorUtil::sourceText(edit->document()));
+        }
     }
 
     m_thread->findPath = path;
@@ -429,7 +434,6 @@ void FileSearch::findInFiles()
     m_thread->matchCase = m_matchCaseCheckBox->isChecked();
     m_thread->matchWord = m_matchWordCheckBox->isChecked();
     m_thread->findSub = m_findSubCheckBox->isChecked();
-    m_thread->nameFilter = m_filterCombo->currentText().split(";");
     m_thread->start(QThread::LowPriority);
     if (m_findCombo->findText(text) < 0) {
         m_findCombo->addItem(text);

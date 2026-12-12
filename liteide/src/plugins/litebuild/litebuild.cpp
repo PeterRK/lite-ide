@@ -44,6 +44,8 @@
 #include <QAction>
 #include <QMenu>
 #include <QDir>
+#include <QCryptographicHash>
+#include <QFile>
 #include <QFileInfo>
 #include <QTextBlock>
 #include "textcodec/textcodec.h"
@@ -748,6 +750,51 @@ void LiteBuild::finishBuildOutput()
     }
 }
 
+static QByteArray outputFingerprint(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    hash.addData(FileUtil::fileIdentity(path).toUtf8());
+    hash.addData(QByteArrayView("\0", 1));
+    if (!hash.addData(&file)) return {};
+    return hash.result();
+}
+
+bool LiteBuild::finishGoOutput(QString &error)
+{
+    const bool cleaning = !m_task.cleanOutput.isEmpty();
+    const QString &path = cleaning ? m_task.cleanOutput : m_task.buildOutput;
+    if (path.isEmpty()) return true;
+
+    // go clean handles the default executable. Only extend it to a custom
+    // file we built in this directory, never to an arbitrary configured path.
+    const QFileInfo info(path);
+    if (!info.isFile() || info.isSymLink() || !FileUtil::isUnderDirectory(path, m_workDir)) return true;
+    const QDir directory(m_workDir);
+    const auto defaultName = directory.dirName() + m_process->processEnvironment().value("GOEXE");
+    if (info.absoluteDir() == directory && info.fileName() == defaultName) return true;
+
+    auto *settings = m_liteApp->settings();
+    const QString key = "litebuild-output/" + FileUtil::fileIdentity(m_task.directory);
+    if (!cleaning) {
+        settings->setValue(key, outputFingerprint(path));
+        return true;
+    }
+    const auto expected = settings->value(key).toByteArray();
+    if (expected.isEmpty() || expected != outputFingerprint(path)) {
+        m_output->appendTag(tr("Kept unverified build output: %1").arg(path) + '\n');
+        return true;
+    }
+    QFile file(path);
+    if (!file.remove()) {
+        error = tr("Could not remove %1: %2").arg(path, file.errorString());
+        return false;
+    }
+    settings->remove(key);
+    return true;
+}
+
 void LiteBuild::extFinish(bool error,int exitCode, QString msg)
 {
     finishBuildOutput();
@@ -775,6 +822,7 @@ void LiteBuild::extFinish(bool error,int exitCode, QString msg)
         error = true;
     }
 
+    if (!isCommand && !error && !finishGoOutput(msg)) error = true;
     if (error) {
         m_output->appendTag(tr("Error: %1.").arg(msg)+"\n",true);
     } else {
@@ -941,7 +989,7 @@ void LiteBuild::submitBuildTask(LiteApi::IBuild *build, QStringList actions, boo
     const QString editorPath = editor ? editor->filePath() : QString();
     const QString directory = !editorPath.isEmpty() && !m_bLockBuildRoot ? QFileInfo(editorPath).path()
                                                                         : m_buildRootPath;
-    BuildTask task{build->mimeType(), editorPath, std::move(actions), directory, buildEnvMap(build, directory), {}};
+    BuildTask task{build->mimeType(), editorPath, std::move(actions), directory, buildEnvMap(build, directory), {}, {}};
     auto launch = [this, task = std::move(task)]() mutable { startTask(std::move(task)); };
     if (buildRunning()) {
         m_output->append(tr("Killing current process...") + "\n");
@@ -1009,17 +1057,29 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
     const bool runTerminal = isTerminalRun || ba->func() == "go-open-mac-terminal";
     const bool runTarget = ba->cmd() == "$(TARGETNAME)" || runTerminal;
     QStringList targetArguments;
+    const bool clean = ba->func() == "go-clean";
     m_task.buildOutput.clear();
-    if (ba->func() == "go-build" || buildForRun || runTarget) {
-        const auto flags = GoPackages::BuildArguments::parse(
-            QProcess::splitCommand(envToValue("$(BUILDARGS)", env, sysenv)));
+    m_task.cleanOutput.clear();
+    if (ba->func() == "go-build" || buildForRun || runTarget || clean) {
+        if (!runTarget && !clean) commandArguments = QProcess::splitCommand(args);
+        const auto flags = GoPackages::BuildArguments::parse(commandArguments.isEmpty()
+            ? QProcess::splitCommand(envToValue("$(BUILDARGS)", env, sysenv))
+            : commandArguments.mid(1));
         const bool explicitOutput = flags && !flags->output.isEmpty();
         QString name = envToValue("$(TARGETNAME)", env, sysenv);
         if (name.startsWith('"') && name.endsWith('"')) name = name.mid(1, name.size() - 2);
-        // Output paths are relative to the build directory, even with a separate run directory.
-        const QFileInfo target(QDir(m_task.directory), explicitOutput ? flags->output : name);
+        // Apply -C once to the process directory so go list, build and clean agree.
+        // Run keeps its own working directory, but resolves the same executable.
+        QDir directory(m_task.directory);
+        if (flags && !flags->directory.isEmpty()) {
+            directory.setPath(directory.absoluteFilePath(flags->directory));
+            if (!runTarget) m_workDir = directory.absolutePath();
+        }
+        const QFileInfo target(directory, explicitOutput ? flags->output : name);
         const QString path = target.absoluteFilePath();
-        if (runTarget) {
+        if (clean) {
+            m_task.cleanOutput = path;
+        } else if (runTarget) {
             if (!target.isFile()) {
                 const QString message = target.isDir()
                     ? tr("The output path is a directory. Specify an executable file: %1").arg(path)
@@ -1034,7 +1094,9 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
                 cmd = path;
             }
         } else {
-            commandArguments = QProcess::splitCommand(args);
+            if (flags && !flags->directory.isEmpty() && !commandArguments.isEmpty()) {
+                commandArguments = QStringList{commandArguments.first()} + flags->arguments;
+            }
             if (buildForRun || explicitOutput) m_task.buildOutput = path;
             if (buildForRun && !explicitOutput) {
                 commandArguments.insert(1, "-o");
@@ -1060,7 +1122,12 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
         QString error;
         const QString pattern = GoPackages::testPattern(helper, editorPath, error);
         if (pattern.isEmpty()) {
-            appendOutput(error + '\n', Qt::red, true, true);
+            if (error.isEmpty()) {
+                m_output->appendTag(tr("No runnable tests in this file. Skipped. Use Run Benchmarks for benchmarks.") + '\n');
+            } else {
+                appendOutput(error + '\n', Qt::red, true, true);
+            }
+            m_task = {};
             return;
         }
         m_workDir = QFileInfo(editorPath).absolutePath();

@@ -105,6 +105,7 @@ private:
         QString directory;
         QMap<QString,QString> variables;
         QString buildOutput;
+        QString cleanOutput;
     };
 
     struct OutputStream {
@@ -116,6 +117,7 @@ private:
     void beginBuildOutput();
     void appendBuildOutput(const QString &text, bool error);
     void finishBuildOutput();
+    bool finishGoOutput(QString &error);
     void startTask(BuildTask task);
     void startNextAction();
     void launchBuildAction(const BuildActionRequest &request);

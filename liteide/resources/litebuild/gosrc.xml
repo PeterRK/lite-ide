@@ -11,7 +11,7 @@
 		<custom id="BuildFlags" name="BUILDFLAGS" value=""/>
 		<custom id="BuildArgs" name="BUILDARGS" value="" shared-value="$(BUILDFLAGS)"/>
 		<custom id="TestArgs" name="TESTARGS" value="-v" shared-value="$(BUILDFLAGS)"/>
-		<custom id="BenchmarkArgs" name="BENCHMARKARGS" value="-test.bench=.* " shared-value="$(BUILDFLAGS)"/>
+		<custom id="BenchmarkArgs" name="BENCHMARKARGS" value="-run=^$ -bench=." shared-value="$(BUILDFLAGS)"/>
 		<custom id="VetArgs" name="VETARGS" value="-v" shared-value="$(BUILDFLAGS)"/>
 		<custom id="DebugName" name = "DEBUGNAME" value="$(BUILD_DIR_PATH)/$(TARGETBASENAME).debug$(GOEXE)" readonly="true" escaped="true"/>
 		<custom id="DebugTestName" name = "DEBUGTESTNAME" value="$(BUILD_DIR_PATH)/$(TARGETBASENAME).test$(GOEXE)" readonly="true" escaped="true"/>
@@ -22,7 +22,7 @@
 		<action id="Build" func="go-build" primary="true" img="build.png" key="Ctrl+B" cmd="$(GO)" args="build $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="BuildForRun" hidden="true" func="go-build-for-run" cmd="$(GO)" args="build $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="Test" primary="true" img="test.png" key = "Ctrl+T" cmd="$(GO)" args="test $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
-		<action id="Clean" menu="main" cmd="$(GO)" args="clean" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="Clean" func="go-clean" menu="main" cmd="$(GO)" args="clean" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="TestCover" menu="main" cmd="$(GO)" args="test -cover $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="TestBench" menu="main" cmd="$(GO)" args="test $(BENCHMARKARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="Run" menu="RunOptions" cmd="$(TARGETNAME)" args="$(TARGETARGS)" output="true" codec="utf-8" readline="true" work="$(TARGTWORKDIR)"/>

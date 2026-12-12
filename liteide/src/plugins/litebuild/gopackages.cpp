@@ -66,6 +66,7 @@ std::optional<BuildArguments> BuildArguments::parse(const QStringList &arguments
                                                 "-gcflags", "-ldflags", "-o", "-p", "-pgo", "-toolexec"};
     static const QStringList buildSwitchFlags = {"-a", "-json", "-trimpath", "-v", "-work", "-x"};
     BuildArguments parsed;
+    parsed.arguments = arguments;
     for (int i = 0; i < arguments.size(); ++i) {
         const QString &argument = arguments.at(i);
         if (!argument.startsWith('-') || argument == "-" || argument == "--") {
@@ -76,6 +77,13 @@ std::optional<BuildArguments> BuildArguments::parse(const QStringList &arguments
         QString name = argument.left(equals);
         if (name.startsWith("--")) {
             name.remove(0, 1);
+        }
+        if (name == "-C") {
+            if (!parsed.directory.isEmpty() || (equals < 0 && i + 1 == arguments.size())) return std::nullopt;
+            parsed.arguments.remove(i, equals < 0 ? 2 : 1);
+            parsed.directory = equals < 0 ? arguments.at(++i) : argument.mid(equals + 1);
+            if (parsed.directory.isEmpty()) return std::nullopt;
+            continue;
         }
         const bool packageFlag = goPackageValueFlags.contains(name) || goPackageSwitchFlags.contains(name)
                                  || name == "-linkshared" || name == "-modcacherw";
@@ -153,6 +161,7 @@ QString testPattern(const QString &helper, const QString &filePath, QString &err
     }
     if (parser.exitCode() != 0) {
         error = QString::fromUtf8(parser.readAllStandardError()).trimmed();
+        if (error.isEmpty()) error = parser.errorString();
         return {};
     }
     return QString::fromUtf8(parser.readAllStandardOutput()).trimmed();
@@ -188,6 +197,8 @@ std::optional<Query> Query::forRun(const QString &directory, const BuildArgument
 
     // Use relative patterns so Go resolves symlinked workspaces consistently.
     const auto root = QDir::cleanPath(QDir(directory).relativeFilePath(module));
+    // An explicit -C subdirectory must not silently run the parent module's main.
+    if (root != "." && !flags.directory.isEmpty()) return std::nullopt;
     QStringList patterns{"."};
     if (root != ".") patterns.append(root);
     Query query;

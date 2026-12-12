@@ -1862,6 +1862,18 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
 <context>
     <name>LiteBuild</name>
     <message>
+        <source>Kept unverified build output: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not remove %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No runnable tests in this file. Skipped. Use Run Benchmarks for benchmarks.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The output path is a directory. Specify an executable file: %1</source>
         <translation>Çıktı yolu bir dizin. Çalıştırılabilir bir dosya belirtin: %1</translation>
     </message>

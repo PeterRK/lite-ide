@@ -2018,6 +2018,18 @@ Want to replace to all the search items to whitespace?</source>
 <context>
     <name>LiteBuild</name>
     <message>
+        <source>Kept unverified build output: %1</source>
+        <translation>无法确认文件是否为上次编译的产物，已保留 %1</translation>
+    </message>
+    <message>
+        <source>Could not remove %1: %2</source>
+        <translation>无法删除 %1，原因是 %2</translation>
+    </message>
+    <message>
+        <source>No runnable tests in this file. Skipped. Use Run Benchmarks for benchmarks.</source>
+        <translation>当前文件没有可运行的测试，已跳过。如需运行基准测试，请选择“运行 Benchmark”。</translation>
+    </message>
+    <message>
         <source>The output path is a directory. Specify an executable file: %1</source>
         <translation>输出路径指向目录，请在编译配置中指定可执行文件：%1</translation>
     </message>

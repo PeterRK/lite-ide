@@ -27,3 +27,14 @@ func TestPackagedHelper(t *testing.T) {}
 GO
 pattern=$("$bin/liteide-go$extension" test-pattern "$fixture/package test_test.go")
 test "$pattern" = '^(TestPackagedHelper)$' || fail "Unexpected result from liteide-go: $pattern"
+
+cat > "$fixture/harness_test.go" <<'GO'
+package fixture
+
+import "testing"
+
+func TestMain(m *testing.M) { m.Run() }
+func BenchmarkOnly(b *testing.B) {}
+GO
+pattern=$("$bin/liteide-go$extension" test-pattern "$fixture/harness_test.go")
+test -z "$pattern" || fail "Benchmark or TestMain was misidentified as a runnable test"

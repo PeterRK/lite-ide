@@ -54,7 +54,7 @@ public:
     QString findText;
     QString findPath;
     QStringList nameFilter;
-    volatile bool finding;
+    QHash<QString, QString> openFiles;
 };
 
 class QTabWidget;

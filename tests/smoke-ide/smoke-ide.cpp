@@ -987,10 +987,23 @@ private:
         auto *unrelatedEditor = app->fileManager()->openEditor(unrelated);
         auto *unrelatedView = LiteApi::getPlainTextEdit(unrelatedEditor);
         if (!unrelatedView) return "Could not open the unrelated editor";
+        if (!protectedSdk) {
+            unrelatedView->insertPlainText(QStringLiteral("unsaved "));
+            if (!run("unsaved", false, "untouched.txt") || results.size() != 1 ||
+                results.first().lineText != "unsaved original" || fileContents(unrelated) != "original\n" ||
+                !unrelatedEditor->isModified())
+                return "File search did not use unsaved editor contents without writing to disk";
+            unrelatedView->selectAll();
+            unrelatedView->insertPlainText("");
+            if (!run("original", false, "untouched.txt") || !results.isEmpty())
+                return "Search fell back to disk when the editor was empty";
+            unrelatedView->undo();
+        }
         if (!run(QStringLiteral("token"), false, QStringLiteral("replace-utf16.txt")) || results.size() != 2) {
             return "File search did not find both matches in the UTF-16 file";
         }
-        if (!protectedSdk) unrelatedView->insertPlainText(QStringLiteral("unsaved "));
+        if (!protectedSdk && (fileContents(unrelated) != "original\n" || !unrelatedEditor->isModified()))
+            return "File search saved an editor excluded by the filter";
         QWidget *resultWidget = nullptr;
         for (auto *widget : app->mainWindow()->findChildren<QWidget *>()) {
             if (widget->inherits("Find::Internal::SearchResultWidget")) {
@@ -1816,6 +1829,8 @@ private:
                 "LiteBuild", "Executable not found: %1\nUse Build or Build and Run first.").arg(binary);
             if (!runAndFind("Run", missing.section('\n', 0, 0)) || !runAndFind("RunTerm", missing.section('\n', 1)))
                 return "Missing executable did not identify the target and suggest a build";
+            if (!runAndFind("Test", "[no test files]"))
+                return "Package test did not report a package without test files";
             const auto initialBuild = verifyBuildAndRun(app, root, "first");
             if (!initialBuild.isEmpty()) return initialBuild;
             QFile version(root.filePath("version.go"));
@@ -1832,13 +1847,14 @@ private:
             if (!runAndFind("Clean", " clean [") || QFileInfo::exists(binary))
                 return "Clean did not remove the directory-named executable";
             app->settings()->setValue(key + "#TargetBaseName", "custom name");
-            if (!runAndFind("Build", outputFor(root.filePath("custom name" + suffix))))
-                return "Build ignored the configured executable name";
+            const auto named = root.filePath("custom name" + suffix);
+            if (!runAndFind("Build", outputFor(named))) return "Build ignored the configured executable name";
+            if (!runAndFind("Clean", " clean [") || QFileInfo::exists(named))
+                return "Clean did not remove the configured executable";
             const QString custom = "other name" + suffix;
             app->settings()->setValue(key + "#BuildArgs", QStringLiteral("-o=\"%1\"").arg(custom));
             app->settings()->setValue(key + "#TargetWorkDir", project.absolutePath());
             if (!runAndFind("Build", outputFor(root.filePath(custom))) ||
-                !QFile::remove(root.filePath("custom name" + suffix)) ||
                 !runAndFind("Run", "updated-binary-marker") ||
                 !runAndFind("BuildAndRun", "updated-binary-marker") ||
                 !QFileInfo::exists(project.filePath("run result \U0001F680.txt")))
@@ -1850,6 +1866,23 @@ private:
             if (!waitFor([&] { return fileContents(marker) == "first"; }))
                 return "Run in Terminal did not use the configured executable and working directory";
 #endif
+            if (!runAndFind("Clean", " clean [") || QFileInfo::exists(root.filePath(custom)))
+                return "Clean did not remove the file created with -o";
+            const QDir nested(root.filePath("nested command"));
+            const auto nestedBinary = nested.filePath(custom);
+            app->settings()->setValue(key + "#BuildArgs", "-C \"nested command\"");
+            if (!runAndFind("BuildAndRun", "nested-command-marker") ||
+                !QFileInfo::exists(nested.filePath("custom name" + suffix)) || QFileInfo::exists(named))
+                return "Build and Run did not respect -C during discovery, implicit -o or execution";
+            app->settings()->setValue(key + "#BuildArgs", QStringLiteral("-C=\"nested command\" -o \"%1\"").arg(custom));
+            if (!runAndFind("Build", outputFor(nestedBinary)) || !runAndFind("Run", "nested-command-marker"))
+                return "Build and Run disagreed about a relative -o with -C";
+            QFile replacement(nestedBinary);
+            if (!replacement.open(QIODevice::WriteOnly | QIODevice::Truncate) || replacement.write("keep") != 4)
+                return "Could not replace the test binary";
+            replacement.close();
+            if (!runAndFind("Clean", "Kept unverified build output") || fileContents(nestedBinary) != "keep")
+                return "Clean removed or failed to identify a replaced output";
             app->editorManager()->closeEditor(main);
             auto *library = files->openEditor(project.filePath("../library/library.go"));
             if (!library) return "Could not open the library fixture";
@@ -1996,6 +2029,15 @@ private:
             })) {
                 return "Test Current File did not run exactly the tests from the selected file";
             }
+            if (!files->openEditor(project.filePath("bench_test.go")) ||
+                !runAndFind("FileTest", "No runnable tests in this file. Skipped.") ||
+                fileContents(project.filePath("file-test-result")) != "selected")
+                return "A benchmark-only file reported a successful test run";
+            if (!runAndFind("TestBench", "BenchmarkSmoke"))
+                return "Run Benchmarks did not run the benchmark";
+            const auto ran = fileContents(project.filePath("file-test-result"));
+            if (!ran.contains("benchmark") || ran.contains("selected") || ran.contains("other"))
+                return "Run Benchmarks did not isolate benchmarks from regular tests";
             app->editorManager()->setCurrentEditor(editor);
             return verifyBuildErrorNavigation(app, project);
         }

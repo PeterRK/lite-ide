@@ -18,7 +18,7 @@ Under **Text Conversion**, **Trim Trailing Whitespace** applies to the selected 
 
 Use **Code Folding** to collapse or expand all blocks. For a single block, click the fold marker beside the line number or use the command palette.
 
-Use **Find → Find in Files** to search or replace text across files. In the current file, use the find bar buttons or press `F3` and `Shift+F3` to go to the next and previous matches.
+Use **Find → Find in Files** to search or replace text across files. Search reads a snapshot of open files, including unsaved changes, without saving them. In the current file, use the find bar buttons or press `F3` and `Shift+F3` to go to the next and previous matches.
 
 Press `Ctrl+J` (`⌘J` on macOS) to show completions. Press `Tab` or `Enter` to accept the selected suggestion.
 
@@ -40,11 +40,13 @@ Open a Go file in a runnable package and choose **Build → Build and Run**. Whe
 
 The build toolbar lets you lock the target or choose **Build and Run**, **Build**, or **Test**. **Build** and **Test** apply to the current package by default. Use the **Build** menu, the command palette, or [keyboard shortcuts](shortcuts.html) for other commands.
 
-- The top level also lets you clean build outputs, run benchmarks, or test with coverage. Coverage appears in the build output.
+- The top level also lets you clean build outputs, run benchmarks, or test with coverage. Coverage appears in the build output. **Run Benchmarks** skips regular tests by default.
 - **Run** lets you run an existing binary, run in a terminal, or run the current Go file.
-- **Other Actions** lets you build or test all packages or test the current file. You can also install a package, generate code, run `go vet`, tidy or verify dependencies, or view the module graph. Generating code executes the project's `//go:generate` directives.
+- **Other Actions** lets you build or test all packages or test the current file. **Test Current File** runs tests, fuzz seeds and runnable examples from that file. If there are none, it reports that the file was skipped. You can also install a package, generate code, run `go vet`, tidy or verify dependencies, or view the module graph. Generating code executes the project's `//go:generate` directives.
 
-For a single executable package, **Build** and **Build and Run** name the program after the build directory by default. Both run commands use that file even when the module name differs. To change the name, open **Build Configuration**. An explicit `-o file` in the build arguments takes precedence. Relative output paths start in the build directory.
+For a single executable package, **Build** and **Build and Run** name the program after the build directory by default. Both run commands use that file even when the module name differs. To change the name, open **Build Configuration**. An explicit `-o file` in the build arguments takes precedence. Relative output paths start in the build directory. With `-C directory`, Build and Clean use the specified directory and resolve relative output paths there. Run still uses the configured working directory.
+
+**Clean** runs `go clean`. For a custom output file inside the build directory, LiteIDE also checks the path and contents against the last successful build. It removes the file only if both match.
 
 When you open `go.mod`, the two current-file commands are hidden. For custom commands, right-click a folder or file tab and choose **Open in Integrated Terminal**. For bulk struct tag edits or Markdown formatting, you can also ask the AI assistant. Check the working directory and scope of changes first.
 

@@ -10,6 +10,8 @@ struct BuildArguments
     QStringList packageFlags;
     QStringList operands;
     QString output;
+    QString directory;
+    QStringList arguments;
     bool executableMode = true;
 
     static std::optional<BuildArguments> parse(const QStringList &arguments);

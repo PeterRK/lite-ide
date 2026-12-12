@@ -2002,6 +2002,18 @@ Want to replace to all the search items to whitespace?</source>
 <context>
     <name>LiteBuild</name>
     <message>
+        <source>Kept unverified build output: %1</source>
+        <translation>無法確認檔案是否為上次編譯的產物，已保留 %1</translation>
+    </message>
+    <message>
+        <source>Could not remove %1: %2</source>
+        <translation>無法刪除 %1，原因是 %2</translation>
+    </message>
+    <message>
+        <source>No runnable tests in this file. Skipped. Use Run Benchmarks for benchmarks.</source>
+        <translation>目前檔案沒有可執行的測試，已略過。如需執行基準測試，請選擇「執行效能測試」。</translation>
+    </message>
+    <message>
         <source>The output path is a directory. Specify an executable file: %1</source>
         <translation>輸出路徑指向目錄，請在建置設定中指定執行檔：%1</translation>
     </message>

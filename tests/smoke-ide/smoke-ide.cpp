@@ -1,10 +1,12 @@
 #include "liteapi/liteapi.h"
+#include "litedebugapi/litedebugapi.h"
 #include "liteapi/liteids.h"
 #include "liteeditorapi/liteeditorapi.h"
 #include "litefindapi/litefindapi.h"
 #include "liteenvapi/liteenvapi.h"
 #include "quickopenapi/quickopenapi.h"
 #include "fileutil/fileutil.h"
+#include "vterm/vtermwidgetbase.h"
 
 #include <QAbstractItemView>
 #include <QApplication>
@@ -21,6 +23,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLabel>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -29,6 +32,7 @@
 #include <QProcess>
 #include <QPluginLoader>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QStringConverter>
 #include <QTabBar>
@@ -40,6 +44,7 @@
 #include <QToolTip>
 #include <QTreeView>
 #include <QUrl>
+#include <QWidgetAction>
 #include <functional>
 #include <memory>
 
@@ -50,6 +55,8 @@
 #endif
 
 QByteArray verifyAssistant(LiteApi::IApplication *app);
+
+QByteArray verifyRpc();
 
 static QByteArray verifyBundledQt(LiteApi::IApplication *app)
 {
@@ -170,7 +177,12 @@ public:
             QByteArray error;
             if (!opened)
                 error = "Go source file did not open";
-            else if (qEnvironmentVariableIsSet("LITEIDE_ASSISTANT_FIXTURE"))
+            else if (qEnvironmentVariableIsSet("LITEIDE_SMOKE_PROFILE")) {
+                const auto expected = qEnvironmentVariable("LITEIDE_SMOKE_PROFILE");
+                if (QFileInfo(app->settings()->fileName()) != QFileInfo(expected) ||
+                    app->settings()->value("gopls/usefeatures", true).toBool())
+                    error = "Local reset cleared the user profile or re-imported the legacy profile";
+            } else if (qEnvironmentVariableIsSet("LITEIDE_ASSISTANT_FIXTURE"))
                 error = verifyAssistant(app);
             else
                 error = verify(app, editor, expectGopls);
@@ -308,6 +320,35 @@ private:
         if (!waitFor([&] { return fileContents(result) == expected && buildFinished(app); })) {
             return "Build and Run did not execute the multi-file project";
         }
+        return {};
+    }
+
+    static QByteArray verifyDebugger(LiteApi::IApplication *app, const QDir &project)
+    {
+        auto *debug = LiteApi::getLiteDebug(app);
+        auto *start = action(app, "StartDebug");
+        auto *stop = action(app, "StopDebug");
+        if (!debug || !start || !stop || debug->isRunning())
+            return "Debugger was not initially idle";
+        const auto key = QStringLiteral("go/toolPath/dlv");
+        const auto previous = app->settings()->value(key);
+        const auto fixture = qEnvironmentVariable("LITEIDE_SMOKE_DLV");
+        if (fixture.isEmpty()) return "Missing debugger fixture";
+        app->settings()->setValue(key, fixture);
+        const auto target = project.filePath(QStringLiteral("debug 目标"));
+        int ended = 0;
+        QObject observer;
+        connect(debug, &LiteApi::ILiteDebug::debugEnd, &observer, [&] { ++ended; });
+        debug->startDebug(target, QStringLiteral("\"quoted value\" tail"), project.absolutePath());
+        const bool active = waitFor([&] { return ended || (debug->isRunning() && stop->isEnabled()); })
+                            && !ended && !start->isEnabled();
+        const bool idle = waitFor([&] { return ended && !debug->isRunning(); });
+        if (previous.isValid()) app->settings()->setValue(key, previous);
+        else app->settings()->remove(key);
+        if (!active || !idle || ended != 1 || !start->isEnabled() || stop->isEnabled())
+            return "Debugger did not return to idle exactly once after a server error";
+        if (fileContents(project.filePath("debug-args")) != target.toUtf8() + "\n--\nquoted value\ntail")
+            return "Debugger lost the executable path or argument boundaries";
         return {};
     }
 
@@ -630,6 +671,17 @@ private:
         editor->setReadOnly(false);
         if (!readOnlyRejected) return "An edit touched a read-only buffer or a second file";
 
+        const QByteArray truncated = original + QByteArray::fromHex("e381");
+        if (!disk.open(QIODevice::WriteOnly) || disk.write(truncated) != truncated.size())
+            return "Could not prepare a truncated Go source file";
+        disk.close();
+        if (!requestBoth(edit(3, 6, "word")) || fileContents(disk.fileName()) != truncated ||
+            text->toPlainText() != originalBuffer)
+            return "Workspace edit corrupted truncated UTF-8 or modified a second document";
+        if (!disk.open(QIODevice::WriteOnly) || disk.write(original) != original.size())
+            return "Could not restore a Go source file";
+        disk.close();
+
         const auto expected = QByteArray::fromHex("efbbbf") + "// word\r\n// added\r\npackage main\r\n";
         if (!requestBoth(edit(3, 6, "word\n// added")) || text->toPlainText() != "// staged\n" + originalBuffer ||
             fileContents(disk.fileName()) != expected)
@@ -646,6 +698,41 @@ private:
         if (!dir.isValid()) return "Could not create a file identity fixture";
         const auto target = dir.filePath(QStringLiteral("Go Source.go"));
         const auto other = dir.filePath(QStringLiteral("Other.go"));
+        const QString root = dir.filePath(QStringLiteral("Go SDK 中文"));
+        if (!QDir().mkpath(root) ||
+            !FileUtil::isUnderDirectory(root + "/src/main.go", root + '/') ||
+            FileUtil::isUnderDirectory(root + "-backup/main.go", root) ||
+            FileUtil::isUnderDirectory(root + "/../main.go", root) ||
+            FileUtil::isUnderDirectory(target, QString())) {
+            return "GOROOT protection ignored path boundaries";
+        }
+        QProcessEnvironment env;
+#ifdef Q_OS_WIN
+        const auto tool = root + QStringLiteral("/Sample.EXE");
+        env.insert("PATH", '"' + QDir::toNativeSeparators(root) + '"');
+        env.insert("PATHEXT", "EXE;.CMD");
+#else
+        const auto tool = root + QStringLiteral("/Sample");
+        env.insert("PATH", root);
+#endif
+        if (!QFile::copy(QCoreApplication::applicationFilePath(), tool) ||
+            !FileUtil::compareFile(FileUtil::lookPath("Sample", env), tool) ||
+            !FileUtil::compareFile(FileUtil::lookPath(tool, env), tool) ||
+            !FileUtil::compareFile(FileUtil::lookPathInDir(QFileInfo(tool).fileName(), root), tool) ||
+            !FileUtil::compareFile(FileUtil::lookPathInDir(tool, dir.path()), tool) ||
+            !FileUtil::lookPath("missing/Sample", env).isEmpty()) {
+            return "Executable lookup failed with spaces, case or explicit paths";
+        }
+#ifdef Q_OS_WIN
+        if (!FileUtil::isUnderDirectory(tool, root.toUpper()) ||
+            !QDir().mkdir(root + "/Directory.EXE") || !FileUtil::lookPath("Directory", env).isEmpty())
+            return "Windows tool lookup or case-insensitive directory matching failed";
+#else
+        const auto linked = dir.filePath(QStringLiteral("Linked SDK"));
+        if (!QFile::link(root, linked) || !FileUtil::isUnderDirectory(linked + "/Sample", root) ||
+            !QFile::setPermissions(tool, QFile::ReadOwner) || !FileUtil::lookPath("Sample", env).isEmpty())
+            return "Unix tool permissions or symlink resolution failed";
+#endif
         if (FileUtil::compareFile(target, other) ||
             !FileUtil::compareFile(target, dir.filePath(QStringLiteral("./Go Source.go")))) {
             return "File identity did not distinguish missing paths or normalize equivalent spellings";
@@ -790,16 +877,26 @@ private:
         if (!build || !build->isEnabled() || !process) {
             return "Could not check that a failed save stops Build and Run";
         }
-        bool started = false;
+        const auto pid = process->processId();
+        QPlainTextEdit *output = nullptr;
+        if (!pid || !waitFor([&] {
+            for (auto *widget : app->mainWindow()->findChildren<QPlainTextEdit *>()) {
+                if (widget->toPlainText().contains("active-run-marker") && !widget->toPlainText().contains("println(")) {
+                    output = widget;
+                    return true;
+                }
+            }
+            return false;
+        })) return "Could not observe the previous run before testing a failed save";
+        const auto previous = output->toPlainText();
         QEventLoop events;
-        connect(process, &QProcess::stateChanged, &events, [&started](QProcess::ProcessState state) {
-            if (state != QProcess::NotRunning) started = true;
-        });
-        QTimer::singleShot(400, &events, &QEventLoop::quit);
+        connect(process, &QProcess::stateChanged, &events, &QEventLoop::quit);
+        QTimer::singleShot(600, &events, &QEventLoop::quit);
         build->trigger();
         events.exec();
-        if (started || !editor->isModified() || fileContents(path) != original) {
-            return "Build and Run proceeded after an editor failed to save";
+        if (process->processId() != pid || process->state() != QProcess::Running ||
+            output->toPlainText() != previous || !editor->isModified() || fileContents(path) != original) {
+            return "A failed save interrupted the active run or changed its output";
         }
 
         editors->setCurrentEditor(editor);
@@ -956,13 +1053,43 @@ private:
                 return QByteArray("Missing or duplicated palette command: ") + id;
         }
         auto *imports = action(app, "OrganizeImports");
-        if (!imports || !editor->widget()->actions().contains(imports) ||
+        if (!imports || !LiteApi::getEditMenu(editor)->actions().contains(imports) ||
+            !LiteApi::getEditMenu(editor)->actions().contains(action(app, "RenameSymbol")) ||
+            !editor->widget()->actions().contains(imports) ||
             commands.count("OrganizeImports") != (imports->isEnabled() ? 1 : 0))
             return "Organize Imports must have one Go editor action";
         for (const auto *id : {"Format", "GoImports", "Make", "ForceBuild", "Go Module Vendor",
-                               "PrintDocument", "PrintPreview", "ExportPdf"}) {
+                               "PrintDocument", "PrintPreview", "ExportPdf", "GoAddTags", "GoRemoveTags",
+                               "GotoNextCharater", "GotoDocStart", "TitleCase", "SwapCase", "FileBuild",
+                               "Install", "Clean", "TestBuild", "TestCover", "TestCoverHtml", "GoFmt",
+                               "GoGenerate", "Go Module Init", "Go Module Graph", "Go Module Verify"}) {
             if (app->actionManager()->actionInfo(QLatin1String(id)))
                 return QByteArray("Retired action still registered: ") + id;
+        }
+        auto *buildBar = app->actionManager()->loadToolBar(ID_TOOLBAR_BUILD);
+        auto *buildMenu = app->actionManager()->loadMenu(ID_MENU_BUILD);
+        if (!buildBar || !buildMenu) return "Missing build controls";
+        auto buildButtons = [buildBar] {
+            QStringList ids;
+            for (auto *item : buildBar->actions()) {
+                if (item->isSeparator() || qobject_cast<QWidgetAction *>(item)) continue;
+                ids.append(item->data().toString());
+            }
+            return ids;
+        };
+        const QStringList primary{"BuildAndRun", "Build", "Test"};
+        if (buildButtons() != primary) return "Unexpected build toolbar commands";
+        for (const auto &id : primary) {
+            auto *item = action(app, id);
+            if (!item || !buildMenu->actions().contains(item) || !buildBar->actions().contains(item) ||
+                item->shortcuts().isEmpty() || item->icon().isNull() || commands.count(id) != 1)
+                return "Build menu, toolbar and palette do not share " + id.toUtf8();
+        }
+        for (const auto *id : {"FileRun", "FileTest", "TestAll", "RunTerm", "GoVet", "Go Module Tidy"}) {
+            auto *item = action(app, QLatin1String(id));
+            if (!item || !item->shortcuts().isEmpty() || buildMenu->actions().contains(item) ||
+                commands.count(QLatin1String(id)) != 1)
+                return QByteArray("Expected a palette command without a default shortcut: ") + id;
         }
         // An output must be reachable from the strip while collapsed and must
         // restore its own content when reopening the saved workspace.
@@ -1090,19 +1217,88 @@ private:
             if (files->folderList() != roots) return "The file tree did not open both workspace roots";
             files->setFolderList(previousFolders);
 
+            const QDir sdk(LiteApi::getGoEnvironment(app).value("GOROOT"));
+            auto *standard = files->openEditor(sdk.filePath("src/fmt/print.go"));
+            auto *standardText = LiteApi::getPlainTextEdit(standard);
+            if (!standardText) return "Could not open a standard library file";
+            const bool originallyReadOnly = standard->isReadOnly();
+            const auto readOnlyKey = QStringLiteral("golangedit/gorootsourcereadonly");
+            app->settings()->setValue(readOnlyKey, true);
+            app->optionManager()->emitApplyOption("option/golangedit");
+            if (!standard->isReadOnly() || !standardText->isReadOnly() || editor->isReadOnly() ||
+                !standard->reload() || !standardText->isReadOnly())
+                return "GOROOT protection was lost on reload or applied outside the SDK";
+            app->settings()->remove(readOnlyKey);
+            app->optionManager()->emitApplyOption("option/golangedit");
+            if (standard->isReadOnly() != originallyReadOnly)
+                return "Disabling GOROOT protection changed file permissions";
+            app->editorManager()->closeEditor(standard);
+
             auto *markdown = files->openEditor(project.filePath(QStringLiteral("notes.md")));
             auto *markdownText = LiteApi::getPlainTextEdit(markdown);
-            auto *markdownToolbar = LiteApi::getEditToolBar(markdown);
-            auto *heading = action(app, QStringLiteral("Header1"));
-            if (!markdownText || !markdownToolbar || !heading || markdownToolbar->actions().contains(heading)) {
-                return "Markdown format action is missing or still on the toolbar";
+            if (!markdownText || markdown->mimeType() != "text/x-markdown" ||
+                markdownText->lineWrapMode() != QPlainTextEdit::WidgetWidth ||
+                app->actionManager()->actionContextForName("Markdown") ||
+                !buildButtons().isEmpty() || app->mainWindow()->actions().contains(action(app, "FileTest"))) {
+                return "Markdown editing or build profile deactivation failed";
             }
-            heading->trigger();
-            if (!markdownText->toPlainText().startsWith(QStringLiteral("# Example heading"))) {
-                return "Markdown heading format action did not update the document";
-            }
+            markdownText->insertPlainText("# ");
+            if (!markdownText->toPlainText().startsWith("# Example heading") ||
+                !waitFor([&] { return !markdownText->document()->firstBlock().layout()->formats().isEmpty(); }))
+                return "Markdown headings lost editing or highlighting";
             markdownText->undo();
+            auto *upper = action(app, "UpperCase", markdown);
+            if (!upper || !upper->isEnabled()) return "Missing case conversion action";
+            markdownText->moveCursor(QTextCursor::Start);
+            markdownText->insertPlainText(QStringLiteral("Straße"));
+            auto selection = markdownText->textCursor();
+            selection.setPosition(0, QTextCursor::KeepAnchor);
+            markdownText->setTextCursor(selection);
+            upper->trigger();
+            if (markdownText->textCursor().selectedText() != "STRASSE" ||
+                markdownText->textCursor().position() != 0)
+                return "Case conversion lost the extent or direction of a Unicode selection";
+            markdownText->undo();
+            markdownText->undo();
+            markdownText->selectAll();
+            markdownText->insertPlainText("{\nvalue\n}");
+            markdownText->selectAll();
+            if (!QMetaObject::invokeMethod(markdownText, "autoIndent") ||
+                !markdownText->toPlainText().contains(QRegularExpression(QStringLiteral("^\\{\n[ \\t]+value\n\\}$"))))
+                return "Auto-indent did not indent and dedent a selected block";
+            markdownText->undo();
+            markdownText->undo();
+            markdownText->moveCursor(QTextCursor::End);
+            QKeyEvent newline(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, "\r");
+            QApplication::sendEvent(markdownText, &newline);
+            if (!markdownText->toPlainText().endsWith("\n\n")) return "Return did not insert a line";
+            markdownText->undo();
+            markdown->setReadOnly(true);
+            QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+            QApplication::sendEvent(markdownText, &enter);
+            auto *duplicate = action(app, "Duplicate", markdown);
+            if (!markdownText->isReadOnly() || markdown->isModified() || !duplicate || duplicate->isEnabled())
+                return "Read-only editing still accepts custom editing commands";
+            markdown->setReadOnly(false);
             app->editorManager()->closeEditor(markdown);
+
+            auto *module = files->openEditor(project.filePath(QStringLiteral("go.mod")));
+            if (!module || buildButtons() != primary || !buildBar->actions().contains(action(app, "BuildAndRun")) ||
+                app->mainWindow()->actions().contains(action(app, "FileRun")) ||
+                !app->mainWindow()->actions().contains(action(app, "TestAll")))
+                return "Module profile did not reuse the shared build commands";
+            app->editorManager()->closeEditor(module);
+            app->editorManager()->setCurrentEditor(editor);
+            if (buildButtons() != primary || app->mainWindow()->actions().count(action(app, "FileRun")) != 1)
+                return "Go source profile did not restore file actions exactly once";
+
+            auto *example = files->openEditor(project.filePath(QStringLiteral("../Example 文件/hello world.go")));
+            if (!example) return "Could not open the standalone example";
+            action(app, "FileRun")->trigger();
+            const QString result = project.filePath(QStringLiteral("../Example 文件/result.txt"));
+            if (!waitFor([&] { return fileContents(result) == "ok" && buildFinished(app); }))
+                return "Run Current File did not preserve a filename with spaces";
+            app->editorManager()->closeEditor(example);
             app->editorManager()->setCurrentEditor(editor);
 
             bool hasProjectTemplates = false;
@@ -1146,8 +1342,31 @@ private:
                 }
                 app->editorManager()->closeEditor(encoded);
             }
-            const auto encodingSaveError = verifyLegacyEncodingSave(app, editor, project);
-            if (!encodingSaveError.isEmpty()) return encodingSaveError;
+            const auto japanese = project.filePath("shift-jis.html");
+            auto *sjis = files->openEditor(japanese);
+            auto *sjisView = LiteApi::getPlainTextEdit(sjis);
+            const auto bytes = fileContents(japanese);
+            if (!sjisView || sjis->isReadOnly() || !sjisView->toPlainText().contains(QStringLiteral("日本語のテスト")))
+                return "Could not decode Shift_JIS";
+            sjisView->document()->setModified(true);
+            if (!app->editorManager()->saveEditor(sjis) || fileContents(japanese) != bytes)
+                return "Shift_JIS round trip changed the original bytes";
+            app->editorManager()->closeEditor(sjis);
+            auto *invalid = files->openEditor(project.filePath("truncated.txt"));
+            if (!invalid || !invalid->isReadOnly() || !invalid->reload() || !invalid->isReadOnly())
+                return "Truncated UTF-8 lost its read-only protection";
+            app->editorManager()->closeEditor(invalid);
+            {
+                VTermWidgetBase terminal(app, 3, 20, QApplication::font(), nullptr);
+                const auto combined = QStringLiteral("a\u0301b\u0301中");
+                terminal.inputWrite(combined.toUtf8());
+                if (terminal.getLineText(0, 0, 4) != combined || terminal.getLineText(0, 0, 1) != combined.left(2))
+                    return "Terminal selection lost combining marks or wide characters";
+            }
+            const auto rpcError = verifyRpc();
+            if (!rpcError.isEmpty()) return rpcError;
+            const auto debugError = verifyDebugger(app, project);
+            if (!debugError.isEmpty()) return debugError;
             const auto shortcutError = verifyShortcutScheme(app);
             if (!shortcutError.isEmpty()) return shortcutError;
             const auto searchError = verifyFileSearch(app, project);
@@ -1188,6 +1407,8 @@ private:
             })) {
                 return "Build and Run did not start the process to be stopped";
             }
+            const auto encodingSaveError = verifyLegacyEncodingSave(app, editor, project);
+            if (!encodingSaveError.isEmpty()) return encodingSaveError;
             const auto restartError = verifyBuildAndRun(app, project, "core old dependency");
             if (!restartError.isEmpty()) return "Could not replace an active run: " + restartError;
             app->settings()->setValue(QStringLiteral("litebuild-config/go tool#GoTools"), QStringLiteral("removed-tool"));

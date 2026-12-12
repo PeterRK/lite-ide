@@ -101,6 +101,7 @@ bool LiteEditorFile::saveText(const QString &fileName, const QString &text)
         return false;
     }
     m_fileName = fileName;
+    m_bReadOnly = !QFileInfo(fileName).isWritable();
     return true;
 }
 

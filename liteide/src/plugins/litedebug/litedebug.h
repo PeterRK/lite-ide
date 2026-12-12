@@ -76,6 +76,8 @@ public slots:
     virtual void toggleBreakPoint();
     virtual void removeAllBreakPoints();
     virtual void enterAppInputText(QString);
+private:
+    void setDebugActionsEnabled(bool running);
 protected slots:
     void setDebugger(LiteApi::IDebugger*);
     void debugLoaded();

@@ -32,20 +32,9 @@ namespace LiteApi {
 class BuildAction
 {  
 public:
-    BuildAction():
-        m_debug(false),
-        m_output(false),
-        m_readline(false),
-        m_separator(false),
-        m_killold(false),
-        m_navigate(false),
-        m_folder(false),
-        m_takeall(false),
-        m_hidden(false)
-    {}
     void setId(const QString &id) { m_id = id; }
     void setOs(const QString &os) { m_os = os; }
-    void setMenu(const QString &menu) { m_menu = menu; }
+    void setPrimary(bool primary) { m_primary = primary; }
     void setKey(const QString &key) { m_key = key; }
     void setFunc(const QString &func) { m_func = func; }
     void setCmd(const QString &cmd) { m_cmd = cmd; }
@@ -60,17 +49,11 @@ public:
     void setReadline(const QString &text) {
         m_readline = QVariant(text).toBool();
     }
-    void setSeparator(const QString &text) {
-        m_separator = QVariant(text).toBool();
-    }
     void setKillold(const QString &text) {
         m_killold = QVariant(text).toBool();
     }
     void setNavigate(const QString &text) {
         m_navigate = QVariant(text).toBool();
-    }
-    void setFolder(const QString &text) {
-        m_folder = QVariant(text).toBool();
     }
     void setTakeall(const QString &text) {
         m_takeall = QVariant(text).toBool();
@@ -86,7 +69,7 @@ public:
     QString work() const { return m_work; }
     QString id() const { return m_id; }
     QString os() const { return m_os; }
-    QString menu() const { return m_menu; }
+    bool isPrimary() const { return m_primary; }
     QString key() const { return m_key; }
     QString cmd() const { return m_cmd; }
     QString func() const { return m_func; }
@@ -95,8 +78,6 @@ public:
     bool isDebug() const { return m_debug; }
     bool isOutput() const { return m_output; }
     bool isReadline() const {return m_readline; }
-    bool isSeparator() const { return m_separator; }
-    bool isFolder() const { return m_folder; }
     bool isKillOld() const { return m_killold; }
     bool isNavigate() const { return m_navigate; }
     bool isTakeall() const { return m_takeall; }
@@ -104,29 +85,7 @@ public:
     QString regex() const { return m_regex; }
     QString img() const { return m_img; }
     QStringList task() const { return m_task; }
-    void clear() {
-        m_id.clear();
-        m_cmd.clear();
-        m_key.clear();
-        m_args.clear();
-        m_codec.clear();
-        m_regex.clear();
-        m_img.clear();
-        m_save.clear();
-        m_task.clear();
-        m_debug = false;
-        m_output = false;
-        m_readline = false;
-        m_separator = false;
-        m_killold = false;
-        m_folder = false;
-        m_takeall = false;
-        m_hidden = false;
-    }
-    bool isEmpty() {
-        return m_id.isEmpty();
-    }
-    bool isHidden() {
+    bool isHidden() const {
         return m_hidden || m_id.isEmpty() || m_id[0].isLower();
     }
 protected:
@@ -141,25 +100,20 @@ protected:
     QString m_save;
     QString m_img;
     QString m_work;
-    QString m_menu;
     QStringList m_task;
-    bool    m_debug;
-    bool    m_output;
-    bool    m_readline;
-    bool    m_separator;
-    bool    m_killold;
-    bool    m_navigate;
-    bool    m_folder;
-    bool    m_takeall;
-    bool    m_hidden;
+    bool m_debug = false;
+    bool m_output = false;
+    bool m_readline = false;
+    bool m_killold = false;
+    bool m_navigate = false;
+    bool m_primary = false;
+    bool m_takeall = false;
+    bool m_hidden = false;
 };
 
 class BuildConfig
 {
 public:
-    BuildConfig()
-    {
-    }
     void setId(const QString &id) { m_id = id; }
     void setName(const QString &name) { m_name = name; }
     void setValue(const QString &value) { m_value = value; }
@@ -175,9 +129,6 @@ protected:
 class BuildCustom
 {
 public:
-    BuildCustom() : m_hasShared(false), m_isReadOnly(false), m_isEscaped(false)
-    {
-    }
     void setId(const QString &id) { m_id = id; }
     void setName(const QString &name) { m_name = name; }
     void setValue(const QString &value) { m_value = value; }
@@ -205,9 +156,9 @@ protected:
     QString m_name;
     QString m_value;
     QString m_sharedValue;
-    bool    m_hasShared;
-    bool    m_isReadOnly;
-    bool    m_isEscaped;
+    bool m_hasShared = false;
+    bool m_isReadOnly = false;
+    bool m_isEscaped = false;
 };
 
 class IBuild : public QObject
@@ -224,9 +175,6 @@ public:
     virtual QList<BuildConfig*> configList() const = 0;
     virtual QList<BuildCustom*> customList() const = 0;
     virtual BuildAction *findAction(const QString &name) = 0;
-    virtual QList<QAction*> actions() = 0;
-signals:
-    void buildAction(LiteApi::IBuild *build, LiteApi::BuildAction *act);
 };
 
 class IBuildManager : public IManager

@@ -109,11 +109,6 @@
         <translation>&amp;Dosya</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/actionmanager.cpp" line="66"/>
-        <source>&amp;Recent</source>
-        <translation>&amp;Son kullanılanlar</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/actionmanager.cpp" line="67"/>
         <source>&amp;Edit</source>
         <translation>Düzen&amp;le</translation>
@@ -158,27 +153,13 @@
         <source>Toolbars</source>
         <translation>Araç Çubukları</translation>
     </message>
-    <message>
-        <source>Tool Windows</source>
-        <translation>Araç Pencereleri</translation>
-    </message>
 </context>
 <context>
     <name>BaseDockWidget</name>
     <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="77"/>
-        <source>Hide</source>
-        <translation>Gizle</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="78"/>
+        <location filename="../src/liteapp/sidewindowstyle.cpp" line="52"/>
         <source>Hide Tool Window</source>
         <translation>Araç Penceresini Gizle</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="87"/>
-        <source>Floating Window</source>
-        <translation>Sabit Olmayan Pencere</translation>
     </message>
 </context>
 <context>
@@ -421,6 +402,16 @@
         <source>Failed to delete the folder!</source>
         <translation>Klasör Silinemedi!</translation>
     </message>
+    <message>
+        <location filename="../src/utils/folderview/basefolderview.cpp" line="92"/>
+        <source>Open in Integrated Terminal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/utils/folderview/basefolderview.cpp" line="103"/>
+        <source>Copy Path</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>BuildConfigDialog</name>
@@ -628,6 +619,11 @@
         <source>Remove All Watches</source>
         <translation>Bütün İzleyicileri Sil</translation>
     </message>
+    <message>
+        <location filename="../src/plugins/litedebug/debugwidget.cpp" line="231"/>
+        <source>Disassemble</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>DlvDebuggerOption</name>
@@ -635,6 +631,72 @@
         <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.ui" line="14"/>
         <source>Form</source>
         <translation>Form</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.ui" line="34"/>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.cpp" line="50"/>
+        <source>Delve executable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.ui" line="40"/>
+        <source>Find automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.ui" line="46"/>
+        <source>Browse…</source>
+        <translation type="unfinished">Göz at…</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.ui" line="60"/>
+        <source>Install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.ui" line="70"/>
+        <source>Delve Pass Flags</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.ui" line="76"/>
+        <source>example --check-go-version=false</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.ui" line="81"/>
+        <source>Assembly Syntax</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.ui" line="90"/>
+        <source>Gnu</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.ui" line="100"/>
+        <source>Intel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.ui" line="110"/>
+        <source>Go</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.cpp" line="132"/>
+        <source>Delve was not found. Choose an executable or install Delve.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.cpp" line="134"/>
+        <source>Apply the empty path to enable automatic detection and installation.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvdebuggeroption.cpp" line="136"/>
+        <source>The configured Delve executable is unavailable. Choose an executable file or clear the path.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -695,11 +757,6 @@
         <source>Close Others</source>
         <oldsource>Close Others Tabs</oldsource>
         <translation>Diğerlerini Kapat</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="110"/>
-        <source>Open Editor</source>
-        <translation>Editör Aç</translation>
     </message>
     <message>
         <location filename="../src/liteapp/editormanager.cpp" line="141"/>
@@ -776,6 +833,21 @@
         <source>Save As</source>
         <translation>Farklı Kaydet</translation>
     </message>
+    <message>
+        <location filename="../src/liteapp/editormanager.cpp" line="144"/>
+        <source>Open in Integrated Terminal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/editormanager.cpp" line="203"/>
+        <source>Go to next tab</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/liteapp/editormanager.cpp" line="204"/>
+        <source>Go to previous tab</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>FileManager</name>
@@ -799,11 +871,6 @@ Do you want to open it now?</source>
 Do you want to load?</oldsource>
         <translation>&apos;%1&apos; projesi oluşturuldu.
 Şimdi açmak ister misin?</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="301"/>
-        <source>Open Project or File</source>
-        <translation>Proje veya Dosya Aç</translation>
     </message>
     <message>
         <location filename="../src/liteapp/filemanager.cpp" line="76"/>
@@ -901,11 +968,6 @@ Diskteki dosyayı yeniden yüklemek istermisiniz?</translation>
         <location filename="../src/liteapp/filemanager.cpp" line="113"/>
         <source>Filter</source>
         <translation>Filtrele</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/filemanager.cpp" line="363"/>
-        <source>Open Project</source>
-        <translation>Proje Aç</translation>
     </message>
     <message>
         <location filename="../src/liteapp/filemanager.cpp" line="683"/>
@@ -1073,181 +1135,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
 %1</source>
         <translation>Şu dosyalardaki eşleşmeler değiştirilemedi:
 %1</translation>
-    </message>
-</context>
-<context>
-    <name>FileSystemWidget</name>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="94"/>
-        <source>Open File</source>
-        <oldsource>Open Editor</oldsource>
-        <translation>Dosya Aç</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="95"/>
-        <source>New File...</source>
-        <oldsource>New File</oldsource>
-        <translation>Yeni Dosya...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="96"/>
-        <source>New File Wizard...</source>
-        <oldsource>New File Wizard</oldsource>
-        <translation>Yeni Dosya Sihirbazı...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="320"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="326"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="331"/>
-        <source>Rename File</source>
-        <translation>Dosya Yeniden Adlandır</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="98"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="345"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="350"/>
-        <source>Delete File</source>
-        <oldsource>Remove File</oldsource>
-        <translation>Dosya Sil</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="100"/>
-        <source>New Folder...</source>
-        <oldsource>New Folder</oldsource>
-        <translation>Yeni Klasör...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="346"/>
-        <source>Are you sure that you want to permanently delete this file?</source>
-        <translation>Bu dosyayı kalıcı olarak silmek istediğinizden emin misiniz?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="386"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="395"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="400"/>
-        <source>Rename Folder</source>
-        <translation>Klasör Yeniden Adlandır</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="102"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="414"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="421"/>
-        <source>Delete Folder</source>
-        <oldsource>Remove Folder</oldsource>
-        <translation>Klasör Sil</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="97"/>
-        <source>Rename File...</source>
-        <translation>Dosya Adı Değiştir...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="101"/>
-        <source>Rename Folder...</source>
-        <translation>Klasör Adı Değiştir...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="105"/>
-        <source>Open Explorer Here</source>
-        <translation>Exploreri Burada Aç</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="107"/>
-        <source>View Godoc Here</source>
-        <translation>Godoc Görüntüle</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="454"/>
-        <source>Add Folder</source>
-        <translation>Klasör Ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="110"/>
-        <source>Close Folder</source>
-        <translation>Klasörü Kapat</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="109"/>
-        <source>Add Folder...</source>
-        <translation>Klasör Ekle...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="112"/>
-        <source>Close All Folders</source>
-        <translation>Bütün Klasörleri Kapat</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="279"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="289"/>
-        <source>Create File</source>
-        <translation>Dosya Oluştur</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="280"/>
-        <source>A file with that name already exists!</source>
-        <oldsource>The file already exists!</oldsource>
-        <translation>Bu isimde bir dosya zaten var!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="290"/>
-        <source>Failed to create the file!</source>
-        <translation>Dosya oluşturulamadı!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="320"/>
-        <source>New Name:</source>
-        <translation>Yeni İsim:</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="327"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="332"/>
-        <source>Failed to rename the file!</source>
-        <translation>Dosya yeniden adlandırılamadı!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="415"/>
-        <source>Are you sure that you want to permanently delete this folder and all of its contents?</source>
-        <translation>Bu klasörü ve tüm içeriğini kalıcı olarak silmek istediğinizden emin misiniz?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="351"/>
-        <source>Failed to delete the file!</source>
-        <oldsource>Failed to remove the file!</oldsource>
-        <translation>Dosya Silinemedi!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="369"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="372"/>
-        <source>Create Folder</source>
-        <translation>Klasör Oluştır</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="370"/>
-        <source>A folder with that name already exists!</source>
-        <oldsource>The folder name is exists!</oldsource>
-        <translation>Bu isimde bir klasör zaten var!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="373"/>
-        <source>Failed to create the folder!</source>
-        <translation>Klasör oluşturulamadı!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="386"/>
-        <source>Folder Name</source>
-        <translation>Klasör Adı</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="396"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="401"/>
-        <source>Failed to rename the folder!</source>
-        <translation>Klasör Adı Değiştirilemedi!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="422"/>
-        <source>Failed to delete the folder!</source>
-        <oldsource>Failed to remove the folder!</oldsource>
-        <translation>Klasör silinemedi!</translation>
     </message>
 </context>
 <context>
@@ -1454,182 +1341,19 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
     </message>
 </context>
 <context>
-    <name>GdbDebuggerOption</name>
-    <message>
-        <location filename="../src/plugins/gdbdebugger/gdbdebuggeroption.ui" line="14"/>
-        <source>Form</source>
-        <translation>Form</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/gdbdebugger/gdbdebuggeroption.ui" line="20"/>
-        <source>Enable --tty for program being debugged.</source>
-        <translation>Hata ayıklanan program için --tty&apos;yi etkinleştirin.</translation>
-    </message>
-</context>
-<context>
-    <name>GoAddTagsDialog</name>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="14"/>
-        <source>Add Tags To Struct Field</source>
-        <translation>Struct Alanına Etiket Ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="23"/>
-        <source>Add JSON Tag</source>
-        <translation>JSON etiketi ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="54"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="105"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="169"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="197"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="281"/>
-        <source>Options</source>
-        <translation>Ayarlar</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="61"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="112"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="176"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="204"/>
-        <source>Multiple options separated by commas</source>
-        <oldsource>Multiple options are separated by commas</oldsource>
-        <translation>Virgülle ayrılmış birden çok seçenek</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="74"/>
-        <source>Add XML Tag</source>
-        <translation>XML etiketi ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="125"/>
-        <source>Add Custom Tags</source>
-        <translation>Özel etiket ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="155"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="187"/>
-        <source>Tag Name</source>
-        <translation>Etilet İsmi</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="162"/>
-        <source>Setup custom tag name</source>
-        <translation>Özel etiket adı ayarla</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="299"/>
-        <source>Sort sorts the tags in increasing order according to the key name</source>
-        <translation>Etiket anahtarları adına göre artan şekilde sıralar</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="306"/>
-        <source>Override current tags when adding tags</source>
-        <translation>Etiket eklerken mevcut etiketleri geçersiz kıl</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="316"/>
-        <source>Info</source>
-        <translation>Bilgi</translation>
-    </message>
-</context>
-<context>
-    <name>GoRemoveTagsDialog</name>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="14"/>
-        <source>Remove Tags From Struct Field</source>
-        <translation>Struct Alanından Etiketleri Kaldır</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="23"/>
-        <source>Remove Tags And Options</source>
-        <translation>Etiketleri ve Seçenekleri Kaldır</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="29"/>
-        <source>Clear All Tags</source>
-        <translation>Tüm Etiketleri Temizle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="39"/>
-        <source>Clear All Tags Options</source>
-        <oldsource>Clear All Tag Options</oldsource>
-        <translation>Tüm Etiket Seçeneklerini Temizle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="46"/>
-        <source>Remove JSON Tag</source>
-        <translation>JSON etiketlerini temizle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="53"/>
-        <source>Remove XML Tag</source>
-        <translation>XML etiketlerini temizle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="60"/>
-        <source>Remove Custom Tag</source>
-        <translation>Özel etiketleri teminzle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="70"/>
-        <source>Multiple tags separated by commas</source>
-        <oldsource>Multiple tags  are separated by commas</oldsource>
-        <translation>Birden çok etiket, virgülle ayır</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="77"/>
-        <source>Remove JSON Options</source>
-        <translation>JSON ayarlarını kaldır</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="84"/>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="98"/>
-        <source>Multiple options separated by commas</source>
-        <oldsource>Multiple options are separated by commas</oldsource>
-        <translation>Çoklu seçenekler virgülle ayrılır</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="91"/>
-        <source>Remove XML Options</source>
-        <translation>XML ayarlarını kaldır</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="111"/>
-        <source>Remove Custom Tag Options</source>
-        <translation>Özel etiket ayarlarını temizle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="118"/>
-        <source>Setup remove custom tag and option, example tag=opt1,tag=opt2</source>
-        <oldsource>Setup remove custom tag option, example tag=opt1,tag=opt2</oldsource>
-        <translation>Özel etiketi ve seçeneği kaldır, örnek etiket = opt1, etiket = opt2</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="121"/>
-        <source>tag=option</source>
-        <translation>etiket=ayar</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="131"/>
-        <source>Info</source>
-        <translation>Bilgi</translation>
-    </message>
-</context>
-<context>
     <name>GolangAstOption</name>
     <message>
-        <location filename="../src/plugins/golangast/golangastoption.ui" line="14"/>
+        <location filename="../src/plugins/gopls/golangastoption.ui" line="14"/>
         <source>Form</source>
         <translation>Form</translation>
     </message>
     <message>
-        <location filename="../src/plugins/golangast/golangastoption.ui" line="20"/>
+        <location filename="../src/plugins/gopls/golangastoption.ui" line="20"/>
         <source>QuickOpenSymbol</source>
         <translation>Hızlı Açma Sembolü</translation>
     </message>
     <message>
-        <location filename="../src/plugins/golangast/golangastoption.ui" line="33"/>
+        <location filename="../src/plugins/gopls/golangastoption.ui" line="26"/>
         <source>Match case sensitive</source>
         <translation>Büyük / küçük harfe duyarlı</translation>
     </message>
@@ -1668,22 +1392,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="117"/>
         <source>Rename Symbol Under Cursor</source>
         <translation>İmleç Altındaki Sembolü Yeniden Adlandır</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="232"/>
-        <source>Add Tags To Struct Field</source>
-        <translation>Struct Alanına Etiket Ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="236"/>
-        <source>Remove Tags From Struct Field</source>
-        <translation>Struct Alanından Etiketleri Kaldır</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="354"/>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="391"/>
-        <source>Refactor</source>
-        <translation>Yeniden düzenleme</translation>
     </message>
     <message>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="55"/>
@@ -1758,7 +1466,7 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
 <context>
     <name>GolangSymbol</name>
     <message>
-        <location filename="../src/plugins/golangast/golangsymbol.cpp" line="62"/>
+        <location filename="../src/plugins/gopls/golangsymbol.cpp" line="117"/>
         <source>Quick Open Symbol by Name</source>
         <translation>Ada Göre Hızlı Sembol Aç</translation>
     </message>
@@ -1850,11 +1558,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Bütün Dosyaları Kaydet</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="762"/>
-        <source>Open Project</source>
-        <translation>Proje Aç</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteapp.cpp" line="738"/>
         <source>Settings...</source>
         <translation>Ayarlar…</translation>
@@ -1894,16 +1597,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/liteapp/liteapp.cpp" line="753"/>
         <source>Close Window</source>
         <translation>Pencereyi Kapat</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="764"/>
-        <source>Save Project</source>
-        <translation>Projeyi Kaydet</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="766"/>
-        <source>Close Project</source>
-        <translation>Projeyi Kapat</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteapp.cpp" line="778"/>
@@ -1976,11 +1669,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/liteapp/liteappoption.ui" line="51"/>
         <source>Interface [*]</source>
         <translation>Arayüz [*]</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="74"/>
-        <source>Style:</source>
-        <translation>Stil:</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="84"/>
@@ -2112,16 +1800,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Açılışta oturumu geri yükle</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteappoption.cpp" line="97"/>
-        <source>SideBarStyle</source>
-        <translation>Araç Çubuğu Stili</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.cpp" line="98"/>
-        <source>SplitterStyle</source>
-        <translation>Bölme Stili</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteappoption.cpp" line="82"/>
         <source>Command</source>
         <translation>Komut</translation>
@@ -2241,11 +1919,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Derleme Çıktısı</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/litebuild.cpp" line="730"/>
-        <source>Current environment change id &quot;%1&quot;</source>
-        <translation>Mevcut ortam değişiklik kimliği &quot;%1&quot;</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="1144"/>
         <source>Lock Build</source>
         <oldsource>Lock Build: %1</oldsource>
@@ -2286,13 +1959,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Mevcut işlem sonlandırılıyor...</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/litebuild.cpp" line="1584"/>
-        <source>Failed to terminate the existing process!</source>
-        <oldsource>Failed to terminate the existing process!
-</oldsource>
-        <translation>Mevcut işlem sonlandırılamadı!</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="1794"/>
         <source>Started process successfully</source>
         <oldsource>Started process successfully
@@ -2317,26 +1983,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Paketi Test Et</translation>
     </message>
     <message>
-        <source>Run Options</source>
-        <translation>Çalıştırma Seçenekleri</translation>
-    </message>
-    <message>
-        <source>Build Options</source>
-        <translation>Derleme Seçenekleri</translation>
-    </message>
-    <message>
-        <source>Test Options</source>
-        <translation>Test Seçenekleri</translation>
-    </message>
-    <message>
-        <source>Code Tools</source>
-        <translation>Kod Araçları</translation>
-    </message>
-    <message>
-        <source>Go Modules</source>
-        <translation>Go Modülleri</translation>
-    </message>
-    <message>
         <source>Run Existing Binary</source>
         <translation>Mevcut İkiliyi Çalıştır</translation>
     </message>
@@ -2353,18 +1999,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Tüm Paketleri Derle</translation>
     </message>
     <message>
-        <source>Build Current File</source>
-        <translation>Geçerli Dosyayı Derle</translation>
-    </message>
-    <message>
-        <source>Install Package</source>
-        <translation>Paketi Kur</translation>
-    </message>
-    <message>
-        <source>Clean Build Files</source>
-        <translation>Derleme Dosyalarını Temizle</translation>
-    </message>
-    <message>
         <source>Test All Packages</source>
         <translation>Tüm Paketleri Test Et</translation>
     </message>
@@ -2377,49 +2011,21 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Performans Testlerini Çalıştır</translation>
     </message>
     <message>
-        <source>Build Test Binary</source>
-        <translation>Test İkilisini Derle</translation>
-    </message>
-    <message>
-        <source>Show Coverage Summary</source>
-        <translation>Kapsam Özetini Göster</translation>
-    </message>
-    <message>
-        <source>Show Coverage in Browser</source>
-        <translation>Kapsamı Tarayıcıda Göster</translation>
-    </message>
-    <message>
-        <source>Format Package</source>
-        <translation>Paketi Biçimlendir</translation>
-    </message>
-    <message>
         <source>Run Go Vet</source>
         <translation>Go Vet Çalıştır</translation>
-    </message>
-    <message>
-        <source>Generate Code</source>
-        <translation>Kod Üret</translation>
-    </message>
-    <message>
-        <source>Initialize Module</source>
-        <translation>Modülü Başlat</translation>
     </message>
     <message>
         <source>Tidy Dependencies</source>
         <translation>Bağımlılıkları Düzenle</translation>
     </message>
     <message>
-        <source>Verify Dependencies</source>
-        <translation>Bağımlılıkları Doğrula</translation>
-    </message>
-    <message>
-        <source>Show Dependency Graph</source>
-        <translation>Bağımlılık Grafiğini Göster</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="222"/>
         <source>View Package Documentation</source>
         <translation>Paket Belgelerini Görüntüle</translation>
+    </message>
+    <message>
+        <source>Could not find the Go executable.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2534,14 +2140,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <source>Debug Tests</source>
         <translation>Testlerde Hata Ayıkla</translation>
     </message>
-    <message>
-        <source>Breakpoints</source>
-        <translation>Kesme Noktaları</translation>
-    </message>
-    <message>
-        <source>Debugger</source>
-        <translation>Hata Ayıklayıcı</translation>
-    </message>
 </context>
 <context>
     <name>LiteDebugOption</name>
@@ -2549,11 +2147,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/plugins/litedebug/litedebugoption.ui" line="14"/>
         <source>Form</source>
         <translation>Form</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litedebug/litedebugoption.ui" line="20"/>
-        <source>Debug</source>
-        <translation>Hata Ayıkla</translation>
     </message>
     <message>
         <location filename="../src/plugins/litedebug/litedebugoption.ui" line="26"/>
@@ -2602,56 +2195,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="268"/>
         <source>Select All</source>
         <translation>Tümünü Seç</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="301"/>
-        <source>Go to Doc Start</source>
-        <translation>Döküman Başına Git</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="305"/>
-        <source>Go to Doc End</source>
-        <translation>Döküman Sonuna Git</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="309"/>
-        <source>Go to Line Start</source>
-        <translation>Satır Başına Git</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="313"/>
-        <source>Go to Line End</source>
-        <translation>Satırın Sonuna Git</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="317"/>
-        <source>Go to Previous Line</source>
-        <translation>Önceki Satıra Git</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="321"/>
-        <source>Go to Next Line</source>
-        <translation>Sonraki Satır Git</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="325"/>
-        <source>Go to Previous Character</source>
-        <translation>Önceki Karaktere Git</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="329"/>
-        <source>Go to Next Charater</source>
-        <translation>Sonraki Karaktere Git</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="333"/>
-        <source>Go to Previous Word</source>
-        <translation>Önceki Kelimeye Git</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="337"/>
-        <source>Go to Next Word</source>
-        <translation>Sonraki Kelimeye Git</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="358"/>
@@ -2719,11 +2262,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Satırları Birleştir</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="459"/>
-        <source>Title Case</source>
-        <translation>Baş Harfler</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="463"/>
         <source>Upper Case</source>
         <translation>Büyük Harfler</translation>
@@ -2734,11 +2272,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Küçük Harfler</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="471"/>
-        <source>Swap Case</source>
-        <translation>Kılıf Takası</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="475"/>
         <source>Tab To Spaces</source>
         <translation>Boşluklu Sekme</translation>
@@ -2747,24 +2280,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="479"/>
         <source>Spaces To Tab</source>
         <translation>Tab boşlokları</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="645"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="733"/>
-        <source>Advanced</source>
-        <translation>Gelişmiş</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="671"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="751"/>
-        <source>Goto</source>
-        <translation>Git</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="700"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="778"/>
-        <source>Code Folding</source>
-        <translation>Kodu Kapat</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="288"/>
@@ -2865,13 +2380,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <translation>Kod Tamamlandı</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="706"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="784"/>
-        <source>Settings</source>
-        <oldsource>File Setup</oldsource>
-        <translation>Ayarlar</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="892"/>
         <source>Reload File</source>
         <translation>Dosyayı Tekrar Yükle</translation>
@@ -2896,19 +2404,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1327"/>
         <source>Line: </source>
         <translation>Satır: </translation>
-    </message>
-    <message>
-        <source>Go To</source>
-        <translation>Git</translation>
-    </message>
-    <message>
-        <source>Document Options</source>
-        <translation>Belge Seçenekleri</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="650"/>
-        <source>Convert Text</source>
-        <translation>Metni dönüştür</translation>
     </message>
 </context>
 <context>
@@ -3252,96 +2747,6 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
     </message>
 </context>
 <context>
-    <name>MarkdownEdit</name>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="83"/>
-        <source>Header (h1)</source>
-        <oldsource>Header &lt;h1&gt;</oldsource>
-        <translation>Başlık (h1)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="86"/>
-        <source>Header (h2)</source>
-        <oldsource>Header &lt;h2&gt;</oldsource>
-        <translation>Başlık (h2)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="89"/>
-        <source>Header (h3)</source>
-        <oldsource>Header &lt;h3&gt;</oldsource>
-        <translation>Başlık (h3)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="92"/>
-        <source>Header (h4)</source>
-        <oldsource>Header &lt;h4&gt;</oldsource>
-        <translation>Başlık (h4)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="95"/>
-        <source>Header (h5)</source>
-        <oldsource>Header &lt;h5&gt;</oldsource>
-        <translation>Başlık (h5)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="98"/>
-        <source>Header (h6)</source>
-        <oldsource>Header &lt;h6&gt;</oldsource>
-        <translation>Başlık (h6)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="101"/>
-        <source>Bold</source>
-        <translation>Kalın</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="104"/>
-        <source>Italic</source>
-        <translation>İtalik</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="107"/>
-        <source>Inline Code</source>
-        <translation>Çizili</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="110"/>
-        <source>Link</source>
-        <translation>Bağlantı</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="113"/>
-        <source>Image</source>
-        <translation>Resim</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="116"/>
-        <source>Unordered List</source>
-        <translation>Sırasız liste</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="119"/>
-        <source>Ordered List</source>
-        <translation>Sıralı Liste</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="122"/>
-        <source>Blockquote</source>
-        <translation>Blockquote</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="125"/>
-        <source>Horizontal Rule</source>
-        <translation>Yatay Ayıraç</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="131"/>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="154"/>
-        <source>Heading</source>
-        <translation>Başlık</translation>
-    </message>
-</context>
-<context>
     <name>MultiFolderView</name>
     <message>
         <location filename="../src/utils/folderview/multifolderview.cpp" line="289"/>
@@ -3483,12 +2888,6 @@ Değiştirmek istiyor musun?</translation>
 <context>
     <name>OptionsBrowser</name>
     <message>
-        <location filename="../src/liteapp/optionsbrowser.cpp" line="57"/>
-        <source>Options</source>
-        <oldsource>Options Page</oldsource>
-        <translation>Ayarlar</translation>
-    </message>
-    <message>
         <source>General</source>
         <translation>Genel</translation>
     </message>
@@ -3509,26 +2908,6 @@ Değiştirmek istiyor musun?</translation>
         <translation>Diğer</translation>
     </message>
     <message>
-        <source>Theme</source>
-        <translation>Tema</translation>
-    </message>
-    <message>
-        <source>Editor Font</source>
-        <translation>Düzenleyici Yazı Tipi</translation>
-    </message>
-    <message>
-        <source>Layout</source>
-        <translation>Yerleşim</translation>
-    </message>
-    <message>
-        <source>Application</source>
-        <translation>Uygulama</translation>
-    </message>
-    <message>
-        <source>Behavior</source>
-        <translation>Davranış</translation>
-    </message>
-    <message>
         <source>Output</source>
         <translation>Çıktı</translation>
     </message>
@@ -3537,52 +2916,16 @@ Değiştirmek istiyor musun?</translation>
         <translation>Terminal</translation>
     </message>
     <message>
-        <source>Quick Open</source>
-        <translation>Hızlı Aç</translation>
-    </message>
-    <message>
-        <source>Symbols</source>
-        <translation>Semboller</translation>
-    </message>
-    <message>
         <source>Go Navigation</source>
         <translation>Go Gezinme</translation>
-    </message>
-    <message>
-        <source>GOPATH and Modules</source>
-        <translation>GOPATH ve Modüller</translation>
-    </message>
-    <message>
-        <source>Language Server</source>
-        <translation>Dil Sunucusu</translation>
-    </message>
-    <message>
-        <source>Formatting</source>
-        <translation>Biçimlendirme</translation>
-    </message>
-    <message>
-        <source>Build</source>
-        <translation>Derleme</translation>
     </message>
     <message>
         <source>Debug</source>
         <translation>Hata Ayıklama</translation>
     </message>
     <message>
-        <source>Go Toolchain</source>
-        <translation>Go Araç Zinciri</translation>
-    </message>
-    <message>
         <source>Environment Variables</source>
         <translation>Ortam Değişkenleri</translation>
-    </message>
-    <message>
-        <source>Go Environment Variables</source>
-        <translation>Go Ortam Değişkenleri</translation>
-    </message>
-    <message>
-        <source>LiteIDE Environment Variables</source>
-        <translation>LiteIDE Ortam Değişkenleri</translation>
     </message>
     <message>
         <source>Startup and Session</source>
@@ -3640,40 +2983,10 @@ Değiştirmek istiyor musun?</translation>
         <translation>Ayarlar</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/optionswidget.ui" line="56"/>
-        <source>Info</source>
-        <translation>Bilgi</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/optionswidget.ui" line="106"/>
         <source>[*] item request restart of LiteIDE</source>
         <oldsource>[*] item requeset restart LiteIDE</oldsource>
         <translation>[*] LiteIDE&apos;nin yeniden başlatılması gerekir</translation>
-    </message>
-</context>
-<context>
-    <name>OutputDockWidget</name>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="444"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="472"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="473"/>
-        <source>Move To</source>
-        <translation>Buraya Taşı</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="446"/>
-        <source>LeftSideBar</source>
-        <translation>Sol Araç Çubuğı</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="447"/>
-        <source>RightSideBar</source>
-        <translation>Sağ Araç Çubuğı</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="480"/>
-        <source>BottomDockWidget</source>
-        <translation>Alt İskelet Widget&apos;ı</translation>
     </message>
 </context>
 <context>
@@ -3775,19 +3088,6 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/utils/processex/processex.cpp" line="84"/>
         <source>an unknown error occurred</source>
         <translation>bilinmeyen bir hata oluştu</translation>
-    </message>
-</context>
-<context>
-    <name>ProjectManager</name>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="95"/>
-        <source>Project &lt;%1&gt;</source>
-        <translation>Proje  &lt;%1&gt;</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/projectmanager.cpp" line="119"/>
-        <source>Import Directory &lt;%1&gt;</source>
-        <translation>&lt;%1&gt; Klasörü İçe Aktar</translation>
     </message>
 </context>
 <context>
@@ -4079,60 +3379,7 @@ Değiştirmek istiyor musun?</translation>
     </message>
 </context>
 <context>
-    <name>SideDockWidget</name>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="50"/>
-        <source>Move To</source>
-        <translation>.. ya taşı</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="54"/>
-        <source>RightSideBar</source>
-        <translation>Sağ Taraf Paneli</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="56"/>
-        <source>LeftDockWidgt</source>
-        <translation>Sol Panel Aracı</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="58"/>
-        <source>LeftSideBar</source>
-        <translation>Sol Taraf Panel</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="60"/>
-        <source>RightDockWidget</source>
-        <translation>Sağ Panel Aracı</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="63"/>
-        <source>OutputBar</source>
-        <translation>Çıkış Panel</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="75"/>
-        <source>SideBar</source>
-        <translation>Panel</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="76"/>
-        <source>Show SideBar</source>
-        <translation>Paneli Göster</translation>
-    </message>
-</context>
-<context>
     <name>SideWindowStyle</name>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="547"/>
-        <source>Hide SideBar</source>
-        <translation>Yan Çubuğu Gizle</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="585"/>
-        <source>SideBar Windows</source>
-        <translation>Yan Çubuk Penceresi</translation>
-    </message>
     <message>
         <location filename="../src/liteapp/sidewindowstyle.cpp" line="586"/>
         <source>Output Windows</source>
@@ -4156,119 +3403,6 @@ Değiştirmek istiyor musun?</translation>
     </message>
 </context>
 <context>
-    <name>SplitDockWidget</name>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="300"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="379"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="380"/>
-        <source>Move To</source>
-        <translation>..ya taşı</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="302"/>
-        <source>Top</source>
-        <translation>Üst</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="306"/>
-        <source>Top (Split)</source>
-        <translation>Üst (bölünmüş)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="343"/>
-        <source>TopDockWidget (Split)</source>
-        <translation>Üst Panel Aracı (bölünmüş)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="343"/>
-        <source>TopDockWidget</source>
-        <translation>Üst Panel Aracı</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="312"/>
-        <source>Bottom</source>
-        <translation>Alt</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="316"/>
-        <source>Bottom (Split)</source>
-        <translation>Alt (bölünmüş)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="345"/>
-        <source>BottomDockWidget (Split)</source>
-        <translation>Alt Panel Aracı (bölünmüş)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="345"/>
-        <source>BottomDockWidget</source>
-        <translation>Alt Panel Aracı</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="322"/>
-        <source>Left</source>
-        <translation>Sol</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="326"/>
-        <source>Left (Split)</source>
-        <translation>Sol (bölünmüş)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="347"/>
-        <source>LeftDockWidget (Split)</source>
-        <translation>Sol Panel Aracı (bölünmüş)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="347"/>
-        <source>LeftDockWidget</source>
-        <translation>Sol Panel Aracı</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="332"/>
-        <source>Right</source>
-        <translation>Sağ</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="336"/>
-        <source>Right (Split)</source>
-        <translation>Sağ (bölünmüş)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="349"/>
-        <source>RightDockWidget (Split)</source>
-        <translation>Sağ Panel Aracı (bölünmüş)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="349"/>
-        <source>RightDockWidget</source>
-        <translation>Sağ Panel Aracı</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="355"/>
-        <source>Unsplit</source>
-        <translation>Bölme</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="360"/>
-        <source>Split</source>
-        <translation>Böl</translation>
-    </message>
-</context>
-<context>
-    <name>SplitWindowStyle</name>
-    <message>
-        <location filename="../src/liteapp/splitwindowstyle.cpp" line="244"/>
-        <source>Hide Sidebars</source>
-        <translation>Kenar Çubuklarını Gizle</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/splitwindowstyle.cpp" line="278"/>
-        <source>Tool Windows</source>
-        <translation>Araç Pencereleri</translation>
-    </message>
-</context>
-<context>
     <name>Terminal</name>
     <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="132"/>
@@ -4281,16 +3415,6 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/plugins/terminal/terminal.cpp" line="133"/>
         <source>Open a new terminal</source>
         <translation>Yeni Terminla Aç</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="135"/>
-        <source>Close</source>
-        <translation>Kapat</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="136"/>
-        <source>Close current terminal</source>
-        <translation>Geçerli Terminali Kapat</translation>
     </message>
     <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="138"/>
@@ -4316,11 +3440,6 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/plugins/terminal/terminal.cpp" line="148"/>
         <source>Filter</source>
         <translation>Filter</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="184"/>
-        <source>Dark Mode</source>
-        <translation>Karanlık Mod</translation>
     </message>
     <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="195"/>
@@ -4384,51 +3503,7 @@ Değiştirmek istiyor musun?</translation>
     </message>
 </context>
 <context>
-    <name>WebKitBrowser</name>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="70"/>
-        <source>Navigation</source>
-        <translation>Navigasyon</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="73"/>
-        <source>Open Html File</source>
-        <oldsource>Open Html</oldsource>
-        <translation>HTML-Dosyası Aç</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="120"/>
-        <source>WebKitBrowser</source>
-        <translation>WebKit-Browser</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="170"/>
-        <source>False load %1 !</source>
-        <translation>%1 Tüklemede Hata!</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="257"/>
-        <source>Open Html or Markdown File</source>
-        <oldsource>Open Html or Markdown Files</oldsource>
-        <translation>HTMLveya Markdown-Dosyası Aç</translation>
-    </message>
-</context>
-<context>
-    <name>WebKitHtmlWidgetPlugin</name>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkithtmlwidgetplugin.cpp" line="74"/>
-        <source>Open Html or Markdown File</source>
-        <oldsource>Open Html or Markdown Files</oldsource>
-        <translation>Html veya Markdown Dosyasını Açın</translation>
-    </message>
-</context>
-<context>
     <name>GoplsOption</name>
-    <message>
-        <location filename="../src/plugins/gopls/goplsoption.ui" line="22"/>
-        <source>gopls is unavailable. Check the LiteIDE installation and PATH, then try again.</source>
-        <translation>gopls kullanılamıyor. LiteIDE kurulumunu ve PATH değişkenini denetleyip yeniden deneyin.</translation>
-    </message>
     <message>
         <location filename="../src/plugins/gopls/goplsoption.ui" line="28"/>
         <source>Retry gopls</source>
@@ -4443,6 +3518,57 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/plugins/gopls/goplsoption.cpp" line="15"/>
         <source>Go to definition with %1+click</source>
         <translation>%1+tıklama ile tanıma git</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsoption.ui" line="8"/>
+        <source>Gopls</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsoption.ui" line="12"/>
+        <source>Use gopls for code completion, mouse information and navigation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsoption.ui" line="25"/>
+        <source>Show diagnostics from gopls</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsoption.ui" line="32"/>
+        <location filename="../src/plugins/gopls/goplsoption.cpp" line="20"/>
+        <source>gopls executable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsoption.ui" line="38"/>
+        <source>Find automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsoption.ui" line="44"/>
+        <source>Browse…</source>
+        <translation type="unfinished">Göz at…</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsoption.ui" line="58"/>
+        <source>Install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsoption.cpp" line="71"/>
+        <source>Choose an executable file or clear the path to use automatic detection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsoption.cpp" line="73"/>
+        <source>gopls was not found. Install it to enable Go language features.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsoption.cpp" line="75"/>
+        <source>gopls could not start. Check the event log, then try again.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -4513,11 +3639,6 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/liteapp/ai/assistantmodelpicker.cpp" line="198"/>
         <source>Changes apply to the next turn.</source>
         <translation>Değişiklikler bir sonraki turda uygulanır.</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="45"/>
-        <source>ChatGPT account</source>
-        <translation>ChatGPT hesabı</translation>
     </message>
     <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="391"/>
@@ -4593,11 +3714,6 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
         <source>Connecting to Codex…</source>
         <translation>Codex bağlantısı kuruluyor…</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="278"/>
-        <source>Codex connected</source>
-        <translation>Codex bağlandı</translation>
     </message>
     <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="343"/>
@@ -4720,11 +3836,6 @@ Değiştirmek istiyor musun?</translation>
         <translation>Görsel okunamadı.</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="133"/>
-        <source>Attach context</source>
-        <translation>Bağlam ekle</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="452"/>
         <source>No escalation</source>
         <translation>Ek izin isteme</translation>
@@ -4814,6 +3925,246 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/liteapp/ai/assistanttranscript.cpp" line="413"/>
         <source>Tool calls (%1, %2 failed)</source>
         <translation>Araç çağrıları (%1, %2 başarısız)</translation>
+    </message>
+</context>
+<context>
+    <name>DlvRpcDebugger</name>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvrpcdebugger.cpp" line="209"/>
+        <source>Delve executable was not found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/dlvdebugger/dlvrpcdebugger.cpp" line="210"/>
+        <source>The configured Delve executable is unavailable: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>GoplsPlugin</name>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="133"/>
+        <source>Find All Implementations (gopls)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="135"/>
+        <source>Organize Imports (gopls)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="369"/>
+        <source>gopls was not found. Install it in Settings → Editor → Code Assistance.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="370"/>
+        <source>The configured gopls executable is unavailable: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1184"/>
+        <source>The document changed before the Go edit could be applied.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1287"/>
+        <source>All References</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1287"/>
+        <source>Implementations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1641"/>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1661"/>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1751"/>
+        <source>Unsupported Go workspace edit.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1668"/>
+        <source>Go edit targets the same file twice: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1678"/>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1687"/>
+        <source>The Go document version has changed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1683"/>
+        <source>Cannot edit %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1691"/>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1693"/>
+        <source>Cannot read %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1697"/>
+        <source>Go source is not valid UTF-8: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1700"/>
+        <source>Invalid Go edit range in %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1717"/>
+        <source>Cannot write %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1719"/>
+        <source>Cannot write %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1728"/>
+        <source>Could not save %1: %2. Files already saved: %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1792"/>
+        <source>Rename Symbol</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsplugin.cpp" line="1792"/>
+        <source>New name:</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>LiteApi::GoToolInstaller</name>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="56"/>
+        <source>Install %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="60"/>
+        <source>Checking the Go toolchain…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="75"/>
+        <source>Go was not found. Install the Go SDK or configure its path in Settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="79"/>
+        <source>Could not create a temporary directory for the installation.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="134"/>
+        <source>Could not install %1. Check GOPROXY in Settings → Environment Variables → Go, then try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="136"/>
+        <source>Could not install %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="145"/>
+        <source>Could not determine the native Go target.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="151"/>
+        <source>Go did not report an installation directory.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="164"/>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="182"/>
+        <source>Building and installing %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="172"/>
+        <source>Could not create the temporary Go module.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="176"/>
+        <source>Resolving the module for %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="188"/>
+        <source>The Go command completed, but %1 was not found at %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/api/liteenvapi/gotoolinstaller.cpp" line="191"/>
+        <source>%1 is installed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TermianlOption</name>
+    <message>
+        <location filename="../src/plugins/terminal/terminaloption.ui" line="14"/>
+        <source>Form</source>
+        <translation type="unfinished">Form</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/terminal/terminaloption.ui" line="20"/>
+        <source>Font</source>
+        <translation type="unfinished">Font</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/terminal/terminaloption.ui" line="28"/>
+        <source>Family:</source>
+        <translation type="unfinished">Küme:</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/terminal/terminaloption.ui" line="42"/>
+        <source>Size:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/terminal/terminaloption.ui" line="70"/>
+        <source>Zoom:</source>
+        <translation type="unfinished">Zoom:</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/terminal/terminaloption.ui" line="77"/>
+        <source>%</source>
+        <translation type="unfinished">%</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/terminal/terminaloption.ui" line="96"/>
+        <source>Antialias</source>
+        <translation type="unfinished">Antialias</translation>
+    </message>
+</context>
+<context>
+    <name>VTermWidget</name>
+    <message>
+        <location filename="../src/utils/vterm/vtermwidget.cpp" line="59"/>
+        <source>Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/utils/vterm/vtermwidget.cpp" line="63"/>
+        <source>Paste</source>
+        <translation type="unfinished">Yapıştır</translation>
+    </message>
+    <message>
+        <location filename="../src/utils/vterm/vtermwidget.cpp" line="67"/>
+        <source>Select All</source>
+        <translation type="unfinished">Tümünü Seç</translation>
     </message>
 </context>
 </TS>

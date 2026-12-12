@@ -1,21 +1,16 @@
-Please answer these questions before submitting your issue. Thanks!
-Please download LiteIDE latest version and test before submitting your issue. Thanks!
+### Environment
 
-### What version of LiteIDE are you using (LiteIDE About - Version and Build Qt Version)?
+- LiteIDE Y version, Qt version and architecture from About LiteIDE Y
+- Operating system and version
+- Installation type (archive, AppImage or source build)
+- For Go issues, include `go version` and `go env GOOS GOARCH`. Include the relevant tool version for gopls, Delve or Codex CLI issues.
 
+### Steps to reproduce
 
-### What version of Go are you using (`go version`)?
+Include a minimal example and the command or menu item you used.
 
+### Expected result
 
-### What operating system and processor architecture are you using(`go env`)?
+### Actual result
 
-
-### What did you do?
-
-If possible, provide a recipe for reproducing the error.
-
-
-### What did you expect to see?
-
-
-### What did you see instead?
+Include relevant output or event log lines. Remove API keys, tokens, private paths and sensitive code before posting.

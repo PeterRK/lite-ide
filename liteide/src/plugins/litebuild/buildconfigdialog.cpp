@@ -90,8 +90,7 @@ void BuildConfigDialog::setBuild(LiteApi::IBuild *build, const QString &buildPat
 void BuildConfigDialog::showAdvancedParameters(bool show)
 {
     static const QStringList advanced = {
-        "TargetName", "InstallArgs", "BenchmarkArgs", "TestBuildArgs", "TestCoverArgs",
-        "ToolCoverArgs", "ToolCoverHtmlArgs", "VetArgs", "GenerateArgs", "DebugName", "DebugTestName",
+        "TargetName", "BenchmarkArgs", "VetArgs", "DebugName", "DebugTestName",
         "DebugWorkDir", "DebugBuildArgs", "DebugTestBuildArgs"
     };
     for (int row = 0; row < m_customModel->rowCount(); ++row) {

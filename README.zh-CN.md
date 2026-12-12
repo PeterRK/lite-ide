@@ -4,7 +4,7 @@
 
 LiteIDE Y 是面向 Linux、Windows 和 macOS 的轻量级 Go IDE，专注于 Go 开发的基本流程，并提供可选的 AI 助手。
 
-LiteIDE Y 基于 [visualfc（七叶）创建的 LiteIDE X](https://github.com/visualfc/liteide)。感谢上游开发者、译者和所有[贡献者](CONTRIBUTORS)。
+LiteIDE Y 基于 [visualfc（七叶）创建的 LiteIDE X](https://github.com/visualfc/liteide)。感谢[上游贡献者](CONTRIBUTORS)、译者和所有[参与 LiteIDE Y 开发的人](https://github.com/PeterRK/lite-ide/graphs/contributors)。
 
 - **编辑与跳转。** 支持 Go 语法高亮、保存时格式化和跨文件搜索。外部语言服务器 gopls 按需启动，提供补全、跨模块跳转、引用查询和重命名。
 - **构建、运行与调试。** 一键编译运行 Go 项目、执行包测试，并在工作区查看输出。支持 Go 模块、工作区和 vendor 依赖。调试使用 [Delve](https://github.com/go-delve/delve)。

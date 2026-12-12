@@ -38,33 +38,33 @@ class FileManager : public IFileManager
     Q_OBJECT
 public:
     FileManager();
-    virtual bool initWithApp(IApplication *app);
-    virtual ~FileManager();
+    bool initWithApp(IApplication *app) override;
+    ~FileManager() override;
 public:
     void execFileWizard(const QString &projPath, const QString &filePath) override;
-    virtual bool openFile(const QString &fileName);
-    virtual IEditor *openEditor(const QString &fileName, bool bActive = true, bool ignoreNavigationHistory = false);
-    virtual IEditor *openEditorByFactory(const QString &fileName, const QString &factoryId, bool bActive = true, bool ignoreNavigationHistory = false);
-    virtual IEditor *createEditor(const QString &contents, const QString &mimeType);
-    virtual IEditor *createEditor(const QString &fileName);
+    bool openFile(const QString &fileName) override;
+    IEditor *openEditor(const QString &fileName, bool bActive = true, bool ignoreNavigationHistory = false) override;
+    IEditor *openEditorByFactory(const QString &fileName, const QString &factoryId, bool bActive = true, bool ignoreNavigationHistory = false) override;
+    IEditor *createEditor(const QString &contents, const QString &mimeType) override;
+    IEditor *createEditor(const QString &fileName) override;
 
-    virtual QStringList folderList() const;
-    virtual void setFolderList(const QStringList &folders);
-    virtual void addFolderList(const QString &folder);
-    virtual IApplication* openFolderInNewWindow(const QString &folder);
-    virtual void emitAboutToShowFolderContextMenu(QMenu *menu, LiteApi::FILESYSTEM_CONTEXT_FLAG flag, const QFileInfo &info, const QString &context);
+    QStringList folderList() const override;
+    void setFolderList(const QStringList &folders) override;
+    void addFolderList(const QString &folder) override;
+    IApplication* openFolderInNewWindow(const QString &folder) override;
+    void emitAboutToShowFolderContextMenu(QMenu *menu, LiteApi::FILESYSTEM_CONTEXT_FLAG flag, const QFileInfo &info, const QString &context) override;
 public:
     QString openEditorTypeFilter() const;
 protected:
     void updateFileState(const QString &fileName);
 public slots:
-    void newFile();
-    void openFiles();
-    void openFolder();
+    void newFile() override;
+    void openFiles() override;
+    void openFolder() override;
     void openFolderNewWindow();
     void closeAllFolders();
     void newInstance();
-    void openEditors();
+    void openEditors() override;
     void fileChanged(QString);
     void editorSaved(LiteApi::IEditor*);
     void editorCreated(LiteApi::IEditor*);

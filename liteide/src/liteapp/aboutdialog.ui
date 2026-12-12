@@ -456,7 +456,7 @@
           <bool>true</bool>
          </property>
          <property name="html">
-          <string notr="true">&lt;p&gt;Thanks to &lt;a href=&quot;https://github.com/visualfc/liteide&quot;&gt;visualfc and the LiteIDE X community&lt;/a&gt;, and to everyone listed in &lt;a href=&quot;https://github.com/PeterRK/lite-ide/blob/master/CONTRIBUTORS&quot;&gt;CONTRIBUTORS&lt;/a&gt;.&lt;/p&gt;
+          <string notr="true">&lt;p&gt;Thanks to &lt;a href=&quot;https://github.com/visualfc/liteide&quot;&gt;visualfc and the LiteIDE X community&lt;/a&gt;, and to everyone who contributes to &lt;a href=&quot;https://github.com/PeterRK/lite-ide/graphs/contributors&quot;&gt;LiteIDE Y&lt;/a&gt;.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;a href=&quot;https://go.dev/&quot;&gt;The Go Project&lt;/a&gt;&lt;/li&gt;
 &lt;li&gt;&lt;a href=&quot;https://www.qt.io/&quot;&gt;The Qt Project&lt;/a&gt;&lt;/li&gt;

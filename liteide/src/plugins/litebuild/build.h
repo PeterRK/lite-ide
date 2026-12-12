@@ -42,12 +42,7 @@ public:
     virtual QList<BuildConfig*> configList() const;
     virtual QList<BuildCustom*> customList() const;
     virtual BuildAction *findAction(const QString &id);
-    virtual QList<QAction*> actions();
-protected:
-    void make();
-    QAction *makeAction(BuildAction *ba);
-protected slots:
-    void slotBuildAction();
+    static QString actionLabel(const QString &id);
 public:
     void setType(const QString &mimeType);
     void setId(const QString &id);
@@ -58,19 +53,15 @@ public:
     void appendCustom(BuildCustom *custom);
 public:
     static bool loadBuild(LiteApi::IBuildManager *manager, const QString &fileName);
-    static bool loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev, const QString &fileName);
+    static bool loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev);
 protected:
     QString m_mimeType;
     QString m_id;
     QString m_lock;
     QString m_work;
-    QMap<QString,QMenu*> m_idMenuMap;
-    QList<QAction*> m_actions;
     QList<BuildAction*> m_actionList;
     QList<BuildConfig*> m_configList;
     QList<BuildCustom*> m_customList;
-    QMap<BuildAction*,QString> m_actionCmdMap;
-    QMap<BuildAction*,QString> m_actionArgMap;
 };
 
 #endif // BUILD_H

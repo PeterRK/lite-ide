@@ -24,8 +24,7 @@
 #include "jsonedit.h"
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QToolBar>
-#include <QToolButton>
+#include <QAction>
 #include <QMenu>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -36,6 +35,26 @@
      #define new DEBUG_NEW
 #endif
 //lite_memory_check_end
+
+// Qt supplies these strings at runtime via QJsonParseError::errorString().
+// Keep the translations in our catalogs when lupdate removes obsolete entries.
+[[maybe_unused]] static constexpr const char *jsonErrors[] = {
+    QT_TRANSLATE_NOOP("QJsonParseError", "no error occurred"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "unterminated object"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "missing name separator"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "unterminated array"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "missing value separator"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "illegal value"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "invalid termination by number"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "illegal number"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "invalid escape sequence"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "invalid UTF8 string"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "unterminated string"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "object is missing after a comma"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "too deeply nested document"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "too large document"),
+    QT_TRANSLATE_NOOP("QJsonParseError", "garbage at the end of the document"),
+};
 
 JsonEdit::JsonEdit(LiteApi::IApplication *app, QObject *parent)
     : QObject(parent), m_liteApp(app)
@@ -183,7 +202,7 @@ static QString formatJsonText(const QString &source, bool compact)
 void JsonEdit::fmtEditor(LiteApi::IEditor *editor, bool compact)
 {
     auto *liteEditor = LiteApi::getLiteEditor(editor);
-    if (!liteEditor) {
+    if (!liteEditor || editor->isReadOnly()) {
         return;
     }
     const bool save = !editor->isModified();

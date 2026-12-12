@@ -1,13 +1,8 @@
-# LiteIDE Contributor List:
-# This is the official list of people who can contribute
-# (and typically have contributed) code to the LiteIDE repository.
+# LiteIDE X contributors
 #
-# Names should be added to this file like so:
-#     Individual's name <submission email address>
-#     Individual's name <github.com address> 
-#
-
-# Please keep the list sorted.
+# Historical acknowledgments from visualfc/liteide, last updated on 2017-05-17.
+# Contributions to LiteIDE Y are recorded in this repository's Git history.
+# Run git shortlog -sn HEAD to list commit authors, including upstream authors.
 
 appajee <github.com/appajee>
 Addxtoy <pollux@lavabit.com>
@@ -86,7 +81,3 @@ William Kennedy <bill@ardanstudios.com>
 Wanpat Anantapan <github.com/oneplus1000>
 zigal <janiiik@hotmail.com>
 Zach Collier <github.com/Zamicol>
-
-
-# All contributors that provided patches.
-# If they are missing, please let me know.

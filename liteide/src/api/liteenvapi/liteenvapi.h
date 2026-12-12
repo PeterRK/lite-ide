@@ -75,11 +75,7 @@ inline QProcessEnvironment getCurrentEnvironment(LiteApi::IApplication *app)
     } else {
         e = QProcessEnvironment::systemEnvironment();
     }
-#ifdef Q_OS_WIN
-    QString sep = ";";
-#else
-    QString sep = ":";
-#endif
+    const auto sep = QDir::listSeparator();
     QStringList pathList;
     foreach (QString path, e.value("PATH").split(sep,Qt::SkipEmptyParts)) {
         pathList.append(QDir::toNativeSeparators(path));
@@ -101,7 +97,8 @@ inline QString goToolchainQueryExecutable(IApplication *app, const QProcessEnvir
     QString go;
     if (!goroot.isEmpty()) {
         const auto sdkGo = QDir(goroot).filePath("bin/" + goExecutable);
-        if (QFileInfo(sdkGo).isExecutable()) {
+        const QFileInfo info(sdkGo);
+        if (info.isFile() && info.isExecutable()) {
             go = sdkGo;
         }
     }
@@ -178,6 +175,9 @@ inline QString getDefaultGOOS()
 #ifdef Q_OS_OPENBSD
     goos = "openbsd";
 #endif
+#ifdef Q_OS_NETBSD
+    goos = "netbsd";
+#endif
 	return goos;
 }
 
@@ -245,6 +245,14 @@ inline QProcessEnvironment getGoEnvironment(IApplication *app)
     executablePaths.removeDuplicates();
     env.insert("PATH", executablePaths.join(separator));
     return env;
+}
+
+inline constexpr char GoRootSourceReadOnly[] = "golangedit/gorootsourcereadonly";
+
+inline QString readOnlyGoRoot(IApplication *app)
+{
+    return app->settings()->value(GoRootSourceReadOnly, false).toBool()
+        ? getGoEnvironment(app).value("GOROOT") : QString();
 }
 
 inline QProcessEnvironment getGoEnvironmentForDirectory(IApplication *app, const QString &directory)

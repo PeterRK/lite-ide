@@ -455,7 +455,7 @@ void Terminal::updateFont()
     bool antialias = m_liteApp->settings()->value(TERMINAL_ANTIALIAS,true).toBool();
 
 
-    if (!QFontDatabase().hasFamily(fontFamily)) {
+    if (!QFontDatabase::hasFamily(fontFamily)) {
         fontFamily = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
     }
     m_terminalFont.setFamily(fontFamily);
@@ -583,12 +583,9 @@ QString Terminal::getTabCurrentWorkDir(int index) const
 
 bool Terminal::eventFilter(QObject *obj, QEvent *e)
 {
-    switch (e->type()) {
-    case QEvent::ShortcutOverride:
-        if (qApp->focusWidget() == m_tab->currentWidget() && static_cast<QKeyEvent*>(e)->key() == Qt::Key_Escape) {
-            e->accept();
-        }
-        break;
+    if (e->type() == QEvent::ShortcutOverride && qApp->focusWidget() == m_tab->currentWidget() &&
+        static_cast<QKeyEvent *>(e)->key() == Qt::Key_Escape) {
+        e->accept();
     }
     return QObject::eventFilter(obj,e);
 }

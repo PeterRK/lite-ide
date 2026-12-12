@@ -25,6 +25,7 @@
 #define LITEBUILD_H
 
 #include "liteapi/liteapi.h"
+#include "gopackages.h"
 #include "liteenvapi/liteenvapi.h"
 #include "liteenvapi/gotoolchainquery.h"
 #include "litebuildapi/litebuildapi.h"
@@ -45,7 +46,6 @@ class QLabel;
 class QCheckBox;
 namespace TextCodec { class Decoder; }
 
-struct BuildBarInfo;
 class LiteBuild : public LiteApi::ILiteBuild
 {
     Q_OBJECT
@@ -67,11 +67,8 @@ public:
     void loadBuildType(const QString &mimeType);
     void lockBuildRootByMimeType(const QString &path, const QString &mimeType);
 public slots:
-    void currentEnvChanged(LiteApi::IEnv*);
-    void editorCreated(LiteApi::IEditor *editor);
     void currentEditorChanged(LiteApi::IEditor*);
     void execBuildAction(LiteApi::IBuild*,LiteApi::BuildAction*) override;
-    void execAction(const QString &mime,const QString &id);
     void extOutput(const QByteArray &output,bool bError);
     void extFinish(bool error,int exitCode, QString msg);
     void stopAction();
@@ -88,14 +85,9 @@ public slots:
     void applyOption(const QString &option);
     void lockBuildRoot(bool b);
 private:
-    enum class GoBuildCheck { TestFile, CurrentOrRootPackage, ModulePackages };
     struct PendingGoBuild {
-        GoBuildCheck check;
-        QString path;
-        QStringList arguments;
-        QProcessEnvironment environment;
+        GoPackages::Query query;
         QByteArray packageInfo;
-        QStringList listFlags;
         bool cancelled = false;
     };
     struct BuildActionRequest {
@@ -122,6 +114,8 @@ private:
     void beginBuildOutput();
     void appendBuildOutput(const QString &text, bool error);
     void finishBuildOutput();
+    void startTask(BuildTask task);
+    void startNextAction();
     void launchBuildAction(const BuildActionRequest &request);
     void cancelPendingBuild();
     void runExecutable(const QString &cmd, const QString &workDir);
@@ -144,13 +138,12 @@ private:
     bool m_lastInteractiveError = false;
 
 protected:
-    QMenu *m_nullMenu;
     LiteApi::IApplication   *m_liteApp;
     BuildManager    *m_buildManager;
     LiteApi::IBuild *m_build;
     QToolBar    *m_buildToolBar;
     QMenu       *m_buildMenu;
-    QMap<QString,BuildBarInfo*> m_buildBarInfoMap;
+    QHash<QString, QAction *> m_buildActions;
     QString m_workDir;
     ProcessEx *m_process;
     TextOutput *m_output;
@@ -165,7 +158,6 @@ protected:
     QAction     *m_fmctxGodocAct;
     QCheckBox   *m_checkBoxLockBuild;
     QFileInfo   m_fmctxInfo;
-    QString     m_buildMimeType;
     QString     m_buildRootPath;
     bool        m_bOutputAutoClear;
     bool        m_bLockBuildRoot;

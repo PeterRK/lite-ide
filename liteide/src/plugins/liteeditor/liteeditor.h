@@ -32,33 +32,12 @@
 #include <QHash>
 #include <QStack>
 #include <QTextBlock>
-#include <QLabel>
 
-//#define LITEEDITOR_FIND
-
-class TreeModelCompleter;
-class QAbstractItemModel;
-class QStandardItemModel;
-class QStandardItem;
 class LiteEditorWidget;
 class LiteEditorFile;
-class QComboBox;
-class QLabel;
-class QToolButton;
 class LiteCompleter;
 class ColorStyleScheme;
 class FunctionTooltip;
-
-class QLabelEx : public QLabel
-{
-    Q_OBJECT
-public:
-    QLabelEx(const QString &text, QWidget *parent = 0);
-signals:
-    void doubleClickEvent();
-protected:
-    virtual void mouseDoubleClickEvent(QMouseEvent *event);
-};
 
 class LiteEditor : public LiteApi::ILiteEditor
 {
@@ -133,9 +112,6 @@ public slots:
     void loadColorStyleScheme();
     void applyOption(QString);
     void clipbordDataChanged();
-#ifdef LITEEDITOR_FIND
-    void findNextText();
-#endif
     void updateTip(const QString &func,const QString &kind,const QString &info);
     void codecComboBoxChanged(QString);
     void editPositionChanged();
@@ -172,9 +148,6 @@ protected:
     QAction *m_copyAct;
     QAction *m_pasteAct;
     QAction *m_selectAllAct;
-#ifdef LITEEDITOR_FIND
-    QComboBox *m_findComboBox;
-#endif
     QAction *m_selectBlockAct;
     QAction *m_cutLineAct;
     QAction *m_copyLineAct;
@@ -198,13 +171,11 @@ protected:
     QMenu   *m_contextMenu;
     QString  m_colorStyle;
     QPalette m_defEditorPalette;
-    bool       m_bReadOnly;
+    bool       m_readOnlyOverride = false;
     bool     m_offsetVisible;
     bool     m_cleanCompleterCache;
     bool     m_cleanWhiteSpace;
-    //QLabelEx  *m_lineInfo;
     QAction *m_overInfoAct;
-    //QAction *m_closeEditorAct;
     QAction *m_commentAct;
     QAction *m_blockCommentAct;
     QAction *m_autoIndentAct;
@@ -218,23 +189,11 @@ protected:
 
     QAction *m_gotoLineAct;
     QAction *m_gotoMatchBraceAct;
-    QAction *m_gotoDocStartAct;
-    QAction *m_gotoDocEndAct;
     QAction *m_gotoPrevBlockAct;
     QAction *m_gotoNextBlockAct;
-    QAction *m_gotoLineStartAct;
-    QAction *m_gotoLineEndAct;
-    QAction *m_gotoNextLineAct;
-    QAction *m_gotoPrevLineAct;
-    QAction *m_gotoNextCharacterAct;
-    QAction *m_gotoPrevCharacterAct;
-    QAction *m_gotoPrevWordAct;
-    QAction *m_gotoNextWordAct;
 
-    QAction *m_convertCaseTitleAct;
     QAction *m_convertCaseUpperAct;
     QAction *m_convertCaseLowerAct;
-    QAction *m_convertCaseSwapAct;
 
     QAction *m_convertTabToSpaces;
     QAction *m_convertSpacesToTab;

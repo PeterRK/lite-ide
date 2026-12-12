@@ -117,7 +117,7 @@ public slots:
 protected:
     void handleResponse(const QByteArray &buff);
 protected:
-    void cleanup();
+    bool m_sessionActive = false;
     void clear();
     void initDebug();
 protected:

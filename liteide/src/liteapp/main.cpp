@@ -21,6 +21,7 @@
 // Module: main.cpp
 // Creator: visualfc <visualfc@gmail.com>
 
+#include "settingsfile.h"
 #include <QApplication>
 #include <QTranslator>
 #include <QLocale>
@@ -117,44 +118,11 @@ int main(int argc, char *argv[])
 #else
     QApplication app(argc, argv);
 #endif
-    QStringList arguments = app.arguments();
-
-    //init load file or folder list
     QStringList fileList;
-
-    //liteide --reset-setting   reset current setting
-    //liteide --local-setting   force user local setting
-    //liteide --user-setting    force use user setting
-    QString flagResetSetting = "--reset-setting";
-    QString flagLocalSetting = "--local-setting";
-    QString flagUserSetting = "--user-setting";
-    bool argResetSetting = false;
-    bool argLocalSetting = false;
-    bool argUserSetting = false;
-    for(int i = 1; i < arguments.size(); i++) {
-        QString arg = arguments[i];
-        if (arg.startsWith("-")) {
-            if (arg == flagResetSetting) {
-                argResetSetting = true;
-            } else if (arg == flagLocalSetting) {
-                argLocalSetting = true;
-            } else if (arg == flagUserSetting) {
-                argUserSetting = true;
-            }
-            continue;
-        }
-        fileList.append(arg);
+    for (const auto &arg : app.arguments().mid(1)) {
+        if (!arg.startsWith('-')) fileList.append(arg);
     }
 
-    //save to global
-    if (argLocalSetting) {
-        LiteApp::s_cookie.insert(flagLocalSetting,true);
-    }
-    if (argUserSetting) {
-        LiteApp::s_cookie.insert(flagUserSetting,true);
-    }
-
-    //QFont::insertSubstitution(".Lucida Grande UI", "Lucida Grande");
     QByteArray translationCatalog; // The in-memory QTranslator borrows this storage.
     QTranslator translator;
     QTranslator qtTranslator;
@@ -162,18 +130,12 @@ int main(int argc, char *argv[])
     QString resPath = LiteApp::getResoucePath();
     QString locale = QLocale::system().name();
     QString qss;
-    QSettings global(resPath+"/liteapp/config/global.ini",QSettings::IniFormat);
-    bool storeLocal = global.value(LITEIDE_STORELOCAL,false).toBool();
-
-    if (argUserSetting) {
-        storeLocal = false;
-    } else if (argLocalSetting) {
-        storeLocal = true;
-    }
-
-    auto readSettings = [&](QSettings &settings) {
-        if (argResetSetting) {
+    {
+        const auto &profile = SettingsFile::current();
+        QSettings settings(profile.path, QSettings::IniFormat);
+        if (profile.reset) {
             settings.clear();
+            settings.sync();
         }
         locale = settings.value(LITEAPP_LANGUAGE,locale).toString();
         qss = settings.value(LITEAPP_QSS,"default.qss").toString();
@@ -185,19 +147,12 @@ int main(int argc, char *argv[])
                 qss = "default.qss";
             }
         }
-    };
-    if (storeLocal) {
-        QSettings settings(resPath+"/liteapp/config/liteide.ini", QSettings::IniFormat);
-        readSettings(settings);
-    } else {
-        QSettings settings(QSettings::IniFormat,QSettings::UserScope,"liteide","liteide");
-        readSettings(settings);
     }
 
     if (!locale.isEmpty()) {
         const QString &liteideTrPath = resPath+"/translations";
         if (loadAppTranslation(translator, translationCatalog, locale, liteideTrPath)) {
-            const QString qtTrPath = QLibraryInfo::location(QLibraryInfo::TranslationsPath);
+            const QString qtTrPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
             const QLocale qtLocale(locale);
             app.installTranslator(&translator);
             if (qtTranslator.load(qtLocale, QStringLiteral("qt"), QStringLiteral("_"), qtTrPath) ||

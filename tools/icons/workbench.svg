@@ -2,13 +2,13 @@
   <!-- Each group is a glyph. render.cpp exports the existing Qt resource names. -->
   <defs fill="none" stroke="#768799" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
     <g id="close" data-targets="liteapp/close liteapp/closetab liteapp/closepage"><path d="m6 6 12 12M18 6 6 18"/></g>
-    <g id="hide" data-targets="liteapp/hidetool markdown/hr"><path d="M5 12h14"/></g>
+    <g id="hide" data-targets="liteapp/hidetool"><path d="M5 12h14"/></g>
     <g id="plus" data-targets="liteapp/addpage"><path d="M12 5v14M5 12h14"/></g>
     <g id="down" data-targets="liteapp/listpage"><path d="m5 9 7 7 7-7"/></g>
     <g id="previous" data-targets="liteapp/backward"><path d="m10 5-7 7 7 7M4 12h17"/></g>
     <g id="next" data-targets="liteapp/forward liteeditor/goto"><path d="m14 5 7 7-7 7m6-7H3"/></g>
     <g id="filter" data-targets="liteapp/filter"><path d="M3 4h18l-7 8v7l-4 2v-9Z"/></g>
-    <g id="link" data-targets="liteapp/sync markdown/link"><path d="m9 8 3-3a5 5 0 0 1 7 7l-3 3M15 16l-3 3a5 5 0 0 1-7-7l3-3m1 6 6-6"/></g>
+    <g id="link" data-targets="liteapp/sync"><path d="m9 8 3-3a5 5 0 0 1 7 7l-3 3M15 16l-3 3a5 5 0 0 1-7-7l3-3m1 6 6-6"/></g>
     <g id="folder" data-targets="liteapp/folderitem" stroke="#b48543"><path fill="#bb904f" stroke="none" d="M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v1H2z"/><path fill="#d2a662" stroke="none" d="M2 9h20v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></g>
     <g id="open-folder" data-targets="liteapp/openfolder"><path d="M3 18V5h6l2 3h8v3M3 19l3-8h16l-3 8Z"/></g>
     <g id="file" data-targets="liteapp/fileitem"><path d="M5 3h9l5 5v13H5zm9 0v6h5M8 13h8m-8 4h6"/></g>
@@ -24,30 +24,15 @@
     <g id="paste" data-targets="liteeditor/paste"><path d="M8 5H5v16h14V5h-3M8 12h8m-8 4h6"/><rect x="8" y="3" width="8" height="4" rx="1"/></g>
     <g id="lock" data-targets="liteeditor/lock"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></g>
     <g id="unlock" data-targets="liteeditor/unlock"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 9.5-2m-4.5 9v3"/></g>
-    <g id="clear" data-targets="liteapp/cleanoutput litebuild/clean"><path d="M3 6h18m-14 0 1 15h8l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></g>
-    <g id="settings" data-targets="liteapp/options litebuild/config litebuild/utils"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></g>
-    <g id="refresh" data-targets="liteapp/reload litebuild/rebuild"><path d="M20 9a8 8 0 1 0 0 7m0-13v6h-6"/></g>
-    <g id="print" data-targets="liteeditor/fileprint"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7zM17 11h1"/></g>
-    <g id="preview" data-targets="liteeditor/fileprintpreview"><path d="M8 21H4V3h10l4 4v2"/><circle cx="14" cy="14" r="4.5"/><path d="m17.5 17.5 4 4"/></g>
-    <g id="export" data-targets="liteeditor/exportpdf"><path d="M10 21H4V3h11l4 4v3m-4-6v4h4m-8 11 9-9m-7 0h7v7"/></g>
-    <g id="home" data-targets="liteapp/home"><path d="m2 11 10-8 10 8m-17-1v11h5v-7h4v7h5V10"/></g>
-    <g id="book" data-targets="liteapp/godoc"><path d="M12 6C9 4 6 4 2 4v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2zm0 0v14"/></g>
-    <g id="run" data-targets="litebuild/run imageeditor/play" fill="#379566" stroke="none"><path d="M6 3.8a.8.8 0 0 1 1.2-.7l13 8.1a.9.9 0 0 1 0 1.6l-13 8.1a.8.8 0 0 1-1.2-.7z"/></g>
+    <g id="clear" data-targets="liteapp/cleanoutput"><path d="M3 6h18m-14 0 1 15h8l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></g>
+    <g id="settings" data-targets="liteapp/options litebuild/config"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></g>
+    <g id="refresh" data-targets="liteapp/reload"><path d="M20 9a8 8 0 1 0 0 7m0-13v6h-6"/></g>
     <g id="build-run" data-targets="litebuild/buildrun litedebug/continue"><path stroke="#379566" d="m4 4 12 8-12 8Zm15 1v14"/></g>
     <g id="stop" data-targets="litebuild/stopaction litedebug/stopdebug"><rect fill="#d65f66" stroke="none" x="4.5" y="4.5" width="15" height="15" rx="2"/></g>
-    <g id="build" data-targets="litebuild/build litebuild/buildtest"><path stroke="#4e90af" d="m4 18 9-9 3 3-9 9zm5-12 3-3 3 1 5 5-3 3-5-5z"/></g>
-    <g id="build-all" data-targets="litebuild/buildall"><path stroke="#4e90af" d="m3 15 8-8 3 3-8 8zm5-11 3-2 4 2 4 4-3 3-5-5zm6 12h7m-9 4h9"/></g>
-    <g id="test" data-targets="litebuild/test litebuild/filetest" stroke="#4796a1"><path d="M8 3h8m-6 0v6L3.6 19a1.3 1.3 0 0 0 1.1 2h14.6a1.3 1.3 0 0 0 1.1-2L14 9V3M7 15h10"/></g>
-    <g id="bench" data-targets="litebuild/testbench"><path d="M4 18a9 9 0 1 1 16 0zm8-5 5-5m-10 4-2-1m6-5v2"/><circle cx="12" cy="14" r="1"/></g>
-    <g id="coverage" data-targets="litebuild/cover litebuild/testcover"><path d="M3 3v17h18M7 16v-4m5 4V6m5 10V9"/></g>
-    <g id="terminal" data-targets="litebuild/runterm"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m6 9 3.5 3L6 15m7 0h4"/></g>
-    <g id="download" data-targets="litebuild/install"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></g>
-    <g id="format" data-targets="litebuild/fmt golangfmt/gofmt"><path d="m6 4-4 4 4 4m6-8 4 4-4 4M4 16h16M4 20h11"/></g>
-    <g id="check" data-targets="litebuild/vet litebuild/ver" stroke="#379566"><path d="m3 12 6 6L21 6"/></g>
-    <g id="tidy" data-targets="litebuild/tidy"><path d="M4 5h16M4 10h11M4 15h5m4 2 3 3 6-7"/></g>
-    <g id="cube" data-targets="litebuild/module"><path d="m12 2 9 5v10l-9 5-9-5V7zm-9 5 9 5 9-5m-9 5v10"/></g>
-    <g id="graph" data-targets="litebuild/graph"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10m1-2c7 0 11-1 11-6"/></g>
-    <g id="debug" data-targets="litedebug/startdebug litebuild/debug" stroke="#379566"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="m9 3 2 3m4-3-2 3M3 9l4 2m-4 3h4m-3 5 4-2m13-8-4 2m4 3h-4m3 5-4-2m-4-7v5"/></g>
+    <g id="build" data-targets="litebuild/build"><path stroke="#4e90af" d="m4 18 9-9 3 3-9 9zm5-12 3-3 3 1 5 5-3 3-5-5z"/></g>
+    <g id="test" data-targets="litebuild/test" stroke="#4796a1"><path d="M8 3h8m-6 0v6L3.6 19a1.3 1.3 0 0 0 1.1 2h14.6a1.3 1.3 0 0 0 1.1-2L14 9V3M7 15h10"/></g>
+    <g id="format" data-targets="golangfmt/gofmt"><path d="m6 4-4 4 4 4m6-8 4 4-4 4M4 16h16M4 20h11"/></g>
+    <g id="debug" data-targets="litedebug/startdebug" stroke="#379566"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="m9 3 2 3m4-3-2 3M3 9l4 2m-4 3h4m-3 5 4-2m13-8-4 2m4 3h-4m3 5-4-2m-4-7v5"/></g>
     <g id="break" data-targets="litedebug/breakmark litedebug/insertbreak" fill="#d65f66" stroke="none"><circle cx="12" cy="12" r="7"/></g>
     <g id="into" data-targets="litedebug/stepinto" stroke="#4e90af"><path d="M12 3v11m-5-5 5 5 5-5"/><circle cx="12" cy="19" r="1.5" fill="#4e90af"/></g>
     <g id="out" data-targets="litedebug/stepout" stroke="#4e90af"><path d="M12 15V4m-5 5 5-5 5 5"/><circle cx="12" cy="20" r="1.5" fill="#4e90af"/></g>
@@ -58,25 +43,6 @@
     <g id="zoom-out" data-targets="imageeditor/zoomout"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5M7 10h6"/></g>
     <g id="fit" data-targets="imageeditor/fitview"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><rect x="7" y="8" width="10" height="8" rx="1"/></g>
     <g id="actual-size" data-targets="imageeditor/resetsize"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m6 10 2-2v8m4-6h.1m-.1 4h.1m2.9-4 2-2v8"/></g>
-    <g id="pause" data-targets="imageeditor/pause"><path stroke-width="3.5" d="M8 5v14m8-14v14"/></g>
-    <g id="prev-frame" data-targets="imageeditor/prevframe"><path d="M4 5v14m15-14L8 12l11 7z"/></g>
-    <g id="next-frame" data-targets="imageeditor/nextframe"><path d="M20 5v14M5 5l11 7-11 7z"/></g>
 
-    <g id="file-run" data-targets="litebuild/filerun"><path d="M9 21H4V3h10l5 5v3m-5-8v6h5"/><path fill="#379566" stroke="none" d="m12 12 9 5-9 5z"/></g>
-    <g id="file-build" data-targets="litebuild/filebuild"><path d="M8 21H4V3h10l5 5v2m-5-7v5h5"/><path stroke="#4e90af" d="m10 19 7-7 2 2-7 7zm4-8 2-2 5 4-2 2z"/></g>
-    <g id="generate" data-targets="litebuild/get"><path d="M10 21H4V3h10l5 5v2m-5-7v6h5m-2 3-2 4h5l-2 5"/></g>
-    <g id="bold" data-targets="markdown/bold"><path stroke-width="2.6" d="M6 4h7a4 4 0 0 1 0 8H6zm0 8h8a4 4 0 0 1 0 8H6z"/></g>
-    <g id="italic" data-targets="markdown/italic"><path d="M11 4h8M5 20h8m2-16L9 20"/></g>
-    <g id="code" data-targets="markdown/code"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-4-13-3 16"/></g>
-    <g id="bullets" data-targets="markdown/ul"><path d="M9 5h12M9 12h12M9 19h12"/><path stroke-width="3.3" d="M4 5h.1M4 12h.1M4 19h.1"/></g>
-    <g id="numbers" data-targets="markdown/ol"><path d="M10 7h11m-11 9h11M3 4l2-1v6m-2 5c2-3 6 0 2 3l-2 3h4"/></g>
-    <g id="quote" data-targets="markdown/quote"><path fill="#768799" stroke="none" d="M3 17V11l4-6h3l-3 6h3v6zm11 0v-6l4-6h3l-3 6h3v6z"/></g>
-    <g id="image" data-targets="markdown/image"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-6 5 6"/></g>
-    <g id="heading-1" data-targets="markdown/h1"><path d="M3 5v14M10 5v14M3 12h7"/><path stroke-width="1.6" d="M14 11l3-2v11"/></g>
-    <g id="heading-2" data-targets="markdown/h2"><path d="M3 5v14M10 5v14M3 12h7"/><path stroke-width="1.6" d="M14 12q0-5 4-3t-1 6l-3 5h6"/></g>
-    <g id="heading-3" data-targets="markdown/h3"><path d="M3 5v14M10 5v14M3 12h7"/><path stroke-width="1.6" d="M14 10q6-3 6 1 0 3-4 3 4 0 4 3 0 4-6 2"/></g>
-    <g id="heading-4" data-targets="markdown/h4"><path d="M3 5v14M10 5v14M3 12h7"/><path stroke-width="1.6" d="M18 20V9l-5 7h8"/></g>
-    <g id="heading-5" data-targets="markdown/h5"><path d="M3 5v14M10 5v14M3 12h7"/><path stroke-width="1.6" d="M20 9h-6v5q6-2 6 2 0 6-6 3"/></g>
-    <g id="heading-6" data-targets="markdown/h6"><path d="M3 5v14M10 5v14M3 12h7"/><path stroke-width="1.6" d="M19 9q-6 1-5 8 0 4 4 3 4-1 1-6-2-2-5 1"/></g>
   </defs>
 </svg>

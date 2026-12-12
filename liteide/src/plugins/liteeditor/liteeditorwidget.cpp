@@ -153,7 +153,7 @@ void LiteEditorWidget::contextMenuEvent(QContextMenuEvent *e)
 
 void LiteEditorWidget::keyPressEvent(QKeyEvent *e)
 {
-    if (!m_completer) {
+    if (!m_completer || isReadOnly()) {
         LiteEditorWidgetBase::keyPressEvent(e);
         return;
     }

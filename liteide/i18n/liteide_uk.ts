@@ -109,11 +109,6 @@
         <translation>&amp;Файл</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/actionmanager.cpp" line="66"/>
-        <source>&amp;Recent</source>
-        <translation>&amp;Останні</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/actionmanager.cpp" line="67"/>
         <source>&amp;Edit</source>
         <translation>Р&amp;едагувати</translation>
@@ -158,27 +153,13 @@
         <source>Toolbars</source>
         <translation>Панелі інструментів</translation>
     </message>
-    <message>
-        <source>Tool Windows</source>
-        <translation>Вікна інструментів</translation>
-    </message>
 </context>
 <context>
     <name>BaseDockWidget</name>
     <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="77"/>
-        <source>Hide</source>
-        <translation>Приховати</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="78"/>
+        <location filename="../src/liteapp/sidewindowstyle.cpp" line="52"/>
         <source>Hide Tool Window</source>
         <translation>Приховати панель</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="87"/>
-        <source>Floating Window</source>
-        <translation type="unfinished">Плаваюче вікно</translation>
     </message>
 </context>
 <context>
@@ -770,11 +751,6 @@
         <translation>Закрити інші</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="112"/>
-        <source>Open Editor</source>
-        <translation type="unfinished">Відкриті редактори</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/editormanager.cpp" line="143"/>
         <source>Close All</source>
         <oldsource>Close All Tabs</oldsource>
@@ -1154,181 +1130,6 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
-    <name>FileSystemWidget</name>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="95"/>
-        <source>Open File</source>
-        <oldsource>Open Editor</oldsource>
-        <translation>Відкрити файл</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="96"/>
-        <source>New File...</source>
-        <oldsource>New File</oldsource>
-        <translation>Створити файл...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="97"/>
-        <source>New File Wizard...</source>
-        <oldsource>New File Wizard</oldsource>
-        <translation>Майстер створення файлу...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="321"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="327"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="332"/>
-        <source>Rename File</source>
-        <translation>Перейменувати файл</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="99"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="346"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="351"/>
-        <source>Delete File</source>
-        <oldsource>Remove File</oldsource>
-        <translation>Видалити файл</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="101"/>
-        <source>New Folder...</source>
-        <oldsource>New Folder</oldsource>
-        <translation>Створити директорію...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="347"/>
-        <source>Are you sure that you want to permanently delete this file?</source>
-        <translation>Видалити цей файл назавжди?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="387"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="396"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="401"/>
-        <source>Rename Folder</source>
-        <translation>Перейменувати директорію</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="103"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="415"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="422"/>
-        <source>Delete Folder</source>
-        <oldsource>Remove Folder</oldsource>
-        <translation>Видалити директорію</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="98"/>
-        <source>Rename File...</source>
-        <translation>Перейменувати файл...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="102"/>
-        <source>Rename Folder...</source>
-        <translation>Перейменувати директорію...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="106"/>
-        <source>Open Explorer Here</source>
-        <translation>Відкрити в файловому менеджері</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="108"/>
-        <source>View Godoc Here</source>
-        <translation>Відкрити Godoc</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="455"/>
-        <source>Add Folder</source>
-        <translation>Додати директорію</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="111"/>
-        <source>Close Folder</source>
-        <translation>Закрити директорію</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="110"/>
-        <source>Add Folder...</source>
-        <translation>Додати директорію...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="113"/>
-        <source>Close All Folders</source>
-        <translation>Закрити всі директорії</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="280"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="290"/>
-        <source>Create File</source>
-        <translation>Створення файлу</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="281"/>
-        <source>A file with that name already exists!</source>
-        <oldsource>The file already exists!</oldsource>
-        <translation>Файл вже існує!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="291"/>
-        <source>Failed to create the file!</source>
-        <translation>Не вдалося створити створити файл!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="321"/>
-        <source>New Name:</source>
-        <translation>Нове ім&apos;я:</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="328"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="333"/>
-        <source>Failed to rename the file!</source>
-        <translation>Не вдалося перейменувати файл!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="416"/>
-        <source>Are you sure that you want to permanently delete this folder and all of its contents?</source>
-        <translation>Видалити цю директорію разом із її вмістом назавжди?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="352"/>
-        <source>Failed to delete the file!</source>
-        <oldsource>Failed to remove the file!</oldsource>
-        <translation>Не вдалося видалити файл!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="370"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="373"/>
-        <source>Create Folder</source>
-        <translation>Створити директорію</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="371"/>
-        <source>A folder with that name already exists!</source>
-        <oldsource>The folder name is exists!</oldsource>
-        <translation>Директорія з таким іменем вже існує!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="374"/>
-        <source>Failed to create the folder!</source>
-        <translation>Не вдалося створити створити директорію!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="387"/>
-        <source>Folder Name</source>
-        <translation>Ім&apos;я директорії</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="397"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="402"/>
-        <source>Failed to rename the folder!</source>
-        <translation>Не вдалося перейменуванні директорію!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="423"/>
-        <source>Failed to delete the folder!</source>
-        <oldsource>Failed to remove the folder!</oldsource>
-        <translation>Не вдалося видалити директорію!</translation>
-    </message>
-</context>
-<context>
     <name>Find::Internal::SearchResultWidget</name>
     <message>
         <location filename="../src/3rdparty/qtc_searchresult/searchresultwidget.cpp" line="132"/>
@@ -1538,170 +1339,20 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
-    <name>GoAddTagsDialog</name>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="14"/>
-        <source>Add Tags To Struct Field</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="23"/>
-        <source>Add JSON Tag</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="54"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="105"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="169"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="197"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="281"/>
-        <source>Options</source>
-        <translation type="unfinished">Параметри</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="61"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="112"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="176"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="204"/>
-        <source>Multiple options separated by commas</source>
-        <oldsource>Multiple options are separated by commas</oldsource>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="74"/>
-        <source>Add XML Tag</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="125"/>
-        <source>Add Custom Tags</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="155"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="187"/>
-        <source>Tag Name</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="162"/>
-        <source>Setup custom tag name</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="299"/>
-        <source>Sort sorts the tags in increasing order according to the key name</source>
-        <translation type="unfinished">Сортування тегів впорядковує за зростанням назви ключа</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="306"/>
-        <source>Override current tags when adding tags</source>
-        <translation type="unfinished">Перевизначати наявні теги при додаванні тегів</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="316"/>
-        <source>Info</source>
-        <translation type="unfinished">Інформація</translation>
-    </message>
-</context>
-<context>
-    <name>GoRemoveTagsDialog</name>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="14"/>
-        <source>Remove Tags From Struct Field</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="23"/>
-        <source>Remove Tags And Options</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="29"/>
-        <source>Clear All Tags</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="39"/>
-        <source>Clear All Tags Options</source>
-        <oldsource>Clear All Tag Options</oldsource>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="46"/>
-        <source>Remove JSON Tag</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="53"/>
-        <source>Remove XML Tag</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="60"/>
-        <source>Remove Custom Tag</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="70"/>
-        <source>Multiple tags separated by commas</source>
-        <oldsource>Multiple tags  are separated by commas</oldsource>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="77"/>
-        <source>Remove JSON Options</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="84"/>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="98"/>
-        <source>Multiple options separated by commas</source>
-        <oldsource>Multiple options are separated by commas</oldsource>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="91"/>
-        <source>Remove XML Options</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="111"/>
-        <source>Remove Custom Tag Options</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="118"/>
-        <source>Setup remove custom tag and option, example tag=opt1,tag=opt2</source>
-        <oldsource>Setup remove custom tag option, example tag=opt1,tag=opt2</oldsource>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="121"/>
-        <source>tag=option</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="131"/>
-        <source>Info</source>
-        <translation type="unfinished">Інформація</translation>
-    </message>
-</context>
-<context>
     <name>GolangAstOption</name>
     <message>
-        <location filename="../src/plugins/golangast/golangastoption.ui" line="14"/>
+        <location filename="../src/plugins/gopls/golangastoption.ui" line="14"/>
         <source>Form</source>
         <translatorcomment>Shown in settings dialog</translatorcomment>
         <translation>Форма</translation>
     </message>
     <message>
-        <location filename="../src/plugins/golangast/golangastoption.ui" line="20"/>
+        <location filename="../src/plugins/gopls/golangastoption.ui" line="20"/>
         <source>QuickOpenSymbol</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/plugins/golangast/golangastoption.ui" line="33"/>
+        <location filename="../src/plugins/gopls/golangastoption.ui" line="26"/>
         <source>Match case sensitive</source>
         <translation>Враховувати регістр</translation>
     </message>
@@ -1750,22 +1401,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="328"/>
         <source>Rename Symbol Under Cursor</source>
         <translation>Перейменувати символ під курсором</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="244"/>
-        <source>Add Tags To Struct Field</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="248"/>
-        <source>Remove Tags From Struct Field</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="396"/>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="435"/>
-        <source>Refactor</source>
-        <translation>Рефакторинг</translation>
     </message>
     <message>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="55"/>
@@ -1840,7 +1475,7 @@ Want to replace to all the search items to whitespace?</source>
 <context>
     <name>GolangSymbol</name>
     <message>
-        <location filename="../src/plugins/golangast/golangsymbol.cpp" line="63"/>
+        <location filename="../src/plugins/gopls/golangsymbol.cpp" line="117"/>
         <source>Quick Open Symbol by Name</source>
         <translation type="unfinished">Відкрити символ за іменем</translation>
     </message>
@@ -1911,6 +1546,11 @@ Want to replace to all the search items to whitespace?</source>
         <source>Choose an executable file or clear the path to use automatic detection.</source>
         <translation>Виберіть виконуваний файл або очистьте шлях, щоб скористатися автоматичним пошуком.</translation>
     </message>
+    <message>
+        <location filename="../src/plugins/gopls/goplsoption.ui" line="25"/>
+        <source>Show diagnostics from gopls</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>GoplsPlugin</name>
@@ -1951,6 +1591,50 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <source>The configured gopls executable is unavailable: %1</source>
         <translation>Вказаний виконуваний файл gopls недоступний: %1</translation>
+    </message>
+    <message>
+        <source>The document changed before the Go edit could be applied.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unsupported Go workspace edit.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Go edit targets the same file twice: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The Go document version has changed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot edit %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot read %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Go source is not valid UTF-8: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid Go edit range in %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot write %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot write %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not save %1: %2. Files already saved: %3.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2081,16 +1765,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Закрити вікно</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="768"/>
-        <source>Save Project</source>
-        <translation>Зберегти проект</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="770"/>
-        <source>Close Project</source>
-        <translation>Закрити проект</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteapp.cpp" line="782"/>
         <source>Exit</source>
         <translation>Вийти</translation>
@@ -2161,11 +1835,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/liteapp/liteappoption.ui" line="51"/>
         <source>Interface [*]</source>
         <translation>Інтерфейс [*]</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="74"/>
-        <source>Style:</source>
-        <translation>Стиль:</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="84"/>
@@ -2297,16 +1966,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Завантажувати останню сессію при старті</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteappoption.cpp" line="97"/>
-        <source>SideBarStyle</source>
-        <translation>Стиль бічної панелі</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.cpp" line="98"/>
-        <source>SplitterStyle</source>
-        <translation>Стиль розділювача</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteappoption.cpp" line="82"/>
         <source>Command</source>
         <translation>Команда</translation>
@@ -2426,11 +2085,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation type="unfinished">Результати збирання</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/litebuild.cpp" line="733"/>
-        <source>Current environment change id &quot;%1&quot;</source>
-        <translation type="unfinished">Ідентифікатор конфігурації &quot;%1&quot;</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="1147"/>
         <source>Lock Build</source>
         <oldsource>Lock Build: %1</oldsource>
@@ -2471,13 +2125,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Зупиняємо поточний процес...</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/litebuild.cpp" line="1594"/>
-        <source>Failed to terminate the existing process!</source>
-        <oldsource>Failed to terminate the existing process!
-</oldsource>
-        <translation>Не вдалося зупинити існуючий процес!</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="1804"/>
         <source>Started process successfully</source>
         <oldsource>Started process successfully
@@ -2502,26 +2149,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Перевірити пакунок</translation>
     </message>
     <message>
-        <source>Run Options</source>
-        <translation>Варіанти запуску</translation>
-    </message>
-    <message>
-        <source>Build Options</source>
-        <translation>Варіанти збирання</translation>
-    </message>
-    <message>
-        <source>Test Options</source>
-        <translation>Варіанти тестування</translation>
-    </message>
-    <message>
-        <source>Code Tools</source>
-        <translation>Інструменти для коду</translation>
-    </message>
-    <message>
-        <source>Go Modules</source>
-        <translation>Модулі Go</translation>
-    </message>
-    <message>
         <source>Run Existing Binary</source>
         <translation>Запустити зібрану програму</translation>
     </message>
@@ -2538,18 +2165,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Зібрати всі пакунки</translation>
     </message>
     <message>
-        <source>Build Current File</source>
-        <translation>Зібрати поточний файл</translation>
-    </message>
-    <message>
-        <source>Install Package</source>
-        <translation>Встановити пакунок</translation>
-    </message>
-    <message>
-        <source>Clean Build Files</source>
-        <translation>Очистити файли збирання</translation>
-    </message>
-    <message>
         <source>Test All Packages</source>
         <translation>Перевірити всі пакунки</translation>
     </message>
@@ -2562,49 +2177,21 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Запустити тести швидкодії</translation>
     </message>
     <message>
-        <source>Build Test Binary</source>
-        <translation>Зібрати тестову програму</translation>
-    </message>
-    <message>
-        <source>Show Coverage Summary</source>
-        <translation>Показати зведення покриття</translation>
-    </message>
-    <message>
-        <source>Show Coverage in Browser</source>
-        <translation>Показати покриття в браузері</translation>
-    </message>
-    <message>
-        <source>Format Package</source>
-        <translation>Форматувати пакунок</translation>
-    </message>
-    <message>
         <source>Run Go Vet</source>
         <translation>Запустити Go Vet</translation>
-    </message>
-    <message>
-        <source>Generate Code</source>
-        <translation>Згенерувати код</translation>
-    </message>
-    <message>
-        <source>Initialize Module</source>
-        <translation>Ініціалізувати модуль</translation>
     </message>
     <message>
         <source>Tidy Dependencies</source>
         <translation>Упорядкувати залежності</translation>
     </message>
     <message>
-        <source>Verify Dependencies</source>
-        <translation>Перевірити залежності</translation>
-    </message>
-    <message>
-        <source>Show Dependency Graph</source>
-        <translation>Показати граф залежностей</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="222"/>
         <source>View Package Documentation</source>
         <translation>Переглянути документацію пакета</translation>
+    </message>
+    <message>
+        <source>Could not find the Go executable.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2774,14 +2361,6 @@ Want to replace to all the search items to whitespace?</source>
         <source>Debug Tests</source>
         <translation>Налагодити тести</translation>
     </message>
-    <message>
-        <source>Breakpoints</source>
-        <translation>Точки зупину</translation>
-    </message>
-    <message>
-        <source>Debugger</source>
-        <translation>Налагоджувач</translation>
-    </message>
 </context>
 <context>
     <name>LiteDebugOption</name>
@@ -2789,11 +2368,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/litedebug/litedebugoption.ui" line="14"/>
         <source>Form</source>
         <translation>Форма</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litedebug/litedebugoption.ui" line="20"/>
-        <source>Debug</source>
-        <translation>Зневадження</translation>
     </message>
     <message>
         <location filename="../src/plugins/litedebug/litedebugoption.ui" line="26"/>
@@ -2842,56 +2416,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="269"/>
         <source>Select All</source>
         <translation>Виділити все</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="302"/>
-        <source>Go to Doc Start</source>
-        <translation>Перейти до початку документу</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="306"/>
-        <source>Go to Doc End</source>
-        <translation>Перейти в кінець документу</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="310"/>
-        <source>Go to Line Start</source>
-        <translation>Перейти на початок рядка</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="314"/>
-        <source>Go to Line End</source>
-        <translation>Перейти в кінець рядка</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="318"/>
-        <source>Go to Previous Line</source>
-        <translation>Перейти до попереднього рядка</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="322"/>
-        <source>Go to Next Line</source>
-        <translation>Перейти до наступного рядка</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="326"/>
-        <source>Go to Previous Character</source>
-        <translation>Перейти до попереднього символа</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="330"/>
-        <source>Go to Next Charater</source>
-        <translation>Перейти до наступного символа</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="334"/>
-        <source>Go to Previous Word</source>
-        <translation>Перейти до попереднього слова</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="338"/>
-        <source>Go to Next Word</source>
-        <translation>Перейти до наступного слова</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="359"/>
@@ -2959,11 +2483,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Об&apos;єднати рядки</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="460"/>
-        <source>Title Case</source>
-        <translation>Як у реченні</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="464"/>
         <source>Upper Case</source>
         <translation>ВЕРХНІЙ РЕГІСТР</translation>
@@ -2974,11 +2493,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>нижній регістр</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="472"/>
-        <source>Swap Case</source>
-        <translation>Змінити на зворотній</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="476"/>
         <source>Tab To Spaces</source>
         <translation>Табуляцію в пробіли</translation>
@@ -2987,24 +2501,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="480"/>
         <source>Spaces To Tab</source>
         <translation>Пробіли в табуляцію</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="646"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="734"/>
-        <source>Advanced</source>
-        <translation>Додатково</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="672"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="752"/>
-        <source>Goto</source>
-        <translation>Перейти</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="701"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="779"/>
-        <source>Code Folding</source>
-        <translation>Згортання коду</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="289"/>
@@ -3105,13 +2601,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>Доповнити</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="707"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="785"/>
-        <source>Settings</source>
-        <oldsource>File Setup</oldsource>
-        <translation>Налаштування</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="893"/>
         <source>Reload File</source>
         <translation>Перезавантажити файл</translation>
@@ -3136,19 +2625,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
         <source>Line: </source>
         <translation>Рядок: </translation>
-    </message>
-    <message>
-        <source>Go To</source>
-        <translation>Перейти до</translation>
-    </message>
-    <message>
-        <source>Document Options</source>
-        <translation>Параметри документа</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="650"/>
-        <source>Convert Text</source>
-        <translation>Перетворення тексту</translation>
     </message>
 </context>
 <context>
@@ -3492,96 +2968,6 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
-    <name>MarkdownEdit</name>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="83"/>
-        <source>Header (h1)</source>
-        <oldsource>Header &lt;h1&gt;</oldsource>
-        <translation>Заголовок (h1)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="86"/>
-        <source>Header (h2)</source>
-        <oldsource>Header &lt;h2&gt;</oldsource>
-        <translation>Заголовок (h2)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="89"/>
-        <source>Header (h3)</source>
-        <oldsource>Header &lt;h3&gt;</oldsource>
-        <translation>Заголовок (h3)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="92"/>
-        <source>Header (h4)</source>
-        <oldsource>Header &lt;h4&gt;</oldsource>
-        <translation>Заголовок (h4)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="95"/>
-        <source>Header (h5)</source>
-        <oldsource>Header &lt;h5&gt;</oldsource>
-        <translation>Заголовок (h5)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="98"/>
-        <source>Header (h6)</source>
-        <oldsource>Header &lt;h6&gt;</oldsource>
-        <translation>Заголовок (h6)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="101"/>
-        <source>Bold</source>
-        <translation>Жирний</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="104"/>
-        <source>Italic</source>
-        <translation>Курсив</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="107"/>
-        <source>Inline Code</source>
-        <translation type="unfinished">Рядковий код</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="110"/>
-        <source>Link</source>
-        <translation>Посилання</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="113"/>
-        <source>Image</source>
-        <translation>Зображення</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="116"/>
-        <source>Unordered List</source>
-        <translation>Список з позначками</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="119"/>
-        <source>Ordered List</source>
-        <translation>Нумерований список</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="122"/>
-        <source>Blockquote</source>
-        <translation>Цитата</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="125"/>
-        <source>Horizontal Rule</source>
-        <translation>Горизонтальна лінія</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="131"/>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="154"/>
-        <source>Heading</source>
-        <translation>Заголовок</translation>
-    </message>
-</context>
-<context>
     <name>MultiFolderView</name>
     <message>
         <location filename="../src/utils/folderview/multifolderview.cpp" line="299"/>
@@ -3722,12 +3108,6 @@ Do you want to replace it?</source>
 <context>
     <name>OptionsBrowser</name>
     <message>
-        <location filename="../src/liteapp/optionsbrowser.cpp" line="57"/>
-        <source>Options</source>
-        <oldsource>Options Page</oldsource>
-        <translation>Параметри</translation>
-    </message>
-    <message>
         <source>General</source>
         <translation>Загальні</translation>
     </message>
@@ -3748,26 +3128,6 @@ Do you want to replace it?</source>
         <translation>Інше</translation>
     </message>
     <message>
-        <source>Theme</source>
-        <translation>Тема</translation>
-    </message>
-    <message>
-        <source>Editor Font</source>
-        <translation>Шрифт редактора</translation>
-    </message>
-    <message>
-        <source>Layout</source>
-        <translation>Компонування</translation>
-    </message>
-    <message>
-        <source>Application</source>
-        <translation>Застосунок</translation>
-    </message>
-    <message>
-        <source>Behavior</source>
-        <translation>Поведінка</translation>
-    </message>
-    <message>
         <source>Output</source>
         <translation>Вивід</translation>
     </message>
@@ -3776,52 +3136,16 @@ Do you want to replace it?</source>
         <translation>Термінал</translation>
     </message>
     <message>
-        <source>Quick Open</source>
-        <translation>Швидке відкриття</translation>
-    </message>
-    <message>
-        <source>Symbols</source>
-        <translation>Символи</translation>
-    </message>
-    <message>
         <source>Go Navigation</source>
         <translation>Навігація в Go</translation>
-    </message>
-    <message>
-        <source>GOPATH and Modules</source>
-        <translation>GOPATH і модулі</translation>
-    </message>
-    <message>
-        <source>Language Server</source>
-        <translation>Мовний сервер</translation>
-    </message>
-    <message>
-        <source>Formatting</source>
-        <translation>Форматування</translation>
-    </message>
-    <message>
-        <source>Build</source>
-        <translation>Збирання</translation>
     </message>
     <message>
         <source>Debug</source>
         <translation>Налагодження</translation>
     </message>
     <message>
-        <source>Go Toolchain</source>
-        <translation>Ланцюжок інструментів Go</translation>
-    </message>
-    <message>
         <source>Environment Variables</source>
         <translation>Змінні середовища</translation>
-    </message>
-    <message>
-        <source>Go Environment Variables</source>
-        <translation>Змінні середовища Go</translation>
-    </message>
-    <message>
-        <source>LiteIDE Environment Variables</source>
-        <translation>Змінні середовища LiteIDE</translation>
     </message>
     <message>
         <source>Startup and Session</source>
@@ -3879,40 +3203,10 @@ Do you want to replace it?</source>
         <translation>Налаштування</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/optionswidget.ui" line="56"/>
-        <source>Info</source>
-        <translation>Інформація</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/optionswidget.ui" line="106"/>
         <source>[*] item request restart of LiteIDE</source>
         <oldsource>[*] item requeset restart LiteIDE</oldsource>
         <translation>[*] - вимагає перезапуску LiteIDE</translation>
-    </message>
-</context>
-<context>
-    <name>OutputDockWidget</name>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="444"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="472"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="473"/>
-        <source>Move To</source>
-        <translation type="unfinished">Пересунути в</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="446"/>
-        <source>LeftSideBar</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="447"/>
-        <source>RightSideBar</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="480"/>
-        <source>BottomDockWidget</source>
-        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -4305,60 +3599,7 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
-    <name>SideDockWidget</name>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="51"/>
-        <source>Move To</source>
-        <translation type="unfinished">Перемістити в</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="55"/>
-        <source>RightSideBar</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="57"/>
-        <source>LeftDockWidgt</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="59"/>
-        <source>LeftSideBar</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="61"/>
-        <source>RightDockWidget</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="64"/>
-        <source>OutputBar</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="76"/>
-        <source>SideBar</source>
-        <translation>Бічна панель</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="77"/>
-        <source>Show SideBar</source>
-        <translation>Показувати бічну панель</translation>
-    </message>
-</context>
-<context>
     <name>SideWindowStyle</name>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="548"/>
-        <source>Hide SideBar</source>
-        <translation>Приховати бічну панель</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="586"/>
-        <source>SideBar Windows</source>
-        <translation>Вікна бічної панелі</translation>
-    </message>
     <message>
         <location filename="../src/liteapp/sidewindowstyle.cpp" line="587"/>
         <source>Output Windows</source>
@@ -4380,119 +3621,6 @@ Do you want to replace it?</source>
     <message>
         <source>Restore Default Layout</source>
         <translation>Відновити типове компонування</translation>
-    </message>
-</context>
-<context>
-    <name>SplitDockWidget</name>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="300"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="379"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="380"/>
-        <source>Move To</source>
-        <translation type="unfinished">Перемістити в</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="302"/>
-        <source>Top</source>
-        <translation type="unfinished">Верх</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="306"/>
-        <source>Top (Split)</source>
-        <translation type="unfinished">Верх (розділити)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="343"/>
-        <source>TopDockWidget (Split)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="343"/>
-        <source>TopDockWidget</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="312"/>
-        <source>Bottom</source>
-        <translation type="unfinished">Низ</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="316"/>
-        <source>Bottom (Split)</source>
-        <translation type="unfinished">Низ (розділити)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="345"/>
-        <source>BottomDockWidget (Split)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="345"/>
-        <source>BottomDockWidget</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="322"/>
-        <source>Left</source>
-        <translation type="unfinished">Ліво</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="326"/>
-        <source>Left (Split)</source>
-        <translation type="unfinished">Ліво (розділити)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="347"/>
-        <source>LeftDockWidget (Split)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="347"/>
-        <source>LeftDockWidget</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="332"/>
-        <source>Right</source>
-        <translation type="unfinished">Право</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="336"/>
-        <source>Right (Split)</source>
-        <translation type="unfinished">Право (розділити)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="349"/>
-        <source>RightDockWidget (Split)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="349"/>
-        <source>RightDockWidget</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="355"/>
-        <source>Unsplit</source>
-        <translation type="unfinished">Не розділяти</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="360"/>
-        <source>Split</source>
-        <translation type="unfinished">Розділити</translation>
-    </message>
-</context>
-<context>
-    <name>SplitWindowStyle</name>
-    <message>
-        <location filename="../src/liteapp/splitwindowstyle.cpp" line="244"/>
-        <source>Hide Sidebars</source>
-        <translation>Приховати бічні панелі</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/splitwindowstyle.cpp" line="278"/>
-        <source>Tool Windows</source>
-        <translation type="unfinished">Панелі інструментів</translation>
     </message>
 </context>
 <context>
@@ -4548,16 +3676,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="146"/>
-        <source>Close</source>
-        <translation type="unfinished">Закрити</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="147"/>
-        <source>Close current terminal</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="149"/>
         <source>CloseAll</source>
         <translation type="unfinished"></translation>
@@ -4580,11 +3698,6 @@ Do you want to replace it?</source>
     <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="159"/>
         <source>Filter</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="195"/>
-        <source>Dark Mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4667,45 +3780,6 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
-    <name>WebKitBrowser</name>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="69"/>
-        <source>Navigation</source>
-        <translation>Навігація</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="72"/>
-        <source>Open Html File</source>
-        <oldsource>Open Html</oldsource>
-        <translation>Відкрити HTML файл</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="119"/>
-        <source>WebKitBrowser</source>
-        <translation>Переглядач WebKit</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="169"/>
-        <source>False load %1 !</source>
-        <translation>Не вдалося завантажити %1!</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="256"/>
-        <source>Open Html or Markdown File</source>
-        <oldsource>Open Html or Markdown Files</oldsource>
-        <translation>Відкрити файл з HTML або Markdown</translation>
-    </message>
-</context>
-<context>
-    <name>WebKitHtmlWidgetPlugin</name>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkithtmlwidgetplugin.cpp" line="74"/>
-        <source>Open Html or Markdown File</source>
-        <oldsource>Open Html or Markdown Files</oldsource>
-        <translation>Відкрити файл з HTML або Markdown</translation>
-    </message>
-</context>
-<context>
     <name>AssistantOptions</name>
     <message>
         <location filename="../src/liteapp/ai/assistantsettings.cpp" line="39"/>
@@ -4773,11 +3847,6 @@ Do you want to replace it?</source>
         <location filename="../src/liteapp/ai/assistantmodelpicker.cpp" line="198"/>
         <source>Changes apply to the next turn.</source>
         <translation>Зміни набудуть чинності з наступного ходу.</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="45"/>
-        <source>ChatGPT account</source>
-        <translation>Обліковий запис ChatGPT</translation>
     </message>
     <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="391"/>
@@ -4853,11 +3922,6 @@ Do you want to replace it?</source>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
         <source>Connecting to Codex…</source>
         <translation>З’єднання з Codex…</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="278"/>
-        <source>Codex connected</source>
-        <translation>Codex під’єднано</translation>
     </message>
     <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="343"/>
@@ -4978,11 +4042,6 @@ Do you want to replace it?</source>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="143"/>
         <source>Could not read image.</source>
         <translation>Не вдалося прочитати зображення.</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="133"/>
-        <source>Attach context</source>
-        <translation>Додати контекст</translation>
     </message>
     <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="452"/>

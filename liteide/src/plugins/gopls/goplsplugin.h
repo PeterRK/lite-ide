@@ -38,7 +38,7 @@ signals:
     void documentSymbolsAvailabilityChanged();
 
 protected:
-    bool eventFilter(QObject *object, QEvent *event);
+    bool eventFilter(QObject *object, QEvent *event) override;
 
 private slots:
     void appLoaded();
@@ -66,6 +66,8 @@ private slots:
 
 private:
     void startForCurrentEditor();
+    void deactivateClient();
+    void stopClient(bool restart = false);
     void setStartFailed(bool failed);
     void startClient(const QString &program, const QProcessEnvironment &environment, bool browsingDependency);
     void setServerActionsEnabled(bool enabled);

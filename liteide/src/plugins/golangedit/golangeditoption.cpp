@@ -24,6 +24,7 @@
 #include "golangeditoption.h"
 #include "ui_golangeditoption.h"
 #include "golangedit_global.h"
+#include "liteenvapi/liteenvapi.h"
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -66,12 +67,12 @@ QString GolangEditOption::mimeType() const
 
 void GolangEditOption::load()
 {
-    bool gorootReadOnly = m_liteApp->settings()->value(GOLANGEDIT_GOROOTSOURCEREADONLY,false).toBool();
+    bool gorootReadOnly = m_liteApp->settings()->value(LiteApi::GoRootSourceReadOnly,false).toBool();
     ui->gorootSourceReadOnlyCheckBox->setChecked(gorootReadOnly);
 }
 
 void GolangEditOption::save()
 {
     bool gorootReadOnly = ui->gorootSourceReadOnlyCheckBox->isChecked();
-    m_liteApp->settings()->setValue(GOLANGEDIT_GOROOTSOURCEREADONLY,gorootReadOnly);
+    m_liteApp->settings()->setValue(LiteApi::GoRootSourceReadOnly,gorootReadOnly);
 }

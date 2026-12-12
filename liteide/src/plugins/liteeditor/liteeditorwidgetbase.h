@@ -111,25 +111,6 @@ public slots:
     void gotoMatchBrace();
     void gotoLine(int blockNumber, int column, bool center, int selection = 0) ;
 
-    void gotoLineStart();
-    void gotoLineStartWithSelection();
-    void gotoLineEnd();
-    void gotoLineEndWithSelection();
-    void gotoNextLine();
-    void gotoNextLineWithSelection();
-    void gotoPreviousLine();
-    void gotoPreviousLineWithSelection();
-    void gotoPreviousCharacter();
-    void gotoPreviousCharacterWithSelection();
-    void gotoNextCharacter();
-    void gotoNextCharacterWithSelection();
-    void gotoPreviousWord();
-    void gotoPreviousWordWithSelection();
-    void gotoNextWord();
-    void gotoNextWordWithSelection();
-    void gotoDocStart();
-    void gotoDocEnd();
-
     void duplicate();
 
     void cutLine();
@@ -168,10 +149,8 @@ public slots:
     void foldIndentChanged(QTextBlock block);
     void autoIndent();
 
-    void convertCaseTitle();
     void convertCaseUpper();
     void convertCaseLower();
-    void convertCaseSwap();
 
     void convertTabToSpaces();
     void convertSpacesToTab();
@@ -270,14 +249,11 @@ public:
     QString autoCompleteSurroundText(QTextCursor &cursor, const QString &textToInsert) const;
     bool checkIsMatchBraces(QTextCursor &cursor, const QString &textToInsert) const;
     bool autoBackspace(QTextCursor &cursor);
-    void handleBackspaceKey();
     void setVisualizeWhitespace(bool b);
     QRectF selectionRect(const QTextCursor &cursor);
     bool hasBlockSelection() const;
     void transformSelection(TransformationMethod method);
     void transformBlockSelection(TransformationMethod method);
-    int verticalBlockSelectionFirstColumn() const;
-    int verticalBlockSelectionLastColumn() const;
 protected:
     void drawFoldingMarker(QPainter *painter, const QPalette &pal,
                            const QRect &rect,
@@ -304,7 +280,6 @@ protected:
     void clearBlockSelection();
     QString copyBlockSelection() const;
     void removeBlockSelection(const QString &text = QString());
-    bool selectionVisible(int blockNumber) const;
     void handleBlockSelection(int diff_row, int diff_col);
 public slots:
     virtual void copy();
@@ -316,6 +291,12 @@ protected slots:
     void uplinkInfoTimeout();
     void stopUplinkTimer();
 private:
+    static int trailingWhitespaces(const QString &text);
+    bool handleEditingKey(QKeyEvent *e);
+    bool handleNavigationKey(QKeyEvent *e);
+    bool handleQuoteKey(QKeyEvent *e);
+    bool handleBracketKey(QKeyEvent *e);
+
     // Update selections or find marks.
     void scheduleSearchMarks();
     void updateSearchMarks();

@@ -332,9 +332,9 @@ bool EditorManager::eventFilter(QObject *target, QEvent *event)
                 if (m_tabContextIndex >= 0) {
                     QString filePath = tabContextFilePath();
                     if (filePath.isEmpty()) {
-                        m_tabContextNofileMenu->popup(ev->globalPos());
+                        m_tabContextNofileMenu->popup(ev->globalPosition().toPoint());
                     } else {
-                        m_tabContextFileMenu->popup(ev->globalPos());
+                        m_tabContextFileMenu->popup(ev->globalPosition().toPoint());
                     }
                 }
             } else if (ev->button() == Qt::MiddleButton) {

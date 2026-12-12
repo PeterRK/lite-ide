@@ -23,8 +23,10 @@
 
 #include "litebuild.h"
 #include <cerrno>
+#include <utility>
 #include "litebuild_global.h"
 #include "buildmanager.h"
+#include "build.h"
 #include "liteapi/liteapi.h"
 #include "liteapi/liteutil.h"
 #include "liteapi/liteids.h"
@@ -36,6 +38,7 @@
 #include "litedebugapi/litedebugapi.h"
 #include "liteeditorapi/liteeditorapi.h"
 #include "qtc_texteditor/basetextdocumentlayout.h"
+#include <utility>
 #include <QToolBar>
 #include <QComboBox>
 #include <QAction>
@@ -45,12 +48,8 @@
 #include <QTextBlock>
 #include "textcodec/textcodec.h"
 #include <QProcessEnvironment>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QLabel>
 #include <QCheckBox>
-#include <QToolButton>
 #include <QTime>
 #include <QRegularExpression>
 #include <QDebug>
@@ -66,32 +65,6 @@
      #define new DEBUG_NEW
 #endif
 //lite_memory_check_end
-/*
-### liteide app info
-
-    LITEIDE_BIN_DIR
-    LITEIDE_RES_DIR
-
-### build dir info
-
-    BUILD_DIR_PATH
-    BUILD_DIR_NAME
-    BUILD_DIR_BASENAME
-
-### editor file info
-
-    EDITOR_FILE_PATH
-    EDITOR_FILE_NAME
-    EDITOR_FILE_BASENAME
-    EDITOR_FILE_SUFFIX
-
-### editor dir info
-
-    EDITOR_DIR_PATH
-    EDITOR_DIR_NAME
-    EDITOR_DIR_BASENAME
-*/
-
 enum {
     INPUT_ACTION = 0,
     INPUT_COMMAND = 1
@@ -107,22 +80,6 @@ enum {
     ID_ACTIVATEOUTPUT_CHECK = 11
 };
 
-struct BuildBarInfo {
-    BuildBarInfo() : build(0), buildMenu(0)
-    {
-    }
-    ~BuildBarInfo()
-    {
-        if (buildMenu) {
-            buildMenu->deleteLater();
-        }
-    }
-    LiteApi::IBuild *build;
-    QMenu           *buildMenu;
-    QList<QAction*>  toolbarActions;
-    QList<QAction*>  submenuActions;
-};
-
 LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     LiteApi::ILiteBuild(parent),
     m_liteApp(app),
@@ -131,7 +88,6 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
 {
     m_bLockBuildRoot = false;
     m_bFirstRunOutput = false;
-    m_nullMenu = new QMenu;
     if (m_buildManager->initWithApp(m_liteApp)) {
         m_buildManager->load(m_liteApp->resourcePath()+"/litebuild");
         m_liteApp->extension()->addObject("LiteApi.IBuildManager",m_buildManager);
@@ -141,7 +97,6 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     m_liteApp->actionManager()->insertViewMenu(LiteApi::ViewMenuToolBarPos,m_buildToolBar->toggleViewAction());
 
     m_buildMenu = m_liteApp->actionManager()->loadMenu(ID_MENU_BUILD);
-    //m_liteApp->actionManager()->insertViewMenu(LiteApi::ViewMenuToolBarPos,m_toolBar->toggleViewAction());
 
     LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(this,"Build");
 
@@ -194,10 +149,8 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
     connect(m_stopAct,SIGNAL(triggered()),this,SLOT(stopAction()));
     connect(m_clearAct,SIGNAL(triggered()),m_output,SLOT(clear()));
 
-    m_buildMenu->addAction(m_configAct);
-    m_buildMenu->addSeparator();
-    m_buildMenu->addAction(m_stopAct);
-    m_buildMenu->addSeparator();
+    m_buildMenu->setEnabled(false);
+    m_checkBoxLockBuild->setEnabled(false);
 
     applyOption(LITEBUILD_OPTION);
     m_outputAct = m_liteApp->toolWindowManager()->addToolWindow(Qt::BottomDockWidgetArea,
@@ -207,7 +160,6 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
                                                                 QList<QAction*>() << m_stopAct << m_clearAct);
 
     connect(m_liteApp->optionManager(),SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
-    connect(m_liteApp->editorManager(),SIGNAL(editorCreated(LiteApi::IEditor*)),this,SLOT(editorCreated(LiteApi::IEditor*)));
     connect(m_liteApp->editorManager(),SIGNAL(currentEditorChanged(LiteApi::IEditor*)),this,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(m_process,SIGNAL(extOutput(QByteArray,bool)),this,SLOT(extOutput(QByteArray,bool)));
     connect(m_process,SIGNAL(extFinish(bool,int,QString)),this,SLOT(extFinish(bool,int,QString)));
@@ -228,40 +180,30 @@ LiteBuild::LiteBuild(LiteApi::IApplication *app, QObject *parent) :
 
     m_liteApp->extension()->addObject("LiteApi.ILiteBuild",this);
 
-    foreach(LiteApi::IBuild *build, m_buildManager->buildList()) {
-        connect(build,SIGNAL(buildAction(LiteApi::IBuild*,LiteApi::BuildAction*)),this,SLOT(execBuildAction(LiteApi::IBuild*,LiteApi::BuildAction*)));
-        QList<QAction*> actionList;
-        foreach(QAction *act, build->actions()) {
-            QMenu *subMenu = act->menu();
-            if (subMenu) {
-                actionList.append(subMenu->actions());
-            } else {
-                actionList.append(act);
-            }
+    // A shortcut belongs to one command, even when several profiles implement it.
+    for (auto *build : m_buildManager->buildList()) {
+        for (const auto *command : build->actionList()) {
+            const auto id = command->id();
+            if (command->isHidden() || m_buildActions.contains(id)) continue;
+            auto *action = new QAction(Build::actionLabel(id), this);
+            action->setObjectName(id);
+            if (!command->img().isEmpty()) action->setIcon(QIcon(command->img()));
+            actionContext->regAction(action, id, command->key());
+            connect(action, &QAction::triggered, this, [this, id] {
+                auto *command = m_build ? m_build->findAction(id) : nullptr;
+                if (command && !command->isHidden()) execBuildAction(m_build, command);
+            });
+            m_buildActions.insert(id, action);
         }
-        foreach(QAction *act, actionList) {
-            QStringList shortcuts;
-            foreach(QKeySequence key, act->shortcuts()) {
-                shortcuts.append(key.toString());
-            }
-            actionContext->regAction(act,act->objectName(),shortcuts.join(";"));
-        }
-    }    
-
-    connect(LiteApi::getEnvManager(m_liteApp), &LiteApi::IEnvManager::currentEnvChanged,
-            this, &LiteBuild::currentEnvChanged);
+    }
 }
 
 LiteBuild::~LiteBuild()
 {
-    qDeleteAll(m_buildBarInfoMap);
     cancelPendingBuild();
     disconnect(m_process, nullptr, this, nullptr);
     if (!m_process->isStop()) m_process->kill();
     delete m_output;
-    if (!m_nullMenu->parent()) {
-        delete m_nullMenu;
-    }
 }
 
 QString LiteBuild::buildPathEnvValue(IBuild *build, const QString &buildFilePath, const QString &value)
@@ -450,11 +392,6 @@ void LiteBuild::lockBuildRoot(bool b)
     }
 }
 
-void LiteBuild::currentEnvChanged(LiteApi::IEnv*)
-{
-    m_process->setProcessEnvironment(LiteApi::getGoEnvironment(m_liteApp));
-}
-
 QMap<QString,QString> LiteBuild::liteideEnvMap() const
 {
     QMap<QString,QString> env = m_liteAppInfo;
@@ -462,14 +399,6 @@ QMap<QString,QString> LiteBuild::liteideEnvMap() const
     env.insert(m_editorInfo);
     return env;
 }
-
-struct GoBuildArguments
-{
-    QStringList packageFlags;
-    bool hasOperands = false;
-};
-
-static std::optional<GoBuildArguments> parseGoBuildArguments(const QStringList &arguments);
 
 QMap<QString,QString> LiteBuild::buildEnvMap(LiteApi::IBuild *build, const QString &buildFilePath) const
 {
@@ -519,8 +448,7 @@ QMap<QString,QString> LiteBuild::buildEnvMap(LiteApi::IBuild *build, const QStri
         }
         if (hasShared && !sharedValue.isEmpty()) {
             if (name == "BUILDARGS" && (build->mimeType() == "text/x-gosrc" || build->mimeType() == "text/x-gomod")) {
-                const auto arguments = parseGoBuildArguments(QProcess::splitCommand(value));
-                if (arguments && arguments->hasOperands) {
+                if (GoPackages::hasBuildOperands(QProcess::splitCommand(value))) {
                     // The Go command reads flags before the package or file operands.
                     env.insert(name, sharedValue + ' ' + value);
                     continue;
@@ -582,102 +510,30 @@ void LiteBuild::loadBuildType(const QString &mimeType)
     if (build == m_build) {
         return;
     }
-    if (const auto *previous = m_buildBarInfoMap.value(m_buildMimeType)) {
-        for (auto *action : previous->submenuActions) {
-            m_liteApp->mainWindow()->removeAction(action);
-        }
+    auto *window = m_liteApp->mainWindow();
+    for (auto *action : std::as_const(m_buildActions)) {
+        m_buildToolBar->removeAction(action);
+        window->removeAction(action);
     }
+    m_buildMenu->clear();
     m_build = build;
-    m_buildMimeType = mimeType;
+    m_buildMenu->setEnabled(build != nullptr);
+    m_checkBoxLockBuild->setEnabled(build != nullptr);
+    if (!build) return;
 
-    QMenu *menu = 0;
-    BuildBarInfo *info = m_buildBarInfoMap.value(mimeType);
-    if (info) {
-        menu = info->buildMenu;
-    }
-    if (menu) {
-#if defined(Q_OS_OSX)
-        // dirty trick to show the correct build menu at the first time on Mac OS X
-        m_buildMenu->setEnabled(false);
-#endif
-        m_buildMenu->menuAction()->setMenu(menu);
-        // Submenu shortcuts belong to the window only while their build profile is active.
-        m_liteApp->mainWindow()->addActions(info->submenuActions);
-    } else {
-        m_buildMenu->menuAction()->setMenu(m_nullMenu);
-    }
-    m_buildMenu->setEnabled(menu != 0);
-    m_checkBoxLockBuild->setEnabled(m_build != 0);
-
-    QMapIterator<QString,BuildBarInfo*> i(m_buildBarInfoMap);
-    while(i.hasNext()) {
-        i.next();
-        bool visible = (i.key() == mimeType);
-        foreach (QAction *act, i.value()->toolbarActions) {
-            act->setVisible(visible);
+    for (const auto *command : build->actionList()) {
+        if (command->isHidden()) continue;
+        auto *action = m_buildActions.value(command->id());
+        if (command->isPrimary()) {
+            m_buildToolBar->addAction(action);
+            m_buildMenu->addAction(action);
+        } else {
+            window->addAction(action);
         }
     }
-}
-
-void LiteBuild::editorCreated(LiteApi::IEditor *editor)
-{
-    if (!editor) {
-        return;
-    }
-    IBuild *build = m_buildManager->findBuild(editor->mimeType());
-    if (!build) {
-        return;
-    }
-    if (!m_buildBarInfoMap.contains(build->mimeType())) {
-        BuildBarInfo *info = new BuildBarInfo;
-        QList<QAction*> actions = build->actions();
-        QList<QAction*> acts;
-        foreach (QAction *act, actions) {
-            QMenu *subMenu = act->menu();
-            if (subMenu) {
-                for (auto *action : subMenu->actions()) {
-                    if (!action->isSeparator()) {
-                        info->submenuActions.append(action);
-                    }
-                }
-                BuildAction *ba = build->findAction(subMenu->menuAction()->objectName());
-                if (ba) {
-                    QToolButton *btn = new QToolButton(m_buildToolBar);
-                    btn->setIcon(subMenu->menuAction()->icon());
-                    btn->setText(subMenu->title());
-                    btn->setMenu(subMenu);
-                    if (ba->isFolder()) {
-                        btn->setPopupMode(QToolButton::InstantPopup);
-                    } else {
-                        btn->setPopupMode(QToolButton::MenuButtonPopup);
-                        btn->setDefaultAction(subMenu->menuAction());
-                    }
-                    QAction *cb = m_buildToolBar->addWidget(btn);
-                    acts.push_back(cb);
-                }
-            } else {
-                QToolButton *btn = new QToolButton(m_buildToolBar);
-                btn->setDefaultAction(act);
-                QAction *cb = m_buildToolBar->addWidget(btn);
-                acts.push_back(cb);
-            }
-        }
-        QMenu *menu = new QMenu(m_buildMenu);
-        for (auto *action : actions) {
-            const auto *command = build->findAction(action->objectName());
-            if (!command || !command->isFolder()) menu->addAction(action);
-        }
-        menu->addAction(m_stopAct);
-        menu->addSeparator();
-        menu->addAction(m_configAct);
-        info->build = build;
-        info->toolbarActions = acts;
-        info->buildMenu = menu;
-        foreach (QAction *act, acts) {
-            act->setVisible(false);
-        }
-        m_buildBarInfoMap.insert(build->mimeType(),info);
-    }
+    m_buildMenu->addAction(m_stopAct);
+    m_buildMenu->addSeparator();
+    m_buildMenu->addAction(m_configAct);
 }
 
 void LiteBuild::lockBuildRootByMimeType(const QString &path, const QString &mimeType)
@@ -848,7 +704,7 @@ void LiteBuild::appendBuildOutput(const QString &text, bool error)
 
         // Existing custom patterns may capture just the path and line.
         static const QRegularExpression columnPattern(QStringLiteral(R"(^:(\d+)\b)"));
-        const auto columnMatch = columnPattern.match(QStringView(message).mid(match.capturedEnd(2)));
+        const auto columnMatch = columnPattern.matchView(QStringView(message).mid(match.capturedEnd(2)));
         const int column = columnMatch.captured(1).toInt();
         auto *location = new BuildOutputLocation;
         location->file = QDir::cleanPath(path);
@@ -880,81 +736,6 @@ void LiteBuild::finishBuildOutput()
     if (m_interactiveOutput && !m_output->document()->lastBlock().text().isEmpty()) {
         appendBuildOutput(QStringLiteral("\n"), m_lastInteractiveError);
     }
-}
-
-static bool containsTestFile(const QJsonObject &package, const QString &filePath)
-{
-    const QDir directory(package.value("Dir").toString());
-    const QFileInfo selected(filePath);
-    for (const auto *key : {"TestGoFiles", "XTestGoFiles"}) {
-        const QJsonArray files = package.value(key).toArray();
-        for (const auto &file : files) {
-            if (QFileInfo(directory, file.toString()) == selected) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-static QString goModuleDirectory(const QString &path)
-{
-    QDir directory(path);
-    do {
-        if (QFileInfo(directory, "go.mod").isFile()) {
-            return directory.absolutePath();
-        }
-    } while (directory.cdUp());
-    return {};
-}
-
-static const QStringList goPackageValueFlags = {"-buildmode", "-compiler", "-installsuffix", "-mod",
-                                               "-modfile", "-overlay", "-pkgdir", "-tags"};
-static const QStringList goPackageSwitchFlags = {"-buildvcs", "-race", "-msan", "-asan", "-cover"};
-
-static std::optional<GoBuildArguments> parseGoBuildArguments(const QStringList &arguments)
-{
-    static const QStringList buildValueFlags = {"-asmflags", "-covermode", "-coverpkg", "-gccgoflags",
-                                                "-gcflags", "-ldflags", "-p", "-pgo", "-toolexec"};
-    static const QStringList buildSwitchFlags = {"-a", "-json", "-trimpath", "-v", "-work", "-x"};
-    GoBuildArguments parsed;
-    for (int i = 0; i < arguments.size(); ++i) {
-        const QString &argument = arguments.at(i);
-        if (!argument.startsWith('-') || argument == "-" || argument == "--") {
-            parsed.hasOperands = true;
-            return parsed;
-        }
-        const int equals = argument.indexOf('=');
-        QString name = argument.left(equals);
-        if (name.startsWith("--")) {
-            name.remove(0, 1);
-        }
-        const bool packageFlag = goPackageValueFlags.contains(name) || goPackageSwitchFlags.contains(name)
-                                 || name == "-linkshared" || name == "-modcacherw";
-        const bool takesValue = goPackageValueFlags.contains(name) || buildValueFlags.contains(name);
-        if (!packageFlag && !takesValue && !buildSwitchFlags.contains(name)) {
-            // Leave unsupported flags to the original build command.
-            return std::nullopt;
-        }
-        if (packageFlag) {
-            parsed.packageFlags.append(argument);
-        }
-        if (takesValue && equals < 0) {
-            if (++i == arguments.size()) {
-                return std::nullopt;
-            }
-            if (packageFlag) {
-                parsed.packageFlags.append(arguments.at(i));
-            }
-        }
-    }
-    return parsed;
-}
-
-static QStringList goRunPackageListArguments(const QStringList &patterns, const QStringList &flags)
-{
-    return QStringList{"list", "-e", "-find", "-f",
-                       "{{if eq .Name \"main\"}}{{.ImportPath}}{{end}}"} + flags + patterns;
 }
 
 void LiteBuild::extFinish(bool error,int exitCode, QString msg)
@@ -995,8 +776,7 @@ void LiteBuild::extFinish(bool error,int exitCode, QString msg)
     }
 
     if (!error && !m_task.remaining.isEmpty()) {
-        const QString next = m_task.remaining.takeFirst();
-        execAction(m_task.mime, next);
+        startNextAction();
     } else {
         m_task = {};
     }
@@ -1004,57 +784,44 @@ void LiteBuild::extFinish(bool error,int exitCode, QString msg)
 
 bool LiteBuild::finishPackageDiscovery(bool &error, int exitCode, QString &msg)
 {
-    if (m_pendingGoBuild) {
-        auto pending = std::move(*m_pendingGoBuild);
-        m_pendingGoBuild.reset();
-        if (pending.cancelled) {
-            m_task = {};
-            return true;
-        }
-        if (!error && exitCode == 0) {
-            const QString go = m_process->program();
-            const QString codec = m_process->userData(ID_CODEC).toString();
-            if (pending.check == GoBuildCheck::TestFile) {
-                const auto package = QJsonDocument::fromJson(pending.packageInfo);
-                if (package.isObject() && containsTestFile(package.object(), pending.path)) {
-                    m_process->setProcessEnvironment(pending.environment);
-                    startBuildProcess(go, pending.arguments.join(' '), pending.arguments, codec);
-                    return true;
-                }
-                msg = package.isObject() ? tr("the current test file is excluded by the Go build configuration")
-                                         : ProcessEx::processErrorText(QProcess::ReadError);
-            } else {
-                const auto packages = QString::fromUtf8(pending.packageInfo).trimmed().split('\n', Qt::SkipEmptyParts);
-                if (packages.isEmpty() && pending.check == GoBuildCheck::CurrentOrRootPackage) {
-                    // Go resolves its working directory through symlinks. An absolute
-                    // pattern using the editor's spelling can look outside the module.
-                    const QString root = QDir(m_process->workingDirectory()).relativeFilePath(pending.path);
-                    const auto listArguments = goRunPackageListArguments({root + "/..."}, pending.listFlags);
-                    pending.check = GoBuildCheck::ModulePackages;
-                    pending.packageInfo.clear();
-                    m_process->setProcessEnvironment(pending.environment);
-                    m_pendingGoBuild = std::move(pending);
-                    startBuildProcess(go, listArguments.join(' '), listArguments, codec);
-                    return true;
-                }
-                if (!packages.isEmpty()
-                    && (pending.check == GoBuildCheck::CurrentOrRootPackage || packages.size() == 1)) {
-                    pending.arguments.append(packages.constFirst().trimmed());
-                    m_process->setProcessEnvironment(pending.environment);
-                    startBuildProcess(go, pending.arguments.join(' '), pending.arguments, codec);
-                    return true;
-                }
-                if (packages.isEmpty()) {
-                    msg = tr("no runnable Go package was found in this module");
-                } else {
-                    msg = tr("multiple runnable Go packages were found. Open a Go file in the package to run");
-                    m_output->appendTag(packages.join('\n') + '\n');
-                }
-            }
-            error = true;
-        }
+    if (!m_pendingGoBuild) return false;
+    auto pending = std::exchange(m_pendingGoBuild, std::nullopt);
+    if (pending->cancelled) {
+        m_task = {};
+        return true;
     }
+    if (error || exitCode != 0) return false;
 
+    using Result = GoPackages::Query::Result;
+    const auto result = pending->query.resolve(pending->packageInfo);
+    switch (result) {
+    case Result::Ready:
+    case Result::ListAgain: {
+        const auto arguments = pending->query.arguments();
+        const auto go = m_process->program();
+        const auto codec = m_process->userData(ID_CODEC).toString();
+        if (result == Result::ListAgain) {
+            pending->packageInfo.clear();
+            m_pendingGoBuild = std::move(pending);
+        }
+        startBuildProcess(go, arguments.join(' '), arguments, codec);
+        return true;
+    }
+    case Result::Excluded:
+        msg = tr("the current test file is excluded by the Go build configuration");
+        break;
+    case Result::Invalid:
+        msg = ProcessEx::processErrorText(QProcess::ReadError);
+        break;
+    case Result::Missing:
+        msg = tr("no runnable Go package was found in this module");
+        break;
+    case Result::Ambiguous:
+        msg = tr("multiple runnable Go packages were found. Open a Go file in the package to run");
+        m_output->appendTag(QString::fromUtf8(pending->packageInfo).trimmed() + '\n');
+        break;
+    }
+    error = true;
     return false;
 }
 
@@ -1138,20 +905,28 @@ void LiteBuild::submitBuildTask(LiteApi::IBuild *build, QStringList actions, boo
         return;
     }
 
-    const auto *editor = m_liteApp->editorManager()->currentEditor();
+    // Save the inputs for the entire task before stopping an active run or clearing its log.
+    auto *editors = m_liteApp->editorManager();
+    auto *editor = editors->currentEditor();
+    bool saveAll = false;
+    bool saveCurrent = false;
+    for (const auto &id : actions) {
+        const auto *step = build->findAction(id);
+        if (!step) return;
+        saveAll |= step->save() == "all";
+        saveCurrent |= step->save() == "editor" || step->save() == "project";
+    }
+    if (saveAll) {
+        if (!editors->saveAllEditors()) return;
+    } else if (saveCurrent && editor && !editors->saveEditor(editor)) {
+        return;
+    }
+
     const QString editorPath = editor ? editor->filePath() : QString();
     const QString directory = !editorPath.isEmpty() && !m_bLockBuildRoot ? QFileInfo(editorPath).path()
                                                                         : m_buildRootPath;
     BuildTask task{build->mimeType(), editorPath, std::move(actions), directory, buildEnvMap(build, directory)};
-    auto launch = [this, task = std::move(task)]() mutable {
-        if (m_bOutputAutoClear) m_output->clear();
-        m_output->updateExistsTextColor(true);
-        m_outputAct->setChecked(true);
-        m_task = std::move(task);
-        m_process->setUserData(ID_ACTIVATEOUTPUT_CHECK, true);
-        const QString id = m_task.remaining.takeFirst();
-        execAction(m_task.mime, id);
-    };
+    auto launch = [this, task = std::move(task)]() mutable { startTask(std::move(task)); };
     if (buildRunning()) {
         m_output->append(tr("Killing current process...") + "\n");
         runAfterStop(std::move(launch));
@@ -1160,92 +935,25 @@ void LiteBuild::submitBuildTask(LiteApi::IBuild *build, QStringList actions, boo
     }
 }
 
-static QStringList goFileTestListArguments(const QStringList &testArguments)
+void LiteBuild::startTask(BuildTask task)
 {
-    // go list shares the build context with go test, but does not accept test binary flags.
-    QStringList listArguments = {"list", "-find", "-json=Dir,TestGoFiles,XTestGoFiles"};
-    for (int i = 0; i < testArguments.size(); ++i) {
-        const QString &argument = testArguments.at(i);
-        if (argument == "-args" || argument == "--args" || argument == "--") {
-            break;
-        }
-        const int equals = argument.indexOf('=');
-        QString name = equals < 0 ? argument : argument.left(equals);
-        if (name.startsWith("--")) {
-            name.remove(0, 1);
-        }
-        if (name == "-C" || goPackageValueFlags.contains(name)) {
-            QStringList flag{argument};
-            if (equals < 0 && i + 1 < testArguments.size()) {
-                flag.append(testArguments.at(++i));
-            }
-            if (name == "-C") {
-                listArguments = QStringList{"list"} + flag + listArguments.mid(1);
-            } else {
-                listArguments.append(flag);
-            }
-        } else if (goPackageSwitchFlags.contains(name)) {
-            listArguments.append(argument);
-        }
-    }
-    listArguments.append(".");
-    return listArguments;
+    if (m_bOutputAutoClear) m_output->clear();
+    m_output->updateExistsTextColor(true);
+    m_outputAct->setChecked(true);
+    m_task = std::move(task);
+    m_process->setUserData(ID_ACTIVATEOUTPUT_CHECK, true);
+    startNextAction();
 }
 
-static QString goTestFilePattern(const QString &helper, const QString &filePath, QString &error)
+void LiteBuild::startNextAction()
 {
-    QProcess parser;
-    parser.start(helper, {QStringLiteral("test-pattern"), filePath});
-    // The helper only parses the local file and never invokes the Go toolchain.
-    if (!parser.waitForFinished(1000) || parser.exitStatus() != QProcess::NormalExit) {
-        error = parser.errorString();
-        return {};
-    }
-    if (parser.exitCode() != 0) {
-        error = QString::fromUtf8(parser.readAllStandardError()).trimmed();
-        return {};
-    }
-    return QString::fromUtf8(parser.readAllStandardOutput()).trimmed();
-}
-
-void LiteBuild::execAction(const QString &mime, const QString &id)
-{
-    if (buildRunning()) {
-        return;
-    }
-
-    LiteApi::IBuild *build = m_buildManager->findBuild(mime);
-    if (!build) {
-        return;
-    }
-
-    LiteApi::BuildAction *ba = build->findAction(id);
-    if (!ba) {
-        return;
-    }
-
-    const QString editorPath = m_task.editorPath;
-    LiteApi::IEditor *editor = editorPath.isEmpty() ? nullptr
-                                                   : m_liteApp->editorManager()->findEditor(editorPath, true);
-    bool saved = true;
-    if (ba->save() == "project" || ba->save() == "editor") {
-        saved = !editor || m_liteApp->editorManager()->saveEditor(editor);
-    } else if (ba->save() == "all") {
-        saved = m_liteApp->editorManager()->saveAllEditors();
-    }
-    if (!saved) {
-        m_task = {};
-        return;
-    }
-
-    const QString buildFilePath = m_task.directory;
-    BuildActionRequest request{mime, id, editorPath, m_task.variables,
-                               LiteApi::getGoEnvironment(m_liteApp)};
+    BuildActionRequest request{m_task.mime, m_task.remaining.takeFirst(), m_task.editorPath,
+                               m_task.variables, LiteApi::getGoEnvironment(m_liteApp)};
     const auto launch = [this, request](const QProcessEnvironment &environment) mutable {
         request.environment = environment;
         launchBuildAction(request);
     };
-    if (!m_goToolchainQuery.start(m_liteApp, buildFilePath, request.environment, launch)) {
+    if (!m_goToolchainQuery.start(m_liteApp, m_task.directory, request.environment, launch)) {
         launchBuildAction(request);
     }
 }
@@ -1272,14 +980,8 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
         m_workDir = this->envToValue(work,env,sysenv);
     }
 
-//    if (!QFileInfo(cmd).exists()) {
-//        QString findCmd = FileUtil::lookPathInDir(cmd,m_workDir);
-//        if (!findCmd.isEmpty()) {
-//            cmd = findCmd;
-//        }
-//    }
     QStringList commandArguments;
-    QStringList fileTestListArguments;
+    std::optional<GoPackages::Query> query;
 #ifdef Q_OS_WIN
     bool openConsole = false;
 #endif
@@ -1296,31 +998,17 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
         }
     }
     if (isFileTest) {
-        cmd = FileUtil::lookupGoBin(envToValue("$(GO)", env, sysenv), m_liteApp, sysenv, false);
-        if (cmd.isEmpty()) {
-            appendOutput(tr("Could not find the Go executable.") + '\n', Qt::red, true, true);
-            return;
-        }
         QString error;
-        const QString pattern = goTestFilePattern(helper, editorPath, error);
+        const QString pattern = GoPackages::testPattern(helper, editorPath, error);
         if (pattern.isEmpty()) {
             appendOutput(error + '\n', Qt::red, true, true);
             return;
         }
         m_workDir = QFileInfo(editorPath).absolutePath();
-        commandArguments = QProcess::splitCommand(envToValue("$(TESTARGS)", env, sysenv));
-        fileTestListArguments = goFileTestListArguments(commandArguments);
-        int end = commandArguments.size();
-        for (int i = 0; i < commandArguments.size(); ++i) {
-            const QString &arg = commandArguments.at(i);
-            if (arg == "-args" || arg == "--args" || arg == "--") {
-                end = i;
-                break;
-            }
-        }
-        commandArguments.insert(end, "-run=" + pattern);
-        commandArguments.prepend(QStringLiteral("test"));
-        args = commandArguments.join(' ');
+        const auto flags = QProcess::splitCommand(envToValue("$(TESTARGS)", env, sysenv));
+        query = GoPackages::Query::forTest(editorPath, flags, pattern);
+    } else if (ba->func() == "go-run-file") {
+        commandArguments = {"run", QFileInfo(editorPath).fileName()};
     } else if (isTerminalRun) {
         const auto terminalOptions = QProcess::splitCommand(envToValue("$(LITEIDE_EXECOPT)", env, sysenv));
         const auto targetArguments = QProcess::splitCommand(envToValue("$(TARGETNAME) $(TARGETARGS)", env, sysenv));
@@ -1346,28 +1034,19 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
         args = commandArguments.join(' ');
     }
 
-    QString shell;
     if (ba->cmd() == "$(GO)") {
-        shell = FileUtil::lookupGoBin(cmd,m_liteApp,sysenv,false);
-    } else {
-        if (cmd.startsWith("\"") && cmd.endsWith("\"")) {
-            cmd = cmd.mid(1,cmd.length()-2).trimmed();
+        cmd = FileUtil::lookupGoSdkBin(cmd, sysenv);
+        if (cmd.isEmpty()) {
+            appendOutput(tr("Could not find the Go executable.") + '\n', Qt::red, true, true);
+            m_task = {};
+            return;
         }
-        shell = FileUtil::lookPathInDir(cmd,m_workDir);
+    } else {
+        if (cmd.startsWith('"') && cmd.endsWith('"')) cmd = cmd.mid(1, cmd.size() - 2);
+        QString shell = FileUtil::lookPathInDir(cmd, m_workDir);
+        if (shell.isEmpty()) shell = FileUtil::lookPath(cmd, sysenv);
+        if (!shell.isEmpty()) cmd = shell;
     }
-    if (shell.isEmpty()) {
-        shell = FileUtil::lookPath(cmd,sysenv,false);
-    }
-    if (!shell.isEmpty()) {
-        cmd = shell;
-    }
-
-//    if (cmd.indexOf("$(") >= 0 || args.indexOf("$(") >= 0 || m_workDir.isEmpty()) {
-//        m_output->appendTag(tr("> Could not parse action '%1'").arg(ba->id())+"\n");
-//        m_task = {};
-//        return;
-//    }
-
 
     m_process->setUserData(ID_REGEXP, envToValue(ba->regex(), env, sysenv));
 
@@ -1377,15 +1056,7 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
         m_output->setReadOnly(true);
     }
 
-//    if (ba->func() == "debug") {
-//        LiteApi::ILiteDebug *debug = LiteApi::getLiteDebug(m_liteApp);
-//        if (debug) {
-//            debug->startDebug(cmd,args,work);
-//        }
-//        return;
-//    }
-
-    m_process->setEnvironment(sysenv.toStringList());
+    m_process->setProcessEnvironment(sysenv);
     m_process->setUserData(ID_NAVIGATE,ba->isNavigate());
     m_process->setUserData(ID_ACTIONID,ba->id());
     m_process->setUserData(ID_TAKEALL,ba->isTakeall());
@@ -1431,26 +1102,15 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
         m_output->appendTag(QString("%1 %2 [%3]\n")
                              .arg(QDir::cleanPath(cmd)).arg(args).arg(m_workDir));
         m_output->appendTag(b?tr("Started process successfully"):tr("Failed to start process")+"\n");
-    } else if (!fileTestListArguments.isEmpty()) {
-        m_pendingGoBuild = PendingGoBuild{GoBuildCheck::TestFile, editorPath, commandArguments, sysenv, {}, {}};
-        startBuildProcess(cmd, fileTestListArguments.join(' '), fileTestListArguments, codec);
     } else {
         if (ba->func() == "go-build-for-run") {
-            const auto buildArgs = QProcess::splitCommand(envToValue("$(BUILDARGS)", env, sysenv));
-            const auto parsed = parseGoBuildArguments(buildArgs);
-            const QString module = parsed && !parsed->hasOperands ? goModuleDirectory(m_workDir) : QString();
-            if (!module.isEmpty()) {
-                QStringList patterns{"."};
-                const QString root = QDir(m_workDir).relativeFilePath(module);
-                if (root != ".") {
-                    patterns.append(root);
-                }
-                const auto listArguments = goRunPackageListArguments(patterns, parsed->packageFlags);
-                m_pendingGoBuild = PendingGoBuild{GoBuildCheck::CurrentOrRootPackage, module,
-                                                 QProcess::splitCommand(args), sysenv, {}, parsed->packageFlags};
-                startBuildProcess(cmd, listArguments.join(' '), listArguments, codec);
-                return;
-            }
+            const auto flags = QProcess::splitCommand(envToValue("$(BUILDARGS)", env, sysenv));
+            query = GoPackages::Query::forRun(m_workDir, flags, QProcess::splitCommand(args));
+        }
+        if (query) {
+            commandArguments = query->arguments();
+            args = commandArguments.join(' ');
+            m_pendingGoBuild = PendingGoBuild{std::move(*query), {}};
         }
         startBuildProcess(cmd, args, commandArguments, codec);
     }

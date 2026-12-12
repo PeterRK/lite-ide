@@ -76,7 +76,7 @@ void TerminalOption::load()
 
     ui->antialiasCheckBox->setChecked(antialias);
 
-    if (!QFontDatabase().hasFamily(m_fontFamily)) {
+    if (!QFontDatabase::hasFamily(m_fontFamily)) {
         m_fontFamily = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
     }
     ui->fontComboBox->setEditText(m_fontFamily);
@@ -111,15 +111,14 @@ void TerminalOption::updatePointSizes()
 
 QList<int> TerminalOption::pointSizesForSelectedFont() const
 {
-    QFontDatabase db;
     const QString familyName = ui->fontComboBox->currentText();
-    QList<int> sizeLst = db.pointSizes(familyName);
+    QList<int> sizeLst = QFontDatabase::pointSizes(familyName);
     if (!sizeLst.isEmpty())
         return sizeLst;
 
-    QStringList styles = db.styles(familyName);
+    QStringList styles = QFontDatabase::styles(familyName);
     if (!styles.isEmpty())
-        sizeLst = db.pointSizes(familyName, styles.first());
+        sizeLst = QFontDatabase::pointSizes(familyName, styles.first());
     if (sizeLst.isEmpty())
         sizeLst = QFontDatabase::standardSizes();
 

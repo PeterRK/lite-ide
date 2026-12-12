@@ -45,8 +45,7 @@ OutputOption::OutputOption(LiteApi::IApplication *app,QObject *parent) :
 {
     ui->setupUi(m_widget);
 
-    QFontDatabase db;
-    m_familyList = db.families();
+    m_familyList = QFontDatabase::families();
     ui->familyComboBox->addItems(m_familyList);
 }
 
@@ -154,15 +153,14 @@ void OutputOption::updatePointSizes()
 
 QList<int> OutputOption::pointSizesForSelectedFont() const
 {
-    QFontDatabase db;
     const QString familyName = ui->familyComboBox->currentText();
-    QList<int> sizeLst = db.pointSizes(familyName);
+    QList<int> sizeLst = QFontDatabase::pointSizes(familyName);
     if (!sizeLst.isEmpty())
         return sizeLst;
 
-    QStringList styles = db.styles(familyName);
+    QStringList styles = QFontDatabase::styles(familyName);
     if (!styles.isEmpty())
-        sizeLst = db.pointSizes(familyName, styles.first());
+        sizeLst = QFontDatabase::pointSizes(familyName, styles.first());
     if (sizeLst.isEmpty())
         sizeLst = QFontDatabase::standardSizes();
 

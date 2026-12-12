@@ -132,7 +132,7 @@ QJsonRpcServicePrivate::MethodInfo::MethodInfo(const QMetaMethod &method)
             parameterType.resize(parameterType.size() - 1);
         }
 
-        int type = QMetaType::type(parameterType);
+        int type = QMetaType::fromName(parameterType).id();
         if (type == 0) {
             qJsonRpcDebug() << "QJsonRpcService: can't bind method's parameter"
                           << QString(parameterType);
@@ -269,47 +269,31 @@ static  bool jsParameterCompare(const QJsonObject &parameters,
 static inline QVariant convertArgument(const QJsonValue &argument,
                                        const QJsonRpcServicePrivate::ParameterInfo &info)
 {
+    const QMetaType type(info.type);
     if (argument.isUndefined())
-        return QVariant(QMetaType(info.type), Q_NULLPTR);
+        return QVariant(type);
+    if (info.type == QMetaType::QVariant)
+        return argument.toVariant();
 
-    if (info.type == QMetaType::QJsonValue || info.type == QMetaType::QVariant ||
-        info.type >= QMetaType::User) {
-
-        if (info.type == QMetaType::QVariant)
-            return argument.toVariant();
-
-        QVariant result(argument);
-        if (info.type >= QMetaType::User && result.canConvert(info.type))
-            result.convert(info.type);
-        return result;
-    }
-
-    QVariant result = argument.toVariant();
-    if (result.userType() == info.type || info.type == QMetaType::QVariant) {
-        return result;
-    } else if (result.canConvert(info.type)) {
-        result.convert(info.type);
-        return result;
-    } else if (info.type < QMetaType::User) {
-        // already tried for >= user, this is the last resort
-        QVariant result(argument);
-        if (result.canConvert(info.type)) {
-            result.convert(info.type);
+    // Custom types can register a converter directly from QJsonValue.
+    if (info.type < QMetaType::User && info.type != QMetaType::QJsonValue) {
+        QVariant result = argument.toVariant();
+        if (result.metaType() == type || result.convert(type))
             return result;
-        }
     }
-
-    return QVariant();
+    QVariant result(argument);
+    if (result.metaType() == type || result.convert(type))
+        return result;
+    return {};
 }
 
 QJsonValue QJsonRpcServicePrivate::convertReturnValue(QVariant &returnValue)
 {
-    if (static_cast<int>(returnValue.type()) == qMetaTypeId<QJsonObject>())
-        return QJsonValue(returnValue.toJsonObject());
-    else if (static_cast<int>(returnValue.type()) == qMetaTypeId<QJsonArray>())
-        return QJsonValue(returnValue.toJsonArray());
-
-    switch (returnValue.type()) {
+    switch (returnValue.typeId()) {
+    case QMetaType::QJsonObject:
+        return returnValue.toJsonObject();
+    case QMetaType::QJsonArray:
+        return returnValue.toJsonArray();
     case QMetaType::Bool:
     case QMetaType::Int:
     case QMetaType::Double:
@@ -323,7 +307,7 @@ QJsonValue QJsonRpcServicePrivate::convertReturnValue(QVariant &returnValue)
         return QJsonValue::fromVariant(returnValue);
     default:
         // if a conversion operator was registered it will be used
-        if (returnValue.convert(QMetaType::QJsonValue))
+        if (returnValue.convert(QMetaType::fromType<QJsonValue>()))
             return returnValue.toJsonValue();
         else
             return QJsonValue();

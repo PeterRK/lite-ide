@@ -27,8 +27,6 @@
 #include <liteapi/liteapi.h>
 #include <liteeditorapi/liteeditorapi.h>
 #include <liteenvapi/liteenvapi.h>
-class GoAddTagsDialog;
-class GoRemoveTagsDialog;
 
 class GolangEdit : public QObject
 {
@@ -36,32 +34,22 @@ class GolangEdit : public QObject
 public:
     explicit GolangEdit(LiteApi::IApplication *app, QObject *parent = 0);
 public slots:
-    void currentEnvChanged(LiteApi::IEnv*);
+    void updateGoRoot();
     void applyOption(const QString &option);
     void editorCreated(LiteApi::IEditor*);
     void currentEditorChanged(LiteApi::IEditor*);
     void aboutToShowContextMenu();
     void editorViewGodoc();
-    void goAddTags();
-    void goRemoveTags();
-    void execGoModifyTags(const QString &args);
-    QString getGoModifyTagsInfo() const;
 protected:
     LiteApi::IApplication *m_liteApp;
-    LiteApi::IEnvManager  *m_envManager;
     LiteApi::ILiteEditor  *m_editor = nullptr;
-    QPlainTextEdit        *m_plainTextEdit = nullptr;
-    bool m_gorootSourceReadOnly;
+    QString m_readOnlyRoot;
     QMenu *m_navigationMenu;
     QAction *m_findInfoAct;
     QAction *m_jumpDeclAct;
     QAction *m_findUseAct;
     QAction *m_renameSymbolAct;
     QAction *m_viewGodocAct;
-    QAction *m_goAddTagsAct;
-    QAction *m_goRemoveTagAct;
-    GoAddTagsDialog  *m_addTagsDlg;
-    GoRemoveTagsDialog *m_removeTagsDlg;
 };
 
 #endif // GOLANGEDIT_H

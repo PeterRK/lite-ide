@@ -7,7 +7,7 @@ liteide_library(liteapp SHARED
     environment/envmanager.cpp environment/liteenvoption.cpp
     environment/liteenvoptionfactory.cpp environment/environmentsettings.h
     environment/envmanager.h environment/liteenvoption.h environment/liteenvoptionfactory.h
-    environment/liteenvoption.ui main.cpp mainwindow.cpp liteapp.cpp filemanager.cpp
+    environment/liteenvoption.ui main.cpp settingsfile.cpp settingsfile.h mainwindow.cpp liteapp.cpp filemanager.cpp
     editormanager.cpp actionmanager.cpp aboutdialog.cpp mimetypemanager.cpp
     optionmanager.cpp newfiledialog.cpp optionsbrowser.cpp liteappoption.cpp
     liteappoptionfactory.cpp toolmainwindow.cpp toolwindowmanager.cpp

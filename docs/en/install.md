@@ -10,7 +10,7 @@ Install the [Go SDK](https://go.dev/doc/install) for formatting, building and ru
 
 ## Build from source
 
-Use CMake 3.21 or newer, Ninja, and Qt 6.8 or newer with Qt Widgets and Qt SVG. The release workflow builds with Qt 6.10.2. The full build scripts use Go 1.27.0 or newer to build the bundled tools. An initial build may need network access to fetch Go modules.
+Use CMake 3.21 or newer, Ninja and Qt 6.8 or newer with Widgets, Network and XML. Qt SVG is optional for viewing SVG files. The full build also needs Go on `PATH` to compile the bundled `liteide-go` helper, which uses only the Go standard library. The release workflow uses Qt 6.10.2 and Go 1.27.0.
 
 ### Ubuntu 26.04
 
@@ -60,4 +60,4 @@ Set the gopls executable in **Settings → Editor → Code Assistance** and the 
 
 The installers use the configured Go SDK and module proxy to build the latest stable releases. They install into `GOBIN` or the first `GOPATH` entry's `bin` directory. A custom path selects an existing executable. If that path is invalid, correct or clear it in Settings.
 
-Install [goimports](https://pkg.go.dev/golang.org/x/tools/cmd/goimports) for import-aware formatting, [gomodifytags](https://github.com/fatih/gomodifytags) for struct tags, or Codex CLI for the AI panel. Add the tools you use to `PATH`.
+Install [goimports](https://pkg.go.dev/golang.org/x/tools/cmd/goimports) for import-aware formatting or Codex CLI for the AI panel. Add the tools you use to `PATH`.

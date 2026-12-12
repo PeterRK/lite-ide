@@ -21,6 +21,7 @@
 // Module: liteappoption.cpp
 // Creator: visualfc <visualfc@gmail.com>
 
+#include "settingsfile.h"
 #include "liteappoption.h"
 #include "liteapp.h"
 #include "actionmanager.h"
@@ -124,9 +125,16 @@ QString LiteAppOption::mimeType() const
 
 void LiteAppOption::save()
 {
-    bool storeLocal = ui->storeLocalCheckBox->isChecked();
-    QSettings global(m_liteApp->resourcePath()+"/liteapp/config/global.ini",QSettings::IniFormat);
-    global.setValue(LITEIDE_STORELOCAL,storeLocal);
+    if (ui->storeLocalCheckBox->isEnabled()) {
+        QSettings global(m_liteApp->resourcePath()+"/liteapp/config/global.ini",QSettings::IniFormat);
+        const bool local = ui->storeLocalCheckBox->isChecked();
+        if (local != global.value(LITEIDE_STORELOCAL, false).toBool()) {
+            global.setValue(LITEIDE_STORELOCAL, local);
+            global.sync();
+            if (global.status() != QSettings::NoError)
+                m_liteApp->appendLog("Settings", "Could not save " + global.fileName(), true);
+        }
+    }
 
     int index = ui->langComboBox->currentIndex();
     if (index >= 0 && index < ui->langComboBox->count()) {
@@ -202,7 +210,9 @@ void LiteAppOption::load()
 {
     QSettings global(m_liteApp->resourcePath()+"/liteapp/config/global.ini",QSettings::IniFormat);
     bool storeLocal = global.value(LITEIDE_STORELOCAL,false).toBool();
-    ui->storeLocalCheckBox->setChecked(storeLocal);
+    const bool available = SettingsFile::portableAvailable();
+    ui->storeLocalCheckBox->setEnabled(available);
+    ui->storeLocalCheckBox->setChecked(storeLocal && available);
 
     QString locale = QLocale::system().name();
     locale = m_liteApp->settings()->value(LITEAPP_LANGUAGE,locale).toString();

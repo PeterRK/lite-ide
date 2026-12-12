@@ -121,9 +121,7 @@ option(LITEIDE_UPDATE_TRANSLATIONS "Enable the translation catalog update target
 if(LITEIDE_UPDATE_TRANSLATIONS)
     find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
     qt_collect_translation_source_targets(translation_targets)
-    foreach(locale IN ITEMS zh zh_TW ru ja fr de uk)
-        list(APPEND translation_catalogs "${CMAKE_CURRENT_SOURCE_DIR}/liteide/i18n/liteide_${locale}.ts")
-    endforeach()
+    file(GLOB translation_catalogs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/liteide/i18n/liteide_*.ts")
     qt_add_lupdate(
         SOURCE_TARGETS ${translation_targets}
         TS_FILES ${translation_catalogs}

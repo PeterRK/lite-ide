@@ -1,0 +1,7 @@
+# Shell scripts and manifests are also read by Unix tools in Windows checkouts.
+*.sh text eol=lf
+*.list text eol=lf
+
+# The inherited C++ tree contains both LF and CRLF sources.
+*.cpp whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+*.h whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

@@ -109,11 +109,6 @@
         <translation>文件(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/actionmanager.cpp" line="66"/>
-        <source>&amp;Recent</source>
-        <translation>历史(&amp;R)</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/actionmanager.cpp" line="67"/>
         <source>&amp;Edit</source>
         <translation>编辑(&amp;E)</translation>
@@ -158,27 +153,13 @@
         <source>Toolbars</source>
         <translation>工具栏</translation>
     </message>
-    <message>
-        <source>Tool Windows</source>
-        <translation>工具窗口</translation>
-    </message>
 </context>
 <context>
     <name>BaseDockWidget</name>
     <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="77"/>
-        <source>Hide</source>
-        <translation>隐藏</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="78"/>
+        <location filename="../src/liteapp/sidewindowstyle.cpp" line="52"/>
         <source>Hide Tool Window</source>
         <translation>隐藏工具窗口</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="87"/>
-        <source>Floating Window</source>
-        <translation>浮动窗口</translation>
     </message>
 </context>
 <context>
@@ -770,11 +751,6 @@
         <translation>关闭其他标签</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/editormanager.cpp" line="112"/>
-        <source>Open Editor</source>
-        <translation>打开文档</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/editormanager.cpp" line="143"/>
         <source>Close All</source>
         <oldsource>Close All Tabs</oldsource>
@@ -1151,181 +1127,6 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
-    <name>FileSystemWidget</name>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="95"/>
-        <source>Open File</source>
-        <oldsource>Open Editor</oldsource>
-        <translation>打开文件</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="96"/>
-        <source>New File...</source>
-        <oldsource>New File</oldsource>
-        <translation>新建文件...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="97"/>
-        <source>New File Wizard...</source>
-        <oldsource>New File Wizard</oldsource>
-        <translation>新建文件向导...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="321"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="327"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="332"/>
-        <source>Rename File</source>
-        <translation>文件更名</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="99"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="346"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="351"/>
-        <source>Delete File</source>
-        <oldsource>Remove File</oldsource>
-        <translation>删除文件</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="101"/>
-        <source>New Folder...</source>
-        <oldsource>New Folder</oldsource>
-        <translation>新建目录...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="347"/>
-        <source>Are you sure that you want to permanently delete this file?</source>
-        <translation>您确定要永久删除这个文件?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="387"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="396"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="401"/>
-        <source>Rename Folder</source>
-        <translation>目录更名</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="103"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="415"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="422"/>
-        <source>Delete Folder</source>
-        <oldsource>Remove Folder</oldsource>
-        <translation>删除目录</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="98"/>
-        <source>Rename File...</source>
-        <translation>重命名文件...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="102"/>
-        <source>Rename Folder...</source>
-        <translation>重命名目录...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="106"/>
-        <source>Open Explorer Here</source>
-        <translation>打开目录浏览</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="108"/>
-        <source>View Godoc Here</source>
-        <translation>查看GODOC</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="455"/>
-        <source>Add Folder</source>
-        <translation>添加目录</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="111"/>
-        <source>Close Folder</source>
-        <translation>关闭目录</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="110"/>
-        <source>Add Folder...</source>
-        <translation>添加目录...</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="113"/>
-        <source>Close All Folders</source>
-        <translation>关闭所有目录</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="280"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="290"/>
-        <source>Create File</source>
-        <translation>建立文件</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="281"/>
-        <source>A file with that name already exists!</source>
-        <oldsource>The file already exists!</oldsource>
-        <translation>文件已存在!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="291"/>
-        <source>Failed to create the file!</source>
-        <translation>建立文件失败!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="321"/>
-        <source>New Name:</source>
-        <translation>新名称:</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="328"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="333"/>
-        <source>Failed to rename the file!</source>
-        <translation>重命名文件失败!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="416"/>
-        <source>Are you sure that you want to permanently delete this folder and all of its contents?</source>
-        <translation>您确定要删除此文件夹及所有内容?</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="352"/>
-        <source>Failed to delete the file!</source>
-        <oldsource>Failed to remove the file!</oldsource>
-        <translation>删除文件失败!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="370"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="373"/>
-        <source>Create Folder</source>
-        <translation>建立目录</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="371"/>
-        <source>A folder with that name already exists!</source>
-        <oldsource>The folder name is exists!</oldsource>
-        <translation>目录名已存在!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="374"/>
-        <source>Failed to create the folder!</source>
-        <translation>建立目录失败!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="387"/>
-        <source>Folder Name</source>
-        <translation>目录名</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="397"/>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="402"/>
-        <source>Failed to rename the folder!</source>
-        <translation>重命名目录失败!</translation>
-    </message>
-    <message>
-        <location filename="../src/utils/filesystem/filesystemwidget.cpp" line="423"/>
-        <source>Failed to delete the folder!</source>
-        <oldsource>Failed to remove the folder!</oldsource>
-        <translation>删除目录失败!</translation>
-    </message>
-</context>
-<context>
     <name>Find::Internal::SearchResultWidget</name>
     <message>
         <location filename="../src/3rdparty/qtc_searchresult/searchresultwidget.cpp" line="132"/>
@@ -1529,169 +1330,19 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
-    <name>GoAddTagsDialog</name>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="14"/>
-        <source>Add Tags To Struct Field</source>
-        <translation>添加 Tags 到结构体字段</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="23"/>
-        <source>Add JSON Tag</source>
-        <translation>添加 JSON Tag</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="54"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="105"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="169"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="197"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="281"/>
-        <source>Options</source>
-        <translation>选项</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="61"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="112"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="176"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="204"/>
-        <source>Multiple options separated by commas</source>
-        <oldsource>Multiple options are separated by commas</oldsource>
-        <translation>多个选项之间使用逗号分隔</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="74"/>
-        <source>Add XML Tag</source>
-        <translation>添加 XML Tag</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="125"/>
-        <source>Add Custom Tags</source>
-        <translation>添加自定义 Tags</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="155"/>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="187"/>
-        <source>Tag Name</source>
-        <translation>Tag 名称</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="162"/>
-        <source>Setup custom tag name</source>
-        <translation>设置自定义 tag 名称</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="299"/>
-        <source>Sort sorts the tags in increasing order according to the key name</source>
-        <translation>设置多个 tags 根据键名称按升序重新排列</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="306"/>
-        <source>Override current tags when adding tags</source>
-        <translation>设置添加标签时覆盖当前标签</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goaddtagsdialog.ui" line="316"/>
-        <source>Info</source>
-        <translation>信息</translation>
-    </message>
-</context>
-<context>
-    <name>GoRemoveTagsDialog</name>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="14"/>
-        <source>Remove Tags From Struct Field</source>
-        <translation>从结构体字段删除 Tags</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="23"/>
-        <source>Remove Tags And Options</source>
-        <translation>删除 Tags 和选项</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="29"/>
-        <source>Clear All Tags</source>
-        <translation>清除所有 Tags</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="39"/>
-        <source>Clear All Tags Options</source>
-        <oldsource>Clear All Tag Options</oldsource>
-        <translation>清除所有 Tags 的选项</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="46"/>
-        <source>Remove JSON Tag</source>
-        <translation>删除 JSON Tag</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="53"/>
-        <source>Remove XML Tag</source>
-        <translation>删除 XML Tag</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="60"/>
-        <source>Remove Custom Tag</source>
-        <translation>删除自定义 Tag</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="70"/>
-        <source>Multiple tags separated by commas</source>
-        <oldsource>Multiple tags  are separated by commas</oldsource>
-        <translation>多个 tags 之间使用逗号分隔</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="77"/>
-        <source>Remove JSON Options</source>
-        <translation>删除 JSON 选项</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="84"/>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="98"/>
-        <source>Multiple options separated by commas</source>
-        <oldsource>Multiple options are separated by commas</oldsource>
-        <translation>多个选项之间使用逗号分隔</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="91"/>
-        <source>Remove XML Options</source>
-        <translation>删除 XML 选项</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="111"/>
-        <source>Remove Custom Tag Options</source>
-        <translation>删除自定义 Tag 选项</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="118"/>
-        <source>Setup remove custom tag and option, example tag=opt1,tag=opt2</source>
-        <oldsource>Setup remove custom tag option, example tag=opt1,tag=opt2</oldsource>
-        <translation>设置删除自定义 tag 和选项，形如 tag=op1,tag=op2</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="121"/>
-        <source>tag=option</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/goremovetagsdialog.ui" line="131"/>
-        <source>Info</source>
-        <translation>信息</translation>
-    </message>
-</context>
-<context>
     <name>GolangAstOption</name>
     <message>
-        <location filename="../src/plugins/golangast/golangastoption.ui" line="14"/>
+        <location filename="../src/plugins/gopls/golangastoption.ui" line="14"/>
         <source>Form</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../src/plugins/golangast/golangastoption.ui" line="20"/>
+        <location filename="../src/plugins/gopls/golangastoption.ui" line="20"/>
         <source>QuickOpenSymbol</source>
         <translation>快速跳转符号</translation>
     </message>
     <message>
-        <location filename="../src/plugins/golangast/golangastoption.ui" line="33"/>
+        <location filename="../src/plugins/gopls/golangastoption.ui" line="26"/>
         <source>Match case sensitive</source>
         <translation>区分大小写匹配</translation>
     </message>
@@ -1740,22 +1391,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="328"/>
         <source>Rename Symbol Under Cursor</source>
         <translation>重命名符号</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="244"/>
-        <source>Add Tags To Struct Field</source>
-        <translation>添加结构体字段 Tags</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="248"/>
-        <source>Remove Tags From Struct Field</source>
-        <translation>删除结构体字段 Tags</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="396"/>
-        <location filename="../src/plugins/golangedit/golangedit.cpp" line="435"/>
-        <source>Refactor</source>
-        <translation>重构</translation>
     </message>
     <message>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="55"/>
@@ -1830,7 +1465,7 @@ Want to replace to all the search items to whitespace?</source>
 <context>
     <name>GolangSymbol</name>
     <message>
-        <location filename="../src/plugins/golangast/golangsymbol.cpp" line="63"/>
+        <location filename="../src/plugins/gopls/golangsymbol.cpp" line="117"/>
         <source>Quick Open Symbol by Name</source>
         <translation>根据名称跳转到符号</translation>
     </message>
@@ -1946,6 +1581,50 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <source>The configured gopls executable is unavailable: %1</source>
         <translation>配置的 gopls 可执行文件不可用：%1</translation>
+    </message>
+    <message>
+        <source>The document changed before the Go edit could be applied.</source>
+        <translation>应用 Go 编辑前，文档已发生变化。</translation>
+    </message>
+    <message>
+        <source>Unsupported Go workspace edit.</source>
+        <translation>不支持此 Go 工作区编辑操作。</translation>
+    </message>
+    <message>
+        <source>Go edit targets the same file twice: %1</source>
+        <translation>Go 编辑重复指定了同一个文件：%1</translation>
+    </message>
+    <message>
+        <source>The Go document version has changed: %1</source>
+        <translation>Go 文档版本已更改：%1</translation>
+    </message>
+    <message>
+        <source>Cannot edit %1</source>
+        <translation>无法编辑 %1</translation>
+    </message>
+    <message>
+        <source>Cannot read %1: %2</source>
+        <translation>无法读取 %1：%2</translation>
+    </message>
+    <message>
+        <source>Go source is not valid UTF-8: %1</source>
+        <translation>Go 源码不是有效的 UTF-8 文本：%1</translation>
+    </message>
+    <message>
+        <source>Invalid Go edit range in %1</source>
+        <translation>%1 中的 Go 编辑范围无效</translation>
+    </message>
+    <message>
+        <source>Cannot write %1</source>
+        <translation>无法写入 %1</translation>
+    </message>
+    <message>
+        <source>Cannot write %1: %2</source>
+        <translation>无法写入 %1：%2</translation>
+    </message>
+    <message>
+        <source>Could not save %1: %2. Files already saved: %3.</source>
+        <translation>无法保存 %1：%2。已保存的文件：%3。</translation>
     </message>
 </context>
 <context>
@@ -2076,16 +1755,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>关闭窗口</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="768"/>
-        <source>Save Project</source>
-        <translation>保存项目</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteapp.cpp" line="770"/>
-        <source>Close Project</source>
-        <translation>关闭项目</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteapp.cpp" line="782"/>
         <source>Exit</source>
         <translation>退出</translation>
@@ -2161,11 +1830,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/liteapp/liteappoption.ui" line="51"/>
         <source>Interface [*]</source>
         <translation>界面 [*]</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.ui" line="74"/>
-        <source>Style:</source>
-        <translation>样式:</translation>
     </message>
     <message>
         <location filename="../src/liteapp/liteappoption.ui" line="112"/>
@@ -2292,16 +1956,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>启动时重新加载会话</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/liteappoption.cpp" line="97"/>
-        <source>SideBarStyle</source>
-        <translation>边栏样式</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/liteappoption.cpp" line="98"/>
-        <source>SplitterStyle</source>
-        <translation>分离样式</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/liteappoption.cpp" line="82"/>
         <source>Command</source>
         <translation>命令</translation>
@@ -2420,11 +2074,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>编译输出</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/litebuild.cpp" line="733"/>
-        <source>Current environment change id &quot;%1&quot;</source>
-        <translation>当前环境变更 id &quot;%1&quot;</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="1147"/>
         <source>Lock Build</source>
         <oldsource>Lock Build: %1</oldsource>
@@ -2465,13 +2114,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>终止当前进程...</translation>
     </message>
     <message>
-        <location filename="../src/plugins/litebuild/litebuild.cpp" line="1594"/>
-        <source>Failed to terminate the existing process!</source>
-        <oldsource>Failed to terminate the existing process!
-</oldsource>
-        <translation>无法终止已存在进程!</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="1804"/>
         <source>Started process successfully</source>
         <oldsource>Started process successfully
@@ -2496,26 +2138,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>测试包</translation>
     </message>
     <message>
-        <source>Run Options</source>
-        <translation>运行方式</translation>
-    </message>
-    <message>
-        <source>Build Options</source>
-        <translation>编译选项</translation>
-    </message>
-    <message>
-        <source>Test Options</source>
-        <translation>测试选项</translation>
-    </message>
-    <message>
-        <source>Code Tools</source>
-        <translation>代码工具</translation>
-    </message>
-    <message>
-        <source>Go Modules</source>
-        <translation>Go 模块</translation>
-    </message>
-    <message>
         <source>Run Existing Binary</source>
         <translation>运行已编译程序</translation>
     </message>
@@ -2532,18 +2154,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>编译所有包</translation>
     </message>
     <message>
-        <source>Build Current File</source>
-        <translation>编译当前文件</translation>
-    </message>
-    <message>
-        <source>Install Package</source>
-        <translation>安装包</translation>
-    </message>
-    <message>
-        <source>Clean Build Files</source>
-        <translation>清理编译产物</translation>
-    </message>
-    <message>
         <source>Test All Packages</source>
         <translation>测试所有包</translation>
     </message>
@@ -2556,49 +2166,21 @@ Want to replace to all the search items to whitespace?</source>
         <translation>运行基准测试</translation>
     </message>
     <message>
-        <source>Build Test Binary</source>
-        <translation>编译测试程序</translation>
-    </message>
-    <message>
-        <source>Show Coverage Summary</source>
-        <translation>查看覆盖率摘要</translation>
-    </message>
-    <message>
-        <source>Show Coverage in Browser</source>
-        <translation>在浏览器查看覆盖率</translation>
-    </message>
-    <message>
-        <source>Format Package</source>
-        <translation>格式化包</translation>
-    </message>
-    <message>
         <source>Run Go Vet</source>
         <translation>运行 Go Vet</translation>
-    </message>
-    <message>
-        <source>Generate Code</source>
-        <translation>生成代码</translation>
-    </message>
-    <message>
-        <source>Initialize Module</source>
-        <translation>初始化模块</translation>
     </message>
     <message>
         <source>Tidy Dependencies</source>
         <translation>整理依赖</translation>
     </message>
     <message>
-        <source>Verify Dependencies</source>
-        <translation>验证依赖</translation>
-    </message>
-    <message>
-        <source>Show Dependency Graph</source>
-        <translation>查看依赖图</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="222"/>
         <source>View Package Documentation</source>
         <translation>查看包文档</translation>
+    </message>
+    <message>
+        <source>Could not find the Go executable.</source>
+        <translation>找不到 Go 可执行文件。</translation>
     </message>
 </context>
 <context>
@@ -2768,14 +2350,6 @@ Want to replace to all the search items to whitespace?</source>
         <source>Debug Tests</source>
         <translation>调试测试</translation>
     </message>
-    <message>
-        <source>Breakpoints</source>
-        <translation>断点</translation>
-    </message>
-    <message>
-        <source>Debugger</source>
-        <translation>调试器</translation>
-    </message>
 </context>
 <context>
     <name>LiteDebugOption</name>
@@ -2783,11 +2357,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/litedebug/litedebugoption.ui" line="14"/>
         <source>Form</source>
         <translation></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/litedebug/litedebugoption.ui" line="20"/>
-        <source>Debug</source>
-        <translation>调试</translation>
     </message>
     <message>
         <location filename="../src/plugins/litedebug/litedebugoption.ui" line="26"/>
@@ -2836,56 +2405,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="269"/>
         <source>Select All</source>
         <translation>选择所有</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="302"/>
-        <source>Go to Doc Start</source>
-        <translation>跳转到文件开头</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="306"/>
-        <source>Go to Doc End</source>
-        <translation>跳转到文件结尾</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="310"/>
-        <source>Go to Line Start</source>
-        <translation>跳转到行开头</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="314"/>
-        <source>Go to Line End</source>
-        <translation>跳转到行结尾</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="318"/>
-        <source>Go to Previous Line</source>
-        <translation>跳转到上一行</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="322"/>
-        <source>Go to Next Line</source>
-        <translation>跳转到下一行</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="326"/>
-        <source>Go to Previous Character</source>
-        <translation>跳转到前一字符</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="330"/>
-        <source>Go to Next Charater</source>
-        <translation>跳转到后一字符</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="334"/>
-        <source>Go to Previous Word</source>
-        <translation>跳转到前一单词</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="338"/>
-        <source>Go to Next Word</source>
-        <translation>跳转到后一单词</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="359"/>
@@ -2953,11 +2472,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>连接行</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="460"/>
-        <source>Title Case</source>
-        <translation>首字母大写</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="464"/>
         <source>Upper Case</source>
         <translation>大写转换</translation>
@@ -2968,11 +2482,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>小写转换</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="472"/>
-        <source>Swap Case</source>
-        <translation>大小写互换</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="476"/>
         <source>Tab To Spaces</source>
         <translation>TAB 转空格</translation>
@@ -2981,24 +2490,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="480"/>
         <source>Spaces To Tab</source>
         <translation>空格转 TAB</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="646"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="734"/>
-        <source>Advanced</source>
-        <translation>高级</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="672"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="752"/>
-        <source>Goto</source>
-        <translation>跳转</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="701"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="779"/>
-        <source>Code Folding</source>
-        <translation>代码折叠</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="289"/>
@@ -3099,13 +2590,6 @@ Want to replace to all the search items to whitespace?</source>
         <translation>代码完成</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="707"/>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="785"/>
-        <source>Settings</source>
-        <oldsource>File Setup</oldsource>
-        <translation>设置</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="893"/>
         <source>Reload File</source>
         <translation>重新读取文件</translation>
@@ -3130,19 +2614,6 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
         <source>Line: </source>
         <translation>行: </translation>
-    </message>
-    <message>
-        <source>Go To</source>
-        <translation>跳转</translation>
-    </message>
-    <message>
-        <source>Document Options</source>
-        <translation>文档选项</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="650"/>
-        <source>Convert Text</source>
-        <translation>转换文本</translation>
     </message>
 </context>
 <context>
@@ -3486,96 +2957,6 @@ Want to replace to all the search items to whitespace?</source>
     </message>
 </context>
 <context>
-    <name>MarkdownEdit</name>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="83"/>
-        <source>Header (h1)</source>
-        <oldsource>Header &lt;h1&gt;</oldsource>
-        <translation>标题 (h1)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="86"/>
-        <source>Header (h2)</source>
-        <oldsource>Header &lt;h2&gt;</oldsource>
-        <translation>标题 (h2)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="89"/>
-        <source>Header (h3)</source>
-        <oldsource>Header &lt;h3&gt;</oldsource>
-        <translation>标题 (h3)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="92"/>
-        <source>Header (h4)</source>
-        <oldsource>Header &lt;h4&gt;</oldsource>
-        <translation>标题 (h4)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="95"/>
-        <source>Header (h5)</source>
-        <oldsource>Header &lt;h5&gt;</oldsource>
-        <translation>标题 (h5)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="98"/>
-        <source>Header (h6)</source>
-        <oldsource>Header &lt;h6&gt;</oldsource>
-        <translation>标题 (h6)</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="101"/>
-        <source>Bold</source>
-        <translation>加重</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="104"/>
-        <source>Italic</source>
-        <translation>斜体</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="107"/>
-        <source>Inline Code</source>
-        <translation>内联代码</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="110"/>
-        <source>Link</source>
-        <translation>链接</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="113"/>
-        <source>Image</source>
-        <translation>图像</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="116"/>
-        <source>Unordered List</source>
-        <translation>无序列表</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="119"/>
-        <source>Ordered List</source>
-        <translation>有序列表</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="122"/>
-        <source>Blockquote</source>
-        <translation>引用</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="125"/>
-        <source>Horizontal Rule</source>
-        <translation>水平分隔线</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="131"/>
-        <location filename="../src/plugins/markdown/markdownedit.cpp" line="154"/>
-        <source>Heading</source>
-        <translation>标题</translation>
-    </message>
-</context>
-<context>
     <name>MultiFolderView</name>
     <message>
         <location filename="../src/utils/folderview/multifolderview.cpp" line="299"/>
@@ -3715,12 +3096,6 @@ Do you want to replace it?</source>
 <context>
     <name>OptionsBrowser</name>
     <message>
-        <location filename="../src/liteapp/optionsbrowser.cpp" line="57"/>
-        <source>Options</source>
-        <oldsource>Options Page</oldsource>
-        <translation>选项</translation>
-    </message>
-    <message>
         <source>General</source>
         <translation>常规</translation>
     </message>
@@ -3731,22 +3106,6 @@ Do you want to replace it?</source>
     <message>
         <source>Other</source>
         <translation>其他</translation>
-    </message>
-    <message>
-        <source>Theme</source>
-        <translation>主题</translation>
-    </message>
-    <message>
-        <source>Editor Font</source>
-        <translation>编辑器字体</translation>
-    </message>
-    <message>
-        <source>Layout</source>
-        <translation>布局</translation>
-    </message>
-    <message>
-        <source>Application</source>
-        <translation>应用程序</translation>
     </message>
     <message>
         <source>Editor</source>
@@ -3761,24 +3120,8 @@ Do you want to replace it?</source>
         <translation>终端</translation>
     </message>
     <message>
-        <source>Quick Open</source>
-        <translation>快速打开</translation>
-    </message>
-    <message>
-        <source>Symbols</source>
-        <translation>符号</translation>
-    </message>
-    <message>
         <source>Go Navigation</source>
         <translation>Go 导航</translation>
-    </message>
-    <message>
-        <source>Formatting</source>
-        <translation>格式化</translation>
-    </message>
-    <message>
-        <source>Build</source>
-        <translation>构建</translation>
     </message>
     <message>
         <source>Debug</source>
@@ -3789,32 +3132,8 @@ Do you want to replace it?</source>
         <translation>构建与运行</translation>
     </message>
     <message>
-        <source>Behavior</source>
-        <translation>行为</translation>
-    </message>
-    <message>
-        <source>GOPATH and Modules</source>
-        <translation>GOPATH 与模块</translation>
-    </message>
-    <message>
-        <source>Language Server</source>
-        <translation>语言服务器</translation>
-    </message>
-    <message>
-        <source>Go Toolchain</source>
-        <translation>Go 工具链</translation>
-    </message>
-    <message>
         <source>Environment Variables</source>
         <translation>环境变量</translation>
-    </message>
-    <message>
-        <source>Go Environment Variables</source>
-        <translation>Go 环境变量</translation>
-    </message>
-    <message>
-        <source>LiteIDE Environment Variables</source>
-        <translation>LiteIDE 环境变量</translation>
     </message>
     <message>
         <source>Startup and Session</source>
@@ -3872,40 +3191,10 @@ Do you want to replace it?</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../src/liteapp/optionswidget.ui" line="56"/>
-        <source>Info</source>
-        <translation>信息</translation>
-    </message>
-    <message>
         <location filename="../src/liteapp/optionswidget.ui" line="106"/>
         <source>[*] item request restart of LiteIDE</source>
         <oldsource>[*] item requeset restart LiteIDE</oldsource>
         <translation>[*] 项需要重启LiteIDE</translation>
-    </message>
-</context>
-<context>
-    <name>OutputDockWidget</name>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="444"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="472"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="473"/>
-        <source>Move To</source>
-        <translation>移动到</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="446"/>
-        <source>LeftSideBar</source>
-        <translation>左侧边栏</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="447"/>
-        <source>RightSideBar</source>
-        <translation>右侧边栏</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="480"/>
-        <source>BottomDockWidget</source>
-        <translation>底部停靠窗口</translation>
     </message>
 </context>
 <context>
@@ -4298,60 +3587,7 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
-    <name>SideDockWidget</name>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="51"/>
-        <source>Move To</source>
-        <translation>移动到</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="55"/>
-        <source>RightSideBar</source>
-        <translation>右侧边栏</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="57"/>
-        <source>LeftDockWidgt</source>
-        <translation>左侧停靠窗口</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="59"/>
-        <source>LeftSideBar</source>
-        <translation>左侧边栏</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="61"/>
-        <source>RightDockWidget</source>
-        <translation>右侧停靠窗口</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="64"/>
-        <source>OutputBar</source>
-        <translation>输出栏</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="76"/>
-        <source>SideBar</source>
-        <translation>边栏</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="77"/>
-        <source>Show SideBar</source>
-        <translation>显示边栏</translation>
-    </message>
-</context>
-<context>
     <name>SideWindowStyle</name>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="548"/>
-        <source>Hide SideBar</source>
-        <translation>隐藏侧边栏</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/sidewindowstyle.cpp" line="586"/>
-        <source>SideBar Windows</source>
-        <translation>侧边栏窗口</translation>
-    </message>
     <message>
         <location filename="../src/liteapp/sidewindowstyle.cpp" line="587"/>
         <source>Output Windows</source>
@@ -4372,119 +3608,6 @@ Do you want to replace it?</source>
     <message>
         <source>Restore Default Layout</source>
         <translation>恢复默认布局</translation>
-    </message>
-</context>
-<context>
-    <name>SplitDockWidget</name>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="300"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="379"/>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="380"/>
-        <source>Move To</source>
-        <translation>移动到</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="302"/>
-        <source>Top</source>
-        <translation>顶部</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="306"/>
-        <source>Top (Split)</source>
-        <translation>顶部(切分)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="343"/>
-        <source>TopDockWidget (Split)</source>
-        <translation>项部停靠窗口 (切分)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="343"/>
-        <source>TopDockWidget</source>
-        <translation>项部停靠窗口</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="312"/>
-        <source>Bottom</source>
-        <translation>底部</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="316"/>
-        <source>Bottom (Split)</source>
-        <translation>底部(切分)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="345"/>
-        <source>BottomDockWidget (Split)</source>
-        <translation>底部停靠窗口 (切分)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="345"/>
-        <source>BottomDockWidget</source>
-        <translation>底部停靠窗口</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="322"/>
-        <source>Left</source>
-        <translation>左侧</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="326"/>
-        <source>Left (Split)</source>
-        <translation>左侧(切分)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="347"/>
-        <source>LeftDockWidget (Split)</source>
-        <translation>左侧停靠窗口 (切分)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="347"/>
-        <source>LeftDockWidget</source>
-        <translation>左侧停靠窗口</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="332"/>
-        <source>Right</source>
-        <translation>右侧</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="336"/>
-        <source>Right (Split)</source>
-        <translation>右侧(切分)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="349"/>
-        <source>RightDockWidget (Split)</source>
-        <translation>右侧停靠窗口 (切分)</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="349"/>
-        <source>RightDockWidget</source>
-        <translation>右侧停靠窗口</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="355"/>
-        <source>Unsplit</source>
-        <translation>不切分</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/tooldockwidget.cpp" line="360"/>
-        <source>Split</source>
-        <translation>切分</translation>
-    </message>
-</context>
-<context>
-    <name>SplitWindowStyle</name>
-    <message>
-        <location filename="../src/liteapp/splitwindowstyle.cpp" line="244"/>
-        <source>Hide Sidebars</source>
-        <translation>隐藏侧边栏</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/splitwindowstyle.cpp" line="278"/>
-        <source>Tool Windows</source>
-        <translation>工具窗口</translation>
     </message>
 </context>
 <context>
@@ -4540,16 +3663,6 @@ Do you want to replace it?</source>
         <translation>新建终端</translation>
     </message>
     <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="146"/>
-        <source>Close</source>
-        <translation>关闭</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="147"/>
-        <source>Close current terminal</source>
-        <translation>关闭当前终端</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="149"/>
         <source>CloseAll</source>
         <translation>关闭所有</translation>
@@ -4573,11 +3686,6 @@ Do you want to replace it?</source>
         <location filename="../src/plugins/terminal/terminal.cpp" line="159"/>
         <source>Filter</source>
         <translation>过滤</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/terminal/terminal.cpp" line="195"/>
-        <source>Dark Mode</source>
-        <translation>暗黑模式</translation>
     </message>
     <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="206"/>
@@ -4659,45 +3767,6 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
-    <name>WebKitBrowser</name>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="69"/>
-        <source>Navigation</source>
-        <translation>导航</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="72"/>
-        <source>Open Html File</source>
-        <oldsource>Open Html</oldsource>
-        <translation>打开Html文件</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="119"/>
-        <source>WebKitBrowser</source>
-        <translation>WebKit浏览器</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="169"/>
-        <source>False load %1 !</source>
-        <translation>加载失败 %1 !</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkitbrowser.cpp" line="256"/>
-        <source>Open Html or Markdown File</source>
-        <oldsource>Open Html or Markdown Files</oldsource>
-        <translation>打开HTML或者Markdown文件</translation>
-    </message>
-</context>
-<context>
-    <name>WebKitHtmlWidgetPlugin</name>
-    <message>
-        <location filename="../src/plugins/webkithtmlwidget/webkithtmlwidgetplugin.cpp" line="74"/>
-        <source>Open Html or Markdown File</source>
-        <oldsource>Open Html or Markdown Files</oldsource>
-        <translation>打开HTML或者Markdown文件</translation>
-    </message>
-</context>
-<context>
     <name>AssistantOptions</name>
     <message>
         <location filename="../src/liteapp/ai/assistantsettings.cpp" line="39"/>
@@ -4765,11 +3834,6 @@ Do you want to replace it?</source>
         <location filename="../src/liteapp/ai/assistantmodelpicker.cpp" line="198"/>
         <source>Changes apply to the next turn.</source>
         <translation>修改将在下一回合生效。</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="45"/>
-        <source>ChatGPT account</source>
-        <translation>ChatGPT 账号</translation>
     </message>
     <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="391"/>
@@ -4845,11 +3909,6 @@ Do you want to replace it?</source>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
         <source>Connecting to Codex…</source>
         <translation>正在连接 Codex…</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="278"/>
-        <source>Codex connected</source>
-        <translation>已连接 Codex</translation>
     </message>
     <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="343"/>
@@ -4970,11 +4029,6 @@ Do you want to replace it?</source>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="143"/>
         <source>Could not read image.</source>
         <translation>无法读取图片。</translation>
-    </message>
-    <message>
-        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="133"/>
-        <source>Attach context</source>
-        <translation>添加上下文</translation>
     </message>
     <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="452"/>

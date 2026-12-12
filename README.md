@@ -4,7 +4,7 @@
 
 LiteIDE Y is a lightweight Go IDE for Linux, Windows and macOS. It focuses on core Go development tasks and includes an optional AI assistant.
 
-LiteIDE Y is based on [LiteIDE X, created by visualfc](https://github.com/visualfc/liteide). Thanks to the original developers, translators, and [contributors](CONTRIBUTORS).
+LiteIDE Y is based on [LiteIDE X, created by visualfc](https://github.com/visualfc/liteide). We thank the [upstream contributors](CONTRIBUTORS), translators and everyone who contributes to [LiteIDE Y](https://github.com/PeterRK/lite-ide/graphs/contributors).
 
 - **Edit and navigate.** Use Go syntax highlighting, format on save, and search across files. The external gopls language server starts on demand and provides completion, cross-module navigation, references and renames.
 - **Build, run and debug.** Build and run a Go project with one shortcut, run package tests, and inspect output in the workbench. LiteIDE works with Go modules, workspaces, and vendored dependencies. Debugging uses [Delve](https://github.com/go-delve/delve).

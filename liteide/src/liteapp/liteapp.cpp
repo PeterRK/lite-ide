@@ -21,6 +21,7 @@
 // Module: liteapp.cpp
 // Creator: visualfc <visualfc@gmail.com>
 
+#include "settingsfile.h"
 #include "liteapp.h"
 #include "ai/assistantsettings.h"
 #include "filemanager.h"
@@ -213,23 +214,7 @@ LiteApp::LiteApp()
 {    
     s_appList.append(this);
 
-    QSettings global(m_resourcePath+"/liteapp/config/global.ini",QSettings::IniFormat);
-    bool storeLocal = global.value(LITEIDE_STORELOCAL,false).toBool();
-
-    QString flagLocalSetting = "--local-setting";
-    QString flagUserSetting = "--user-setting";
-
-    if (s_cookie.value(flagUserSetting).toBool()) {
-        storeLocal = false;
-    } else if (s_cookie.value(flagLocalSetting).toBool()) {
-        storeLocal = true;
-    }
-
-    if (storeLocal) {
-        m_settings = new QSettings(m_resourcePath+"/liteapp/config/liteide.ini", QSettings::IniFormat);
-    } else {
-        m_settings = new QSettings(QSettings::IniFormat,QSettings::UserScope,"liteide","liteide",this);
-    }
+    m_settings = new QSettings(SettingsFile::current().path, QSettings::IniFormat, this);
 
     const QStringList retiredSettings{
         QStringLiteral("General/WelcomePageVisible"),
@@ -326,6 +311,8 @@ LiteApp::LiteApp()
 
     this->appendLog("LiteApp","Initializing");
     this->appendLog("Load Setting",m_settings->fileName());
+    const auto &warning = SettingsFile::current().warning;
+    if (!warning.isEmpty()) appendLog("Settings", warning, true);
 
     m_liteAppOptionFactory = new LiteAppOptionFactory(this,this);
 

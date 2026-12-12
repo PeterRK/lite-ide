@@ -22,13 +22,8 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "build.h"
-#include "fileutil/fileutil.h"
 #include <QFile>
 #include <QXmlStreamReader>
-#include <QFileInfo>
-#include <QDir>
-#include <QMenu>
-#include <QAction>
 #include <QCoreApplication>
 #include <QHash>
 #include <QDebug>
@@ -53,7 +48,6 @@ Build::~Build()
     qDeleteAll(m_actionList);
     qDeleteAll(m_configList);
     qDeleteAll(m_customList);
-    qDeleteAll(m_idMenuMap);
 }
 
 QString Build::mimeType() const
@@ -101,130 +95,24 @@ BuildAction *Build::findAction(const QString &id)
     return 0;
 }
 
-QList<QAction*> Build::actions()
-{
-    if (m_actions.isEmpty()) {
-        this->make();
-    }
-    return m_actions;
-}
-
-void Build::make()
-{
-    foreach(LiteApi::BuildAction *ba, m_actionList) {
-        QString id = ba->menu();
-        if (!id.isEmpty()) {
-            QMenu *menu = m_idMenuMap[id];
-            if (!menu) {
-                menu = new QMenu;
-                m_idMenuMap.insert(id,menu);
-            }
-        }
-    }
-
-    foreach(LiteApi::BuildAction *ba,m_actionList) {
-        if (ba->isHidden()) {
-            continue;
-        }
-        QAction *act = this->makeAction(ba);        
-        QString idMenu = ba->menu();
-        if (idMenu.isEmpty()) {
-            QMenu *menu = m_idMenuMap[ba->id()];
-            if (menu) {
-                QAction *menuAction = menu->menuAction();
-                menuAction->setObjectName(act->objectName());
-                menuAction->setText(act->text());
-                //menuAction->setToolTip(act->toolTip());
-                menuAction->setIcon(act->icon());
-                if (!ba->isFolder()) {
-                    connect(menuAction,SIGNAL(triggered()),this,SLOT(slotBuildAction()));
-                    menu->addAction(act);
-                }
-                m_actions.append(menuAction);
-            } else {
-                m_actions.append(act);
-            }
-        } else {
-            QMenu *menu = m_idMenuMap[idMenu];
-            if (menu) {
-                menu->addAction(act);
-            } else {
-                m_actions.append(act);
-            }
-        }
-   }
-}
-
-QAction *Build::makeAction(BuildAction *ba)
+QString Build::actionLabel(const QString &id)
 {
     static const QHash<QString, const char *> labels = {
         {"BuildAndRun", QT_TRANSLATE_NOOP("LiteBuild", "Build and Run")},
         {"Build", QT_TRANSLATE_NOOP("LiteBuild", "Build Package")},
         {"Test", QT_TRANSLATE_NOOP("LiteBuild", "Test Package")},
-        {"RunOptions", QT_TRANSLATE_NOOP("LiteBuild", "Run Options")},
-        {"BuildOptions", QT_TRANSLATE_NOOP("LiteBuild", "Build Options")},
-        {"TestOptions", QT_TRANSLATE_NOOP("LiteBuild", "Test Options")},
-        {"Utils", QT_TRANSLATE_NOOP("LiteBuild", "Code Tools")},
-        {"Module", QT_TRANSLATE_NOOP("LiteBuild", "Go Modules")},
         {"Run", QT_TRANSLATE_NOOP("LiteBuild", "Run Existing Binary")},
         {"RunTerm", QT_TRANSLATE_NOOP("LiteBuild", "Run in Terminal")},
         {"FileRun", QT_TRANSLATE_NOOP("LiteBuild", "Run Current File")},
         {"BuildAll", QT_TRANSLATE_NOOP("LiteBuild", "Build All Packages")},
-        {"FileBuild", QT_TRANSLATE_NOOP("LiteBuild", "Build Current File")},
-        {"Install", QT_TRANSLATE_NOOP("LiteBuild", "Install Package")},
-        {"Clean", QT_TRANSLATE_NOOP("LiteBuild", "Clean Build Files")},
         {"TestAll", QT_TRANSLATE_NOOP("LiteBuild", "Test All Packages")},
         {"FileTest", QT_TRANSLATE_NOOP("LiteBuild", "Test Current File")},
         {"TestBench", QT_TRANSLATE_NOOP("LiteBuild", "Run Benchmarks")},
-        {"TestBuild", QT_TRANSLATE_NOOP("LiteBuild", "Build Test Binary")},
-        {"TestCover", QT_TRANSLATE_NOOP("LiteBuild", "Show Coverage Summary")},
-        {"TestCoverHtml", QT_TRANSLATE_NOOP("LiteBuild", "Show Coverage in Browser")},
-        {"GoFmt", QT_TRANSLATE_NOOP("LiteBuild", "Format Package")},
         {"GoVet", QT_TRANSLATE_NOOP("LiteBuild", "Run Go Vet")},
-        {"GoGenerate", QT_TRANSLATE_NOOP("LiteBuild", "Generate Code")},
-        {"Go Module Init", QT_TRANSLATE_NOOP("LiteBuild", "Initialize Module")},
         {"Go Module Tidy", QT_TRANSLATE_NOOP("LiteBuild", "Tidy Dependencies")},
-        {"Go Module Verify", QT_TRANSLATE_NOOP("LiteBuild", "Verify Dependencies")},
-        {"Go Module Graph", QT_TRANSLATE_NOOP("LiteBuild", "Show Dependency Graph")},
     };
-    const bool isGoBuild = m_mimeType == QStringLiteral("text/x-gosrc") ||
-                           m_mimeType == QStringLiteral("text/x-gomod");
-    const char *label = isGoBuild ? labels.value(ba->id()) : nullptr;
-    auto *act = new QAction(label ? QCoreApplication::translate("LiteBuild", label) : ba->id(), this);
-    act->setObjectName(ba->id());
-    if (ba->isSeparator()) {
-        act->setSeparator(true);
-    } else {
-        if (!ba->key().isEmpty()) {
-            QList<QKeySequence> list;
-            foreach(QString key, ba->key().split(";")) {
-                list.append(QKeySequence(key));
-            }
-            act->setShortcuts(list);
-            act->setToolTip(QStringLiteral("%1 (%2)").arg(act->text(), ba->key()));
-        }
-        if (!ba->img().isEmpty()) {
-            QIcon icon(ba->img());
-            if (!icon.isNull()) {
-                act->setIcon(icon);
-            }
-        }
-        if (!ba->isFolder()) {
-            connect(act,SIGNAL(triggered()),this,SLOT(slotBuildAction()));
-        }
-    }
-    return act;
-}
-
-void Build::slotBuildAction()
-{
-    QAction *act = (QAction*)sender();
-    if (act) {
-        BuildAction *ba = this->findAction(act->objectName());
-        if (ba) {
-            emit buildAction(this,ba);
-        }
-    }
+    const char *label = labels.value(id);
+    return label ? QCoreApplication::translate("LiteBuild", label) : id;
 }
 
 void Build::setType(const QString &mimeType)
@@ -261,8 +149,11 @@ static QString action_os_name()
 #ifdef Q_OS_FREEBSD
     return "freebsd";
 #endif
-#ifdef Q_OS_OPENBD
+#ifdef Q_OS_OPENBSD
     return "openbsd";
+#endif
+#ifdef Q_OS_NETBSD
+    return "netbsd";
 #endif
     return "unknown-os";
 }
@@ -300,16 +191,15 @@ bool Build::loadBuild(LiteApi::IBuildManager *manager, const QString &fileName)
     if (!file.open(QIODevice::ReadOnly|QIODevice::Text)) {
         return false;
     }
-    return Build::loadBuild(manager,&file,fileName);
+    return Build::loadBuild(manager, &file);
 }
 
 static int build_ver = 2;
 
-bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev, const QString &fileName)
+bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev)
 {
     QXmlStreamReader reader(dev);
     QXmlStreamAttributes attrs;
-    QDir dir = QFileInfo(fileName).absoluteDir();
     Build *build = 0;
     BuildAction *act = 0;
     BuildConfig *config = 0;
@@ -328,10 +218,11 @@ bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev, const QSt
                     build->setLock(attrs.value("lock").toString());
                 }
             } else if (reader.name() == "action" && act == 0 && build != 0) {
+                if (attrs.value("folder") == "true" || attrs.value("separator") == "true") break;
                 act = new BuildAction;
                 act->setId(attrs.value("id").toString());
                 act->setOs(attrs.value("os").toString());
-                act->setMenu(attrs.value("menu").toString());
+                act->setPrimary(attrs.value("primary") == "true");
                 act->setKey(attrs.value("key").toString());
                 act->setCmd(attrs.value("cmd").toString());
                 act->setDebug(attrs.value("debug").toString());
@@ -344,15 +235,13 @@ bool Build::loadBuild(LiteApi::IBuildManager *manager, QIODevice *dev, const QSt
                 act->setRegex(attrs.value("regex").toString());
                 act->setWork(attrs.value("work").toString());
                 act->setKillold(attrs.value("killold").toString());
-                act->setSeparator(attrs.value("separator").toString());
                 act->setNavigate(attrs.value("navigate").toString());
-                act->setFolder(attrs.value("folder").toString());
                 act->setTakeall(attrs.value("takeall").toString());
                 act->setHidden(attrs.value("hidden").toString());
                 QString img = attrs.value("img").toString();
                 if (!img.isEmpty()) {
                     if (!img.contains(":")) {
-                        img = "icon:/litebuild/images/"+img;//QFileInfo(dir,img).canonicalFilePath();
+                        img = "icon:/litebuild/images/"+img;
                     }
                     act->setImg(img);
                 }

@@ -58,6 +58,8 @@ private:
         bool fixImports;
     };
 
+    void applyFormat(LiteApi::IEditor *editor, bool success, const QByteArray &output,
+                     const QByteArray &errors);
     void syncfmtEditor(LiteApi::IEditor *editor);
     void fmtEditor(LiteApi::IEditor *editor, bool save, bool fixImports);
     QString formatCommand(const QProcessEnvironment &env, const QString &fileName,
@@ -68,7 +70,7 @@ private:
     LiteApi::IApplication *m_liteApp;
     ProcessEx *m_process;
     QList<FormatRequest> m_formatQueue;
-    QPointer<LiteApi::IEditor> m_formatEditor;
+    FormatRequest m_activeFormat{};
     LiteApi::GoToolchainQuery m_toolchainQuery;
     QTimer m_formatTimeout;
     QByteArray m_data;

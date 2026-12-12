@@ -135,7 +135,6 @@ VTermWidgetBase::VTermWidgetBase(LiteApi::IApplication *app, int rows, int cols,
     m_sbListCapacity = 10000;
     m_rows = rows;
     m_cols = cols;
-    m_lineBuf.resize(m_cols);
 
     m_cursor.row = -1;
     m_cursor.col = -1;
@@ -261,16 +260,36 @@ int VTermWidgetBase::endRow() const
     return  m_rows;
 }
 
+static QString cellText(const VTermScreenCell &cell)
+{
+    char32_t chars[VTERM_MAX_CHARS_PER_CELL];
+    int count = 0;
+    while (count < VTERM_MAX_CHARS_PER_CELL && cell.chars[count] != 0) {
+        chars[count] = cell.chars[count];
+        ++count;
+    }
+    return QString::fromUcs4(chars, count);
+}
+
 QString VTermWidgetBase::getLineText(int row, int start_col, int end_col) const
 {
-    VTermRect rc;
-    rc.start_row = row;
-    rc.end_row = row+1;
-    rc.start_col = start_col;
-    rc.end_col = end_col;
-    size_t len = end_col-start_col;
-    size_t n = _get_chars(m_screen,0, (void*)(&m_lineBuf[0]),len,rc);
-    return  QString::fromUcs4(&m_lineBuf[0],n);
+    // One terminal column can hold a base character and several combining marks.
+    QString line;
+    int padding = 0;
+    for (int col = qMax(0, start_col); col < qMin(end_col, m_cols); ++col) {
+        VTermScreenCell cell;
+        if (!fetchCell(row, col, &cell) || !cell.chars[0]) {
+            ++padding;
+            continue;
+        }
+        if (cell.chars[0] == uint32_t(-1)) continue; // Second half of a wide character.
+        if (padding) {
+            line += QString((padding + 7) / 8, u'\t');
+            padding = 0;
+        }
+        line += cellText(cell);
+    }
+    return line;
 }
 
 QString VTermWidgetBase::selectedText() const
@@ -385,7 +404,6 @@ int VTermWidgetBase::vterm_resize(int rows, int cols)
 {
     m_rows = rows;
     m_cols = cols;
-    m_lineBuf.resize(m_cols);
     //qDebug() << "vterm_resize" << rows << cols << m_cellWidth << m_cellHeight;
     emit sizeChanged(m_rows,m_cols);
     return 1;
@@ -437,7 +455,7 @@ int VTermWidgetBase::vterm_sb_popline(int cols, VTermScreenCell *cells)
 bool VTermWidgetBase::fetchCell(int row, int col, VTermScreenCell *cell) const
 {
     if (row < 0) {
-        if (m_sbList.isEmpty()) {
+        if (row < -m_sbList.size() || col < 0) {
             *cell = m_empytCell;
             return  false;
         }
@@ -566,7 +584,7 @@ void VTermWidgetBase::drawScreenCell(QPainter &p, VTermRect rect)
                 cell.width = 1;
                 c = ' ';
             } else {
-                c = QString::fromUcs4(cell.chars);
+                c = cellText(cell);
             }
 
             QRect rc(x+col*m_cellSize.width(),y+fm.descent(),m_cellSize.width()*cell.width,m_cellSize.height());
@@ -854,7 +872,7 @@ void VTermWidgetBase::setSelectionUnderWord(int row, int col)
         }
         setSelection(QPoint(pcol+1,row),QPoint(ncol,row));
     } else {
-        bool isSpace = QString::fromUcs4(cell.chars)[0].isSpace();
+        bool isSpace = QChar::isSpace(cell.chars[0]);
         int width = cell.width;
         int ncol = col+width;
         for (; ncol < m_cols;) {
@@ -862,12 +880,7 @@ void VTermWidgetBase::setSelectionUnderWord(int row, int col)
             if (!is_valid_cell_char(cell)) {
                 break;
             }
-            QChar c = QString::fromUcs4(cell.chars)[0];
-            if (isSpace && !c.isSpace()) {
-                break;
-            } else if (!isSpace && c.isSpace()) {
-                break;
-            }
+            if (isSpace != QChar::isSpace(cell.chars[0])) break;
             ncol += cell.width;
         }
         int pcol = col-1;
@@ -876,12 +889,7 @@ void VTermWidgetBase::setSelectionUnderWord(int row, int col)
             if (!is_valid_cell_char(cell)) {
                 break;
             }
-            QChar c = QString::fromUcs4(cell.chars)[0];
-            if (isSpace && !c.isSpace()) {
-                break;
-            } else if (!isSpace && c.isSpace()) {
-                break;
-            }
+            if (isSpace != QChar::isSpace(cell.chars[0])) break;
         }
         setSelection(QPoint(pcol+cell.width,row),QPoint(ncol,row));
     }
@@ -1003,94 +1011,4 @@ VTermKey qt_to_vtermKey(int key, bool keypad)
         default:
             return VTERM_KEY_NONE;
     }    
-}
-
-#define UNICODE_TAB '\t'
-#define UNICODE_SPACE 0x20
-#define UNICODE_LINEFEED 0x0a
-
-static inline unsigned int utf8_seqlen(long codepoint)
-{
-  if(codepoint < 0x0000080) return 1;
-  if(codepoint < 0x0000800) return 2;
-  if(codepoint < 0x0010000) return 3;
-  if(codepoint < 0x0200000) return 4;
-  if(codepoint < 0x4000000) return 5;
-  return 6;
-}
-
-/* Does NOT NUL-terminate the buffer */
-static int fill_utf8(long codepoint, char *str)
-{
-  int nbytes = utf8_seqlen(codepoint);
-
-  // This is easier done backwards
-  int b = nbytes;
-  while(b > 1) {
-    b--;
-    str[b] = 0x80 | (codepoint & 0x3f);
-    codepoint >>= 6;
-  }
-
-  switch(nbytes) {
-    case 1: str[0] =        (codepoint & 0x7f); break;
-    case 2: str[0] = 0xc0 | (codepoint & 0x1f); break;
-    case 3: str[0] = 0xe0 | (codepoint & 0x0f); break;
-    case 4: str[0] = 0xf0 | (codepoint & 0x07); break;
-    case 5: str[0] = 0xf8 | (codepoint & 0x03); break;
-    case 6: str[0] = 0xfc | (codepoint & 0x01); break;
-  }
-
-  return nbytes;
-}
-
-size_t VTermWidgetBase::_get_chars(const VTermScreen *screen, const int utf8, void *buffer, size_t len, const VTermRect rect) const
-{
-  size_t outpos = 0;
-  int padding = 0;
-
-#define PUT(c)                                             \
-  if(utf8) {                                               \
-    size_t thislen = utf8_seqlen(c);                       \
-    if(buffer && outpos + thislen <= len)                  \
-      outpos += fill_utf8((c), (char *)buffer + outpos);   \
-    else                                                   \
-      outpos += thislen;                                   \
-  }                                                        \
-  else {                                                   \
-    if(buffer && outpos + 1 <= len)                        \
-      ((uint32_t*)buffer)[outpos++] = (c);                 \
-    else                                                   \
-      outpos++;                                            \
-  }
-  int row,col,i;
-  for(row = rect.start_row; row < rect.end_row; row++) {
-    for(col = rect.start_col; col < rect.end_col; col++) {
-        VTermScreenCell cell;
-        fetchCell(row, col,&cell);
-
-      if(cell.chars[0] == 0)
-        // Erased cell, might need a space
-        padding++;
-      else if(cell.chars[0] == (uint32_t)-1)
-        // Gap behind a double-width char, do nothing
-        ;
-      else {
-        while(padding > 0) {
-          PUT(UNICODE_TAB);
-          padding-=8;
-        }
-        padding = 0;
-        for(i = 0; i < VTERM_MAX_CHARS_PER_CELL && cell.chars[i]; i++) {
-          PUT(cell.chars[i]);
-        }
-      }
-    }
-
-    if(row < rect.end_row - 1) {
-      PUT(UNICODE_LINEFEED);
-      padding = 0;
-    }
-  }
-  return outpos;
 }

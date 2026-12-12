@@ -10,7 +10,7 @@
 
 ## 从源码构建
 
-使用 CMake 3.21 或更新版本、Ninja，以及 Qt 6.8 或更新版本的 Qt Widgets 和 Qt SVG。发布工作流使用 Qt 6.10.2。完整构建脚本使用 Go 1.27.0 或更新版本编译随附工具，首次构建可能需要联网获取 Go 模块。
+需要 CMake 3.21 或更新版本、Ninja，以及 Qt 6.8 或更新版本的 Widgets、Network 和 XML 模块。查看 SVG 图片还需 Qt SVG。完整构建脚本从 `PATH` 查找 Go，用于编译只依赖 Go 标准库的辅助程序 `liteide-go`。发布工作流使用 Qt 6.10.2 和 Go 1.27.0。
 
 ### Ubuntu 26.04
 
@@ -60,4 +60,4 @@ cmake --build build/cmake
 
 一键安装使用已配置的 Go SDK 和模块代理构建最新稳定版。目标目录为 `GOBIN`，未配置时使用 `GOPATH` 第一项的 `bin` 目录。自定义路径用于选择已有的可执行文件。路径无效时可在设置中修正或清空。
 
-使用 [goimports](https://pkg.go.dev/golang.org/x/tools/cmd/goimports) 格式化并整理导入，或使用 [gomodifytags](https://github.com/fatih/gomodifytags) 编辑结构体标签。把所需工具加入 `PATH`。AI 助手需要单独安装 Codex CLI。
+使用 [goimports](https://pkg.go.dev/golang.org/x/tools/cmd/goimports) 格式化并整理导入。把所需工具加入 `PATH`。AI 助手需要单独安装 Codex CLI。

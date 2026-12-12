@@ -35,14 +35,12 @@ struct FileUtil
 {
     static QString normalizedFilePath(const QString &path);
     static QString fileIdentity(const QString &path);
+    static bool isUnderDirectory(const QString &path, const QString &directory);
     static bool compareFile(const QString &fileName1, const QString &fileName2, bool canonical = true);
     static QString findExecute(const QString &target);
     static QString lookupGoSdkBin(const QString &bin, const QProcessEnvironment &env);
-    static QString canExec(QString file, QStringList exts = QStringList());
-    static QString lookPath(const QString &fileName,const QProcessEnvironment &env, bool bLocalPriority);
+    static QString lookPath(const QString &fileName, const QProcessEnvironment &env);
     static QString lookPathInDir(const QString &fileName,const QString &dir);
-    static QString lookupGoBin(const QString &bin, LiteApi::IApplication *app, const QProcessEnvironment env, bool bLiteAppPriority);
-    static QString lookupLiteBin(const QString &bin, LiteApi::IApplication *app, const QProcessEnvironment env);
     static void openInExplorer(const QString &path);
     static bool hasTrash();
     static bool moveToTrash(const QString &fileName);

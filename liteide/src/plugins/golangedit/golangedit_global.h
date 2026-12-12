@@ -33,6 +33,5 @@
 #endif
 
 #define OPTION_GOLANGEDIT   "option/golangedit"
-#define GOLANGEDIT_GOROOTSOURCEREADONLY "golangedit/gorootsourcereadonly"
 
 #endif // GOLANGEDIT_GLOBAL_H

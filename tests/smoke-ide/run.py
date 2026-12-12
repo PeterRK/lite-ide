@@ -8,6 +8,30 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
+
+
+def check_build_profiles(resources):
+    def actions(profile):
+        path = resources / "litebuild" / (profile + ".xml")
+        result = {}
+        for node in ET.parse(path).findall(".//{*}action"):
+            key = (node.attrib["id"], node.get("os"))
+            if key in result:
+                raise SystemExit(f"Duplicate action {key} in {path}")
+            result[key] = node.attrib
+        return result
+
+    source, module = actions("gosrc"), actions("gomod")
+    if set(source) - set(module) != {("FileRun", None), ("FileTest", None)} or set(module) - set(source):
+        raise SystemExit("Unexpected difference between Go source and module actions")
+    for key, action in module.items():
+        # The source profile permits an explicit target/debug working directory.
+        other = source[key].copy()
+        if key[0] in {"Run", "RunTerm", "runDebug", "runDebugTest"}:
+            other.pop("work", None)
+        if action != other:
+            raise SystemExit(f"Inconsistent shared Go command {key}")
 
 
 def check_tools(executable):
@@ -124,13 +148,19 @@ def create_fixture(directory):
     (project / "main.go").write_text(
         'package main\nimport ("os"; "time")\nimport "smoke.test/library"\nfunc main(){\n'
         'if os.Remove("pause next run") == nil {'
-        ' if err := os.WriteFile("run paused", nil, 0600); err != nil { panic(err) }; time.Sleep(30*time.Second) };'
+        ' if err := os.WriteFile("run paused", nil, 0600); err != nil { panic(err) }; println("active-run-marker"); time.Sleep(30*time.Second) };'
         'if err := os.WriteFile("run result 🚀.txt", []byte(value()+library.Définition中文()), 0600);'
         ' err != nil { panic(err) }\n}\n',
         encoding="utf-8",
     )
     (project / "value.go").write_text(
         'package main\nfunc value() string { return "core " }\n', encoding="utf-8"
+    )
+    example = directory / "Example 文件"
+    example.mkdir()
+    (example / "hello world.go").write_text(
+        'package main\nimport "os"\nfunc main() { os.WriteFile("result.txt", []byte("ok"), 0600) }\n',
+        encoding="utf-8",
     )
     (project / "notes.md").write_text("Example heading\n", encoding="utf-8")
     (project / "notes.txt").write_text("Keep a text editor open without gopls.\n", encoding="utf-8")
@@ -142,6 +172,9 @@ def create_fixture(directory):
         ("gb18030.txt", "gb18030", b""),
     ):
         (project / filename).write_bytes(bom + encoding_text.encode(encoding))
+    japanese = '<meta charset="Shift_JIS">\r\n<p>日本語のテスト</p>\r\n'.encode("shift_jis")
+    (project / "shift-jis.html").write_bytes(japanese)
+    (project / "truncated.txt").write_bytes(b"\xef\xbb\xbftruncated: \xe3\x81")
     (project / "latin1.html").write_bytes(
         b'<meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">\r\n<p>caf\xe9</p>\r\n'
     )
@@ -229,7 +262,8 @@ def run_ide(launcher, settings_scope, project, report, env, label, expect_gopls,
                 return False
         print(f"Opening the Windows Go fixture via its {'short' if use_short_path else 'long'} path", flush=True)
     result = subprocess.run(
-        [str(launcher), settings_scope, str(project_arg / "main.go")],
+        [str(launcher), settings_scope, *(["--reset-setting"] if label == "unavailable local settings" else []),
+         str(project_arg / "main.go")],
         env=env | {
             "LITEIDE_SMOKE_RESULT": str(report),
             "LITEIDE_SMOKE_GOPLS": str(expect_gopls).lower(),
@@ -259,11 +293,15 @@ def run(archive, plugin, directory, *, verify_release=False):
     is_appimage = launcher != executable
     check_tools(executable)
     check_plugins(plugins, resources)
+    check_build_profiles(resources)
     if verify_release and sys.platform == "darwin":
         # Verify the extracted bundle before inserting the smoke plugin or settings.
         verify_macos_bundle(executable)
     original_component = stage_smoke_plugin(plugin, plugins)
 
+    if sys.platform == "darwin":
+        # Keep portable fixtures outside the signed application bundle.
+        resources = Path(shutil.copytree(resources, directory / "test resources"))
     config = resources / "liteapp" / "config"
     config.mkdir(parents=True, exist_ok=True)
     settings = "[liteapp]\nplugin\\litebuild_load=false\nplugin\\golangedit_load=false\nplugin\\liteenv_load=false\n"
@@ -273,6 +311,9 @@ def run(archive, plugin, directory, *, verify_release=False):
     env = os.environ.copy()
     for name in ("LITEIDE_PLUGIN_PATH", "LITEIDE_RES_PATH", "LITEIDE_TOOL_PATH", "LITEIDE_SMOKE_VERIFY_RELEASE"):
         env.pop(name, None)
+    if sys.platform == "darwin":
+        env["LITEIDE_RES_PATH"] = str(resources)
+    env.pop("LITEIDE_SMOKE_PROFILE", None)
     if verify_release:
         env["LITEIDE_SMOKE_VERIFY_RELEASE"] = "1"
     env.update(
@@ -308,6 +349,8 @@ def run(archive, plugin, directory, *, verify_release=False):
         if not env.get("DISPLAY"):
             env.setdefault("QT_QPA_PLATFORM", "offscreen")
     cases = [("fresh installation", True), ("existing preference", False)]
+    if sys.platform.startswith("linux"):
+        cases.append(("unavailable local settings", False))
     if is_appimage:
         cases.append(("AppImage runtime", True))
     if sys.platform == "win32":
@@ -318,10 +361,10 @@ def run(archive, plugin, directory, *, verify_release=False):
         case.mkdir()
         project = create_fixture(case)
         case_settings = "[%General]\nLanguage=en_US\n"
-        if label == "existing preference":
+        if not expect_gopls:
             case_settings += "WelcomePageVisible=true\n[gopls]\nusefeatures=false\n"
         case_settings += "[LiteApp]\nAutoLoadLastSession=false\nStartupReloadFiles=false\n"
-        if label == "existing preference":
+        if not expect_gopls:
             case_settings += (
                 "SplashVisible=true\n"
                 "FolderSplitMode=true\nBoxFolderSplitter=old\n"
@@ -342,6 +385,18 @@ def run(archive, plugin, directory, *, verify_release=False):
         case_env["GOBIN"] = str(tool_dir)
         case_env["LITEIDE_SMOKE_GOPLS_PATH"] = str(gopls)
         case_env["LITEIDE_SMOKE_GOPLS_RECOVERY"] = "1" if label == "fresh installation" else ""
+        if label == "existing preference":
+            # Exercise a debugger startup failure without launching or attaching to a debuggee.
+            stub = tool_dir / "debug.go"
+            stub.write_text(
+                'package main\nimport ("os"; "strings"; "time")\nfunc main() {'
+                ' for i, arg := range os.Args { if arg == "exec" {'
+                ' os.WriteFile("debug-args", []byte(strings.Join(os.Args[i+1:], "\\n")), 0600); break } };'
+                ' time.Sleep(300*time.Millisecond); os.Exit(1) }\n', encoding="utf-8"
+            )
+            debugger = tool_dir / ("test dlv.exe" if sys.platform == "win32" else "test dlv")
+            subprocess.run(["go", "build", "-o", debugger, stub], env=case_env, check=True, timeout=120)
+            case_env["LITEIDE_SMOKE_DLV"] = str(debugger)
         case_launcher = launcher
         settings_scope = "--local-setting"
         settings_dir = config
@@ -359,16 +414,39 @@ def run(archive, plugin, directory, *, verify_release=False):
             )
             case_launcher = archive
             settings_scope = "--user-setting"
-            settings_dir = user_config / "liteide"
+            settings_dir = user_config / "liteide-y"
             settings_dir.mkdir(parents=True)
         elif is_appimage:
             case_env.update(APPDIR=str(launcher.parent), APPIMAGE=str(archive), OWD=str(project))
+        migrate = sys.platform.startswith("linux") and label == "existing preference"
+        fallback = label == "unavailable local settings"
+        if migrate or fallback:
+            user_config = directory / "user config"
+            case_env["XDG_CONFIG_HOME"] = str(user_config)
+            legacy = user_config / "liteide" / "liteide.ini"
+            settings_dir = user_config / "liteide-y"
+            if migrate:
+                settings_scope = "--user-setting"
+                legacy.parent.mkdir(parents=True)
+                legacy.write_text(case_settings, encoding="utf-8")
+            else:
+                # Make the local path unusable even under root. A reset must not
+                # clear the migrated user profile, or copy the changed legacy file.
+                (config / "liteide.ini").unlink()
+                (config / "liteide.ini").mkdir()
+                case_env["LITEIDE_SMOKE_PROFILE"] = str(settings_dir / "liteide.ini")
+                legacy.write_text("[gopls]\nusefeatures=true\n", encoding="utf-8")
         settings_file = settings_dir / "liteide.ini"
-        settings_file.write_text(case_settings, encoding="utf-8")
+        if not (migrate or fallback):
+            settings_file.write_text(case_settings, encoding="utf-8")
         short_path_case = label == "Windows 8.3 path"
         ran = run_ide(case_launcher, settings_scope, project, case / "smoke result.txt", case_env, label, expect_gopls,
                       use_short_path=short_path_case)
-        if label == "existing preference":
+        if migrate and (legacy.read_text(encoding="utf-8") != case_settings or not settings_file.exists()):
+            raise SystemExit("Settings migration failed or modified the upstream profile")
+        if fallback:
+            (config / "liteide.ini").rmdir()
+        if not expect_gopls:
             retired = {"WelcomePageVisible", "SplashVisible", "session", "batch_css", "batch_usecss", "batch_oupath",
                        "batch_hr", "batch_page-break", "FolderSplitMode", "BoxFolderSplitter",
                        "AutoIdleSaveDocuments", "AutoIdelSaveDocumentsTime", "AutoIdelSaveDocumentsEmitMessage",

@@ -35,7 +35,7 @@ void GoplsSearchResults::showLocations(const QString &title, const QString &sear
     m_searchText = searchText;
     setReplaceMode(replaceMode,readOnly);
     emit findStarted();
-    foreach (QJsonValue value, locations) {
+    for (const auto &value : locations) {
         QJsonObject location = value.toObject();
         QString uri = location.value("uri").toString();
         QJsonObject range = location.value("range").toObject();

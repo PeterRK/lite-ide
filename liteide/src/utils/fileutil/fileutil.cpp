@@ -27,8 +27,6 @@
 #include <QDir>
 #include <QProcess>
 #include <QProcessEnvironment>
-#include <QDebug>
-#include <QProcess>
 #include <QDesktopServices>
 
 
@@ -94,6 +92,14 @@ QString FileUtil::fileIdentity(const QString &path)
     return resolved;
 }
 
+bool FileUtil::isUnderDirectory(const QString &path, const QString &directory)
+{
+    if (directory.isEmpty() || path.isEmpty()) return false;
+    QString root = fileIdentity(directory);
+    if (!root.endsWith('/')) root += '/';
+    return fileIdentity(path).startsWith(root);
+}
+
 bool FileUtil::compareFile(const QString &fileName1, const QString &fileName2, bool canonical)
 {
     if (fileName1.isEmpty() || fileName2.isEmpty()) {
@@ -105,164 +111,73 @@ bool FileUtil::compareFile(const QString &fileName1, const QString &fileName2, b
     return QFileInfo(fileName1).filePath() == QFileInfo(fileName2).filePath();
 }
 
+namespace {
+
+QStringList executableSuffixes(const QProcessEnvironment &env)
+{
+    QStringList suffixes;
 #ifdef Q_OS_WIN
-QString FileUtil::canExec(QString fileName, QStringList exts)
-{
-    QFileInfo info(fileName);
-    QString suffix = info.suffix();
-    if (!suffix.isEmpty()) {
-        suffix = "."+suffix;
-        foreach(QString ext, exts) {
-            if (suffix == ext && info.exists()) {
-                return info.canonicalFilePath();
-            }
-        }
+    for (QString ext : env.value("PATHEXT").split(';', Qt::SkipEmptyParts)) {
+        if (!ext.startsWith('.')) ext.prepend('.');
+        suffixes.append(ext.toLower());
     }
-    foreach(QString ext, exts) {
-        QFileInfo info(fileName+ext);
-        if (info.exists()) {
-            return info.filePath();
-        }
-    }
-    return QString();
-}
-
-QString FileUtil::lookPath(const QString &file, const QProcessEnvironment &env, bool bLocalPriority)
-{
-    QString fileName = file;
-    QStringList exts;
-    QString extenv = env.value("PATHEXT");
-    if (!extenv.isEmpty()) {
-        foreach(QString ext, extenv.split(';',Qt::SkipEmptyParts)) {
-            if (ext.isEmpty()) {
-                continue;
-            }
-            if (ext[0] != '.') {
-                ext= '.'+ext;
-            }
-            exts.append(ext.toLower());
-        }
-    }
-    exts << ".exe" << ".bat" << ".cmd";
-    exts.removeDuplicates();
-
-    if (fileName.contains('\\') || fileName.contains('/')) {
-        QString exec = canExec(fileName,exts);
-        if (!exec.isEmpty()) {
-            return exec;
-        }
-    }
-    if (bLocalPriority) {
-        QString exec = canExec(".\\"+fileName,exts);
-        if (!exec.isEmpty()) {
-            return exec;
-        }
-    }
-    QString pathenv = env.value("PATH");
-    if (pathenv.isEmpty()) {
-        QString exec = canExec(".\\"+fileName,exts);
-        if (!exec.isEmpty()) {
-            return exec;
-        }
-    } else {
-        foreach(QString dir,pathenv.split(';',Qt::SkipEmptyParts)) {
-            QFileInfo info(QDir(dir),fileName);
-            QString exec = canExec(info.filePath(),exts);
-            if (!exec.isEmpty()) {
-                return exec;
-            }
-        }
-    }
-    return QString();
-}
-
-QString FileUtil::lookPathInDir(const QString &file, const QString &dir)
-{
-    QString fileName = file;
-    QStringList exts;
-    QString extenv =  QProcessEnvironment::systemEnvironment().value("PATHEXT");
-    if (!extenv.isEmpty()) {
-        foreach(QString ext, extenv.split(';',Qt::SkipEmptyParts)) {
-            if (ext.isEmpty()) {
-                continue;
-            }
-            if (ext[0] != '.') {
-                ext= '.'+ext;
-            }
-            exts.append(ext.toLower());
-        }
-    }
-    exts << ".exe" << ".bat" << ".cmd";
-    exts.removeDuplicates();
-    if (fileName.contains('\\') || fileName.contains('/')) {
-        QString exec = canExec(fileName,exts);
-        if (!exec.isEmpty()) {
-            return exec;
-        }
-    }
-    QFileInfo info(QDir(dir),fileName);
-    QString exec = canExec(info.filePath(),exts);
-    if (!exec.isEmpty()) {
-        return exec;
-    }
-    return QString();
-}
-
+    suffixes << ".exe" << ".bat" << ".cmd";
+    suffixes.removeDuplicates();
 #else
-QString FileUtil::canExec(QString fileName, QStringList /*exts*/)
-{
-    QFileInfo info(fileName);
-    if (info.exists() && info.isFile()  && info.isExecutable()) {
-        return info.canonicalFilePath();
-    }
-    return QString();
+    Q_UNUSED(env);
+#endif
+    return suffixes;
 }
 
-QString FileUtil::lookPath(const QString &file, const QProcessEnvironment &env, bool bLocalPriority)
+QString executableAt(const QString &path, const QStringList &suffixes)
 {
-    QString fileName = file;
-    if (fileName.contains('/')) {
-        QString exec = canExec(fileName);
-        if (!exec.isEmpty()) {
-            return exec;
-        }
+    const QFileInfo info(path);
+    if (suffixes.isEmpty()) {
+        return info.isFile() && info.isExecutable() ? info.canonicalFilePath() : QString();
     }
-    if (bLocalPriority) {
-        QString exec = canExec("./"+fileName);
-        if (!exec.isEmpty()) {
-            return exec;
-        }
+    if (suffixes.contains('.' + info.suffix(), Qt::CaseInsensitive) && info.isFile()) {
+        return info.absoluteFilePath();
     }
-    QString pathenv = env.value("PATH");
-    foreach(QString dir,pathenv.split(':',Qt::KeepEmptyParts)) {
-        if (dir == "") {
-            dir = ".";
-        }
-        QString exec = canExec(dir+"/"+file);
-        if (!exec.isEmpty()) {
-            return exec;
-        }
+    for (const QString &suffix : suffixes) {
+        const QFileInfo candidate(path + suffix);
+        if (candidate.isFile()) return candidate.absoluteFilePath();
     }
-    return QString();
+    return {};
+}
+
+} // namespace
+
+QString FileUtil::lookPath(const QString &file, const QProcessEnvironment &env)
+{
+    if (file.isEmpty()) return {};
+    const auto suffixes = executableSuffixes(env);
+    const QString name = QDir::fromNativeSeparators(file);
+    if (name.contains('/')) return executableAt(name, suffixes);
+
+    const auto dirs = env.value("PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts);
+    for (QString dir : dirs) {
+#ifdef Q_OS_WIN
+        if (dir.size() > 2 && dir.startsWith('"') && dir.endsWith('"')) {
+            dir = dir.mid(1, dir.size() - 2);
+        }
+#endif
+        const QString found = executableAt(QDir(dir).filePath(name), suffixes);
+        if (!found.isEmpty()) return found;
+    }
+    return {};
 }
 
 QString FileUtil::lookPathInDir(const QString &file, const QString &dir)
 {
-    QString fileName = file;
-    if (fileName.contains('/')) {
-        QString exec = canExec(fileName);
-        if (!exec.isEmpty()) {
-            return exec;
-        }
-    }
-    QString exec = canExec(dir+"/"+file);
-    if (!exec.isEmpty()) {
-        return exec;
-    }
-    return QString();
-}
-
+    if (file.isEmpty()) return {};
+    const QString name = QDir::fromNativeSeparators(file);
+    const QString path = QDir::isAbsolutePath(name) ? name : QDir(dir).filePath(name);
+#ifdef Q_OS_WIN
+    return executableAt(path, executableSuffixes(QProcessEnvironment::systemEnvironment()));
+#else
+    return executableAt(path, {});
 #endif
+}
 
 QString FileUtil::findExecute(const QString &target)
 {
@@ -284,6 +199,7 @@ QString FileUtil::findExecute(const QString &target)
 
 QString FileUtil::lookupGoSdkBin(const QString &bin, const QProcessEnvironment &env)
 {
+    if (QDir::fromNativeSeparators(bin).contains('/')) return lookPath(bin, env);
     const QString goroot = env.value("GOROOT");
     if (!goroot.isEmpty()) {
         const QString tool = findExecute(QDir(goroot).filePath("bin/" + bin));
@@ -291,54 +207,7 @@ QString FileUtil::lookupGoSdkBin(const QString &bin, const QProcessEnvironment &
             return tool;
         }
     }
-    return lookPath(bin, env, false);
-}
-
-QString FileUtil::lookupGoBin(const QString &bin, LiteApi::IApplication *app, const QProcessEnvironment env, bool bLiteAppPriority)
-{
-    if (bLiteAppPriority) {
-        QString find = FileUtil::findExecute(app->applicationPath()+"/"+bin);
-        if (!find.isEmpty()) {
-            return find;
-        }
-    }
-#ifdef Q_OS_WIN
-    QString sep = ";";
-#else
-    QString sep = ":";
-#endif
-
-    QString goos = env.value("GOOS");
-    QString goarch = env.value("GOARCH");
-    QStringList pathList;
-    foreach (QString path, env.value("GOPATH").split(sep,Qt::SkipEmptyParts)) {
-        pathList.append(QDir::toNativeSeparators(path));
-    }
-    QStringList binList;
-    QString gobin = env.value("GOBIN");
-    if (!gobin.isEmpty()) {
-        binList.append(gobin);
-    }
-    foreach (QString path, pathList) {
-        binList.append(QFileInfo(path,"bin").filePath());
-        binList.append(QFileInfo(path,"bin/"+goos+"_"+goarch).filePath());
-    }
-    foreach(QString path, binList) {
-        QString find = FileUtil::findExecute(path+"/"+bin);
-        if (!find.isEmpty()) {
-            return find;
-        }
-    }
-    return FileUtil::lookupLiteBin(bin,app,env);
-}
-
-QString FileUtil::lookupLiteBin(const QString &bin, LiteApi::IApplication *app, const QProcessEnvironment env)
-{
-    QString find = FileUtil::findExecute(app->applicationPath()+"/"+bin);
-    if (find.isEmpty()) {
-        find = FileUtil::lookPath(bin,env,true);
-    }
-    return find;
+    return lookPath(bin, env);
 }
 
 #ifdef Q_OS_WIN
@@ -367,7 +236,7 @@ void FileUtil::openInExplorer(const QString &path)
     if (shellOpenFolder(path)) {
         return;
     }
-    const QString explorer = FileUtil::lookPath("explorer.exe",QProcessEnvironment::systemEnvironment(),false);
+    const QString explorer = FileUtil::lookPath("explorer.exe", QProcessEnvironment::systemEnvironment());
     if (!explorer.isEmpty()) {
         QStringList param;
         if (!QFileInfo(path).isDir())
@@ -377,17 +246,10 @@ void FileUtil::openInExplorer(const QString &path)
         return;
     }
 #endif
-#ifdef Q_OS_MAC
-        QStringList scriptArgs;
-        scriptArgs << QLatin1String("-e")
-                   << QString::fromLatin1("tell application \"Finder\" to reveal POSIX file \"%1\"")
-                                         .arg(path);
-        QProcess::execute(QLatin1String("/usr/bin/osascript"), scriptArgs);
-        scriptArgs.clear();
-        scriptArgs << QLatin1String("-e")
-                   << QLatin1String("tell application \"Finder\" to activate");
-        QProcess::execute(QLatin1String("/usr/bin/osascript"), scriptArgs);
+#ifdef Q_OS_MACOS
+    if (QProcess::startDetached("/usr/bin/open", {"-R", QFileInfo(path).absoluteFilePath()})) {
         return;
+    }
 #endif
     QFileInfo info(path);
     if (info.isDir()) {

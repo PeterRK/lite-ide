@@ -2,6 +2,7 @@ liteide_library(liteeditor MODULE
     liteeditor/liteeditorplugin.cpp liteeditor/liteeditor.cpp liteeditor/liteeditorfile.cpp
     liteeditor/liteeditorfilefactory.cpp liteeditor/liteeditoroption.cpp
     liteeditor/liteeditoroptionfactory.cpp liteeditor/liteeditorwidgetbase.cpp
+    liteeditor/editorkeys.cpp liteeditor/editorselection.cpp liteeditor/editorindent.cpp
     liteeditor/liteeditorwidget.cpp liteeditor/litecompleter.cpp
     liteeditor/litewordcompleter.cpp liteeditor/liteeditormark.cpp
     liteeditor/highlightermanager.cpp liteeditor/katehighlighterfactory.cpp
@@ -49,6 +50,7 @@ target_link_libraries(quickopen PRIVATE liteapi quickopenapi fileutil folderview
 
 liteide_library(litebuild MODULE
     litebuild/litebuildplugin.cpp litebuild/litebuild.cpp litebuild/build.cpp
+    litebuild/gopackages.cpp litebuild/gopackages.h
     litebuild/buildmanager.cpp litebuild/litebuildoptionfactory.cpp
     litebuild/litebuildoption.cpp litebuild/buildconfigdialog.cpp litebuild/litebuildplugin.h
     litebuild/litebuild_global.h litebuild/litebuild.h litebuild/build.h
@@ -97,6 +99,7 @@ target_compile_definitions(terminal PRIVATE TERMINAL_LIBRARY)
 target_link_libraries(terminal PRIVATE liteapi terminalapi vtermwidget tabwidget)
 
 liteide_library(gopls MODULE
+    gopls/goplssession.cpp gopls/workspaceedit.cpp gopls/workspaceedit.h
     gopls/goplsplugin.cpp gopls/goplsclient.cpp gopls/goplssearchresults.cpp
     gopls/goplsoption.cpp gopls/goplsoptionfactory.cpp gopls/golangsymbol.cpp
     gopls/golangastoption.cpp gopls/golangastoptionfactory.cpp gopls/goplsplugin.h
@@ -122,17 +125,14 @@ liteide_library(golangedit MODULE
     golangedit/golangeditplugin.cpp golangedit/golangedit.cpp golangedit/golanghighlighter.cpp
     golangedit/golanghighlighterfactory.cpp golangedit/golangtextlexer.cpp
     golangedit/golangeditoption.cpp golangedit/golangeditoptionfactory.cpp
-    golangedit/goaddtagsdialog.cpp golangedit/goremovetagsdialog.cpp
     golangedit/golangeditplugin.h golangedit/golangedit_global.h golangedit/golangedit.h
     golangedit/golanghighlighter.h golangedit/golanghighlighterfactory.h
     golangedit/golangtextlexer.h golangedit/golangeditoption.h
-    golangedit/golangeditoptionfactory.h golangedit/goaddtagsdialog.h
-    golangedit/goremovetagsdialog.h golangedit/golangeditoption.ui golangedit/goaddtagsdialog.ui
-    golangedit/goremovetagsdialog.ui
+    golangedit/golangeditoptionfactory.h golangedit/golangeditoption.ui
 )
 target_compile_definitions(golangedit PRIVATE GOLANGEDIT_LIBRARY)
 target_link_libraries(golangedit PRIVATE
-    liteapi liteenvapi liteeditorapi processex fileutil colorstyle qtctexteditor cplusplus
+    liteapi liteenvapi liteeditorapi fileutil colorstyle qtctexteditor cplusplus
 )
 
 liteide_library(golangdoc MODULE
@@ -143,13 +143,6 @@ target_compile_definitions(golangdoc PRIVATE GOLANGDOC_LIBRARY)
 target_link_libraries(golangdoc PRIVATE
     liteapi liteenvapi golangdocapi documentbrowser fileutil processex
 )
-
-liteide_library(markdown MODULE
-    markdown/markdownplugin.cpp markdown/markdownedit.cpp
-    markdown/markdownplugin.h markdown/markdown_global.h markdown/markdownedit.h
-)
-target_compile_definitions(markdown PRIVATE MARKDOWN_LIBRARY)
-target_link_libraries(markdown PRIVATE liteapi)
 
 liteide_library(jsonedit MODULE
     jsonedit/jsoneditplugin.cpp jsonedit/jsonedit.cpp jsonedit/jsoneditplugin.h

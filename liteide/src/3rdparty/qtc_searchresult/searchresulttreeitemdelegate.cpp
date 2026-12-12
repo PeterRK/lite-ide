@@ -110,7 +110,7 @@ int SearchResultTreeItemDelegate::drawLineNumber(QPainter *painter, const QStyle
         return 0;
     const bool isSelected = option.state & QStyle::State_Selected;
     QString lineText = QString::number(lineNumber);
-    int minimumLineNumberDigits = qMax((int)m_minimumLineNumberDigits, lineText.count());
+    int minimumLineNumberDigits = qMax((int)m_minimumLineNumberDigits, lineText.size());
     int fontWidth = painter->fontMetrics().horizontalAdvance(QString(minimumLineNumberDigits, QLatin1Char('0')));
     int lineNumberAreaWidth = lineNumberAreaHorizontalPadding + fontWidth + lineNumberAreaHorizontalPadding;
     QRect lineNumberAreaRect(rect);

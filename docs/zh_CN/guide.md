@@ -20,11 +20,15 @@ Linux 和 Windows 从 **文件 → 设置** 进入设置页，macOS 从 **LiteID
 
 **设置 → 环境变量 → Go** 列出 `GOROOT`、`GOPATH`、`GOPROXY` 等常用变量及检测到的值。可直接编辑一行添加覆盖值，也可新增自定义变量。移除覆盖值后会继承系统环境或使用 Go 默认值。相邻的 **LiteIDE** 页列出在独立终端运行构建产物时使用的配置。交叉编译时，可在 **Go** 页设置 `GOOS` 和 `GOARCH`。
 
-覆盖项保存在用户级 `liteide.ini` 的 `liteide/environmentVariables` 键下。使用 `--local-setting` 时，LiteIDE 改用安装资源目录下的 `liteapp/config/liteide.ini`。
+覆盖项保存在用户配置目录下的 `liteide-y/liteide.ini` 文件中，键名为 `liteide/environmentVariables`。首次启动时，如果新文件不存在，LiteIDE Y 会从原来的 `liteide/liteide.ini` 复制设置。之后两个版本分别保存设置。
+
+使用 `--local-setting` 时，LiteIDE 改用安装资源目录下的 `liteapp/config/liteide.ini`。如果目录不可写或位于 macOS 应用包中，LiteIDE 会在事件日志中提示并改用用户配置。这种情况下，即使传入 `--reset-setting` 也不会清空用户配置。
 
 打开可运行包中的 Go 文件，选择 **编译 → 编译并运行**。如果一个模块有多个入口，可以打开目标包内的文件，或在 **编译 → 编译配置** 指定目标。执行独立示例时，打开 Go 源文件，再在命令面板搜索 **运行当前文件**。
 
-需要运行 `make` 或 `go mod vendor` 等命令时，可右击目录或编辑器标签，选择 **在内置终端打开**。
+编译工具栏保留目标锁定、编译并运行、编译包和测试包。测试当前文件、运行基准测试、整理依赖等命令可从命令面板调用，默认不占用快捷键。
+
+右击目录或编辑器标签，选择 **在内置终端打开**，可执行 `go generate`、`go mod graph` 或 `go test -cover ./...` 等命令。批量修改结构体标签、整理 Markdown 等任务也可以交给 AI 助手，执行前先确认项目目录和修改范围。
 
 **编译配置**用于设置项目的构建目标、可执行文件名、运行参数和构建标志。**设置 → 构建与运行 → 构建与输出**管理输出的换行、清空和行数上限。选择 **调试 → 开始调试** 可启动调试会话。找不到 Delve 时，LiteIDE 会打开 **调试**设置页，可在这里选择可执行文件或安装 Delve。
 

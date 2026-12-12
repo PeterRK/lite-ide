@@ -137,7 +137,6 @@ DlvRpcDebugger::DlvRpcDebugger(LiteApi::IApplication *app, QObject *parent) :
         << "stepout";
 
     connect(app,SIGNAL(loaded()),this,SLOT(appLoaded()));
-    connect(m_process,SIGNAL(started()),this,SIGNAL(debugStarted()));
     connect(m_process,SIGNAL(finished(int)),this,SLOT(finished(int)));
     connect(m_process,SIGNAL(errorOccurred(QProcess::ProcessError)),this,SLOT(error(QProcess::ProcessError)));
     connect(m_process,SIGNAL(readyReadStandardError()),this,SLOT(readStdError()));
@@ -196,7 +195,7 @@ void DlvRpcDebugger::setEnvironment (const QStringList &environment)
 
 bool DlvRpcDebugger::start(const QString &cmd, const QString &arguments)
 {
-    if (!m_envManager) {
+    if (!m_envManager || isRunning()) {
         return false;
     }
 
@@ -215,25 +214,14 @@ bool DlvRpcDebugger::start(const QString &cmd, const QString &arguments)
 
     QStringList argsList;
     argsList << "--headless" << "--api-version=2" << "--accept-multiclient";
-    QStringList flags = m_liteApp->settings()->value(DLVDEBUGGER_EXTFLAGS).toString().split(" ",Qt::SkipEmptyParts);
-    if (!flags.isEmpty()) {
-        foreach(QString flag, flags) {
-            if (flag.startsWith("--")) {
-                argsList << flag;
-            }
-        }
+    const auto flags = QProcess::splitCommand(m_liteApp->settings()->value(DLVDEBUGGER_EXTFLAGS).toString());
+    for (const auto &flag : flags) {
+        if (flag.startsWith("--")) argsList << flag;
     }
-    //argsList << "--log";
     argsList << "exec" << cmd;
-    if (!arguments.isEmpty()) {
-        argsList << "--" << arguments;
-    }
-#ifdef Q_OS_WIN
-    //m_headlessProcess->setNativeArguments(argsList.join(" "));
-    m_headlessProcess->startEx("\""+m_dlvFilePath+"\"", argsList.join(" "));
-#else
-    m_headlessProcess->startEx(m_dlvFilePath, argsList.join(" "));
-#endif
+    if (!arguments.isEmpty()) argsList << "--" << QProcess::splitCommand(arguments);
+    m_sessionActive = true;
+    m_headlessProcess->start(m_dlvFilePath, argsList);
     QString log = QString("%1 %2 [%3]").arg(m_dlvFilePath).arg(argsList.join(" ")).arg(m_headlessProcess->workingDirectory());
     emit debugLog(LiteApi::DebugRuntimeLog,log);
 
@@ -242,9 +230,12 @@ bool DlvRpcDebugger::start(const QString &cmd, const QString &arguments)
 
 void DlvRpcDebugger::stop()
 {
+    // Both child processes can signal error and finished, including during waitForFinished.
+    if (!m_sessionActive) return;
+    m_sessionActive = false;
     m_dlvExit = true;
 
-    if (!m_headlessProcess->isStop()) {
+    if (!m_headlessProcess->isStop() && m_headlessInitAddress) {
         m_dlvClient->Detach();
         m_headlessProcess->waitForFinished(500);
     }
@@ -260,11 +251,12 @@ void DlvRpcDebugger::stop()
             m_process->kill();
         }
     }
+    emit debugStoped();
 }
 
 bool DlvRpcDebugger::isRunning()
 {
-    return m_headlessProcess->state() != QProcess::NotRunning;
+    return m_sessionActive || !m_headlessProcess->isStop() || !m_process->isStop();
 }
 
 void DlvRpcDebugger::continueRun()
@@ -375,6 +367,12 @@ void DlvRpcDebugger::dbclickItem(QModelIndex index, LiteApi::DEBUG_MODEL_TYPE ty
     case LiteApi::ASM_MODEL:
         gotoFileByIndex(m_asmModel,index,4,5);
         break;
+    case LiteApi::ASYNC_MODEL:
+    case LiteApi::VARS_MODEL:
+    case LiteApi::WATCHES_MODEL:
+    case LiteApi::BREAKPOINTS_MODEL:
+    case LiteApi::REGS_MODEL:
+        break; // No source location in these views.
     }
 }
 
@@ -595,11 +593,6 @@ void DlvRpcDebugger::handleResponse(const QByteArray &buff)
         m_asyncItem->appendRow(new QStandardItem("line="+line));
         emit setExpand(LiteApi::ASYNC_MODEL,m_asyncModel->indexFromItem(m_asyncItem),true);
     }
-}
-
-void DlvRpcDebugger::cleanup()
-{
-    stop();
 }
 
 void DlvRpcDebugger::clear()
@@ -1208,16 +1201,14 @@ void DlvRpcDebugger::updateVariableHelper(const QList<Variable> &vars, QStandard
 
 void DlvRpcDebugger::finished(int code)
 {
-    emit debugStoped();
     emit debugLog(LiteApi::DebugRuntimeLog,QString("Dlv exited with code %1").arg(code));
-    cleanup();
+    stop();
 }
 
 void DlvRpcDebugger::error(QProcess::ProcessError err)
 {
-    emit debugStoped();
     emit debugLog(LiteApi::DebugRuntimeLog,QString("Dlv error! %1").arg(ProcessEx::processErrorText(err)));
-    cleanup();
+    stop();
 }
 
 void DlvRpcDebugger::headlessReadStdError()
@@ -1231,7 +1222,7 @@ void DlvRpcDebugger::headlessReadStdError()
 void DlvRpcDebugger::headlessReadStdOutput()
 {
     static const QByteArray prefix = QByteArrayLiteral("API server listening at: ");
-    while (!m_headlessInitAddress && m_headlessProcess->canReadLine()) {
+    while (m_sessionActive && !m_headlessInitAddress && m_headlessProcess->canReadLine()) {
         const QByteArray line = m_headlessProcess->readLine();
         emit debugLog(LiteApi::DebugApplationLog, QString::fromUtf8(line));
         if (!line.startsWith(prefix)) {
@@ -1249,12 +1240,7 @@ void DlvRpcDebugger::headlessReadStdOutput()
         }
         m_headlessInitAddress = true;
         const QStringList argsList{QStringLiteral("connect"), addr};
-#ifdef Q_OS_WIN
-        m_process->setNativeArguments(argsList.join(" "));
-        m_process->start("\""+m_dlvFilePath+"\"");
-#else
-        m_process->start(m_dlvFilePath,argsList);
-#endif
+        m_process->start(m_dlvFilePath, argsList);
         const QString log = QString("%1 %2 [%3]").arg(m_dlvFilePath, argsList.join(" "), m_process->workingDirectory());
         emit debugLog(LiteApi::DebugRuntimeLog,log);
     }
@@ -1272,16 +1258,14 @@ void DlvRpcDebugger::headlessFinished(int code)
     if (!remaining.isEmpty()) {
         emit debugLog(LiteApi::DebugApplationLog, QString::fromUtf8(remaining));
     }
-    emit debugStoped();
     emit debugLog(LiteApi::DebugRuntimeLog,QString("Dlv server exited with code %1").arg(code));
-    cleanup();
+    stop();
 }
 
 void DlvRpcDebugger::headlessError(QProcess::ProcessError err)
 {
-    emit debugStoped();
     emit debugLog(LiteApi::DebugRuntimeLog,QString("Dlv server error! %1").arg(ProcessEx::processErrorText(err)));
-    cleanup();
+    stop();
 }
 
 void DlvRpcDebugger::watchItemChanged(QStandardItem *item)

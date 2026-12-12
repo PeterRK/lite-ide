@@ -254,6 +254,8 @@ QTreeView* DebugWidget::viewForType(LiteApi::DEBUG_MODEL_TYPE type)
 {
     QTreeView *view = 0;
     switch (type) {
+    case LiteApi::BREAKPOINTS_MODEL:
+        return nullptr; // Breakpoints have their own view.
     case LiteApi::VARS_MODEL:
         view = m_varsView;
         break;

@@ -321,6 +321,7 @@ QTextCursor FindEditor::findEditorHelper(QTextDocument *doc, int from, FindOptio
 
 void FindEditor::replaceHelper(LiteApi::ITextEditor *editor, FindOption *opt, int replaceCount)
 {
+    if (editor->isReadOnly()) return;
     bool bFocus = m_replaceEdit->hasFocus();
 
     QPlainTextEdit *ed = LiteApi::getPlainTextEdit(editor);

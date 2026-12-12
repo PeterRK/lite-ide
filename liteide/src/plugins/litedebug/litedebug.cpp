@@ -196,13 +196,7 @@ LiteDebug::LiteDebug(LiteApi::IApplication *app, QObject *parent) :
                 Qt::BottomDockWidgetArea,m_output,"DebugOutput",tr("Debug Output"),false,
                 QList<QAction*>() << clearAct);
 
-    m_continueAct->setEnabled(false);
-    m_stopDebugAct->setEnabled(false);
-    m_stepOverAct->setEnabled(false);
-    m_showLineAct->setEnabled(false);
-    m_stepIntoAct->setEnabled(false);
-    m_stepOutAct->setEnabled(false);
-    m_runToLineAct->setEnabled(false);
+    setDebugActionsEnabled(false);
 }
 
 LiteDebug::~LiteDebug()
@@ -335,14 +329,13 @@ void LiteDebug::startDebug(const QString &cmd, const QString &args, const QStrin
         return;
     }
 
-    emit debugBefore();
-
     m_dbgWidget->clearLog();
 
     if (cmd.isEmpty()) {
         m_liteApp->appendLog("LiteDebug","No debugger command specified",true);
         return;
     }
+    emit debugBefore();
     if (QFileInfo(cmd).isAbsolute()) {
         m_debugInfoId = "litedebug/"+cmd;
     } else {
@@ -386,12 +379,8 @@ void LiteDebug::startDebug(const QString &cmd, const QString &args, const QStrin
     m_debugger->setEnvironment(LiteApi::getGoEnvironment(m_liteApp).toStringList());
     m_debugger->setWorkingDirectory(work);
 
-    QString icmd = cmd;
-    if (icmd.contains(" ")) {
-        icmd = "\""+icmd+"\"";
-    }
-
-    if (!m_debugger->start(icmd,args)) {
+    if (!m_debugger->start(cmd, args)) {
+        emit debugEnd();
         m_liteApp->appendLog("LiteDebug","Failed to start debugger",true);
     }
 }
@@ -651,18 +640,18 @@ void LiteDebug::debugLoaded()
     }
 }
 
+void LiteDebug::setDebugActionsEnabled(bool running)
+{
+    m_startDebugAct->setEnabled(!running);
+    for (auto *action : {m_continueAct, m_stopDebugAct, m_showLineAct, m_stepOverAct,
+                         m_stepIntoAct, m_stepOutAct, m_runToLineAct})
+        action->setEnabled(running);
+    m_output->setReadOnly(!running);
+}
+
 void LiteDebug::debugStarted()
 {
-    m_startDebugAct->setEnabled(false);
-    m_continueAct->setEnabled(true);
-    m_stopDebugAct->setEnabled(true);
-    m_showLineAct->setEnabled(true);
-    m_stepOverAct->setEnabled(true);
-    m_stepIntoAct->setEnabled(true);
-    m_stepOutAct->setEnabled(true);
-    m_runToLineAct->setEnabled(true);
-    m_output->setReadOnly(false);
-    //m_liteApp->outputManager()->setCurrentOutput(m_output);
+    setDebugActionsEnabled(true);
     m_outputAct->setChecked(true);
     m_widget->show();    
     emit debugVisible(true);
@@ -670,17 +659,8 @@ void LiteDebug::debugStarted()
 
 void LiteDebug::debugStoped()
 {
-    m_startDebugAct->setEnabled(true);
-    m_continueAct->setEnabled(false);
-    m_stopDebugAct->setEnabled(false);
-    m_stepOverAct->setEnabled(false);
-    m_showLineAct->setEnabled(false);
-    m_stepIntoAct->setEnabled(false);
-    m_stepOutAct->setEnabled(false);
-    m_runToLineAct->setEnabled(false);
+    setDebugActionsEnabled(false);
     clearLastLine();
-    m_output->setReadOnly(true);
-    //m_liteApp->outputManager()->setCurrentOutput(m_output);
     if (!m_debugInfoId.isEmpty())
         m_dbgWidget->saveDebugInfo(m_debugInfoId);
     m_widget->hide();

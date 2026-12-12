@@ -6,6 +6,7 @@ if [ -n "${QTDIR:-}" ]; then
     PATH="$QTDIR/bin:$PATH"
 fi
 
-for locale in zh zh_TW de fr ja ru uk; do
-    lrelease -compress "$root/i18n/liteide_$locale.ts" -qm "$root/resources/translations/liteide_$locale.qm"
+for catalog in "$root"/i18n/liteide_*.ts; do
+    name=$(basename "$catalog" .ts)
+    lrelease -compress "$catalog" -qm "$root/resources/translations/$name.qm"
 done

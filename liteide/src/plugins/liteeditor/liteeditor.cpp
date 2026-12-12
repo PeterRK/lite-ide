@@ -43,13 +43,8 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QMimeData>
-#include <QComboBox>
 #include <QLabel>
-#include <QLineEdit>
 #include <QTextDocument>
-#include <QStringListModel>
-#include <QStandardItemModel>
-#include <QStandardItem>
 #include <QTextCursor>
 #include <QToolTip>
 #include <QDebug>
@@ -59,7 +54,6 @@
 #include <QTextBlock>
 #include <QMenu>
 #include <QInputDialog>
-#include <QToolButton>
 
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -76,8 +70,7 @@ LiteEditor::LiteEditor(LiteApi::IApplication *app)
     : m_liteApp(app),
       m_extension(new Extension),
       m_completer(0),
-      m_funcTip(0),
-      m_bReadOnly(false)
+      m_funcTip(0)
 {
     m_cleanCompleterCache = false;
     m_cleanWhiteSpace = false;
@@ -99,40 +92,21 @@ LiteEditor::LiteEditor(LiteApi::IApplication *app)
     QVBoxLayout *layout = new QVBoxLayout;
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-/*
-    m_toolBar->setStyleSheet("QToolBar {border: 1px ; background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,stop: 0 #eeeeee, stop: 1 #ababab); }"\
-                             "QToolBar QToolButton { border:1px ; border-radius: 1px; }"\
-                             "QToolBar QToolButton::hover { background-color: #ababab;}"\
-                             "QToolBar::separator {width:2px; margin-left:2px; margin-right:2px; background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,stop: 0 #dedede, stop: 1 #a0a0a0);}");
-*/
     QHBoxLayout *toolLayout = new QHBoxLayout;
     toolLayout->setContentsMargins(0, 0, 0, 0);
     toolLayout->setSpacing(0);
     toolLayout->addWidget(m_editToolBar);
-    //toolLayout->addWidget(m_editNavBar);
     toolLayout->addWidget(m_navBar->toolBar());
-    toolLayout->addSpacing(0);
-//    //toolLayout->addWidget(m_infoToolBar);
     layout->addLayout(toolLayout);
-//    QHBoxLayout *hlayout = new QHBoxLayout;
-//    hlayout->addWidget(m_editorWidget);
-//    hlayout->addWidget(m_editorWidget->navigateArea());
     layout->addWidget(m_editorWidget);
     m_widget->setLayout(layout);
     m_file = new LiteEditorFile(m_liteApp,this);
-//    QTextOption option =  m_editorWidget->document()->defaultTextOption();
-//    option.setFlags(option.flags() | QTextOption::ShowTabsAndSpaces);
-//    option.setFlags(option.flags() | QTextOption::AddSpaceForLineAndParagraphSeparators);
-//    option.setTabs(tabs);
-
-//    m_editorWidget->document()->setDefaultTextOption(option);
 
     connect(m_editorWidget->document(),SIGNAL(modificationChanged(bool)),this,SIGNAL(modificationChanged(bool)));
     connect(m_editorWidget->document(),SIGNAL(contentsChanged()),this,SIGNAL(contentsChanged()));
     connect(m_liteApp->optionManager(),SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
     connect(m_liteApp->editorManager(),SIGNAL(colorStyleSchemeChanged()),this,SLOT(loadColorStyleScheme()));
 
-    //applyOption("option/liteeditor");
 
     LiteApi::IEditContext *editContext = new EditContext(this,this);
 
@@ -151,8 +125,6 @@ LiteEditor::LiteEditor(LiteApi::IApplication *app)
     connect(m_editorWidget,SIGNAL(overwriteModeChanged(bool)),m_overInfoAct,SLOT(setVisible(bool)));
     connect(m_editorWidget,SIGNAL(requestFontZoom(int)),this,SLOT(requestFontZoom(int)));
     connect(m_editorWidget,SIGNAL(updateLink(QTextCursor,QPoint,bool)),this,SIGNAL(updateLink(QTextCursor,QPoint,bool)));
-    //connect(m_lineInfo,SIGNAL(doubleClickEvent()),this,SLOT(gotoLine()));
-    //connect(m_closeEditorAct,SIGNAL(triggered()),m_liteApp->editorManager(),SLOT(closeEditor()));
 
     connect(m_liteApp,SIGNAL(broadcast(QString,QString,QVariant)),this,SLOT(broadcast(QString,QString,QVariant)));
 }
@@ -280,46 +252,6 @@ void LiteEditor::createActions()
     m_gotoMatchBraceAct = new QAction(tr("Go to Matching Brace"),this);
     actionContext->regAction(m_gotoMatchBraceAct,"GotoMatchBrace","Ctrl+E");
 
-    m_gotoDocStartAct = new QAction(tr("Go to Doc Start"),this);
-    actionContext->regAction(m_gotoDocStartAct,"GotoDocStart","");
-    connect(m_gotoDocStartAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoDocStart()));
-
-    m_gotoDocEndAct = new QAction(tr("Go to Doc End"),this);
-    actionContext->regAction(m_gotoDocEndAct,"GotoDocEnd","");
-    connect(m_gotoDocEndAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoDocEnd()));
-
-    m_gotoLineStartAct = new QAction(tr("Go to Line Start"),this);
-    actionContext->regAction(m_gotoLineStartAct,"GotoLineStart","");
-    connect(m_gotoLineStartAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoLineStart()));
-
-    m_gotoLineEndAct = new QAction(tr("Go to Line End"),this);
-    actionContext->regAction(m_gotoLineEndAct,"GotoLineEnd","");
-    connect(m_gotoLineEndAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoLineEnd()));
-
-    m_gotoPrevLineAct = new QAction(tr("Go to Previous Line"),this);
-    actionContext->regAction(m_gotoPrevLineAct,"GotoPreviousLine","");
-    connect(m_gotoPrevLineAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoPreviousLine()));
-
-    m_gotoNextLineAct = new QAction(tr("Go to Next Line"),this);
-    actionContext->regAction(m_gotoNextLineAct,"GotoNextLine","");
-    connect(m_gotoNextLineAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoNextLine()));
-
-    m_gotoPrevCharacterAct = new QAction(tr("Go to Previous Character"),this);
-    actionContext->regAction(m_gotoPrevCharacterAct,"GotoPreviousCharacter","");
-    connect(m_gotoPrevCharacterAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoPreviousCharacter()));
-
-    m_gotoNextCharacterAct = new QAction(tr("Go to Next Charater"),this);
-    actionContext->regAction(m_gotoNextCharacterAct,"GotoNextCharater","");
-    connect(m_gotoNextCharacterAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoNextCharacter()));
-
-    m_gotoPrevWordAct = new QAction(tr("Go to Previous Word"),this);
-    actionContext->regAction(m_gotoPrevWordAct,"GotoPreviousWord","");
-    connect(m_gotoPrevWordAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoPreviousWord()));
-
-    m_gotoNextWordAct = new QAction(tr("Go to Next Word"),this);
-    actionContext->regAction(m_gotoNextWordAct,"GotoNextWord","");
-    connect(m_gotoNextWordAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoNextWord()));
-
     m_foldAct = new QAction(tr("Fold"),this);   
     actionContext->regAction(m_foldAct,"Fold","Ctrl+<");
 
@@ -429,10 +361,6 @@ void LiteEditor::createActions()
     m_joinLinesAction = new QAction(tr("Join Lines"),this);
     actionContext->regAction(m_joinLinesAction,"JoinLines","Ctrl+J");
 
-    m_convertCaseTitleAct = new QAction(tr("Title Case"),this);
-    actionContext->regAction(m_convertCaseTitleAct,"TitleCase","");
-    connect(m_convertCaseTitleAct,SIGNAL(triggered()),m_editorWidget,SLOT(convertCaseTitle()));
-
     m_convertCaseUpperAct = new QAction(tr("Upper Case"),this);
     actionContext->regAction(m_convertCaseUpperAct,"UpperCase","");
     connect(m_convertCaseUpperAct,SIGNAL(triggered()),m_editorWidget,SLOT(convertCaseUpper()));
@@ -440,10 +368,6 @@ void LiteEditor::createActions()
     m_convertCaseLowerAct = new QAction(tr("Lower Case"),this);
     actionContext->regAction(m_convertCaseLowerAct,"LowerCase","");
     connect(m_convertCaseLowerAct,SIGNAL(triggered()),m_editorWidget,SLOT(convertCaseLower()));
-
-    m_convertCaseSwapAct = new QAction(tr("Swap Case"),this);
-    actionContext->regAction(m_convertCaseSwapAct,"SwapCase","");
-    connect(m_convertCaseSwapAct,SIGNAL(triggered()),m_editorWidget,SLOT(convertCaseSwap()));
 
     m_convertTabToSpaces = new QAction(tr("Tab To Spaces"),this);
     actionContext->regAction(m_convertTabToSpaces,"TabToSpaces","");
@@ -454,14 +378,6 @@ void LiteEditor::createActions()
     connect(m_convertSpacesToTab,SIGNAL(triggered()),m_editorWidget,SLOT(convertSpacesToTab()));
 
     connect(m_codeCompleteAct,SIGNAL(triggered()),m_editorWidget,SLOT(codeCompleter()));
-//    m_widget->addAction(m_foldAct);
-//    m_widget->addAction(m_unfoldAct);
-//    m_widget->addAction(m_gotoLineAct);
-
-//    m_widget->addAction(m_gotoPrevBlockAct);
-//    m_widget->addAction(m_gotoNextBlockAct);
-//    m_widget->addAction(m_selectBlockAct);
-//    m_widget->addAction(m_gotoMatchBraceAct);
 
     connect(m_editorWidget,SIGNAL(undoAvailable(bool)),m_undoAct,SLOT(setEnabled(bool)));
     connect(m_editorWidget,SIGNAL(redoAvailable(bool)),m_redoAct,SLOT(setEnabled(bool)));
@@ -514,8 +430,6 @@ void LiteEditor::createToolBars()
     m_editToolBar->setIconSize(LiteApi::getToolBarIconSize(m_liteApp));
     m_editToolBar->setVisible(m_liteApp->settings()->value(EDITOR_TOOLBAR_VISIBLE,true).toBool());
 
-//    m_editNavBar = new QToolBar("editor.nav",m_widget);
-//    m_editNavBar->setIconSize(LiteApi::getToolBarIconSize(m_liteApp));
     m_navBar = new NavigateBar(m_liteApp,this);
     m_navBar->createToolBar("editor.nav",m_widget);
     m_navBar->toolBar()->setVisible(m_liteApp->settings()->value(EDITOR_NAVBAR_VISIBLE,true).toBool());
@@ -528,15 +442,6 @@ void LiteEditor::createToolBars()
     m_editToolBar->addAction(m_cutAct);
     m_editToolBar->addAction(m_copyAct);
     m_editToolBar->addAction(m_pasteAct);
-#ifdef LITEEDITOR_FIND
-    m_findComboBox = new QComboBox(m_widget);
-    m_findComboBox->setEditable(true);
-    m_findComboBox->setMinimumWidth(120);
-    m_findComboBox->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
-    m_toolBar->addWidget(m_findComboBox);
-    m_toolBar->addSeparator();
-    connect(m_findComboBox->lineEdit(),SIGNAL(returnPressed()),this,SLOT(findNextText()));
-#endif
 
     //info toolbar
 
@@ -550,14 +455,6 @@ void LiteEditor::createToolBars()
     QLabel *overInfo = new QLabel("[Over]");
     m_overInfoAct = m_editToolBar->addWidget(overInfo);
     m_overInfoAct->setVisible(false);
-
-    //add line info
-//    m_lineInfo = new QLabelEx("000:000");
-//    m_editToolBar->addWidget(m_lineInfo);
-
-    //add close
-    //m_closeEditorAct = new QAction(QIcon("icon:images/close.png"),tr("Close Document"),this);
-    //m_infoToolBar->addAction(m_closeEditorAct);
 }
 
 void LiteEditor::createMenu()
@@ -590,7 +487,7 @@ void LiteEditor::createMenu()
         m_moveLineUpAction, m_moveLineDownAction, m_copyLineUpAction, m_copyLineDownAction,
         m_joinLinesAction, m_insertLineBeforeAct, m_insertLineAfterAct, m_cleanWhitespaceAct,
         m_selectBlockAct, m_gotoMatchBraceAct, m_gotoPrevBlockAct, m_gotoNextBlockAct,
-        m_convertCaseTitleAct, m_convertCaseUpperAct, m_convertCaseLowerAct, m_convertCaseSwapAct,
+        m_convertCaseUpperAct, m_convertCaseLowerAct,
         m_convertTabToSpaces, m_convertSpacesToTab, m_foldAct, m_unfoldAct, m_foldAllAct, m_unfoldAllAct,
         m_increaseFontSizeAct, m_decreaseFontSizeAct, m_resetFontSizeAct, m_lineEndingWindowAct, m_lineEndingUnixAct
     };
@@ -607,16 +504,6 @@ void LiteEditor::createMenu()
     m_contextMenu->addAction(m_autoIndentAct);
 }
 
-#ifdef LITEEDITOR_FIND
-void LiteEditor::findNextText()
-{
-    QString text = m_findComboBox->lineEdit()->text();
-    if (text.isEmpty()) {
-        return;
-    }
-    m_editorWidget->find(text);
-}
-#endif
 
 LiteApi::IExtension *LiteEditor::extension()
 {
@@ -656,7 +543,7 @@ void LiteEditor::initLoad()
 
 void LiteEditor::updateEditorInfo()
 {
-    setReadOnly(m_file->isReadOnly());
+    setReadOnly(m_readOnlyOverride);
     m_lineEndingUnixAct->setChecked(m_file->isLineEndUnix());
     m_lineEndingWindowAct->setChecked(!m_file->isLineEndUnix());
 
@@ -700,7 +587,7 @@ bool LiteEditor::reload()
 
 bool LiteEditor::save()
 {
-    if (m_bReadOnly) {
+    if (isReadOnly()) {
         return false;
     }
 
@@ -715,8 +602,10 @@ bool LiteEditor::saveAs(const QString &fileName)
     if (m_cleanCompleterCache) {
         m_completer->clearTemp();
     }
+    const bool pathChanged = fileName != m_file->filePath();
     bool b = m_file->saveText(fileName, m_document->toPlainText());
     if (b) {
+        if (pathChanged) updateEditorInfo();
         m_editorWidget->document()->setModified(false);
     }
     return b;
@@ -724,16 +613,24 @@ bool LiteEditor::saveAs(const QString &fileName)
 
 void LiteEditor::setReadOnly(bool b)
 {
-    m_lockAct->setVisible(b);
-    m_unlockAct->setVisible(!b);
-    m_bReadOnly = b;
-    m_editorWidget->setReadOnly(m_file->isBinary());
-   // m_editorWidget->setReadOnly(b);
+    m_readOnlyOverride = b;
+    const bool readOnly = b || m_file->isBinary() || m_file->isReadOnly();
+    m_lockAct->setVisible(readOnly);
+    m_unlockAct->setVisible(!readOnly);
+    m_editorWidget->setReadOnly(readOnly);
+    for (auto *action : {m_duplicateAct, m_deleteLineAct, m_cutLineAct, m_moveLineUpAction,
+                         m_moveLineDownAction, m_copyLineUpAction, m_copyLineDownAction,
+                         m_joinLinesAction, m_insertLineBeforeAct, m_insertLineAfterAct,
+                         m_cleanWhitespaceAct, m_convertCaseUpperAct, m_convertCaseLowerAct,
+                         m_convertTabToSpaces, m_convertSpacesToTab, m_commentAct, m_blockCommentAct,
+                         m_autoIndentAct, m_lineEndingWindowAct, m_lineEndingUnixAct, m_codeCompleteAct}) {
+        action->setEnabled(!readOnly);
+    }
 }
 
 bool LiteEditor::isReadOnly() const
 {
-    return m_bReadOnly;
+    return m_editorWidget->isReadOnly();
 }
 
 bool LiteEditor::isModified() const
@@ -947,7 +844,8 @@ void LiteEditor::applyOption(QString id)
         tabToSpace = im->tabToSpace();
         tabWidth = im->tabWidth();
     }
-    bool linewrap = m_liteApp->settings()->value(MIMETYPE_LINEWRAP+mime,defaultWordWrap).toBool();
+    bool linewrap = m_liteApp->settings()->value(MIMETYPE_LINEWRAP + mime,
+                                                defaultWordWrap || mime == "text/x-markdown").toBool();
     tabToSpace = m_liteApp->settings()->value(MIMETYPE_TABTOSPACE+mime,tabToSpace).toBool();
     tabWidth = m_liteApp->settings()->value(MIMETYPE_TABWIDTH+mime,tabWidth).toInt();
 
@@ -1004,7 +902,7 @@ void LiteEditor::editPositionChanged()
      if (m_offsetVisible) {
          infos << QString("%1").arg(this->utf8Position(true),3);
      }
-     if (m_bReadOnly) {
+     if (isReadOnly()) {
          infos << QString(tr("ReadOnly"));
      }
      infos << m_file->textCodec();
@@ -1303,18 +1201,6 @@ void LiteEditor::updateFont()
 void LiteEditor::sendUpdateFont()
 {
     m_liteApp->sendBroadcast("liteeditor","font",this->filePath());
-}
-
-QLabelEx::QLabelEx(const QString &text, QWidget *parent) :
-    QLabel(text,parent)
-{
-}
-
-void QLabelEx::mouseDoubleClickEvent(QMouseEvent *event)
-{
-    if (event->button() == Qt::LeftButton) {
-        emit doubleClickEvent();
-    }
 }
 
 void LiteEditor::requestFontZoom(int zoom)

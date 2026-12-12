@@ -24,8 +24,8 @@
 #include "golangfmt.h"
 #include "golangfmt_global.h"
 #include "fileutil/fileutil.h"
+#include "liteenvapi/gotoolinstaller.h"
 #include "processex/processex.h"
-#include "litebuildapi/litebuildapi.h"
 #include "liteeditorapi/liteeditorapi.h"
 #include "qtc_texteditor/basetextdocumentlayout.h"
 
@@ -83,7 +83,7 @@ QString GolangFmt::formatCommand(const QProcessEnvironment &env, const QString &
                                  bool fixImports, QStringList &args) const
 {
     if (fixImports) {
-        const QString goimports = FileUtil::lookupGoBin("goimports", m_liteApp, env, false);
+        const QString goimports = LiteApi::findGoTool("goimports", env);
         if (!goimports.isEmpty()) {
             if (!fileName.isEmpty()) {
                 args << "-srcdir" << fileName;
@@ -133,8 +133,6 @@ void GolangFmt::syncfmtEditor(LiteApi::IEditor *editor)
         return;
     }
 
-    bool bresult = false;
-    QString output, errmsg;
     QProcess process;
     process.setProcessEnvironment(env);
     process.setWorkingDirectory(info.absolutePath());
@@ -150,44 +148,36 @@ void GolangFmt::syncfmtEditor(LiteApi::IEditor *editor)
         m_liteApp->appendLog("gofmt",QString("Timed out after %1ms while running go code format").arg(timeout*4),false);
         return;
     }
-    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-        errmsg = QString::fromUtf8(process.readAllStandardError());
-    } else {
-        bresult = true;
-        output = QString::fromUtf8(process.readAllStandardOutput());
-    }
+    const bool success = process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+    applyFormat(editor, success, process.readAllStandardOutput(), process.readAllStandardError());
+}
 
-    LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(editor);
+void GolangFmt::applyFormat(LiteApi::IEditor *editor, bool success, const QByteArray &output,
+                            const QByteArray &errors)
+{
+    auto *liteEditor = LiteApi::getLiteEditor(editor);
+    if (!liteEditor || editor->isReadOnly()) return;
     liteEditor->clearAllNavigateMark(LiteApi::EditorNavigateBad, GOLANGFMT_TAG);
-    if (!bresult) {
-        if (!errmsg.isEmpty()) {
-            //<standard input>:23:1: expected declaration, found 'INT' 1
-             foreach(QString msg,errmsg.split("\n")) {
-                static const QRegularExpression position(":(\\d+):");
-                const auto match = position.match(msg, 16);
-                if (match.hasMatch()) {
-                    bool ok = false;
-                    int line = match.captured(1).toInt(&ok);
-                    if (ok) {
-                        liteEditor->insertNavigateMark(line-1,LiteApi::EditorNavigateError,msg.mid(16), GOLANGFMT_TAG);
-                    }
-                }
-            }
-        }
-        QString log = errmsg;
-        errmsg.replace("<standard input>","");
-        liteEditor->setNavigateHead(LiteApi::EditorNavigateError,"go code format error\n"+errmsg);
-        log.replace("<standard input>",info.filePath());
-        m_liteApp->appendLog("go code format error",log,false);
+    if (success) {
+        liteEditor->setNavigateHead(LiteApi::EditorNavigateNormal, "go code format success");
+        liteEditor->loadTextUseDiff(QString::fromUtf8(output));
         return;
     }
-    liteEditor->setNavigateHead(LiteApi::EditorNavigateNormal,"go code format success");
 
-    if (args.contains("-d")) {
-        liteEditor->loadDiff(output);
-    } else {
-        liteEditor->loadTextUseDiff(output);
+    QString message = QString::fromUtf8(errors);
+    static const QRegularExpression position(QStringLiteral(R"(^<standard input>:(\d+):)"));
+    for (const auto &line : message.split('\n')) {
+        const auto match = position.match(line);
+        const int number = match.captured(1).toInt();
+        if (number > 0) {
+            liteEditor->insertNavigateMark(number - 1, LiteApi::EditorNavigateError,
+                                           line.mid(match.capturedStart(1) - 1), GOLANGFMT_TAG);
+        }
     }
+    QString log = message;
+    log.replace("<standard input>", editor->filePath());
+    liteEditor->setNavigateHead(LiteApi::EditorNavigateError, "go code format error\n" + message.remove("<standard input>"));
+    m_liteApp->appendLog("go code format error", log, false);
 }
 
 void GolangFmt::fmtEditor(LiteApi::IEditor *editor, bool save, bool fixImports)
@@ -223,6 +213,7 @@ void GolangFmt::fmtEditor(LiteApi::IEditor *editor, bool save, bool fixImports)
 
 bool GolangFmt::isCurrentFormat(const FormatRequest &request)
 {
+    if (!request.editor || request.editor->isReadOnly()) return false;
     const auto *editor = LiteApi::getPlainTextEdit(request.editor);
     return editor && !editor->document()->isModified() && request.editor->filePath() == request.filePath &&
            editor->toPlainText() == request.text;
@@ -259,11 +250,7 @@ bool GolangFmt::startFormatter(const FormatRequest &request)
 
     m_data.clear();
     m_errData.clear();
-    m_formatEditor = request.editor;
-    m_process->setUserData(0, request.filePath);
-    m_process->setUserData(1, request.text);
-    m_process->setUserData(2, request.save);
-    m_process->setUserData(3, args.contains("-d"));
+    m_activeFormat = request;
     m_process->setProcessEnvironment(request.environment);
     m_process->setWorkingDirectory(QFileInfo(request.filePath).absolutePath());
     m_formatTimeout.start(request.save ? qMax(1, m_timeout) * 4 : 30000);
@@ -273,7 +260,7 @@ bool GolangFmt::startFormatter(const FormatRequest &request)
 
 void GolangFmt::editorAboutToSave(LiteApi::IEditor* editor)
 {
-    if (!m_autofmt) {
+    if (!m_autofmt || !editor || editor->isReadOnly()) {
         return;
     }
     if (m_syncfmt) {
@@ -286,7 +273,7 @@ void GolangFmt::editorAboutToSave(LiteApi::IEditor* editor)
 void GolangFmt::gofmt()
 {
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
-    if (!editor) {
+    if (!editor || editor->isReadOnly()) {
         return;
     }
     if (!m_liteApp->editorManager()->saveEditor(editor,false)) {
@@ -297,8 +284,7 @@ void GolangFmt::gofmt()
 
 void GolangFmt::fmtStarted()
 {
-    const QString text = m_process->userData(1).toString();
-    m_process->write(text.toUtf8());
+    m_process->write(m_activeFormat.text.toUtf8());
     m_process->closeWriteChannel();
 }
 
@@ -317,58 +303,11 @@ void GolangFmt::fmtFinish(bool error,int code,QString)
     if (!m_formatQueue.isEmpty()) {
         QMetaObject::invokeMethod(this, &GolangFmt::startNextFormat, Qt::QueuedConnection);
     }
-    QString fileName = m_process->userData(0).toString();
-    bool save = m_process->userData(2).toBool();
-    const auto editor = std::exchange(m_formatEditor, {});
-    if (!editor || editor->filePath() != fileName) {
-        return;
+    const auto request = std::exchange(m_activeFormat, {});
+    if (!isCurrentFormat(request)) return;
+    const bool success = !error && code == 0;
+    applyFormat(request.editor, success, m_data, m_errData);
+    if (success && request.save) {
+        m_liteApp->editorManager()->saveEditor(request.editor, false);
     }
-    LiteApi::ILiteEditor *liteEditor = LiteApi::getLiteEditor(editor);
-    if (!liteEditor) {
-        return;
-    }
-    QPlainTextEdit *ed = LiteApi::getPlainTextEdit(editor);
-    if (!ed) {
-        return;
-    }
-    if (ed->document()->isModified() || ed->toPlainText() != m_process->userData(1).toString()) {
-        return;
-    }
-    liteEditor->clearAllNavigateMark(LiteApi::EditorNavigateBad, GOLANGFMT_TAG);
-    if (!error && code == 0) {
-        liteEditor->setNavigateHead(LiteApi::EditorNavigateNormal,"go code format success");
-
-        const QString formatted = QString::fromUtf8(m_data);
-        if (m_process->userData(3).toBool()) {
-            liteEditor->loadDiff(formatted);
-        } else {
-            liteEditor->loadTextUseDiff(formatted);
-        }
-
-        if (save) {
-            m_liteApp->editorManager()->saveEditor(editor,false);
-        }
-    } else if (!m_errData.isEmpty()) {
-        QString errmsg = QString::fromUtf8(m_errData);
-        if (!errmsg.isEmpty()) {
-            //<standard input>:23:1: expected declaration, found 'INT' 1
-            foreach(QString msg,errmsg.split("\n")) {
-                static const QRegularExpression position(":(\\d+):");
-                const auto match = position.match(msg, 16);
-                if (match.hasMatch()) {
-                    bool ok = false;
-                    int line = match.captured(1).toInt(&ok);
-                    if (ok) {
-                        liteEditor->insertNavigateMark(line-1,LiteApi::EditorNavigateError,msg.mid(16), GOLANGFMT_TAG);
-                    }
-                }
-            }
-        }
-        QString log = errmsg;
-        errmsg.replace("<standard input>","");
-        liteEditor->setNavigateHead(LiteApi::EditorNavigateError,"go code format error\n"+errmsg);
-        log.replace("<standard input>",fileName);
-        m_liteApp->appendLog("go code format error",log,false);
-    }
-    m_data.clear();
 }

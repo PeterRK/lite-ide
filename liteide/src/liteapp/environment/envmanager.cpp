@@ -93,7 +93,7 @@ void applyTerminalDefaults(QProcessEnvironment &env)
     terminal = candidates[0].name;
     execOptions = candidates[0].execOption;
     for (const auto &candidate : candidates) {
-        if (!FileUtil::lookPath(candidate.name, env, false).isEmpty()) {
+        if (!FileUtil::lookPath(candidate.name, env).isEmpty()) {
             terminal = candidate.name;
             execOptions = candidate.execOption;
             break;
@@ -197,7 +197,7 @@ void Env::updateEnvironment()
             m_env.insert(QStringLiteral("PATH"), paths.join(QDir::listSeparator()));
         }
     }
-    if (FileUtil::lookPath(QStringLiteral("go"), m_env, false).isEmpty()) {
+    if (FileUtil::lookPath(QStringLiteral("go"), m_env).isEmpty()) {
         for (const auto &dir : goBinDirectories(m_env)) {
             if (!FileUtil::lookPathInDir(QStringLiteral("go"), dir).isEmpty()) {
                 auto paths = m_env.value(QStringLiteral("PATH")).split(QDir::listSeparator(), Qt::SkipEmptyParts);
@@ -218,7 +218,7 @@ void Env::reload()
     updateEnvironment();
     m_goEnv.clear();
 
-    const QString go = FileUtil::lookPath(QStringLiteral("go"), m_env, false);
+    const QString go = FileUtil::lookPath(QStringLiteral("go"), m_env);
     if (go.isEmpty()) {
         emit goenvError(QStringLiteral("Could not find go in the configured environment."));
         return;

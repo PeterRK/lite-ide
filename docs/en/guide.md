@@ -12,11 +12,21 @@ Right-click a panel title or tab to move it to the left, right, or bottom. Panel
 
 Choose **File → Quick Open File** (`Ctrl+P`) to find files by name. Type `~` to list only open documents, then enter part of a filename or path to narrow the list. **View → Command Palette** searches commands by name or ID. See the [keyboard shortcuts](shortcuts.html).
 
-Under **Edit**, use **Line Actions** to move, copy or join lines, **Text Conversion** to change case, indentation or line endings, and **Code Folding** to collapse or expand code blocks.
+Use **Edit → Line Actions** to move, duplicate or delete lines. To join lines, cut or copy a line, copy lines up or down, or insert lines above or below, use the command palette or assign your own shortcuts.
 
-While editing Go files, use **Find** to jump to symbols and declarations or find usages. Use **Find → File Search** to search or replace text across files. To read Go package documentation, place the cursor on an import path and choose **Find → Go Navigation → View Package Documentation**, or use the same command from a Go package folder’s context menu.
+Under **Text Conversion**, **Trim Trailing Whitespace** applies to the selected lines or to the entire file if nothing is selected. Converting tabs and spaces requires a selection. Line ending changes are written to disk when you save.
 
-Use **Format Code** to format the current Go file with gofmt and **Organize Imports** to organize its imports with gopls. Under **Editor → Editing and Saving**, configure formatting on save and select goimports if installed. Open **Editor → Code Assistance** to install gopls for completion, definition jumps, references and rename. If an installed gopls fails to start, use **Retry gopls** there.
+Use **Code Folding** to collapse or expand all blocks. For a single block, click the fold marker beside the line number or use the command palette.
+
+Use **Find → Find in Files** to search or replace text across files. In the current file, use the find bar buttons or press `F3` and `Shift+F3` to go to the next and previous matches.
+
+Press `Ctrl+J` (`⌘J` on macOS) to show completions. Press `Tab` or `Enter` to accept the selected suggestion.
+
+While editing Go files, use **Find** to jump to a symbol in the current file, go to a definition, or find usages and implementations. Usage previews include unsaved changes in open files. Hover over a symbol or choose **View Expression Information** from the command palette. To read Go package documentation, place the cursor on an import path and choose **Find → View Package Documentation**, or use the same command from a Go package folder’s context menu.
+
+Right-click in a Go file to rename a symbol or organize imports, or in a JSON file to verify or compact JSON. These commands are also available in the command palette.
+
+Choose **Edit → Format Code** to format the current Go file with gofmt. Choose **Edit → Organize Imports** to update imports with gopls. Under **Editor → Editing and Saving**, configure formatting on save and select goimports if installed. Open **Editor → Code Assistance** to install gopls for completion, definition jumps, references and rename. If an installed gopls fails to start, use **Retry gopls** there.
 
 ## Go environment and builds
 

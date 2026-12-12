@@ -37,6 +37,7 @@
 #include <QTextDocumentFragment>
 #include <QScrollBar>
 #include <QInputMethodEvent>
+#include <QKeyEvent>
 #include <QRegularExpression>
 #include <QTimer>
 #include <algorithm>
@@ -1423,6 +1424,13 @@ bool LiteEditorWidgetBase::isLineWrap() const
 bool LiteEditorWidgetBase::event(QEvent *e)
 {
     m_contentsChanged = false;
+    if (e->type() == QEvent::ShortcutOverride) {
+        // Let explicit bindings take precedence over Qt's alternate clipboard shortcuts.
+        auto *key = static_cast<QKeyEvent *>(e);
+        if ((key->key() == Qt::Key_Insert && key->matches(QKeySequence::Copy)) ||
+            (key->key() == Qt::Key_Delete && key->matches(QKeySequence::Cut)))
+            return false;
+    }
     return QPlainTextEdit::event(e);
 }
 

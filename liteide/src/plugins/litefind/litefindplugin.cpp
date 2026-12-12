@@ -27,6 +27,7 @@
 #include "filesearchmanager.h"
 #include "liteapi/liteids.h"
 #include <QMenu>
+#include <QMainWindow>
 #include <QAction>
 #include <QLayout>
 //lite_memory_check_begin
@@ -73,10 +74,15 @@ bool LiteFindPlugin::load(LiteApi::IApplication *app)
     actionContext->regAction(m_findAct,"Find",QKeySequence::Find);
 
     m_findNextAct = new QAction(tr("Find Next"),this);
-    actionContext->regAction(m_findNextAct,"FindNext",QKeySequence::FindNext);
-
     m_findPrevAct = new QAction(tr("Find Previous"),this);
-    actionContext->regAction(m_findPrevAct,"FindPrevious",QKeySequence::FindPrevious);
+#ifdef Q_OS_MAC
+    actionContext->regAction(m_findNextAct, "FindNext", QKeySequence::FindNext);
+    actionContext->regAction(m_findPrevAct, "FindPrevious", QKeySequence::FindPrevious);
+#else
+    // Reserve Ctrl+G for Go to Line regardless of the desktop's Find Next binding.
+    actionContext->regAction(m_findNextAct, "FindNext", "F3", true);
+    actionContext->regAction(m_findPrevAct, "FindPrevious", "Shift+F3", true);
+#endif
 
     m_replaceAct = new QAction(tr("Replace"),this);
 #ifdef Q_OS_MAC
@@ -84,15 +90,11 @@ bool LiteFindPlugin::load(LiteApi::IApplication *app)
 #else
     actionContext->regAction(m_replaceAct,"Replace",QKeySequence::Replace);
 #endif
-    m_fileSearchAct = new QAction(tr("File Search"),this);
-#ifdef Q_OS_WIN
-    actionContext->regAction(m_fileSearchAct,"FileSearch","Ctrl+Shift+F;Ctrl+Alt+F");
-#else
+    m_fileSearchAct = new QAction(tr("Find in Files"),this);
     actionContext->regAction(m_fileSearchAct,"FileSearch","Ctrl+Shift+F");
-#endif
-    menu->addActions({m_findAct, m_replaceAct, m_findNextAct, m_findPrevAct});
-    menu->addSeparator();
-    menu->addAction(m_fileSearchAct);
+    menu->addActions({m_findAct, m_replaceAct, m_fileSearchAct});
+    // The find bar has both buttons. Keep their shortcuts active when the bar is closed.
+    app->mainWindow()->addActions({m_findNextAct, m_findPrevAct});
 
     connect(m_findAct,SIGNAL(triggered()),this,SLOT(find()));
     connect(m_findNextAct,SIGNAL(triggered()),m_findEditor,SLOT(findNext()));

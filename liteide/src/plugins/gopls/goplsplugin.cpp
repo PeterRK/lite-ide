@@ -119,7 +119,7 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
         }
     }
     m_client = new GoplsClient(this);
-    m_searchResults = new GoplsSearchResults(this);
+    m_searchResults = new GoplsSearchResults(app->editorManager(), this);
     LiteApi::IFileSearchManager *searchManager = LiteApi::getFileSearchManager(app);
     if (searchManager) {
         searchManager->addFileSearch(m_searchResults);
@@ -127,13 +127,14 @@ bool GoplsPlugin::load(LiteApi::IApplication *app)
     LiteApi::IActionContext *actions = app->actionManager()->getActionContext(this,"Gopls");
     m_definitionAction = new QAction(this);
     m_referencesAction = new QAction(this);
-    m_implementationAction = new QAction(tr("Find All Implementations (gopls)"),this);
+    m_implementationAction = new QAction(tr("Find Implementations"),this);
     m_renameAction = new QAction(this);
-    m_organizeImportsAction = new QAction(tr("Organize Imports (gopls)"),this);
+    m_organizeImportsAction = new QAction(tr("Organize Imports"),this);
     actions->regAction(m_implementationAction,"Implementation","");
     m_organizeImportsAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-    actions->regAction(m_organizeImportsAction, "OrganizeImports", "Ctrl+Alt+I");
+    actions->regAction(m_organizeImportsAction, "OrganizeImports", "");
     m_hoverAction = new QAction(this);
+    m_hoverAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     connect(m_hoverAction, &QAction::triggered, this, [this] {
         auto *editor = m_liteApp->editorManager()->currentEditor();
         if (auto *view = LiteApi::getPlainTextEdit(editor)) {
@@ -1043,7 +1044,7 @@ void GoplsPlugin::addEditorActions(LiteApi::IEditor *editor)
         return;
     }
     editor->widget()->addActions({m_definitionAction, m_referencesAction, m_renameAction,
-                                  m_organizeImportsAction});
+                                  m_organizeImportsAction, m_hoverAction});
 }
 
 void GoplsPlugin::requestLocations(const QString &method)
@@ -1051,9 +1052,6 @@ void GoplsPlugin::requestLocations(const QString &method)
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
     LiteApi::ITextEditor *textEditor = LiteApi::getTextEditor(editor);
     if (!m_ready || !isGoEditor(editor) || !textEditor) {
-        return;
-    }
-    if (method == "textDocument/references" && !m_liteApp->editorManager()->saveAllEditors(false)) {
         return;
     }
     const bool definition = method == "textDocument/definition";

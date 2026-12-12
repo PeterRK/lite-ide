@@ -302,9 +302,6 @@ void LiteEditorWidgetBase::keyPressEvent(QKeyEvent *e)
             this->setOverwriteMode(!this->overwriteMode());
             emit overwriteModeChanged(this->overwriteMode());
             return;
-        } else if (e->modifiers() == Qt::ControlModifier) {
-            this->copyLine();
-            return;
         }
         QPlainTextEdit::keyPressEvent(e);
         return;
@@ -357,14 +354,7 @@ bool LiteEditorWidgetBase::handleEditingKey(QKeyEvent *e)
                 indentEnter(textCursor());
                 return true;
             }
-        } else if (e->modifiers() & Qt::ControlModifier) {
-            if (e->modifiers() & Qt::ShiftModifier) {
-                insertLineBefore();
-            } else {
-                insertLineAfter();
-            }
-            return true;
-        } else if (e->modifiers() & Qt::ShiftModifier) {
+        } else if (e->modifiers() == Qt::ShiftModifier) {
             QTextCursor cur = this->textCursor();
             if (m_autoIndent) {
                 indentEnter(cur);
@@ -458,11 +448,7 @@ bool LiteEditorWidgetBase::handleNavigationKey(QKeyEvent *e)
         }
         case Qt::Key_Up:
         case Qt::Key_Down:
-            if ((e->modifiers() & Qt::ControlModifier) && (e->modifiers()&Qt::ShiftModifier)) {
-                this->moveLineUpDown(e->key() == Qt::Key_Up);
-                return true;
-            }
-            if (e->modifiers() & Qt::ControlModifier) {
+            if (e->modifiers() == Qt::ControlModifier) {
                 verticalScrollBar()->triggerAction(
                         e->key() == Qt::Key_Up ? QAbstractSlider::SliderSingleStepSub :
                                                  QAbstractSlider::SliderSingleStepAdd);

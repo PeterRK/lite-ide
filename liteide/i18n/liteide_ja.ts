@@ -1071,7 +1071,7 @@ Do you want to reload the file from disk?</source>
     </message>
     <message>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="85"/>
-        <source>File Search</source>
+        <source>Find in Files</source>
         <translation type="unfinished">ファイル検索</translation>
     </message>
     <message>
@@ -1534,12 +1534,12 @@ Want to replace to all the search items to whitespace?</source>
     <name>GoplsPlugin</name>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
-        <source>Find All Implementations (gopls)</source>
+        <source>Find Implementations</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="114"/>
-        <source>Organize Imports (gopls)</source>
+        <source>Organize Imports</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2466,11 +2466,6 @@ Use Build or Build and Run first.</source>
         <translation>全てを選択</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="359"/>
-        <source>Go to Line</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="362"/>
         <source>File is readonly</source>
         <translation type="unfinished">読み取り専用ファイル</translation>
@@ -2583,12 +2578,6 @@ Use Build or Build and Run first.</source>
         <translation>全ての折りたたみを展開</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
-        <source>Go To Line</source>
-        <oldsource>Goto Line</oldsource>
-        <translation>指定行へ移動</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="369"/>
         <source>Duplicate</source>
         <translation>重複</translation>
@@ -2635,7 +2624,7 @@ Use Build or Build and Run first.</source>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="402"/>
-        <source>Clean Whitespace</source>
+        <source>Trim Trailing Whitespace</source>
         <translation>空白を除去</translation>
     </message>
     <message>
@@ -2663,11 +2652,6 @@ Use Build or Build and Run first.</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1307"/>
         <source>ReadOnly</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
-        <source>Line: </source>
-        <translation>行: </translation>
     </message>
 </context>
 <context>
@@ -2988,7 +2972,7 @@ Use Build or Build and Run first.</source>
     </message>
     <message>
         <location filename="../src/plugins/litefind/litefindplugin.cpp" line="87"/>
-        <source>File Search</source>
+        <source>Find in Files</source>
         <translation>ファイル検索</translation>
     </message>
 </context>
@@ -3178,10 +3162,6 @@ Do you want to replace it?</source>
     <message>
         <source>Terminal</source>
         <translation>ターミナル</translation>
-    </message>
-    <message>
-        <source>Go Navigation</source>
-        <translation>Go のナビゲーション</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionsbrowser.cpp" line="262"/>
@@ -3528,11 +3508,6 @@ Do you want to replace it?</source>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="83"/>
         <source>Quick Open Editor</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="84"/>
-        <source>Quick Open Symbol</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

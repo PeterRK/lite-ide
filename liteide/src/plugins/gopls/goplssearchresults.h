@@ -8,7 +8,7 @@ class GoplsSearchResults : public LiteApi::IFileSearch
 {
     Q_OBJECT
 public:
-    explicit GoplsSearchResults(QObject *parent = 0);
+    GoplsSearchResults(LiteApi::IEditorManager *editors, QObject *parent);
     virtual QString mimeType() const;
     virtual QString displayName() const;
     virtual QWidget *widget() const;
@@ -26,6 +26,7 @@ public:
                        bool replaceMode = false, bool readOnly = true);
 
 private:
+    LiteApi::IEditorManager *m_editors;
     QString m_title;
     QString m_searchText;
     bool m_replaceMode;

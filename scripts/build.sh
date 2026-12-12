@@ -29,7 +29,7 @@ stage_package() (
     trap 'rm -rf "$pkg"' 0
 
     cp "$src/LGPL_EXCEPTION.TXT" "$repo/LICENSE.LGPL" "$repo/README.md" \
-        "$repo/README.zh-CN.md" "$repo/CONTRIBUTORS" "$pkg/"
+        "$repo/README.zh-CN.md" "$pkg/"
     cp -R "$repo/docs" "$pkg/"
     plugin_source=$ide/lib/liteide/plugins
     extension=so

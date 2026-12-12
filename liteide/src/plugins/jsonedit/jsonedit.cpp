@@ -68,6 +68,8 @@ JsonEdit::JsonEdit(LiteApi::IApplication *app, QObject *parent)
     m_compactAct = new QAction(tr("Compact Json"),this);
     actionContext->regAction(m_compactAct,"CompactJson","");
 
+    m_verifyAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    m_compactAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     connect(m_liteApp->editorManager(),SIGNAL(editorCreated(LiteApi::IEditor*)),this,SLOT(editorCreated(LiteApi::IEditor*)));
     connect(m_liteApp->editorManager(),SIGNAL(editorSaved(LiteApi::IEditor*)),this,SLOT(editorSaved(LiteApi::IEditor*)));
     connect(m_verifyAct,SIGNAL(triggered()),this,SLOT(verify()));
@@ -229,7 +231,8 @@ void JsonEdit::editorCreated(LiteApi::IEditor *editor)
         menu->addSeparator();
         menu->addActions(actions);
     }
-    LiteApi::addLanguageEditActions(editor, actions);
+    LiteApi::addLanguageEditActions(editor, {m_formatAct});
+    editor->widget()->addActions({m_verifyAct, m_compactAct});
 }
 
 void JsonEdit::editorSaved(LiteApi::IEditor *editor)

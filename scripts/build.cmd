@@ -53,7 +53,7 @@ mkdir "%PACKAGE%" || exit /b 1
 mkdir "%PACKAGE%\bin" || goto stage_fail
 mkdir "%PLUGINS%" || goto stage_fail
 mkdir "%RESOURCES%" || goto stage_fail
-for %%F in (LICENSE.LGPL README.md README.zh-CN.md CONTRIBUTORS) do (
+for %%F in (LICENSE.LGPL README.md README.zh-CN.md) do (
     copy /y "%REPO%\%%F" "%PACKAGE%\" || goto stage_fail
 )
 copy /y "%LITEIDE_ROOT%\LGPL_EXCEPTION.TXT" "%PACKAGE%\" || goto stage_fail

@@ -272,12 +272,12 @@ void LiteEditorWidgetBase::cleanWhitespace(bool wholeDocument)
     bool hasSelection = cursor.hasSelection();
     QTextCursor copyCursor = cursor;
     copyCursor.setVisualNavigation(false);
-    if (wholeDocument) {
+    if (wholeDocument || !hasSelection) {
         copyCursor.select(QTextCursor::Document);
     }
     copyCursor.beginEditBlock();
     cleanWhitespace(copyCursor, true);
-    if (!hasSelection)
+    if (wholeDocument && !hasSelection)
         ensureFinalNewLine(copyCursor);
     copyCursor.endEditBlock();
 }

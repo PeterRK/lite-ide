@@ -2,11 +2,13 @@
 
 #include <QFile>
 #include <QJsonObject>
+#include <QTextBlock>
+#include <QTextDocument>
 #include <QTextStream>
 #include <QUrl>
 
-GoplsSearchResults::GoplsSearchResults(QObject *parent) : LiteApi::IFileSearch(parent),
-    m_replaceMode(false), m_readOnly(true)
+GoplsSearchResults::GoplsSearchResults(LiteApi::IEditorManager *editors, QObject *parent)
+    : LiteApi::IFileSearch(parent), m_editors(editors), m_replaceMode(false), m_readOnly(true)
 {
 }
 
@@ -52,7 +54,10 @@ void GoplsSearchResults::showLocations(const QString &title, const QString &sear
                                 : qMax(1,m_searchText.length());
         QString lineText;
         QFile file(fileName);
-        if (file.open(QFile::ReadOnly|QFile::Text)) {
+        // gopls reports positions in the unsaved document when the file is open.
+        if (auto *editor = LiteApi::getTextEditor(m_editors->findEditor(fileName, true))) {
+            lineText = editor->document()->findBlockByNumber(lineNumber).text();
+        } else if (file.open(QFile::ReadOnly|QFile::Text)) {
             QTextStream stream(&file);
             for (int line = 0; !stream.atEnd(); ++line) {
                 QString text = stream.readLine();

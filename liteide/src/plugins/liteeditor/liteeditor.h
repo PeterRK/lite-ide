@@ -116,7 +116,6 @@ public slots:
     void codecComboBoxChanged(QString);
     void editPositionChanged();
     void navigationStateChanged(const QByteArray &state);
-    void gotoLine();
     void selectNextParam();
     void increaseFontSize();
     void decreaseFontSize();
@@ -131,6 +130,12 @@ public:
     void initLoad();
     void updateEditorInfo();
     void updateReadOnly();
+private:
+    void updateConversionActions();
+    void updateModified();
+    void markSaved();
+    bool m_savedLineEndUnix = true;
+    bool m_lastModified = false;
 protected:
     LiteApi::IApplication *m_liteApp;
     Extension   *m_extension;
@@ -186,7 +191,6 @@ protected:
     QAction *m_copyLineDownAction;
     QAction *m_joinLinesAction;
 
-    QAction *m_gotoLineAct;
     QAction *m_gotoMatchBraceAct;
     QAction *m_gotoPrevBlockAct;
     QAction *m_gotoNextBlockAct;

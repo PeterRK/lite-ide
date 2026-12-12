@@ -163,7 +163,7 @@ def create_fixture(directory):
         encoding="utf-8",
     )
     (project / "notes.md").write_text("Example heading\n", encoding="utf-8")
-    (project / "notes.txt").write_text("Keep a text editor open without gopls.\n", encoding="utf-8")
+    (project / "notes.txt").write_bytes(b"Keep a text editor open without gopls.\r\n")
     (project / "matches.txt").write_text("foo.bar fooXbar café\n", encoding="utf-8")
     encoding_text = "这是一个用于验证文件编码的中文测试。编辑器应当读取文字，并保留原有编码和换行。\r\n"
     for filename, encoding, bom in (

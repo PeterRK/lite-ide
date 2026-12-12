@@ -208,14 +208,7 @@ QAction *SideWindowStyle::addToolWindow(LiteApi::IApplication *app, Qt::DockWidg
     if (area == bottom && m_outputMenu) m_outputMenu->addAction(action);
     if (area != bottom && m_sideMenu) m_sideMenu->insertAction(m_outputMenu->menuAction(), action);
     if (app->settings()->value(LITEAPP_TOOLWINDOW_SHORTCUTS, true).toBool()) {
-        // Keep the familiar numbers independent of plugin load order.
-        static const QMap<QString, QString> defaults{
-            {"Folders", "Ctrl+Alt+1"},
-            {"AiAssistant", "Ctrl+Alt+2"},
-            {"BuildOutput", LiteApi::UseMacShortcuts ? "Ctrl+Meta+3" : "Ctrl+Shift+3"},
-            {"Terminal", LiteApi::UseMacShortcuts ? "Ctrl+Meta+5" : "Ctrl+Shift+5"}
-        };
-        app->actionManager()->getActionContext(app, "App")->regAction(action, "ToolWindow_" + id, defaults.value(id));
+        app->actionManager()->getActionContext(app, "App")->regAction(action, "ToolWindow_" + id, "");
     }
     if (!m_restored && area == left) action->setChecked(true);
     if (m_restored) {

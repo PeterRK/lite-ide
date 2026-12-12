@@ -1073,7 +1073,7 @@ Do you want to reload the file from disk?</source>
     </message>
     <message>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="85"/>
-        <source>File Search</source>
+        <source>Find in Files</source>
         <translation type="unfinished">Dateisuche</translation>
     </message>
     <message>
@@ -1539,12 +1539,12 @@ Want to replace to all the search items to whitespace?</source>
     <name>GoplsPlugin</name>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
-        <source>Find All Implementations (gopls)</source>
+        <source>Find Implementations</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="114"/>
-        <source>Organize Imports (gopls)</source>
+        <source>Organize Imports</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2472,11 +2472,6 @@ Führen Sie zuerst „Erstellen“ oder „Erstellen und ausführen“ aus.</tra
         <translation>Alles auswählen</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="359"/>
-        <source>Go to Line</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="362"/>
         <source>File is readonly</source>
         <translation type="unfinished">Datei ist nur lesbar</translation>
@@ -2589,12 +2584,6 @@ Führen Sie zuerst „Erstellen“ oder „Erstellen und ausführen“ aus.</tra
         <translation>Alle ausklappen</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
-        <source>Go To Line</source>
-        <oldsource>Goto Line</oldsource>
-        <translation type="unfinished">Springe zu Zeile</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="369"/>
         <source>Duplicate</source>
         <translation>Duplizieren</translation>
@@ -2641,7 +2630,7 @@ Führen Sie zuerst „Erstellen“ oder „Erstellen und ausführen“ aus.</tra
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="402"/>
-        <source>Clean Whitespace</source>
+        <source>Trim Trailing Whitespace</source>
         <translation type="unfinished">Whitespaces bereinigen</translation>
     </message>
     <message>
@@ -2669,11 +2658,6 @@ Führen Sie zuerst „Erstellen“ oder „Erstellen und ausführen“ aus.</tra
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1307"/>
         <source>ReadOnly</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
-        <source>Line: </source>
-        <translation type="unfinished">Zeile: </translation>
     </message>
 </context>
 <context>
@@ -2994,7 +2978,7 @@ Führen Sie zuerst „Erstellen“ oder „Erstellen und ausführen“ aus.</tra
     </message>
     <message>
         <location filename="../src/plugins/litefind/litefindplugin.cpp" line="87"/>
-        <source>File Search</source>
+        <source>Find in Files</source>
         <translation>Dateisuche</translation>
     </message>
 </context>
@@ -3184,10 +3168,6 @@ Soll es ersetzt werden?</translation>
     <message>
         <source>Terminal</source>
         <translation>Terminal</translation>
-    </message>
-    <message>
-        <source>Go Navigation</source>
-        <translation>Go-Navigation</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionsbrowser.cpp" line="262"/>
@@ -3534,11 +3514,6 @@ Soll es ersetzt werden?</translation>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="83"/>
         <source>Quick Open Editor</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="84"/>
-        <source>Quick Open Symbol</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

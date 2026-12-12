@@ -66,7 +66,7 @@ DocumentBrowser::DocumentBrowser(LiteApi::IApplication *app, QObject *parent) :
     LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(this,"Document");
 
     m_increaseFontSize = new QAction(tr("Increase Font Size"),this);
-    actionContext->regAction(m_increaseFontSize,"DocumentIncreaseFontSize","Ctrl++;Ctrl+=");
+    actionContext->regAction(m_increaseFontSize,"DocumentIncreaseFontSize","Ctrl++");
 
     m_decreaseFontSize = new QAction(tr("Decrease Font Size"),this);
     actionContext->regAction(m_decreaseFontSize,"DocumentDecreaseFontSize","Ctrl+-");

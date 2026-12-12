@@ -125,7 +125,7 @@ LiteDebug::LiteDebug(LiteApi::IApplication *app, QObject *parent) :
     actionContext->regAction(m_stepOutAct,"StepOut","Shift+F11");
 
     m_runToLineAct = new QAction(QIcon("icon:litedebug/images/runtoline.png"),tr("Run to Line"),this);
-    actionContext->regAction(m_runToLineAct,"RunToLine","Ctrl+F10");
+    actionContext->regAction(m_runToLineAct,"RunToLine","");
 
     m_switchBreakAct = new QAction(QIcon("icon:litedebug/images/insertbreak.png"),tr("Insert/Remove Breakpoint"),this);
     actionContext->regAction(m_switchBreakAct,"Breakpoint","F9");

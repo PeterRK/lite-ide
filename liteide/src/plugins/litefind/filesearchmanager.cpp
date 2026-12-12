@@ -77,7 +77,7 @@ FileSearchManager::FileSearchManager(LiteApi::IApplication *app, QObject *parent
 
     QAction *newSearch = new QAction(tr("New Search"),this);
 
-    m_fmctxFileSearchAction = new QAction(tr("File Search"),this);
+    m_fmctxFileSearchAction = new QAction(tr("Find in Files"),this);
     connect(m_fmctxFileSearchAction,SIGNAL(triggered(bool)),this,SLOT(fmctxFileSearch()));
 
     m_toolAct = m_liteApp->toolWindowManager()->addToolWindow(Qt::BottomDockWidgetArea,

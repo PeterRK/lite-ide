@@ -1071,8 +1071,8 @@ Do you want to reload the file from disk?</source>
     </message>
     <message>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="85"/>
-        <source>File Search</source>
-        <translation type="unfinished"></translation>
+        <source>Find in Files</source>
+        <translation>在檔案中尋找</translation>
     </message>
     <message>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="89"/>
@@ -1534,12 +1534,12 @@ Want to replace to all the search items to whitespace?</source>
     <name>GoplsPlugin</name>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
-        <source>Find All Implementations (gopls)</source>
-        <translation type="unfinished"></translation>
+        <source>Find Implementations</source>
+        <translation>尋找實作</translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="114"/>
-        <source>Organize Imports (gopls)</source>
+        <source>Organize Imports</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2466,11 +2466,6 @@ Use Build or Build and Run first.</source>
         <translation type="unfinished">全部選擇</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="359"/>
-        <source>Go to Line</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="362"/>
         <source>File is readonly</source>
         <translation type="unfinished"></translation>
@@ -2558,12 +2553,6 @@ Use Build or Build and Run first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
-        <source>Go To Line</source>
-        <oldsource>Goto Line</oldsource>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="369"/>
         <source>Duplicate</source>
         <translation type="unfinished"></translation>
@@ -2610,8 +2599,8 @@ Use Build or Build and Run first.</source>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="402"/>
-        <source>Clean Whitespace</source>
-        <translation type="unfinished"></translation>
+        <source>Trim Trailing Whitespace</source>
+        <translation>清除行尾空白</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="409"/>
@@ -2662,11 +2651,6 @@ Use Build or Build and Run first.</source>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1307"/>
         <source>ReadOnly</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
-        <source>Line: </source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2988,8 +2972,8 @@ Use Build or Build and Run first.</source>
     </message>
     <message>
         <location filename="../src/plugins/litefind/litefindplugin.cpp" line="87"/>
-        <source>File Search</source>
-        <translation type="unfinished"></translation>
+        <source>Find in Files</source>
+        <translation>在檔案中尋找</translation>
     </message>
 </context>
 <context>
@@ -3172,10 +3156,6 @@ Do you want to replace it?</source>
     <message>
         <source>Terminal</source>
         <translation>終端機</translation>
-    </message>
-    <message>
-        <source>Go Navigation</source>
-        <translation>Go 導覽</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionsbrowser.cpp" line="262"/>
@@ -3529,11 +3509,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="84"/>
-        <source>Quick Open Symbol</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
         <source>Command Palette...</source>
         <translation>命令選擇區…</translation>
@@ -3550,7 +3525,7 @@ Do you want to replace it?</source>
         <location filename="../src/plugins/quickopen/quickopenmimetype.cpp" line="41"/>
         <source>Go to Symbol in File</source>
         <oldsource>Open Symbol by Name</oldsource>
-        <translation type="unfinished"></translation>
+        <translation>跳至檔案內符號</translation>
     </message>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmimetype.cpp" line="42"/>

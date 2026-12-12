@@ -29,8 +29,6 @@
 #include <QtPlugin>
 
 class FindEditor;
-class FindEditor;
-class FileSearch;
 class LiteFindPlugin : public LiteApi::IPlugin
 {
     Q_OBJECT

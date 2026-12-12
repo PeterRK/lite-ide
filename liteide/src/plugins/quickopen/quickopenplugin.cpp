@@ -23,7 +23,6 @@
 
 #include "quickopenplugin.h"
 #include "quickopenmanager.h"
-#include "quickopenlines.h"
 #include "quickopenmimetype.h"
 #include "quickopenoptionfactory.h"
 #include <QtPlugin>
@@ -47,7 +46,6 @@ bool QuickOpenPlugin::load(LiteApi::IApplication *app)
     if (!manager->initWithApp(app)) {
         return false;
     }
-    manager->addFilter(":",new QuickOpenLines(app,this));
     app->optionManager()->addFactory(new QuickOpenOptionFactory(app,this));
     return true;
 }

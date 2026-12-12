@@ -36,12 +36,12 @@ public:
 public slots:
     void editorCreated(LiteApi::IEditor*);
     void currentEditorChanged(LiteApi::IEditor*);
-    void aboutToShowContextMenu();
+    void updatePackageAction();
     void editorViewGodoc();
 protected:
     LiteApi::IApplication *m_liteApp;
     LiteApi::ILiteEditor  *m_editor = nullptr;
-    QMenu *m_navigationMenu;
+    QAction *m_implementationAct;
     QAction *m_findInfoAct;
     QAction *m_jumpDeclAct;
     QAction *m_findUseAct;

@@ -112,7 +112,6 @@ protected slots:
     void newWindow();
     void closeWindow();
     void exit();
-    void applyOption(QString id);
 protected:
     QString         m_currentSession;
     QString         m_rootPath;
@@ -157,7 +156,6 @@ protected:
     QAction     *m_fullScreent;
     QToolBar    *m_stdToolBar;
     QMenu       *m_fileMenu;
-    QMenu       *m_viewMenu;
     QMenu       *m_helpMenu;    
 };
 

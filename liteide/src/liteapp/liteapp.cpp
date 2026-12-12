@@ -291,7 +291,6 @@ LiteApp::LiteApp()
     connect(m_editorManager,SIGNAL(doubleClickedTab()),m_mainwindow,SLOT(showOrHideToolWindow()));
     connect(m_optionManager,SIGNAL(applyOption(QString)),m_fileManager,SLOT(applyOption(QString)));
     connect(m_optionManager,SIGNAL(applyOption(QString)),m_editorManager,SLOT(applyOption(QString)));
-    connect(m_optionManager,SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
 
     QAction *esc = new QAction(tr("Escape"),this);
     m_actionManager->getActionContext(this,"App")->regAction(esc,"Escape","ESC");
@@ -438,15 +437,6 @@ void LiteApp::closeWindow()
 void LiteApp::exit()
 {
     qApp->closeAllWindows();
-}
-
-void LiteApp::applyOption(QString id)
-{
-    if (id != OPTION_LITEAPP) {
-        return;
-    }
-    //bool b = m_settings->value(LITEAPP_OPTNFOLDERINNEWWINDOW,true).toBool();
-    //m_openFolderNewWindowAct->setVisible(!b);
 }
 
 IApplication *LiteApp::newInstance(const QString &sessionName)
@@ -650,27 +640,22 @@ void LiteApp::createActions()
     actionContext->regAction(m_openFolderAct,"OpenFolder","");
 
     m_openFolderNewWindowAct = new QAction(loadIcon("icon:images/openfolder.png"),tr("Open Folder in New Window..."),m_mainwindow);
-    //bool b = m_settings->value(LITEAPP_OPTNFOLDERINNEWWINDOW,true).toBool();
-    //m_openFolderNewWindowAct->setVisible(!b);
     actionContext->regAction(m_openFolderNewWindowAct,"OpenFolderNewWindow","");
 
     m_closeAllFolderAct = new QAction(tr("Close All Folders"),m_mainwindow);
     actionContext->regAction(m_closeAllFolderAct,"CloseAllFolders","");
 
     m_newWindow = new QAction(tr("New Window"),m_mainwindow);
-    actionContext->regAction(m_newWindow,"NewWindow","Ctrl+Shift+N");
+    actionContext->regAction(m_newWindow,"NewWindow","");
 
     m_closeWindow = new QAction(tr("Close Window"),m_mainwindow);
-    actionContext->regAction(m_closeWindow,"CloseWindow","Ctrl+Shift+W");
+    actionContext->regAction(m_closeWindow,"CloseWindow","");
 
     m_closeAct = new QAction(loadIcon("icon:images/closefile.png"),tr("Close File"),m_mainwindow);
     actionContext->regAction(m_closeAct,"CloseFile","Ctrl+W");
 
     m_closeAllAct = new QAction(tr("Close All Files"),m_mainwindow);
     actionContext->regAction(m_closeAllAct,"CloseAllFiles","");
-
-
-
 
     m_saveAct = new QAction(loadIcon("icon:images/save.png"),tr("Save File"),m_mainwindow);
     actionContext->regAction(m_saveAct,"SaveFile",QKeySequence::Save);
@@ -693,7 +678,7 @@ void LiteApp::createActions()
 #endif
     m_fullScreent = new QAction(tr("Full Screen"),m_mainwindow);
     m_fullScreent->setCheckable(true);
-    actionContext->regAction(m_fullScreent,"FullScreen","Ctrl+Shift+F11");
+    actionContext->regAction(m_fullScreent,"FullScreen","");
 
     m_aboutAct = new QAction(tr("About LiteIDE Y"),m_mainwindow);
 #if defined(Q_OS_OSX)
@@ -722,7 +707,6 @@ void LiteApp::createActions()
 void LiteApp::createMenus()
 {
     m_fileMenu = m_actionManager->loadMenu(ID_MENU_FILE);
-    m_viewMenu = m_actionManager->loadMenu(ID_MENU_VIEW);
     m_helpMenu = m_actionManager->loadMenu(ID_MENU_HELP);
 
     m_fileMenu->addAction(m_newAct);
@@ -747,10 +731,8 @@ void LiteApp::createMenus()
 #ifdef Q_OS_MAC
     MacSupport::setFullScreen(m_mainwindow);
 #else
-    m_viewMenu->addAction(m_fullScreent);
+    m_actionManager->insertViewMenuAction(m_fullScreent, "sep/layout");
 #endif
-
-    m_viewMenu->addSeparator();
 
     m_helpMenu->addAction(m_aboutAct);
 }

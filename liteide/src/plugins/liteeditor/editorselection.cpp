@@ -21,7 +21,6 @@
 
 #include "liteeditorwidgetbase.h"
 #include "qtc_texteditor/basetextdocumentlayout.h"
-#include <QRegularExpression>
 #include <QTextBlock>
 
 void LiteEditorWidgetBase::maybeSelectLine()
@@ -69,14 +68,12 @@ void LiteEditorWidgetBase::duplicate()
     setTextCursor(cursor);
 }
 
-// shift+del
 void LiteEditorWidgetBase::cutLine()
 {
     maybeSelectLine();
     QPlainTextEdit::cut();
 }
 
-// ctrl+ins
 void LiteEditorWidgetBase::copyLine()
 {
     QTextCursor prevCursor = textCursor();
@@ -85,10 +82,25 @@ void LiteEditorWidgetBase::copyLine()
     setTextCursor(prevCursor);
 }
 
+// A selection ending at column zero excludes the next line.
+static QTextBlock lastSelectedLine(const QTextCursor &cursor)
+{
+    return cursor.document()->findBlock(qMax(cursor.selectionStart(), cursor.selectionEnd() - 1));
+}
+
 void LiteEditorWidgetBase::deleteLine()
 {
-    maybeSelectLine();
-    textCursor().removeSelectedText();
+    auto cursor = textCursor();
+    const auto first = document()->findBlock(cursor.selectionStart());
+    const auto last = lastSelectedLine(cursor);
+    if (first == document()->lastBlock() && first.length() == 1) return;
+    const auto next = last.next();
+    int start = first.position();
+    if (!next.isValid() && start > 0) --start;
+    cursor.setPosition(start);
+    cursor.setPosition(next.isValid() ? next.position() : document()->characterCount() - 1, QTextCursor::KeepAnchor);
+    cursor.removeSelectedText();
+    setTextCursor(cursor);
 }
 
 void LiteEditorWidgetBase::deleteEndOfWord()
@@ -104,8 +116,7 @@ void LiteEditorWidgetBase::moveLineUpDown(bool up)
     const int anchor = move.anchor();
     const int position = move.position();
     const auto first = document()->findBlock(move.selectionStart());
-    // A selection ending at column zero excludes that line.
-    const auto last = document()->findBlock(move.selectionEnd() - (move.hasSelection() ? 1 : 0));
+    const auto last = lastSelectedLine(move);
     const auto adjacent = up ? first.previous() : last.next();
     if (!adjacent.isValid()) return;
     // The empty block after a final newline is the file terminator.
@@ -197,35 +208,35 @@ void LiteEditorWidgetBase::copyLineUpDown(bool up)
 
 void LiteEditorWidgetBase::joinLines()
 {
-    QTextCursor cursor = textCursor();
-    QTextCursor start = cursor;
-    QTextCursor end = cursor;
+    auto cursor = textCursor();
+    const auto first = document()->findBlock(cursor.selectionStart());
+    auto last = lastSelectedLine(cursor);
+    if (last == first) last = first.next();
+    if (!last.isValid()) return;
+    if (last == document()->lastBlock() && last.length() == 1) last = last.previous();
+    if (last == first) return;
 
-    start.setPosition(cursor.selectionStart());
-    end.setPosition(cursor.selectionEnd() - 1);
-
-    int lineCount = qMax(1, end.blockNumber() - start.blockNumber());
-
+    // Avoid copying the growing joined line on every pass.
+    const auto isSpaceAt = [this](int position) {
+        const auto ch = document()->characterAt(position);
+        return ch == ' ' || ch == '\t';
+    };
+    // Removing an empty line can invalidate its QTextBlock. Reacquire it by number.
+    const int firstLine = first.blockNumber();
     cursor.beginEditBlock();
-    cursor.setPosition(cursor.selectionStart());
-    while (lineCount--) {
-        cursor.movePosition(QTextCursor::NextBlock);
-        cursor.movePosition(QTextCursor::StartOfBlock);
-        cursor.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
-        QString cutLine = cursor.selectedText();
-
-        // Collapse leading whitespaces to one or insert whitespace
-        cutLine.replace(QRegularExpression(QLatin1String("^\\s*")), QLatin1String(" "));
-        cursor.movePosition(QTextCursor::Right, QTextCursor::KeepAnchor);
-        cursor.removeSelectedText();
-
-        cursor.movePosition(QTextCursor::PreviousBlock);
-        cursor.movePosition(QTextCursor::EndOfBlock);
-
-        cursor.insertText(cutLine);
+    for (int line = last.blockNumber(); line > firstLine; --line) {
+        const auto block = document()->findBlockByNumber(line);
+        const auto previous = block.previous();
+        int start = block.position() - 1;
+        int end = block.position();
+        while (start > previous.position() && isSpaceAt(start - 1)) --start;
+        while (isSpaceAt(end)) ++end;
+        cursor.setPosition(start);
+        cursor.setPosition(end, QTextCursor::KeepAnchor);
+        if (start > previous.position() && end < block.position() + block.length() - 1) cursor.insertText(" ");
+        else cursor.removeSelectedText();
     }
     cursor.endEditBlock();
-
     setTextCursor(cursor);
 }
 
@@ -537,10 +548,6 @@ void LiteEditorWidgetBase::cut()
         copy();
         removeBlockSelection();
         return;
-    }
-    QTextCursor cur = this->textCursor();
-    if (!cur.hasSelection()) {
-        maybeSelectLine();
     }
     QPlainTextEdit::cut();
 }

@@ -216,7 +216,7 @@ bool GolangFmt::isCurrentFormat(const FormatRequest &request)
 {
     if (!request.editor || request.editor->isReadOnly()) return false;
     const auto *editor = LiteApi::getPlainTextEdit(request.editor);
-    return editor && !editor->document()->isModified() && request.editor->filePath() == request.filePath &&
+    return editor && !request.editor->isModified() && request.editor->filePath() == request.filePath &&
            EditorUtil::sourceText(editor->document()) == request.text;
 }
 

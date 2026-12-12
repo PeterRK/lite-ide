@@ -216,7 +216,6 @@ void EditorManager::createActions()
     actionContext->regAction(m_gotoPrevTab,"GotoPreviusTab","Ctrl+Shift+Tab");
 #endif
 
-    m_liteApp->actionManager()->setViewMenuSeparator("sep/nav",true);
     m_liteApp->actionManager()->insertViewMenuAction(m_goBackAct,"sep/nav");
     m_liteApp->actionManager()->insertViewMenuAction(m_goForwardAct,"sep/nav");
 

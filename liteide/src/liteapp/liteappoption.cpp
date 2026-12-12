@@ -392,6 +392,8 @@ void LiteAppOption::resetShortcuts()
 // Scheme files already distinguish the Document and Editor groups.
 static QString schemeKey(const QString &group, const QString &id)
 {
+    // Keep existing keyboard schemes compatible after moving Go to Line to Quick Open.
+    if (id == "GotoLine") return "Editor/GotoLine";
     if (group == "Document" && (id == "DocumentIncreaseFontSize" || id == "DocumentDecreaseFontSize"))
         return group + "/" + id.sliced(group.size());
     return group + "/" + id;

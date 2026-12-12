@@ -31,7 +31,6 @@
 #include "qtc_texteditor/generichighlighter/highlighter.h"
 #include "qtc_editutil/uncommentselection.h"
 #include "functiontooltip.h"
-#include "quickopenapi/quickopenapi.h"
 #include "diff_match_patch/diff_match_patch.h"
 #include "editorutil/editorutil.h"
 #include "fileutil/fileutil.h"
@@ -55,7 +54,6 @@
 #include <QMessageBox>
 #include <QTextBlock>
 #include <QMenu>
-#include <QInputDialog>
 
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -106,7 +104,8 @@ LiteEditor::LiteEditor(LiteApi::IApplication *app)
     connect(LiteApi::getEnvManager(app), &LiteApi::IEnvManager::currentEnvChanged,
             this, &LiteEditor::updateReadOnly);
 
-    connect(m_editorWidget->document(),SIGNAL(modificationChanged(bool)),this,SIGNAL(modificationChanged(bool)));
+    connect(m_document, &QTextDocument::modificationChanged, this, &LiteEditor::updateModified);
+    connect(m_editorWidget, &QPlainTextEdit::copyAvailable, this, &LiteEditor::updateConversionActions);
     connect(m_editorWidget->document(),SIGNAL(contentsChanged()),this,SIGNAL(contentsChanged()));
     connect(m_liteApp->optionManager(),SIGNAL(applyOption(QString)),this,SLOT(applyOption(QString)));
     connect(m_liteApp->editorManager(),SIGNAL(colorStyleSchemeChanged()),this,SLOT(loadColorStyleScheme()));
@@ -244,23 +243,23 @@ void LiteEditor::createActions()
 
 
     m_gotoPrevBlockAct = new QAction(tr("Go to Previous Block"),this);
-    actionContext->regAction(m_gotoPrevBlockAct,"GotoPreviousBlock","Ctrl+[");
+    actionContext->regAction(m_gotoPrevBlockAct,"GotoPreviousBlock","");
 
     m_gotoNextBlockAct = new QAction(tr("Go to Next Block"),this);
-    actionContext->regAction(m_gotoNextBlockAct,"GotoNextBlock","Ctrl+]");
+    actionContext->regAction(m_gotoNextBlockAct,"GotoNextBlock","");
 
 
     m_selectBlockAct = new QAction(tr("Select Block"),this);
-    actionContext->regAction(m_selectBlockAct,"SelectBlock","Ctrl+U");
+    actionContext->regAction(m_selectBlockAct,"SelectBlock","");
 
     m_gotoMatchBraceAct = new QAction(tr("Go to Matching Brace"),this);
-    actionContext->regAction(m_gotoMatchBraceAct,"GotoMatchBrace","Ctrl+E");
+    actionContext->regAction(m_gotoMatchBraceAct,"GotoMatchBrace","");
 
     m_foldAct = new QAction(tr("Fold"),this);   
-    actionContext->regAction(m_foldAct,"Fold","Ctrl+<");
+    actionContext->regAction(m_foldAct,"Fold","");
 
     m_unfoldAct = new QAction(tr("Unfold"),this);
-    actionContext->regAction(m_unfoldAct,"Unfold","Ctrl+>");
+    actionContext->regAction(m_unfoldAct,"Unfold","");
 
     m_foldAllAct = new QAction(tr("Fold All"),this);
     actionContext->regAction(m_foldAllAct,"FoldAll","");
@@ -273,9 +272,6 @@ void LiteEditor::createActions()
     connect(m_foldAllAct,SIGNAL(triggered()),m_editorWidget,SLOT(foldAll()));
     connect(m_unfoldAllAct,SIGNAL(triggered()),m_editorWidget,SLOT(unfoldAll()));
 
-    m_gotoLineAct = new QAction(tr("Go to Line"),this);
-    actionContext->regAction(m_gotoLineAct,"GotoLine","Ctrl+L");
-
     m_lockAct = new QAction(QIcon("icon:liteeditor/images/lock.png"),tr("File is readonly"),this);
     m_lockAct->setEnabled(false);
 
@@ -284,27 +280,27 @@ void LiteEditor::createActions()
 
 
     m_duplicateAct = new QAction(tr("Duplicate"),this);
-    actionContext->regAction(m_duplicateAct,"Duplicate","Ctrl+Shift+D");
+    actionContext->regAction(m_duplicateAct,"Duplicate","");
     connect(m_duplicateAct,SIGNAL(triggered()),m_editorWidget,SLOT(duplicate()));
 
     m_deleteLineAct = new QAction(tr("Delete Line"),this);
-    actionContext->regAction(m_deleteLineAct,"DeleteLine","Ctrl+Shift+K");
+    actionContext->regAction(m_deleteLineAct,"DeleteLine","");
     connect(m_deleteLineAct,SIGNAL(triggered()),m_editorWidget,SLOT(deleteLine()));
 
     m_copyLineAct = new QAction(tr("Copy Line"),this);
-    actionContext->regAction(m_copyLineAct,"CopyLine","Ctrl+Ins");
+    actionContext->regAction(m_copyLineAct,"CopyLine","");
     connect(m_copyLineAct,SIGNAL(triggered()),m_editorWidget,SLOT(copyLine()));
 
     m_cutLineAct = new QAction(tr("Cut Line"),this);
-    actionContext->regAction(m_cutLineAct,"CutLine","Shift+Del");
+    actionContext->regAction(m_cutLineAct,"CutLine","");
     connect(m_cutLineAct,SIGNAL(triggered()),m_editorWidget,SLOT(cutLine()));
 
     m_insertLineBeforeAct = new QAction(tr("Insert Line Before"),this);
-    actionContext->regAction(m_insertLineBeforeAct,"InsertLineBefore","Ctrl+Shift+Return");
+    actionContext->regAction(m_insertLineBeforeAct,"InsertLineBefore","");
     connect(m_insertLineBeforeAct,SIGNAL(triggered()),m_editorWidget,SLOT(insertLineBefore()));
 
     m_insertLineAfterAct = new QAction(tr("Insert Line After"),this);
-    actionContext->regAction(m_insertLineAfterAct,"InsertLineAfter","Ctrl+Return");
+    actionContext->regAction(m_insertLineAfterAct,"InsertLineAfter","");
     connect(m_insertLineAfterAct,SIGNAL(triggered()),m_editorWidget,SLOT(insertLineAfter()));
 
     m_increaseFontSizeAct = new QAction(tr("Increase Font Size"),this);
@@ -316,16 +312,12 @@ void LiteEditor::createActions()
     m_resetFontSizeAct = new QAction(tr("Reset Font Size"),this);
     actionContext->regAction(m_resetFontSizeAct,"ResetFontSize","Ctrl+0");
 
-    m_cleanWhitespaceAct = new QAction(tr("Clean Whitespace"),this);
+    m_cleanWhitespaceAct = new QAction(tr("Trim Trailing Whitespace"),this);
     actionContext->regAction(m_cleanWhitespaceAct,"CleanWhitespace","");
 
 
     m_codeCompleteAct = new QAction(tr("Code Complete"),this);
-#ifdef Q_OS_MAC
-    actionContext->regAction(m_codeCompleteAct,"CodeComplete","Meta+Space");
-#else
-    actionContext->regAction(m_codeCompleteAct,"CodeComplete","Ctrl+Space");
-#endif
+    actionContext->regAction(m_codeCompleteAct,"CodeComplete","Ctrl+J");
 
     m_commentAct = new QAction(tr("Toggle Comment"),this);
     actionContext->regAction(m_commentAct,"Comment","Ctrl+/");
@@ -346,19 +338,19 @@ void LiteEditor::createActions()
     m_commentAct->setVisible(false);
 
     m_moveLineUpAction = new QAction(tr("Move Line Up"),this);
-    actionContext->regAction(m_moveLineUpAction,"MoveLineUp","Ctrl+Shift+Up");
+    actionContext->regAction(m_moveLineUpAction,"MoveLineUp","");
 
     m_moveLineDownAction = new QAction(tr("Move Line Down"),this);
-    actionContext->regAction(m_moveLineDownAction,"MoveLineDown","Ctrl+Shift+Down");
+    actionContext->regAction(m_moveLineDownAction,"MoveLineDown","");
 
     m_copyLineUpAction = new QAction(tr("Copy Line Up"),this);
-    actionContext->regAction(m_copyLineUpAction,"CopyLineUp","Ctrl+Alt+Up");
+    actionContext->regAction(m_copyLineUpAction,"CopyLineUp","");
 
     m_copyLineDownAction = new QAction(tr("Copy Line Down"),this);
-    actionContext->regAction(m_copyLineDownAction,"CopyLineDown","Ctrl+Alt+Down");
+    actionContext->regAction(m_copyLineDownAction,"CopyLineDown","");
 
     m_joinLinesAction = new QAction(tr("Join Lines"),this);
-    actionContext->regAction(m_joinLinesAction,"JoinLines","Ctrl+J");
+    actionContext->regAction(m_joinLinesAction,"JoinLines","");
 
     m_convertCaseUpperAct = new QAction(tr("Upper Case"),this);
     actionContext->regAction(m_convertCaseUpperAct,"UpperCase","");
@@ -394,7 +386,6 @@ void LiteEditor::createActions()
     connect(m_gotoPrevBlockAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoPrevBlock()));
     connect(m_gotoNextBlockAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoNextBlock()));
     connect(m_gotoMatchBraceAct,SIGNAL(triggered()),m_editorWidget,SLOT(gotoMatchBrace()));
-    connect(m_gotoLineAct,SIGNAL(triggered()),this,SLOT(gotoLine()));
     connect(m_increaseFontSizeAct,SIGNAL(triggered()),this,SLOT(increaseFontSize()));
     connect(m_decreaseFontSizeAct,SIGNAL(triggered()),this,SLOT(decreaseFontSize()));
     connect(m_resetFontSizeAct,SIGNAL(triggered()),this,SLOT(resetFontSize()));
@@ -408,8 +399,6 @@ void LiteEditor::createActions()
     connect(m_copyLineUpAction,SIGNAL(triggered()),m_editorWidget,SLOT(copyLineUp()));
     connect(m_copyLineDownAction,SIGNAL(triggered()),m_editorWidget,SLOT(copyLineDown()));
     connect(m_joinLinesAction,SIGNAL(triggered()),m_editorWidget,SLOT(joinLines()));
-    //connect(m_lineEndingWindowAct,SIGNAL(triggered()),this,SLOT(lineEndingWindow()));
-    //connect(m_lineEndingUnixAct,SIGNAL(triggered()),this,SLOT(lineEndingUnixAct()));
     QActionGroup *group = new QActionGroup(this);
     group->addAction(m_lineEndingWindowAct);
     group->addAction(m_lineEndingUnixAct);
@@ -463,16 +452,12 @@ void LiteEditor::createMenu()
     m_editMenu->addAction(m_pasteAct);
     m_editMenu->addAction(m_selectAllAct);
     m_editMenu->addSeparator();
-    m_editMenu->addActions({m_codeCompleteAct, m_commentAct, m_autoIndentAct, m_gotoLineAct});
-    m_editMenu->addSeparator();
-
+    m_editMenu->addActions({m_commentAct, m_autoIndentAct});
     m_extension->addObject("LiteApi.Menu.Edit.LanguageEnd", m_editMenu->addSeparator());
     auto *lines = m_editMenu->addMenu(tr("Line Actions"));
-    lines->addActions({m_cutLineAct, m_copyLineAct, m_deleteLineAct, m_duplicateAct});
+    lines->addActions({m_moveLineUpAction, m_moveLineDownAction});
     lines->addSeparator();
-    lines->addActions({m_moveLineUpAction, m_moveLineDownAction, m_copyLineUpAction, m_copyLineDownAction});
-    lines->addSeparator();
-    lines->addActions({m_insertLineBeforeAct, m_insertLineAfterAct, m_joinLinesAction});
+    lines->addActions({m_duplicateAct, m_deleteLineAct});
 
     auto *convert = m_editMenu->addMenu(tr("Text Conversion"));
     convert->addActions({m_convertCaseUpperAct, m_convertCaseLowerAct});
@@ -482,9 +467,12 @@ void LiteEditor::createMenu()
     convert->addActions({m_lineEndingUnixAct, m_lineEndingWindowAct});
 
     auto *fold = m_editMenu->addMenu(tr("Code Folding"));
-    fold->addActions({m_foldAct, m_unfoldAct, m_foldAllAct, m_unfoldAllAct});
+    fold->addActions({m_foldAllAct, m_unfoldAllAct});
 
     QList<QAction *> editorCommands = {
+        m_codeCompleteAct, m_joinLinesAction, m_foldAct, m_unfoldAct,
+        m_cutLineAct, m_copyLineAct, m_copyLineUpAction, m_copyLineDownAction,
+        m_insertLineBeforeAct, m_insertLineAfterAct,
         m_selectBlockAct, m_gotoMatchBraceAct, m_gotoPrevBlockAct, m_gotoNextBlockAct,
         m_increaseFontSizeAct, m_decreaseFontSizeAct, m_resetFontSizeAct
     };
@@ -534,7 +522,9 @@ static QString escaped(const QString &text)
 
 void LiteEditor::initLoad()
 {
+    m_savedLineEndUnix = isLineEndUnix();
     m_editorWidget->initLoadDocument();
+    updateModified();
     updateEditorInfo();
     if (m_file->filePath().isEmpty()) {
         return;
@@ -578,7 +568,7 @@ bool LiteEditor::reload()
     bool success = m_file->loadText(filePath(),mimeType(),outText);
     if (success) {
         loadTextUseDiff(outText);
-        m_document->setModified(false);
+        markSaved();
         this->setNavigateHead(LiteApi::EditorNavigateReload,tr("Reload File"));
         updateEditorInfo();
         emit reloaded();
@@ -611,7 +601,7 @@ bool LiteEditor::saveAs(const QString &fileName)
     bool b = m_file->saveText(fileName, EditorUtil::sourceText(m_document));
     if (b) {
         if (pathChanged) updateEditorInfo();
-        m_editorWidget->document()->setModified(false);
+        markSaved();
     }
     return b;
 }
@@ -634,11 +624,19 @@ void LiteEditor::updateReadOnly()
                          m_moveLineDownAction, m_copyLineUpAction, m_copyLineDownAction,
                          m_joinLinesAction, m_insertLineBeforeAct, m_insertLineAfterAct,
                          m_cleanWhitespaceAct, m_convertCaseUpperAct, m_convertCaseLowerAct,
-                         m_convertTabToSpaces, m_convertSpacesToTab, m_commentAct,
+                         m_commentAct,
                          m_autoIndentAct, m_lineEndingWindowAct, m_lineEndingUnixAct, m_codeCompleteAct}) {
         action->setEnabled(!readOnly);
     }
+    updateConversionActions();
     if (wasReadOnly != readOnly) emit readOnlyChanged(readOnly);
+}
+
+void LiteEditor::updateConversionActions()
+{
+    const bool enabled = !isReadOnly() && m_editorWidget->textCursor().hasSelection();
+    m_convertTabToSpaces->setEnabled(enabled);
+    m_convertSpacesToTab->setEnabled(enabled);
 }
 
 bool LiteEditor::isReadOnly() const
@@ -648,10 +646,22 @@ bool LiteEditor::isReadOnly() const
 
 bool LiteEditor::isModified() const
 {
-    if (!m_file) {
-        return false;
-    }
-    return m_editorWidget->document()->isModified();
+    return m_document->isModified() || isLineEndUnix() != m_savedLineEndUnix;
+}
+
+void LiteEditor::updateModified()
+{
+    const bool modified = isModified();
+    if (m_lastModified == modified) return;
+    m_lastModified = modified;
+    emit modificationChanged(modified);
+}
+
+void LiteEditor::markSaved()
+{
+    m_savedLineEndUnix = isLineEndUnix();
+    m_document->setModified(false);
+    updateModified();
 }
 
 QString LiteEditor::filePath() const
@@ -880,7 +890,7 @@ void LiteEditor::codecComboBoxChanged(QString codec)
     if (!m_file) {
         return;
     }
-    if (m_editorWidget->document()->isModified()) {
+    if (isModified()) {
         QString text = QString(tr("Do you want to permanently discard unsaved modifications and reload %1?")).arg(m_file->filePath());
         int ret = QMessageBox::question(m_liteApp->mainWindow(),"Unsaved Modifications",text,QMessageBox::Yes|QMessageBox::No);
         if (ret != QMessageBox::Yes) {
@@ -891,7 +901,7 @@ void LiteEditor::codecComboBoxChanged(QString codec)
     bool success = m_file->reloadTextByCodec(codec,outText);
     if (success) {
         this->loadTextUseDiff(outText);
-        m_document->setModified(false);
+        markSaved();
         updateEditorInfo();
         emit reloaded();
     }
@@ -924,32 +934,6 @@ void LiteEditor::editPositionChanged()
      m_liteApp->editorManager()->updateEditInfo(infos.join(" | "));
 }
 
-void LiteEditor::gotoLine()
-{
-    LiteApi::IQuickOpenManager *mgr = LiteApi::getQuickOpenManager(m_liteApp);
-    if (mgr) {
-        LiteApi::IQuickOpen *p = mgr->findById("quickopen/lines");
-        if (p) {
-            mgr->setCurrentFilter(p);
-            mgr->showPopup();
-            return;
-        }
-    }
-    int min = 1;
-    int max = m_editorWidget->document()->blockCount();
-    int old = m_editorWidget->textCursor().blockNumber()+1;
-    bool ok = false;
-    int v = QInputDialog::getInt(this->m_widget,tr("Go To Line"),tr("Line: ")+QString("%1-%2").arg(min).arg(max),old,min,max,1,&ok);
-    if (!ok) {
-        return;
-    }
-    if (v == old) {
-        return;
-    }
-    m_liteApp->editorManager()->addNavigationHistory();
-    this->gotoLine(v-1,0,true);
-}
-
 QString LiteEditor::textCodec() const
 {
     return m_file->textCodec();
@@ -961,7 +945,7 @@ void LiteEditor::setTextCodec(const QString &codec)
     bool success = m_file->reloadTextByCodec(codec,outText);
     if (success) {
         this->loadTextUseDiff(outText);
-        m_document->setModified(false);
+        markSaved();
         updateEditorInfo();
         emit reloaded();
     }
@@ -1060,10 +1044,9 @@ bool LiteEditor::isLineEndUnix() const
 
 void LiteEditor::setLineEndUnix(bool b)
 {
-    if (m_file->setLineEndUnix(b)) {
-        m_editorWidget->document()->setModified(true);
-        m_liteApp->editorManager()->saveEditor(this,false);
-        this->updateEditorInfo();
+    if (!isReadOnly() && m_file->setLineEndUnix(b)) {
+        updateModified();
+        updateEditorInfo();
     }
 }
 

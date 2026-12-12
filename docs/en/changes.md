@@ -1,5 +1,9 @@
 # Changes in this fork
 
+- The View menu groups navigation, panels and layout controls. The Find menu groups text search and code navigation. Find Next and Find Previous remain on the find bar. Line editing, folding and panel commands no longer have default shortcuts.
+- The Edit menu places Organize Imports next to Format Code. Use the command palette to join lines or fold and unfold individual blocks.
+- Find Usages now previews unsaved edits without saving open files. Changing line endings marks the file as modified until you save or revert the change.
+- Use `Ctrl+J` to show completions, `Ctrl+G` to go to a line, `F12` to go to a definition and `Shift+F12` to find usages. Existing custom bindings still work.
 - LiteIDE Y now has a separate user settings file and macOS bundle identifier. [User settings](guide.md) are migrated on first use. If saving fails during Build and Run, the running program and its output are preserved.
 - Removed the Markdown formatting menus and Go struct tag dialogs. Markdown editing, highlighting and word wrap remain available.
 - During debugging, `F5` still continues execution after switching Go files. Keyboard settings warn about duplicate bindings and keep pending edits when you toggle **Hide standard commands**. The editor and document viewer now have independent zoom shortcuts.

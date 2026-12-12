@@ -400,7 +400,32 @@ private:
         auto *other = app->fileManager()->openEditor(project.filePath("notes.txt"));
         auto *text = LiteApi::getPlainTextEdit(other);
         if (!text || !enabled(false, false)) return "Opening a clean document enabled Save All";
+        auto *lf = action(app, "LineEndingUnix", other);
+        auto *crlf = action(app, "LineEndingWindow", other);
+        if (!lf || !crlf || lf->isChecked() == crlf->isChecked()) return "Unexpected line ending selection";
+        auto *original = lf->isChecked() ? lf : crlf;
+        auto *alternate = original == lf ? crlf : lf;
+        const auto disk = fileContents(other->filePath());
+        alternate->trigger();
+        if (!enabled(true, true) || fileContents(other->filePath()) != disk)
+            return "Changing line endings must only mark the document modified";
+        text->insertPlainText("temporary");
+        text->undo();
+        if (!enabled(true, true)) return "Undoing text edits discarded a pending line ending change";
+        original->trigger();
+        if (!enabled(false, false)) return "Reverting line endings left the document modified";
+        alternate->trigger();
+        if (!other->save() || !enabled(false, false) ||
+            fileContents(other->filePath()).contains("\r\n") != (alternate == crlf))
+            return "Explicit save did not commit the line ending change";
+        original->trigger();
+        if (!other->save() || fileContents(other->filePath()) != disk || !enabled(false, false))
+            return "Saving the original line endings did not restore the document";
         text->insertPlainText("changed");
+        alternate->trigger();
+        if (!enabled(true, true) || fileContents(other->filePath()) != disk)
+            return "Changing line endings saved pending text edits";
+        original->trigger();
         if (!enabled(true, true)) return "Editing the current document did not enable both save actions";
         other->setReadOnly(true);
         if (!enabled(false, false)) return "A read-only document enabled saving";
@@ -1144,6 +1169,7 @@ private:
         QSettings legacy(oldPath, QSettings::IniFormat);
         legacy.setValue(QStringLiteral("liteidex/version"), 1);
         legacy.setValue(shortcutKey, shortcut);
+        legacy.setValue("Editor/GotoLine", "Ctrl+Alt+L");
         legacy.setValue("Document/IncreaseFontSize", "Ctrl+Alt+6");
         legacy.setValue(QStringLiteral("GolangEdit/FindUsages"), QStringLiteral("Ctrl+Shift+U"));
         legacy.setValue(QStringLiteral("Gopls/References"), QStringLiteral("Ctrl+Alt+9"));
@@ -1165,6 +1191,7 @@ private:
         if (exported.value(QStringLiteral("liteide/version")).toInt() != 1 ||
             exported.contains(QStringLiteral("liteidex/version")) ||
             exported.value(shortcutKey).toString() != shortcut ||
+            exported.value("Editor/GotoLine").toString() != "Ctrl+Alt+L" ||
             exported.value("Document/IncreaseFontSize").toString() != "Ctrl+Alt+6" ||
             exported.contains(QStringLiteral("Gopls/References")) ||
             exported.value(QStringLiteral("GolangEdit/FindUsages")).toString() != QStringLiteral("Ctrl+Shift+U; Ctrl+Alt+9")) {
@@ -1255,6 +1282,13 @@ private:
         });
         quick->hidePopup();
         if (!foundOpenFile) return "Quick Open could not filter open documents with the ~ prefix";
+        openFile->trigger();
+        quick->lineEdit()->setText("@");
+        const bool foundSymbols = waitFor([&] {
+            return quick->currentFilter() && quick->currentFilter()->id() == "quickopen/symbol";
+        });
+        quick->hidePopup();
+        if (!foundSymbols) return "Quick Open could not switch to symbols with the @ prefix";
         palette->updateModel();
         QStringList commands;
         auto *model = palette->model();
@@ -1290,15 +1324,47 @@ private:
             if (!direct(fileMenu, id, {})) return QByteArray("Expected unbound File command: ") + id;
         }
         if (!direct(fileMenu, "QuickOpen", "Ctrl+P") ||
-            !direct(findMenu, "QuickOpenSymbol", "Ctrl+Shift+O") ||
-            !direct(findMenu, "JumpToDeclaration", "F2") || !direct(findMenu, "FindUsages", "Ctrl+Shift+U"))
+            !direct(findMenu, "GotoLine", LiteApi::UseMacShortcuts ? "Meta+G" : "Ctrl+G") ||
+            !direct(findMenu, "QuickOpenSymbol", {}) ||
+            !direct(findMenu, "Implementation", {}) || !direct(findMenu, "FileSearch", "Ctrl+Shift+F") ||
+            !direct(findMenu, "JumpToDeclaration", "F12") || !direct(findMenu, "FindUsages", "Shift+F12"))
             return "Missing top-level file or navigation command, or incorrect primary shortcut";
-        auto *imports = action(app, "OrganizeImports");
-        if (!imports || !LiteApi::getEditMenu(editor)->actions().contains(imports) ||
-            !LiteApi::getEditMenu(editor)->actions().contains(action(app, "RenameSymbol")) ||
-            !editor->widget()->actions().contains(imports) ||
-            commands.count("OrganizeImports") != (imports->isEnabled() ? 1 : 0))
-            return "Organize Imports must have one Go editor action";
+        for (const auto *id : {"FindNext", "FindPrevious"}) {
+            auto *item = action(app, id);
+            if (!item || findMenu->actions().contains(item) || !app->mainWindow()->actions().contains(item) ||
+                item->shortcuts().isEmpty() || commands.count(id) != 1)
+                return QByteArray("Missing find-bar shortcut or palette command: ") + id;
+        }
+        auto *info = action(app, "ViewInfo");
+        if (!info || findMenu->actions().contains(info) || !editor->widget()->actions().contains(info) ||
+            !info->shortcuts().isEmpty())
+            return "Expression information should be available through the editor";
+        auto *packageDoc = action(app, "ViewGodoc");
+        auto *goView = LiteApi::getPlainTextEdit(editor);
+        if (!packageDoc || !findMenu->actions().contains(packageDoc) || !goView)
+            return "Missing package documentation in Find";
+        const auto originalCursor = goView->textCursor();
+        auto importCursor = goView->document()->find("smoke.test/library");
+        if (importCursor.isNull()) return "Missing package import";
+        importCursor.clearSelection();
+        goView->setTextCursor(importCursor);
+        if (!packageDoc->isVisible()) return "Package documentation hidden inside an import";
+        goView->moveCursor(QTextCursor::Start);
+        if (packageDoc->isVisible()) return "Package documentation visible outside imports";
+        goView->setTextCursor(originalCursor);
+        action(app, "GotoLine")->trigger();
+        if (!quick->currentFilter() || quick->currentFilter()->id() != "quickopen/lines")
+            return "Go to Line did not activate its Quick Open filter";
+        quick->hidePopup();
+        for (const auto *id : {"NewWindow", "CloseWindow", "FullScreen", "RunToLine", "RenameSymbol",
+                               "ViewGodoc", "OrganizeImports", "ToolWindow_Folders", "ToolWindow_BuildOutput",
+                               "ToolWindow_Terminal", "MoveLineUp", "MoveLineDown", "CopyLineUp", "CopyLineDown",
+                               "CutLine", "CopyLine", "DeleteLine", "Duplicate", "JoinLines", "InsertLineBefore",
+                               "InsertLineAfter", "Fold", "Unfold", "GotoPreviousBlock", "GotoNextBlock",
+                               "GotoMatchBrace", "SelectBlock"}) {
+            const auto *item = app->actionManager()->actionInfo(id);
+            if (!item || !item->defks.isEmpty()) return QByteArray("Expected no default binding for ") + id;
+        }
         for (const auto *id : {"Format", "GoImports", "Make", "ForceBuild", "Go Module Vendor",
                                "PrintDocument", "PrintPreview", "ExportPdf", "GoAddTags", "GoRemoveTags",
                                "GotoNextCharater", "GotoDocStart", "TitleCase", "SwapCase", "FileBuild",
@@ -1312,11 +1378,30 @@ private:
         auto *breakpoint = action(app, "Breakpoint");
         if (!editBar || !editMenu || !context || !breakpoint || !editBar->actions().contains(breakpoint))
             return "Go editor toolbar or breakpoint action missing";
-        const auto editing = editMenu->actions();
-        const int formatIndex = editing.indexOf(action(app, "Gofmt"));
-        if (formatIndex < 0 || editing.value(formatIndex + 1) != imports ||
-            editing.value(formatIndex + 2) != action(app, "RenameSymbol"))
-            return "Go formatting, imports and rename should be adjacent";
+        auto *completion = action(app, "CodeComplete", editor);
+        if (!completion || completion->shortcuts() != QList<QKeySequence>{QKeySequence("Ctrl+J")})
+            return "Manual code completion has an unexpected shortcut";
+        for (const auto *id : {"CutLine", "CopyLine", "CopyLineUp", "CopyLineDown",
+                               "InsertLineBefore", "InsertLineAfter", "CodeComplete", "JoinLines", "Fold", "Unfold"}) {
+            auto *item = action(app, id, editor);
+            if (!item || !editor->widget()->actions().contains(item) || commands.count(id) != 1)
+                return QByteArray("Missing editor command in the palette: ") + id;
+            for (auto *entry : editMenu->actions()) {
+                if (entry == item || (entry->menu() && entry->menu()->actions().contains(item)))
+                    return QByteArray("Unexpected secondary command in Edit: ") + id;
+            }
+        }
+        const auto editActions = editMenu->actions();
+        const int formatIndex = editActions.indexOf(action(app, "Gofmt"));
+        if (formatIndex < 0 || editActions.value(formatIndex + 1) != action(app, "OrganizeImports") ||
+            editActions.contains(action(app, "RenameSymbol")))
+            return "Unexpected placement of Go editing commands";
+        for (const auto *id : {"OrganizeImports", "RenameSymbol"}) {
+            auto *item = action(app, id);
+            if (!item || !context->actions().contains(item) ||
+                !editor->widget()->actions().contains(item))
+                return QByteArray("Unexpected placement of Go context command: ") + id;
+        }
         const auto grouped = [](QMenu *menu, QAction *first, QAction *second) {
             if (!menu || !first || !second || menu->actions().contains(first) || menu->actions().contains(second))
                 return false;
@@ -1327,9 +1412,9 @@ private:
             }
             return false;
         };
-        if (!grouped(editMenu, action(app, "MoveLineUp", editor), action(app, "JoinLines", editor)) ||
+        if (!grouped(editMenu, action(app, "MoveLineUp", editor), action(app, "DeleteLine", editor)) ||
             !grouped(editMenu, action(app, "UpperCase", editor), action(app, "TabToSpaces", editor)) ||
-            !grouped(editMenu, action(app, "Fold", editor), action(app, "UnfoldAll", editor)) ||
+            !grouped(editMenu, action(app, "FoldAll", editor), action(app, "UnfoldAll", editor)) ||
             !grouped(app->actionManager()->loadMenu(ID_MENU_DEBUG), action(app, "StartDebugExternal"),
                      action(app, "RemoveAllBreakPoints")))
             return "Missing editor or debug command group";
@@ -1434,9 +1519,8 @@ private:
                 (custom ? item->shortcut() != QKeySequence("Ctrl+Shift+2") : !item->shortcuts().isEmpty()))
                 return QByteArray("Unexpected output panel shortcut or placement: ") + id;
         }
-        if (!direct(outputs, "ToolWindow_BuildOutput", LiteApi::UseMacShortcuts ? "Ctrl+Meta+3" : "Ctrl+Shift+3") ||
-            !direct(outputs, "ToolWindow_Terminal", LiteApi::UseMacShortcuts ? "Ctrl+Meta+5" : "Ctrl+Shift+5"))
-            return "Build output or terminal shortcuts changed";
+        if (!direct(outputs, "ToolWindow_BuildOutput", {}) || !direct(outputs, "ToolWindow_Terminal", {}))
+            return "Build output and terminal should be available without default shortcuts";
         if (!folderAction || !folderTab) return "Collapsed folder tab missing";
         folderAction->setChecked(true);
         auto *header = qobject_cast<QToolBar *>(folders->titleBarWidget());
@@ -1488,7 +1572,14 @@ private:
         if (!terminal->isChecked() || !rightDock->isVisible() || !folderAction->isChecked() || !results->isChecked())
             return "Restoring the workspace did not restore terminal placement";
         auto *reset = window->findChild<QAction *>("restoreDefaultPanelLayout");
-        if (!reset) return "Default layout action missing";
+        const auto viewActions = view->actions();
+        const int panels = viewActions.indexOf(folderAction);
+        if (!reset || viewActions.last() != reset || panels < 3 ||
+            viewActions.value(0) != action(app, "QuickOpenCommand") ||
+            viewActions.indexOf(action(app, "Backward")) != 2 ||
+            viewActions.indexOf(action(app, "Forward")) != 3 ||
+            panels >= viewActions.indexOf(outputs->menuAction()))
+            return "Unexpected command, navigation, panel or layout order in View";
         reset->trigger();
         if (!tabs->actions().contains(terminal) || !folders->isVisible() || rightDock->isVisible() || output->isVisible())
             return "Default panel layout was not restored";
@@ -1517,10 +1608,8 @@ private:
         if (!definition || !server) {
             return "Could not identify the gopls definition action and process";
         }
-        auto *info = action(app, "ViewInfo");
-        if (!info || info->shortcuts() != QList<QKeySequence>{QKeySequence("F1")} ||
-            (expectGopls && definition->shortcuts() != QList<QKeySequence>{QKeySequence("F2")}))
-            return "Go information and definition commands should have one default shortcut each";
+        if (expectGopls && definition->shortcuts() != QList<QKeySequence>{QKeySequence("F12")})
+            return "Go to Definition should have one default shortcut";
         if (app->settings()->value(QStringLiteral("gopls/usefeatures"), true).toBool() != expectGopls) {
             return "Unexpected language service preference";
         }
@@ -1531,7 +1620,7 @@ private:
         app->settings()->setValue(buildSettings + QStringLiteral("#gopathOverride"), QStringList{QStringLiteral("retired-relative-path")});
         if (!expectGopls) {
             if (!definition->shortcuts().contains(QKeySequence(QStringLiteral("Ctrl+Alt+8"))) ||
-                !definition->shortcuts().contains(QKeySequence(QStringLiteral("F2")))) {
+                !definition->shortcuts().contains(QKeySequence(QStringLiteral("F12")))) {
                 return "Go command did not retain both default and legacy shortcuts";
             }
             if (!QFile::exists(QStringLiteral("icon:images/filter.png"))) {
@@ -1581,7 +1670,8 @@ private:
                 return "Markdown editing or build profile deactivation failed";
             }
             if (definition->isVisible() || action(app, "FindUsages")->isVisible() ||
-                action(app, "QuickOpenSymbol")->isVisible())
+                action(app, "QuickOpenSymbol")->isVisible() || info->isVisible() ||
+                action(app, "Implementation")->isVisible() || packageDoc->isVisible())
                 return "Go navigation remained visible in Markdown";
             markdownText->insertPlainText("# ");
             if (!markdownText->toPlainText().startsWith("# Example heading") ||
@@ -1630,12 +1720,50 @@ private:
                 cursor.setPosition(to, QTextCursor::KeepAnchor);
                 markdownText->setTextCursor(cursor);
                 command->trigger();
-                if (markdownText->toPlainText() != expected || markdown->isModified() != (input != expected))
+                if (markdownText->toPlainText() != expected || markdown->isModified() != (input != expected)) {
+                    qWarning() << id << input << from << to << "expected" << expected << "got"
+                               << markdownText->toPlainText() << "modified" << markdown->isModified();
                     return false;
+                }
                 markdownText->undo();
                 return markdownText->toPlainText() == input;
             };
             const QString lines = "aa\nbb\ncc";
+            if (!lineAction("DeleteLine", lines, 3, 4, "aa\ncc") ||
+                !lineAction("DeleteLine", lines, 6, 1, "cc") ||
+                !lineAction("DeleteLine", lines, 8, 8, "aa\nbb") ||
+                !lineAction("JoinLines", "one", 1, 1, "one") ||
+                !lineAction("JoinLines", lines, 7, 7, lines) ||
+                !lineAction("JoinLines", "a\n", 2, 2, "a\n") ||
+                !lineAction("JoinLines", lines, 0, 8, "aa bb cc") ||
+                !lineAction("JoinLines", "a \n\tb\n  c\n", 0, 10, "a b c\n") ||
+                !lineAction("JoinLines", "a\n\nb", 0, 4, "a b") ||
+                !lineAction("JoinLines", lines, 3, 3, "aa\nbb cc"))
+                return "Deleting or joining lines broke selection boundaries or undo";
+            const QString padded = "a  \nb  \nc  ";
+            if (!lineAction("CleanWhitespace", padded, 5, 5, "a\nb\nc") ||
+                !lineAction("CleanWhitespace", padded, 4, 6, "a  \nb\nc  "))
+                return "Trimming trailing whitespace affected the wrong lines or changed the final newline";
+            markdownText->setPlainText(lines);
+            auto *toSpaces = action(app, "TabToSpaces", markdown);
+            auto *toTabs = action(app, "SpacesToTab", markdown);
+            if (!toSpaces || !toTabs || toSpaces->isEnabled() || toTabs->isEnabled())
+                return "Indent conversion should require a selection";
+            markdownText->selectAll();
+            if (!toSpaces->isEnabled() || !toTabs->isEnabled()) return "Cannot convert selected indentation";
+            markdownText->moveCursor(QTextCursor::Start);
+            for (auto key : {Qt::Key_Up, Qt::Key_Down, Qt::Key_Return}) {
+                auto cursor = markdownText->textCursor();
+                cursor.setPosition(4);
+                markdownText->setTextCursor(cursor);
+                QKeyEvent event(QEvent::KeyPress, key, Qt::ControlModifier | Qt::ShiftModifier);
+                QApplication::sendEvent(markdownText, &event);
+                if (markdownText->toPlainText() != lines)
+                    return "An unbound editing shortcut still modifies text";
+            }
+            QKeyEvent insert(QEvent::KeyPress, Qt::Key_Return, Qt::ControlModifier);
+            QApplication::sendEvent(markdownText, &insert);
+            if (markdownText->toPlainText() != lines) return "Unbound Ctrl+Enter still inserts a line";
             if (!lineAction("InsertLineBefore", lines, 1, 1, "\naa\nbb\ncc") ||
                 !lineAction("MoveLineUp", lines, 0, 8, lines) ||
                 !lineAction("MoveLineDown", lines, 7, 7, lines) ||
@@ -1879,7 +2007,7 @@ private:
         for (int row = 0; row < model->rowCount(); ++row) {
             goCommands.append(model->index(row, 0).data().toString().section('.', -1));
         }
-        for (const auto *id : {"JumpToDeclaration", "FindUsages", "RenameSymbol"}) {
+        for (const auto *id : {"JumpToDeclaration", "FindUsages", "RenameSymbol", "OrganizeImports", "ViewInfo"}) {
             if (goCommands.count(QString::fromLatin1(id)) != 1) {
                 return QByteArray("Missing or duplicated Go palette command: ") + id;
             }
@@ -1891,6 +2019,31 @@ private:
         }
         const auto diagnosticError = verifyDiagnosticVersions(app, editor, service);
         if (!diagnosticError.isEmpty()) return diagnosticError;
+        {
+            auto *search = LiteApi::getFileSearchManager(app)->findFileSearch("find/gopls-lsp");
+            if (!search) return "Missing gopls search results";
+            const auto disk = fileContents(editor->filePath());
+            const auto previous = text->textCursor();
+            text->moveCursor(QTextCursor::End);
+            text->insertPlainText("\nfunc unsavedUsage() { main() }\n");
+            auto cursor = text->document()->find("func main");
+            if (cursor.isNull()) return "Missing main function";
+            cursor.setPosition(cursor.selectionEnd() - 2);
+            text->setTextCursor(cursor);
+            bool finished = false;
+            bool preview = false;
+            QObject observer;
+            connect(search, &LiteApi::IFileSearch::findResult, &observer, [&](const auto &result) {
+                if (result.lineText.contains("unsavedUsage")) preview = true;
+            });
+            connect(search, &LiteApi::IFileSearch::findFinished, &observer, [&](bool) { finished = true; });
+            action(app, "FindUsages")->trigger();
+            if (!waitFor([&] { return finished; }) || !preview || fileContents(editor->filePath()) != disk ||
+                !editor->isModified())
+                return "Find Usages saved pending edits or did not preview the unsaved reference";
+            text->undo();
+            text->setTextCursor(previous);
+        }
 #ifdef Q_OS_WIN
         const auto expectedWorkspace = qEnvironmentVariable("LITEIDE_SMOKE_LONG_PROJECT");
         if (!expectedWorkspace.isEmpty() &&

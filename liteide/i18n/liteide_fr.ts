@@ -1088,7 +1088,7 @@ Voulez-vous recharger le fichier depuis le disque ?</translation>
     </message>
     <message>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="85"/>
-        <source>File Search</source>
+        <source>Find in Files</source>
         <translation>Recherche de fichier</translation>
     </message>
     <message>
@@ -1556,12 +1556,12 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
     <name>GoplsPlugin</name>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
-        <source>Find All Implementations (gopls)</source>
+        <source>Find Implementations</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="114"/>
-        <source>Organize Imports (gopls)</source>
+        <source>Organize Imports</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2488,11 +2488,6 @@ Compilez le programme avant de l’exécuter.</translation>
         <translation>Sélectionner tout</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="359"/>
-        <source>Go to Line</source>
-        <translation>Aller à la ligne</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="362"/>
         <source>File is readonly</source>
         <translation>l fichier est en lecture seule</translation>
@@ -2580,12 +2575,6 @@ Compilez le programme avant de l’exécuter.</translation>
         <translation>Déplier tous les blocs</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
-        <source>Go To Line</source>
-        <oldsource>Goto Line</oldsource>
-        <translation>Aller à la ligne</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="369"/>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
@@ -2632,7 +2621,7 @@ Compilez le programme avant de l’exécuter.</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="402"/>
-        <source>Clean Whitespace</source>
+        <source>Trim Trailing Whitespace</source>
         <translation>Effacer les espaces</translation>
     </message>
     <message>
@@ -2685,11 +2674,6 @@ Compilez le programme avant de l’exécuter.</translation>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1307"/>
         <source>ReadOnly</source>
         <translation>Lecture seule</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
-        <source>Line: </source>
-        <translation>Ligne : </translation>
     </message>
 </context>
 <context>
@@ -3010,7 +2994,7 @@ Compilez le programme avant de l’exécuter.</translation>
     </message>
     <message>
         <location filename="../src/plugins/litefind/litefindplugin.cpp" line="87"/>
-        <source>File Search</source>
+        <source>Find in Files</source>
         <translation>Recherche de fichier</translation>
     </message>
 </context>
@@ -3200,10 +3184,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Terminal</source>
         <translation>Terminal</translation>
-    </message>
-    <message>
-        <source>Go Navigation</source>
-        <translation>Navigation Go</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionsbrowser.cpp" line="262"/>
@@ -3551,11 +3531,6 @@ Voulez-vous le remplacer ?</translation>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="83"/>
         <source>Quick Open Editor</source>
         <translation>Ouvrir rapidement un éditeur</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="84"/>
-        <source>Quick Open Symbol</source>
-        <translation>Ouvrir rapidement un symbole</translation>
     </message>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>

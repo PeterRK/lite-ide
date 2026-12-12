@@ -1085,8 +1085,8 @@ Do you want to reload the file from disk?</source>
     </message>
     <message>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="85"/>
-        <source>File Search</source>
-        <translation>文件搜索</translation>
+        <source>Find in Files</source>
+        <translation>在文件中查找</translation>
     </message>
     <message>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="89"/>
@@ -1550,12 +1550,12 @@ Want to replace to all the search items to whitespace?</source>
     <name>GoplsPlugin</name>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
-        <source>Find All Implementations (gopls)</source>
-        <translation>查找所有实现</translation>
+        <source>Find Implementations</source>
+        <translation>查找实现</translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="114"/>
-        <source>Organize Imports (gopls)</source>
+        <source>Organize Imports</source>
         <translation>整理导入</translation>
     </message>
     <message>
@@ -2481,11 +2481,6 @@ Use Build or Build and Run first.</source>
         <translation>全选</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="359"/>
-        <source>Go to Line</source>
-        <translation>跳转到行</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="362"/>
         <source>File is readonly</source>
         <translation>文件只读</translation>
@@ -2598,12 +2593,6 @@ Use Build or Build and Run first.</source>
         <translation>全部展开</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
-        <source>Go To Line</source>
-        <oldsource>Goto Line</oldsource>
-        <translation>跳转到行</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="369"/>
         <source>Duplicate</source>
         <translation>重复行或选中内容</translation>
@@ -2650,8 +2639,8 @@ Use Build or Build and Run first.</source>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="402"/>
-        <source>Clean Whitespace</source>
-        <translation>清理空白字符</translation>
+        <source>Trim Trailing Whitespace</source>
+        <translation>清理行尾空白</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="409"/>
@@ -2678,11 +2667,6 @@ Use Build or Build and Run first.</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1307"/>
         <source>ReadOnly</source>
         <translation>只读</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
-        <source>Line: </source>
-        <translation>行: </translation>
     </message>
 </context>
 <context>
@@ -3003,8 +2987,8 @@ Use Build or Build and Run first.</source>
     </message>
     <message>
         <location filename="../src/plugins/litefind/litefindplugin.cpp" line="87"/>
-        <source>File Search</source>
-        <translation>文件搜索</translation>
+        <source>Find in Files</source>
+        <translation>在文件中查找</translation>
     </message>
 </context>
 <context>
@@ -3187,10 +3171,6 @@ Do you want to replace it?</source>
     <message>
         <source>Terminal</source>
         <translation>终端</translation>
-    </message>
-    <message>
-        <source>Go Navigation</source>
-        <translation>Go 导航</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionsbrowser.cpp" line="262"/>
@@ -3544,11 +3524,6 @@ Do you want to replace it?</source>
         <translation>切换已打开文档</translation>
     </message>
     <message>
-        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="84"/>
-        <source>Quick Open Symbol</source>
-        <translation>跳转到符号</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
         <source>Command Palette...</source>
         <translation>命令面板…</translation>
@@ -3565,7 +3540,7 @@ Do you want to replace it?</source>
         <location filename="../src/plugins/quickopen/quickopenmimetype.cpp" line="41"/>
         <source>Go to Symbol in File</source>
         <oldsource>Open Symbol by Name</oldsource>
-        <translation>跳转到文件中的符号</translation>
+        <translation>跳转到文件内符号</translation>
     </message>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmimetype.cpp" line="42"/>

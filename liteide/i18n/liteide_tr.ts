@@ -1096,7 +1096,7 @@ Diskteki dosyayı yeniden yüklemek istermisiniz?</translation>
     </message>
     <message>
         <location filename="../src/plugins/litefind/filesearchmanager.cpp" line="85"/>
-        <source>File Search</source>
+        <source>Find in Files</source>
         <translation>Dosya Ara</translation>
     </message>
     <message>
@@ -2271,11 +2271,6 @@ Use Build or Build and Run first.</source>
         <translation>Tümünü Seç</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="358"/>
-        <source>Go to Line</source>
-        <translation>Satır Git</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="361"/>
         <source>File is readonly</source>
         <translation>Dosya Saltokunur</translation>
@@ -2388,12 +2383,6 @@ Use Build or Build and Run first.</source>
         <translation>Tümünü Aç</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1327"/>
-        <source>Go To Line</source>
-        <oldsource>Goto Line</oldsource>
-        <translation>Satıra Git</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="368"/>
         <source>Duplicate</source>
         <translation>Kopya Oluştur</translation>
@@ -2440,7 +2429,7 @@ Use Build or Build and Run first.</source>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="401"/>
-        <source>Clean Whitespace</source>
+        <source>Trim Trailing Whitespace</source>
         <translation>Boşlukları temizle</translation>
     </message>
     <message>
@@ -2468,11 +2457,6 @@ Use Build or Build and Run first.</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1301"/>
         <source>ReadOnly</source>
         <translation>SaltOkunur</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1327"/>
-        <source>Line: </source>
-        <translation>Satır: </translation>
     </message>
 </context>
 <context>
@@ -2793,7 +2777,7 @@ Use Build or Build and Run first.</source>
     </message>
     <message>
         <location filename="../src/plugins/litefind/litefindplugin.cpp" line="87"/>
-        <source>File Search</source>
+        <source>Find in Files</source>
         <translation>Dosya Ara</translation>
     </message>
 </context>
@@ -2983,10 +2967,6 @@ Değiştirmek istiyor musun?</translation>
     <message>
         <source>Terminal</source>
         <translation>Terminal</translation>
-    </message>
-    <message>
-        <source>Go Navigation</source>
-        <translation>Go Gezinme</translation>
     </message>
     <message>
         <location filename="../src/liteapp/optionsbrowser.cpp" line="262"/>
@@ -3334,11 +3314,6 @@ Değiştirmek istiyor musun?</translation>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="83"/>
         <source>Quick Open Editor</source>
         <translation>Hızlı Editör Açma</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="84"/>
-        <source>Quick Open Symbol</source>
-        <translation>Hızlı Sembol Açma</translation>
     </message>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
@@ -4014,12 +3989,12 @@ Değiştirmek istiyor musun?</translation>
     <name>GoplsPlugin</name>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="133"/>
-        <source>Find All Implementations (gopls)</source>
+        <source>Find Implementations</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="135"/>
-        <source>Organize Imports (gopls)</source>
+        <source>Organize Imports</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

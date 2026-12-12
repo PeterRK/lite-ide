@@ -25,6 +25,7 @@
 #include "quickopen_global.h"
 #include "quickopenfiles.h"
 #include "quickopeneditor.h"
+#include "quickopenlines.h"
 #include "quickopenaction.h"
 #include "quickopenhelp.h"
 #include "quickopenfilesystem.h"
@@ -74,11 +75,13 @@ bool QuickOpenManager::initWithApp(IApplication *app)
     this->addFilter(">",new QuickOpenAction(m_liteApp,this));
     this->addFilter("?",new QuickOpenHelp(m_liteApp,this));
 
+    auto *lines = new QuickOpenLines(app, this);
+    addFilter(":", lines);
     auto *symbols = registerQuickOpenMimeType("@");
 
     m_quickOpenAct = new QAction(tr("Quick Open File"),this);
     m_quickOpenEditAct = new QAction(tr("Quick Open Editor"),this);
-    m_quickOpenSymbolAct = new QAction(tr("Quick Open Symbol"),this);
+    m_quickOpenSymbolAct = new QAction(symbols->info(), this);
     m_quickOpenActionAct = new QAction(tr("Command Palette..."),this);
     m_quickOpenHelpAct = new QAction(tr("Show All Quick Open Actions"),this);
 
@@ -86,7 +89,11 @@ bool QuickOpenManager::initWithApp(IApplication *app)
     context->regAction(m_quickOpenAct,"QuickOpen","CTRL+P");
     context->regAction(m_quickOpenEditAct, "QuickOpenEditor", "");
     context->regAction(m_quickOpenActionAct,"QuickOpenCommand","CTRL+SHIFT+P");
-    context->regAction(m_quickOpenSymbolAct,"QuickOpenSymbol","CTRL+SHIFT+O");
+    auto *goToLine = new QAction(lines->info(), this);
+    // On macOS Qt maps Ctrl to Command, where Command+G already means Find Next.
+    context->regAction(goToLine, "GotoLine", LiteApi::UseMacShortcuts ? "Meta+G" : "Ctrl+G");
+    connect(goToLine, &QAction::triggered, this, [this] { showById("quickopen/lines"); });
+    context->regAction(m_quickOpenSymbolAct,"QuickOpenSymbol","");
     context->regAction(m_quickOpenHelpAct,"QuickOpenHelp","");
     m_liteApp->mainWindow()->addActions({m_quickOpenEditAct, m_quickOpenHelpAct});
     auto *menus = m_liteApp->actionManager();
@@ -94,12 +101,13 @@ bool QuickOpenManager::initWithApp(IApplication *app)
     menus->loadMenu(ID_MENU_FILE)->insertAction(recent->menuAction(), m_quickOpenAct);
     auto *find = menus->loadMenu(ID_MENU_FIND);
     find->addSeparator();
-    find->addAction(m_quickOpenSymbolAct);
-    const auto updateSymbols = [this, symbols](LiteApi::IEditor *editor) {
+    find->addActions({goToLine, m_quickOpenSymbolAct});
+    const auto updateNavigation = [this, goToLine, symbols](LiteApi::IEditor *editor) {
+        goToLine->setVisible(LiteApi::getTextEditor(editor) != nullptr);
         m_quickOpenSymbolAct->setVisible(editor && symbols->supports(editor->mimeType()));
     };
-    connect(app->editorManager(), &LiteApi::IEditorManager::currentEditorChanged, this, updateSymbols);
-    updateSymbols(app->editorManager()->currentEditor());
+    connect(app->editorManager(), &LiteApi::IEditorManager::currentEditorChanged, this, updateNavigation);
+    updateNavigation(app->editorManager()->currentEditor());
     auto *view = menus->loadMenu(ID_MENU_VIEW);
     auto *first = view->actions().value(0);
     view->insertAction(first, m_quickOpenActionAct);

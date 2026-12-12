@@ -80,11 +80,13 @@ bool ActionManager::initWithApp(IApplication *app)
     insertMenu(ID_MENU_EDIT,tr("&Edit"));
     insertMenu(ID_MENU_FIND,tr("F&ind"));
     m_viewMenu = insertMenu(ID_MENU_VIEW,tr("&View"));
+    setViewMenuSeparator("sep/nav", false);
     auto *outputs = m_viewMenu->addMenu(QCoreApplication::translate("SideWindowStyle", "Output Windows"));
     outputs->setObjectName(ID_MENU_OUTPUT);
     m_idMenuMap.insert(ID_MENU_OUTPUT, outputs);
     m_viewMenu->addSeparator();
     m_toolbarsMenu = m_viewMenu->addMenu(tr("Toolbars"));
+    setViewMenuSeparator("sep/layout", false);
     insertMenu(ID_MENU_BUILD,tr("&Build"));
     insertMenu(ID_MENU_DEBUG,tr("&Debug"));
     insertMenu(ID_MENU_HELP,tr("&Help"));

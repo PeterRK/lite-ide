@@ -30,7 +30,7 @@
 #include <QMenu>
 #include <QToolBar>
 #include <QAction>
-#include <QApplication>
+#include <QPlainTextEdit>
 #include <QToolButton>
 
 //lite_memory_check_begin
@@ -59,22 +59,19 @@ GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
         return action;
     };
     m_findInfoAct = registerNavigation("LiteApi.GoplsHoverAction", tr("View Expression Information"),
-                                       "ViewInfo", "F1");
+                                       "ViewInfo", "");
     m_jumpDeclAct = registerNavigation("LiteApi.GoplsDefinitionAction", tr("Jump to Declaration"),
-                                       "JumpToDeclaration", "F2");
+                                       "JumpToDeclaration", "F12");
     m_findUseAct = registerNavigation("LiteApi.GoplsReferencesAction", tr("Find Usages"),
-                                      "FindUsages", "Ctrl+Shift+U");
+                                      "FindUsages", "Shift+F12");
     m_renameSymbolAct = registerNavigation("LiteApi.GoplsRenameAction", tr("Rename Symbol Under Cursor"),
-                                           "RenameSymbol", "Ctrl+Shift+R");
+                                           "RenameSymbol", "");
 
     auto *find = app->actionManager()->loadMenu(ID_MENU_FIND);
-    find->addActions({m_jumpDeclAct, m_findUseAct});
-    m_navigationMenu = find->addMenu(QCoreApplication::translate("OptionsBrowser", "Go Navigation"));
+    m_implementationAct = app->actionManager()->actionContextForName("Gopls")->actionInfo("Implementation")->action;
+    find->addSeparator();
+    find->addActions({m_jumpDeclAct, m_findUseAct, m_implementationAct, m_viewGodocAct});
     currentEditorChanged(app->editorManager()->currentEditor());
-    auto *implementation = app->actionManager()->actionContextForName("Gopls")->actionInfo("Implementation");
-    m_navigationMenu->addAction(implementation->action);
-    m_navigationMenu->addActions({m_findInfoAct, m_viewGodocAct});
-    connect(m_navigationMenu, &QMenu::aboutToShow, this, &GolangEdit::aboutToShowContextMenu);
 
     connect(app->editorManager(), &LiteApi::IEditorManager::currentEditorChanged,
             this, &GolangEdit::currentEditorChanged);
@@ -91,18 +88,17 @@ void GolangEdit::editorCreated(LiteApi::IEditor *editor)
     }
 
     auto *imports = m_liteApp->actionManager()->actionContextForName("Gopls")->actionInfo("OrganizeImports");
-    LiteApi::addLanguageEditActions(editor, {imports->action, m_renameSymbolAct});
+    LiteApi::addLanguageEditActions(editor, {imports->action});
     if (auto *menu = LiteApi::getContextMenu(editor)) {
+        menu->addAction(imports->action);
         auto *first = menu->actions().value(0);
         menu->insertActions(first, {m_jumpDeclAct, m_findUseAct, m_renameSymbolAct});
         menu->insertSeparator(first);
     }
     if (auto *goEditor = LiteApi::getLiteEditor(editor)) {
         goEditor->setTextLexer(new GolangTextLexer());
-        //new go src for unix line end
-        if (goEditor->document()->isEmpty()) {
-            goEditor->setLineEndUnix(true);
-        }
+        connect(LiteApi::getPlainTextEdit(editor), &QPlainTextEdit::cursorPositionChanged,
+                this, &GolangEdit::updatePackageAction);
     }
     QToolBar *toolBar = LiteApi::getEditToolBar(editor);
     if (toolBar) {
@@ -121,8 +117,10 @@ void GolangEdit::currentEditorChanged(LiteApi::IEditor *editor)
     }
     m_jumpDeclAct->setVisible(editor != nullptr);
     m_findUseAct->setVisible(editor != nullptr);
-    m_navigationMenu->menuAction()->setVisible(editor != nullptr);
+    m_implementationAct->setVisible(editor != nullptr);
+    m_findInfoAct->setVisible(editor != nullptr);
     m_editor = LiteApi::getLiteEditor(editor);
+    updatePackageAction();
 }
 
 static QString importPath(const QString &line)
@@ -134,17 +132,11 @@ static QString importPath(const QString &line)
     return end < 0 ? QString() : line.mid(start + 1, end - start - 1);
 }
 
-void GolangEdit::aboutToShowContextMenu()
+void GolangEdit::updatePackageAction()
 {
-    LiteApi::ITextLexer *textLexer = LiteApi::getTextLexer(m_editor);
-    if (!textLexer) {
-        return;
-    }
-    QTextCursor cursor = m_editor->textCursor();
-    bool b = textLexer->isInImport(cursor);
-    m_viewGodocAct->setVisible(b);
+    auto *lexer = LiteApi::getTextLexer(m_editor);
+    m_viewGodocAct->setVisible(lexer && lexer->isInImport(m_editor->textCursor()));
 }
-
 
 void GolangEdit::editorViewGodoc()
 {

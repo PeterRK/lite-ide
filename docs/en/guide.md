@@ -32,6 +32,8 @@ The build toolbar lets you lock the target or choose **Build and Run**, **Build*
 - **Run** lets you run an existing binary, run in a terminal, or run the current Go file.
 - **Other Actions** lets you build or test all packages or test the current file. You can also install a package, generate code, run `go vet`, tidy or verify dependencies, or view the module graph. Generating code executes the project's `//go:generate` directives.
 
+For a single executable package, **Build** and **Build and Run** name the program after the build directory by default. Both run commands use that file even when the module name differs. To change the name, open **Build Configuration**. An explicit `-o file` in the build arguments takes precedence. Relative output paths start in the build directory.
+
 When you open `go.mod`, the two current-file commands are hidden. For custom commands, right-click a folder or file tab and choose **Open in Integrated Terminal**. For bulk struct tag edits or Markdown formatting, you can also ask the AI assistant. Check the working directory and scope of changes first.
 
 **Build → Build Configuration** opens **Settings → Build and Run → Build Configuration**. The target, executable name, arguments and build flags are saved per build directory. You can also right-click a folder and choose **Build Path Configuration** to edit its settings.

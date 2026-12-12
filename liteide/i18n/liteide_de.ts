@@ -2004,6 +2004,20 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
 <context>
     <name>LiteBuild</name>
     <message>
+        <source>The output path is a directory. Specify an executable file: %1</source>
+        <translation>Der Ausgabepfad ist ein Verzeichnis. Geben Sie eine ausführbare Datei an: %1</translation>
+    </message>
+    <message>
+        <source>Build output: %1</source>
+        <translation>Erstellte Datei: %1</translation>
+    </message>
+    <message>
+        <source>Executable not found: %1
+Use Build or Build and Run first.</source>
+        <translation>Ausführbare Datei nicht gefunden: %1
+Führen Sie zuerst „Erstellen“ oder „Erstellen und ausführen“ aus.</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="1532"/>
         <source>no runnable Go package was found in this module</source>
         <translation>In diesem Modul wurde kein ausführbares Go-Paket gefunden</translation>

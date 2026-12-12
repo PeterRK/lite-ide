@@ -1998,6 +1998,20 @@ Want to replace to all the search items to whitespace?</source>
 <context>
     <name>LiteBuild</name>
     <message>
+        <source>The output path is a directory. Specify an executable file: %1</source>
+        <translation>輸出路徑指向目錄，請在建置設定中指定執行檔：%1</translation>
+    </message>
+    <message>
+        <source>Build output: %1</source>
+        <translation>編譯產物：%1</translation>
+    </message>
+    <message>
+        <source>Executable not found: %1
+Use Build or Build and Run first.</source>
+        <translation>找不到執行檔：%1
+請先執行「建置」或「建置並執行」。</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="1532"/>
         <source>no runnable Go package was found in this module</source>
         <translation>此模組中沒有可執行的 Go 套件</translation>

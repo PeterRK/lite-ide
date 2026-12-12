@@ -1858,6 +1858,20 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
 <context>
     <name>LiteBuild</name>
     <message>
+        <source>The output path is a directory. Specify an executable file: %1</source>
+        <translation>Çıktı yolu bir dizin. Çalıştırılabilir bir dosya belirtin: %1</translation>
+    </message>
+    <message>
+        <source>Build output: %1</source>
+        <translation>Derleme çıktısı: %1</translation>
+    </message>
+    <message>
+        <source>Executable not found: %1
+Use Build or Build and Run first.</source>
+        <translation>Çalıştırılabilir dosya bulunamadı: %1
+Önce programı derleyin veya derleyip çalıştırın.</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="1532"/>
         <source>no runnable Go package was found in this module</source>
         <translation>Bu modülde çalıştırılabilir bir Go paketi bulunamadı</translation>

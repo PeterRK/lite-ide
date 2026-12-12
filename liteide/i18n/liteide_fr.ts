@@ -2020,6 +2020,20 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
 <context>
     <name>LiteBuild</name>
     <message>
+        <source>The output path is a directory. Specify an executable file: %1</source>
+        <translation>Le chemin de sortie est un dossier. Indiquez un fichier exécutable : %1</translation>
+    </message>
+    <message>
+        <source>Build output: %1</source>
+        <translation>Fichier généré : %1</translation>
+    </message>
+    <message>
+        <source>Executable not found: %1
+Use Build or Build and Run first.</source>
+        <translation>Exécutable introuvable : %1
+Compilez le programme avant de l’exécuter.</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="1532"/>
         <source>no runnable Go package was found in this module</source>
         <translation>Aucun paquet Go exécutable trouvé dans ce module</translation>

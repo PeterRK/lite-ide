@@ -1489,6 +1489,69 @@ private:
             if (buildButtons() != primary || !checkBuildMenu(true))
                 return "Go source profile did not restore file actions exactly once";
 
+            // The module's default binary is "myapp", while LiteIDE's target is "Build target".
+            auto *main = files->openEditor(project.filePath("../Build target/main.go"));
+            if (!main) return "Could not open the build target fixture";
+            const QDir root = QFileInfo(main->filePath()).absoluteDir();
+            const QString key = "litebuild-custom/" + root.absolutePath();
+#ifdef Q_OS_WIN
+            const QString suffix = ".exe";
+#else
+            const QString suffix;
+#endif
+            const auto binary = root.filePath(root.dirName() + suffix);
+            const auto outputFor = [](const QString &path) {
+                return QCoreApplication::translate("LiteBuild", "Build output: %1").arg(path);
+            };
+            const auto missing = QCoreApplication::translate(
+                "LiteBuild", "Executable not found: %1\nUse Build or Build and Run first.").arg(binary);
+            if (!runAndFind("Run", missing.section('\n', 0, 0)) || !runAndFind("RunTerm", missing.section('\n', 1)))
+                return "Missing executable did not identify the target and suggest a build";
+            const auto initialBuild = verifyBuildAndRun(app, root, "first");
+            if (!initialBuild.isEmpty()) return initialBuild;
+            QFile version(root.filePath("version.go"));
+            if (!version.open(QIODevice::WriteOnly) ||
+                version.write("package main\nfunc init() { println(\"updated-binary-marker\") }\n") < 0)
+                return "Could not update the build fixture";
+            version.close();
+            auto *mod = files->openEditor(root.filePath("go.mod"));
+            if (!mod || !runAndFind("Build", outputFor(binary)) || QFileInfo::exists(root.filePath("myapp" + suffix)))
+                return "Plain Build from go.mod did not update the shared executable";
+            app->editorManager()->closeEditor(mod);
+            app->editorManager()->setCurrentEditor(main);
+            if (!runAndFind("Run", "updated-binary-marker")) return "Run executed a stale binary after Build";
+            if (!runAndFind("Clean", " clean [") || QFileInfo::exists(binary))
+                return "Clean did not remove the directory-named executable";
+            app->settings()->setValue(key + "#TargetBaseName", "custom name");
+            if (!runAndFind("Build", outputFor(root.filePath("custom name" + suffix))))
+                return "Build ignored the configured executable name";
+            const QString custom = "other name" + suffix;
+            app->settings()->setValue(key + "#BuildArgs", QStringLiteral("-o=\"%1\"").arg(custom));
+            app->settings()->setValue(key + "#TargetWorkDir", project.absolutePath());
+            if (!runAndFind("Build", outputFor(root.filePath(custom))) ||
+                !QFile::remove(root.filePath("custom name" + suffix)) ||
+                !runAndFind("Run", "updated-binary-marker") ||
+                !runAndFind("BuildAndRun", "updated-binary-marker") ||
+                !QFileInfo::exists(project.filePath("run result \U0001F680.txt")))
+                return "Build or Run lost a relative -o path with a separate working directory";
+#ifdef Q_OS_LINUX
+            const auto marker = project.filePath("run result \U0001F680.txt");
+            if (!QFile::remove(marker)) return "Could not reset the terminal run fixture";
+            action(app, "RunTerm")->trigger();
+            if (!waitFor([&] { return fileContents(marker) == "first"; }))
+                return "Run in Terminal did not use the configured executable and working directory";
+#endif
+            app->editorManager()->closeEditor(main);
+            auto *library = files->openEditor(project.filePath("../library/library.go"));
+            if (!library) return "Could not open the library fixture";
+            const QDir lib = QFileInfo(library->filePath()).absoluteDir();
+            if (!runAndFind("Build", " build [") || QFileInfo::exists(lib.filePath(lib.dirName() + suffix)))
+                return "Plain Build wrote an archive for a library";
+            if (!runAndFind("BuildAll", " build -v ./... ["))
+                return "Build All did not preserve Go's package selection";
+            app->editorManager()->closeEditor(library);
+            app->editorManager()->setCurrentEditor(editor);
+
             auto *example = files->openEditor(project.filePath(QStringLiteral("../Example 文件/hello world.go")));
             if (!example) return "Could not open the standalone example";
             action(app, "FileRun")->trigger();

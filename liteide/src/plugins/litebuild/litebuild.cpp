@@ -437,7 +437,8 @@ QMap<QString,QString> LiteBuild::buildEnvMap(LiteApi::IBuild *build, const QStri
         }
         if (hasShared && !sharedValue.isEmpty()) {
             if (name == "BUILDARGS" && (build->mimeType() == "text/x-gosrc" || build->mimeType() == "text/x-gomod")) {
-                if (GoPackages::hasBuildOperands(QProcess::splitCommand(value))) {
+                const auto flags = GoPackages::BuildArguments::parse(QProcess::splitCommand(value));
+                if (flags && !flags->operands.isEmpty()) {
                     // The Go command reads flags before the package or file operands.
                     env.insert(name, sharedValue + ' ' + value);
                     continue;
@@ -780,6 +781,9 @@ void LiteBuild::extFinish(bool error,int exitCode, QString msg)
         if (isCommand) {
             m_output->appendTag(tr("Command exited with code %1.").arg(exitCode)+"\n");
         } else {
+            if (!m_task.buildOutput.isEmpty() && QFileInfo(m_task.buildOutput).isFile()) {
+                m_output->appendTag(tr("Build output: %1").arg(m_task.buildOutput) + '\n');
+            }
             m_output->appendTag(tr("Success: %1.").arg(msg)+"\n");
         }
     }
@@ -809,6 +813,9 @@ bool LiteBuild::finishPackageDiscovery(bool &error, int exitCode, QString &msg)
         const auto arguments = pending->query.arguments();
         const auto go = m_process->program();
         const auto codec = m_process->userData(ID_CODEC).toString();
+        if (!pending->query.buildTarget().isEmpty()) {
+            m_task.buildOutput = pending->query.buildTarget();
+        }
         if (result == Result::ListAgain) {
             pending->packageInfo.clear();
             m_pendingGoBuild = std::move(pending);
@@ -934,7 +941,7 @@ void LiteBuild::submitBuildTask(LiteApi::IBuild *build, QStringList actions, boo
     const QString editorPath = editor ? editor->filePath() : QString();
     const QString directory = !editorPath.isEmpty() && !m_bLockBuildRoot ? QFileInfo(editorPath).path()
                                                                         : m_buildRootPath;
-    BuildTask task{build->mimeType(), editorPath, std::move(actions), directory, buildEnvMap(build, directory)};
+    BuildTask task{build->mimeType(), editorPath, std::move(actions), directory, buildEnvMap(build, directory), {}};
     auto launch = [this, task = std::move(task)]() mutable { startTask(std::move(task)); };
     if (buildRunning()) {
         m_output->append(tr("Killing current process...") + "\n");
@@ -998,6 +1005,49 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
     const bool isTerminalRun = ba->func() == "go-run-terminal";
     const bool isMacTerminalRun = ba->func() == "go-open-mac-terminal" && cmd == "/usr/bin/open"
         && QProcess::splitCommand(envToValue("$(LITEIDE_EXECOPT)", env, sysenv)) == QStringList{"-a", "Terminal"};
+    const bool buildForRun = ba->func() == "go-build-for-run";
+    const bool runTerminal = isTerminalRun || ba->func() == "go-open-mac-terminal";
+    const bool runTarget = ba->cmd() == "$(TARGETNAME)" || runTerminal;
+    QStringList targetArguments;
+    m_task.buildOutput.clear();
+    if (ba->func() == "go-build" || buildForRun || runTarget) {
+        const auto flags = GoPackages::BuildArguments::parse(
+            QProcess::splitCommand(envToValue("$(BUILDARGS)", env, sysenv)));
+        const bool explicitOutput = flags && !flags->output.isEmpty();
+        QString name = envToValue("$(TARGETNAME)", env, sysenv);
+        if (name.startsWith('"') && name.endsWith('"')) name = name.mid(1, name.size() - 2);
+        // Output paths are relative to the build directory, even with a separate run directory.
+        const QFileInfo target(QDir(m_task.directory), explicitOutput ? flags->output : name);
+        const QString path = target.absoluteFilePath();
+        if (runTarget) {
+            if (!target.isFile()) {
+                const QString message = target.isDir()
+                    ? tr("The output path is a directory. Specify an executable file: %1").arg(path)
+                    : tr("Executable not found: %1\nUse Build or Build and Run first.").arg(path);
+                appendOutput(message + '\n', Qt::red, true, true);
+                m_task = {};
+                return;
+            }
+            if (runTerminal) {
+                targetArguments = QStringList{path} + QProcess::splitCommand(envToValue("$(TARGETARGS)", env, sysenv));
+            } else {
+                cmd = path;
+            }
+        } else {
+            commandArguments = QProcess::splitCommand(args);
+            if (buildForRun || explicitOutput) m_task.buildOutput = path;
+            if (buildForRun && !explicitOutput) {
+                commandArguments.insert(1, "-o");
+                commandArguments.insert(2, path);
+            }
+            if (buildForRun && flags) {
+                query = GoPackages::Query::forRun(m_workDir, *flags, commandArguments);
+            } else if (flags && !explicitOutput && flags->executableMode && flags->singlePackage()) {
+                query = GoPackages::Query::forBuild(*flags, commandArguments, path);
+            }
+            args = commandArguments.join(' ');
+        }
+    }
     QString helper;
     if (isFileTest || isTerminalRun || isMacTerminalRun) {
         helper = FileUtil::findExecute(m_liteApp->applicationPath() + "/liteide-go");
@@ -1020,7 +1070,6 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
         commandArguments = {"run", QFileInfo(editorPath).fileName()};
     } else if (isTerminalRun) {
         const auto terminalOptions = QProcess::splitCommand(envToValue("$(LITEIDE_EXECOPT)", env, sysenv));
-        const auto targetArguments = QProcess::splitCommand(envToValue("$(TARGETNAME) $(TARGETARGS)", env, sysenv));
         commandArguments = terminalOptions;
         commandArguments.append(helper);
 #ifdef Q_OS_WIN
@@ -1038,8 +1087,11 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
         args = commandArguments.join(' ');
     } else if (isMacTerminalRun) {
         cmd = helper;
-        commandArguments = QProcess::splitCommand(envToValue("$(TARGETNAME) $(TARGETARGS)", env, sysenv));
-        commandArguments.prepend(QStringLiteral("open-mac-terminal"));
+        commandArguments = QStringList{"open-mac-terminal"} + targetArguments;
+        args = commandArguments.join(' ');
+    } else if (runTerminal) {
+        commandArguments = QProcess::splitCommand(envToValue("$(LITEIDE_EXECOPT)", env, sysenv));
+        commandArguments.append(targetArguments.first());
         args = commandArguments.join(' ');
     }
 
@@ -1112,10 +1164,6 @@ void LiteBuild::launchBuildAction(const BuildActionRequest &request)
                              .arg(QDir::cleanPath(cmd)).arg(args).arg(m_workDir));
         m_output->appendTag(b?tr("Started process successfully"):tr("Failed to start process")+"\n");
     } else {
-        if (ba->func() == "go-build-for-run") {
-            const auto flags = QProcess::splitCommand(envToValue("$(BUILDARGS)", env, sysenv));
-            query = GoPackages::Query::forRun(m_workDir, flags, QProcess::splitCommand(args));
-        }
         if (query) {
             commandArguments = query->arguments();
             args = commandArguments.join(' ');

@@ -104,6 +104,7 @@ private:
         QStringList remaining;
         QString directory;
         QMap<QString,QString> variables;
+        QString buildOutput;
     };
 
     struct OutputStream {

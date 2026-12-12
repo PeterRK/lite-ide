@@ -30,12 +30,6 @@
 
 namespace GoPackages {
 
-struct GoBuildArguments
-{
-    QStringList packageFlags;
-    bool hasOperands = false;
-};
-
 static bool containsTestFile(const QJsonObject &package, const QString &filePath)
 {
     const QDir directory(package.value("Dir").toString());
@@ -66,16 +60,16 @@ static const QStringList goPackageValueFlags = {"-buildmode", "-compiler", "-ins
                                                "-modfile", "-overlay", "-pkgdir", "-tags"};
 static const QStringList goPackageSwitchFlags = {"-buildvcs", "-race", "-msan", "-asan", "-cover"};
 
-static std::optional<GoBuildArguments> parseGoBuildArguments(const QStringList &arguments)
+std::optional<BuildArguments> BuildArguments::parse(const QStringList &arguments)
 {
     static const QStringList buildValueFlags = {"-asmflags", "-covermode", "-coverpkg", "-gccgoflags",
-                                                "-gcflags", "-ldflags", "-p", "-pgo", "-toolexec"};
+                                                "-gcflags", "-ldflags", "-o", "-p", "-pgo", "-toolexec"};
     static const QStringList buildSwitchFlags = {"-a", "-json", "-trimpath", "-v", "-work", "-x"};
-    GoBuildArguments parsed;
+    BuildArguments parsed;
     for (int i = 0; i < arguments.size(); ++i) {
         const QString &argument = arguments.at(i);
         if (!argument.startsWith('-') || argument == "-" || argument == "--") {
-            parsed.hasOperands = true;
+            parsed.operands = arguments.mid(i);
             return parsed;
         }
         const int equals = argument.indexOf('=');
@@ -93,13 +87,18 @@ static std::optional<GoBuildArguments> parseGoBuildArguments(const QStringList &
         if (packageFlag) {
             parsed.packageFlags.append(argument);
         }
-        if (takesValue && equals < 0) {
-            if (++i == arguments.size()) {
-                return std::nullopt;
-            }
-            if (packageFlag) {
-                parsed.packageFlags.append(arguments.at(i));
-            }
+        if (!takesValue) continue;
+        QString value;
+        if (equals < 0) {
+            if (++i == arguments.size()) return std::nullopt;
+            value = arguments.at(i);
+            if (packageFlag) parsed.packageFlags.append(value);
+        } else {
+            value = argument.mid(equals + 1);
+        }
+        if (name == "-o") parsed.output = value;
+        if (name == "-buildmode") {
+            parsed.executableMode = value == "default" || value == "exe" || value == "pie";
         }
     }
     return parsed;
@@ -159,17 +158,31 @@ QString testPattern(const QString &helper, const QString &filePath, QString &err
     return QString::fromUtf8(parser.readAllStandardOutput()).trimmed();
 }
 
-bool hasBuildOperands(const QStringList &arguments)
+bool BuildArguments::singlePackage() const
 {
-    const auto parsed = parseGoBuildArguments(arguments);
-    return parsed && parsed->hasOperands;
+    if (operands.isEmpty()) return true;
+    const auto &name = operands.first();
+    if (name == "--" || name == "all" || name == "std" || name == "cmd" || name.contains("..."))
+        return false;
+    // Go treats a list of .go files as a single package.
+    return operands.size() == 1 || name.endsWith(".go");
 }
 
-std::optional<Query> Query::forRun(const QString &directory, const QStringList &flags,
+Query Query::forBuild(const BuildArguments &flags, const QStringList &command, const QString &target)
+{
+    // Plain Build must never search the rest of the module for a main package.
+    Query query;
+    query.m_buildTarget = target;
+    query.m_command = command;
+    query.m_arguments = QStringList{"list", "-e", "-find", "-f", "{{.Name}}"}
+                        + flags.packageFlags + flags.operands;
+    return query;
+}
+
+std::optional<Query> Query::forRun(const QString &directory, const BuildArguments &flags,
                                    const QStringList &command)
 {
-    const auto parsed = parseGoBuildArguments(flags);
-    if (!parsed || parsed->hasOperands) return std::nullopt;
+    if (!flags.operands.isEmpty()) return std::nullopt;
     const QString module = goModuleDirectory(directory);
     if (module.isEmpty()) return std::nullopt;
 
@@ -179,8 +192,8 @@ std::optional<Query> Query::forRun(const QString &directory, const QStringList &
     if (root != ".") patterns.append(root);
     Query query;
     query.m_command = command;
-    query.m_arguments = goRunPackageListArguments(patterns, parsed->packageFlags);
-    query.m_fallback = goRunPackageListArguments({root + "/..."}, parsed->packageFlags);
+    query.m_arguments = goRunPackageListArguments(patterns, flags.packageFlags);
+    query.m_fallback = goRunPackageListArguments({root + "/..."}, flags.packageFlags);
     return query;
 }
 
@@ -200,7 +213,15 @@ Query Query::forTest(const QString &path, const QStringList &flags, const QStrin
 
 Query::Result Query::resolve(const QByteArray &output)
 {
-    if (!m_testFile.isEmpty()) {
+    if (!m_buildTarget.isEmpty()) {
+        // With -o, Go would write an archive even for a library.
+        if (output.trimmed() == "main") {
+            m_command.insert(1, "-o");
+            m_command.insert(2, m_buildTarget);
+        } else {
+            m_buildTarget.clear();
+        }
+    } else if (!m_testFile.isEmpty()) {
         const auto package = QJsonDocument::fromJson(output);
         if (!package.isObject()) return Result::Invalid;
         if (!containsTestFile(package.object(), m_testFile)) return Result::Excluded;

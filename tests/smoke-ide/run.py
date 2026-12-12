@@ -193,6 +193,14 @@ def create_fixture(directory):
         encoding="utf-8",
     )
 
+    target = directory / "Build target"
+    target.mkdir()
+    (target / "go.mod").write_text("module smoke.test/myapp\n\ngo 1.23\n", encoding="utf-8")
+    (target / "main.go").write_text(
+        'package main\nimport "os"\nfunc main() { os.WriteFile("run result 🚀.txt", []byte("first"), 0600) }\n',
+        encoding="utf-8",
+    )
+
     tagged = directory / "Tagged command"
     if sys.platform.startswith("linux") or sys.platform == "darwin":
         # Match macOS installations whose temporary directory is reached through /var.
@@ -346,6 +354,8 @@ def run(archive, plugin, directory, *, verify_release=False):
             # The CI Qt SDK takes precedence over the archive's ELF RUNPATH.
             for name in ("LD_LIBRARY_PATH", "QT_PLUGIN_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH"):
                 env.pop(name, None)
+        # Let Run in Terminal start the packaged helper without opening a desktop terminal.
+        env.update(LITEIDE_EXEC="/usr/bin/env", LITEIDE_EXECOPT="--")
         env["XDG_DATA_HOME"] = str(directory / "ide-data")
         if not env.get("DISPLAY"):
             env.setdefault("QT_QPA_PLATFORM", "offscreen")

@@ -2024,6 +2024,20 @@ Want to replace to all the search items to whitespace?</source>
 <context>
     <name>LiteBuild</name>
     <message>
+        <source>The output path is a directory. Specify an executable file: %1</source>
+        <translation>Шлях вказує на каталог. Укажіть виконуваний файл: %1</translation>
+    </message>
+    <message>
+        <source>Build output: %1</source>
+        <translation>Результат збирання: %1</translation>
+    </message>
+    <message>
+        <source>Executable not found: %1
+Use Build or Build and Run first.</source>
+        <translation>Виконуваний файл не знайдено: %1
+Спочатку зберіть програму або виконайте збирання із запуском.</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litebuild/litebuild.cpp" line="1532"/>
         <source>no runnable Go package was found in this module</source>
         <translation>У цьому модулі не знайдено виконуваного пакунка Go</translation>

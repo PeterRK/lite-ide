@@ -73,17 +73,7 @@ void GolangFmtPlugin::editorCreated(LiteApi::IEditor *editor)
     if (editor->mimeType() != "text/x-gosrc") {
         return;
     }
-    if (auto *menu = LiteApi::getEditMenu(editor)) {
-        QAction *firstSubmenu = nullptr;
-        for (auto *action : menu->actions()) {
-            if (action->menu()) {
-                firstSubmenu = action;
-                break;
-            }
-        }
-        menu->insertAction(firstSubmenu, m_gofmtAct);
-        menu->insertSeparator(firstSubmenu);
-    }
+    LiteApi::addLanguageEditActions(editor, {m_gofmtAct});
     if (auto *menu = LiteApi::getContextMenu(editor)) {
         menu->addSeparator();
         menu->addAction(m_gofmtAct);

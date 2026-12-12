@@ -35,6 +35,8 @@
 #include <QFileDialog>
 #include <QStandardPaths>
 #include <QMessageBox>
+#include <QSignalBlocker>
+#include <utility>
 #include <QDebug>
 
 //lite_memory_check_begin
@@ -93,12 +95,12 @@ LiteAppOption::LiteAppOption(LiteApi::IApplication *app,QObject *parent) :
         }
     }
 
-    connect(m_keysModel,SIGNAL(itemChanged(QStandardItem*)),this,SLOT(shortcutsChanaged(QStandardItem*)));
+    connect(m_keysModel, &QStandardItemModel::itemChanged, this, &LiteAppOption::shortcutChanged);
     connect(ui->resetAllButton,SIGNAL(clicked()),this,SLOT(resetAllShortcuts()));
     connect(ui->resetButton,SIGNAL(clicked()),this,SLOT(resetShortcuts()));
     connect(ui->importButton,SIGNAL(clicked()),this,SLOT(importShortcuts()));
     connect(ui->exportButton,SIGNAL(clicked()),this,SLOT(exportShortcuts()));
-    connect(ui->standardCheckBox,SIGNAL(toggled(bool)),this,SLOT(reloadShortcuts()));
+    connect(ui->standardCheckBox, &QCheckBox::toggled, this, &LiteAppOption::updateShortcutRows);
     connect(ui->autoLoadLastSessionCheckBox,SIGNAL(toggled(bool)),this,SLOT(autoLoadLastSessionToggled(bool)));    
 }
 
@@ -201,7 +203,9 @@ void LiteAppOption::save()
             if (!bind) {
                 continue;
             }
-            m_liteApp->actionManager()->setActionShourtcuts(id->text(),bind->text());
+            auto *info = actionContext->actionInfo(id->text());
+            if (info && info->ks != bind->text())
+                m_liteApp->actionManager()->setActionShourtcuts(id->text(), bind->text());
        }
     }
 }
@@ -273,7 +277,6 @@ void LiteAppOption::load()
 void LiteAppOption::reloadShortcuts()
 {
     m_keysModel->removeRows(0,m_keysModel->rowCount());
-    bool bCheckStandard = ui->standardCheckBox->isChecked();
     foreach(QString name, m_liteApp->actionManager()->actionContextNameList() ) {
         LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->actionContextForName(name);
         if (actionContext) {
@@ -282,9 +285,6 @@ void LiteAppOption::reloadShortcuts()
             foreach(QString id, actionContext->actionKeys()) {
                 LiteApi::ActionInfo *info = actionContext->actionInfo(id);
                 if (!info) {
-                    continue;
-                }
-                if (bCheckStandard && info->standard && (info->ks == info->defks)) {
                     continue;
                 }
                 QStandardItem *item = new QStandardItem(id);
@@ -297,6 +297,7 @@ void LiteAppOption::reloadShortcuts()
                 std->setCheckState(info->standard?Qt::Checked:Qt::Unchecked);
                 QStandardItem *bind = new QStandardItem(info->ks);
                 bind->setEditable(true);
+                bind->setData(info->defks);
                 if (info->ks != info->defks) {
                     QFont font = bind->font();
                     font.setBold(true);
@@ -311,109 +312,89 @@ void LiteAppOption::reloadShortcuts()
         }
     }
     ui->keysTreeView->expandAll();
+    updateShortcutRows();
 }
 
-void LiteAppOption::shortcutsChanaged(QStandardItem *bind)
+static bool disjointShortcuts(const QString &a, const QString &b)
 {
-    if (!bind) {
-        return;
+    const auto pair = [&](const QString &left, const QString &right) {
+        return (a == left && b == right) || (b == left && a == right);
+    };
+    return pair("StartDebug", "Continue") || pair("Gofmt", "FormatJson") ||
+           pair("Gofmt", "AutoIndent") || pair("FormatJson", "AutoIndent");
+}
+
+void LiteAppOption::updateShortcutRows()
+{
+    const bool hideStandard = ui->standardCheckBox->isChecked();
+    QHash<QKeySequence, QList<QStandardItem *>> owners;
+    QStringList warnings;
+    for (int i = 0; i < m_keysModel->rowCount(); ++i) {
+        auto *root = m_keysModel->item(i);
+        for (int row = 0; row < root->rowCount(); ++row) {
+            auto *bind = root->child(row, 2);
+            const bool standard = root->child(row, 4)->checkState() == Qt::Checked;
+            ui->keysTreeView->setRowHidden(row, root->index(),
+                hideStandard && standard && bind->text() == bind->data().toString());
+            auto *id = root->child(row, 0);
+            for (const auto &key : ActionManager::toShortcuts(bind->text())) {
+                auto &bindings = owners[key];
+                for (auto *other : std::as_const(bindings)) {
+                    if (other == id || disjointShortcuts(id->text(), other->text())) continue;
+                    const QString &group = root->text();
+                    const QString &previous = other->parent()->text();
+                    if ((group == "Document" && previous == "Editor") ||
+                        (group == "Editor" && previous == "Document")) continue;
+                    warnings.append(tr("%1 is assigned to both %2 and %3.")
+                        .arg(key.toString(QKeySequence::NativeText),
+                             other->parent()->child(other->row(), 1)->text(), root->child(row, 1)->text()));
+                }
+                bindings.append(id);
+            }
+        }
     }
-    QStandardItem *root = bind->parent();
-    if (!root) {
-        return;
-    }
-    LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->actionContextForName(root->text());
-     if (!actionContext) {
-         return;
-    }
-    QStandardItem *item = root->child(bind->row(),0);
-    if (!item) {
-        return;
-    }
-    QStandardItem *native = root->child(bind->row(),3);
-    LiteApi::ActionInfo *info = actionContext->actionInfo(item->text());
-    if (!info) {
-        return;
-    }
-    m_keysModel->blockSignals(true);
+    ui->shortcutWarning->setText(warnings.value(0));
+    ui->shortcutWarning->setToolTip(warnings.join('\n'));
+    ui->shortcutWarning->setVisible(!warnings.isEmpty());
+}
+
+void LiteAppOption::shortcutChanged(QStandardItem *bind)
+{
+    if (!bind || !bind->parent() || bind->column() != 2) return;
+    const QSignalBlocker blocker(m_keysModel);
     bind->setText(ActionManager::formatShortcutsString(bind->text()));
-    native->setText(ActionManager::formatShortcutsNativeString(bind->text()));
-    m_keysModel->blockSignals(false);
+    bind->parent()->child(bind->row(), 3)->setText(ActionManager::formatShortcutsNativeString(bind->text()));
     QFont font = bind->font();
-    if (info->defks != bind->text()) {
-        font.setBold(true);
-    } else {
-        font.setBold(false);
-    }
+    font.setBold(bind->text() != bind->data().toString());
     bind->setFont(font);
+    updateShortcutRows();
 }
 
 void LiteAppOption::resetAllShortcuts()
 {
-    for (int i = 0; i < m_keysModel->rowCount(); i++) {
-        QStandardItem *root = m_keysModel->item(i,0);
-        if (!root) {
-            continue;
-        }
-        LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->actionContextForName(root->text());
-        if (!actionContext) {
-            continue;
-        }
-        for (int j = 0; j < root->rowCount(); j++) {
-            QStandardItem *id = root->child(j,0);
-            if (!id) {
-                continue;
-            }
-            QStandardItem *bind = root->child(j,2);
-            if (!bind) {
-                continue;
-            }
-            LiteApi::ActionInfo *info = actionContext->actionInfo(id->text());
-            if (!info) {
-                continue;
-            }
-            bind->setText(info->defks);
-            QFont font = bind->font();
-            font.setBold(false);
-            bind->setFont(font);
+    for (int i = 0; i < m_keysModel->rowCount(); ++i) {
+        auto *root = m_keysModel->item(i);
+        for (int row = 0; row < root->rowCount(); ++row) {
+            auto *bind = root->child(row, 2);
+            bind->setText(bind->data().toString());
         }
     }
 }
 
 void LiteAppOption::resetShortcuts()
 {
-    QModelIndex index = ui->keysTreeView->currentIndex();
-    if (!index.isValid()) {
-        return;
-    }    
-    QModelIndex rootIndex = index.parent();
-    if (!rootIndex.isValid()) {
-        return;
-    }
-    QStandardItem *root = m_keysModel->item(rootIndex.row());
-    if (!root) {
-        return;
-    }
-    LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->actionContextForName(root->text());
-    if (!actionContext) {
-        return;
-    }
-    QStandardItem *id = root->child(index.row(),0);
-    if (!id) {
-        return;
-    }
-    QStandardItem *bind = root->child(index.row(),2);
-    if (!bind) {
-        return;
-    }
-    LiteApi::ActionInfo *info = actionContext->actionInfo(id->text());
-    if (!info) {
-        return;
-    }
-    bind->setText(info->defks);
-    QFont font = bind->font();
-    font.setBold(false);
-    bind->setFont(font);
+    const auto index = ui->keysTreeView->currentIndex();
+    if (!index.parent().isValid()) return;
+    auto *bind = m_keysModel->itemFromIndex(index.siblingAtColumn(2));
+    if (bind) bind->setText(bind->data().toString());
+}
+
+// Scheme files already distinguish the Document and Editor groups.
+static QString schemeKey(const QString &group, const QString &id)
+{
+    if (group == "Document" && (id == "DocumentIncreaseFontSize" || id == "DocumentDecreaseFontSize"))
+        return group + "/" + id.sliced(group.size());
+    return group + "/" + id;
 }
 
 void LiteAppOption::importShortcuts()
@@ -441,7 +422,7 @@ void LiteAppOption::importShortcuts()
             if (!bind) {
                 continue;
             }
-            const QVariant current = read.value(root->text() + "/" + id->text());
+            const QVariant current = read.value(schemeKey(root->text(), id->text()));
             const QString legacyId = ActionManager::legacyGoShortcutId(id->text());
             const QString legacyGroup = id->text() == "OrganizeImports" ? "GoFmt/" : "Gopls/";
             const QVariant legacy = legacyId.isEmpty() ? QVariant() : read.value(legacyGroup + legacyId);
@@ -485,7 +466,7 @@ void LiteAppOption::exportShortcuts()
             if (!bind) {
                 continue;
             }
-            write.setValue(root->text()+"/"+id->text(),bind->text());
+            write.setValue(schemeKey(root->text(), id->text()), bind->text());
         }
     }
 }

@@ -61,6 +61,18 @@ bool ActionManager::initWithApp(IApplication *app)
         return false;
     }
 
+    // The document browser used to share the editor's two zoom settings.
+    auto *settings = app->settings();
+    if (!settings->value("liteapp/separateDocumentZoom").toBool()) {
+        for (const QString &id : {QStringLiteral("IncreaseFontSize"), QStringLiteral("DecreaseFontSize")}) {
+            const QString oldKey = LITEAPP_SHORTCUTS + id;
+            const QString newKey = LITEAPP_SHORTCUTS "Document" + id;
+            if (settings->contains(oldKey) && !settings->contains(newKey))
+                settings->setValue(newKey, settings->value(oldKey));
+        }
+        settings->setValue("liteapp/separateDocumentZoom", true);
+    }
+
     auto *fileMenu = insertMenu(ID_MENU_FILE, tr("&File"));
     auto *recentMenu = new QMenu(tr("Open &Recent"), fileMenu);
     recentMenu->setObjectName(ID_MENU_RECENT);
@@ -325,7 +337,7 @@ QList<QKeySequence> ActionManager::toShortcuts(const QString &ks)
         // in them.. (Let's hope no one translate with a comma in it:)
         p = keyseq.indexOf(QLatin1Char(';'));
         if (-1 != p) {
-            if (p == keyseq.count() - 1) { // Last comma 'Ctrl+;'
+            if (p == keyseq.size() - 1) { // Last comma 'Ctrl+;'
                 p = -1;
             } else {
                 if (QLatin1Char(';') == keyseq.at(p+1)) // e.g. 'Ctrl+;; Shift+;;'
@@ -496,9 +508,8 @@ void ActionContext::setActionShortcuts(const QString &id, const QString &shortcu
     info->keys = ActionManager::toShortcuts(info->ks);
     if (info->action) {
         info->action->setShortcuts(info->keys);
-        if (!info->ks.isEmpty()) {
-            info->action->setToolTip(QString("%1 (%2)").arg(info->action->text()).arg(ActionManager::formatShortcutsNativeString(info->ks)));
-        }
+        info->action->setToolTip(info->ks.isEmpty() ? QString()
+            : QString("%1 (%2)").arg(info->action->text(), ActionManager::formatShortcutsNativeString(info->ks)));
     }
     if (info->ks != info->defks) {
         m_liteApp->settings()->setValue(LITEAPP_SHORTCUTS+id,info->ks);

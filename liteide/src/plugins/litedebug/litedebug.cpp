@@ -133,10 +133,6 @@ LiteDebug::LiteDebug(LiteApi::IApplication *app, QObject *parent) :
     m_removeAllBreakAct = new QAction(tr("Remove All Breakpoints"),this);
     actionContext->regAction(m_removeAllBreakAct,"RemoveAllBreakPoints","");
 
-//    m_toolBar->addSeparator();
-//    m_toolBar->addAction(m_startDebugAct);
-//    m_toolBar->addAction(m_insertBreakAct);
-
     m_bLastDebugCmdInput = false;
 
     widgetToolBar->addAction(m_continueAct);
@@ -151,26 +147,23 @@ LiteDebug::LiteDebug(LiteApi::IApplication *app, QObject *parent) :
 
     m_debugMenu = m_liteApp->actionManager()->loadMenu(ID_MENU_DEBUG);
 
-    m_debugMenu->addAction(m_startDebugAct);
-    if (auto *test = m_debugMenu->addAction(tr("Debug Tests"), this, &LiteDebug::startDebugTest)) {
-        connect(m_debugMenu, &QMenu::aboutToShow, test, [this, test] {
+    m_debugMenu->addActions({m_startDebugAct, m_continueAct, m_stopDebugAct});
+    m_debugMenu->addSeparator();
+    m_debugMenu->addActions({m_stepOverAct, m_stepIntoAct, m_stepOutAct, m_runToLineAct});
+    m_debugMenu->addSeparator();
+    m_debugMenu->addActions({m_switchBreakAct, m_showLineAct});
+    m_debugMenu->addSeparator();
+    auto *other = m_debugMenu->addMenu(tr("Other Actions"));
+    if (auto *test = other->addAction(tr("Debug Tests"), this, &LiteDebug::startDebugTest)) {
+        connect(other, &QMenu::aboutToShow, test, [this, test] {
             auto *build = m_liteBuild ? m_liteBuild->currentBuild() : nullptr;
             auto *action = build ? build->findAction(QStringLiteral("DebugTest")) : nullptr;
             test->setEnabled(action && action->isDebug() && m_debugger && !m_debugger->isRunning());
         });
     }
-    m_debugMenu->addAction(m_continueAct);
-    m_debugMenu->addAction(m_stopDebugAct);
-    m_debugMenu->addSeparator();
-    m_debugMenu->addAction(m_switchBreakAct);
-    m_debugMenu->addAction(m_showLineAct);
-    m_debugMenu->addAction(m_stepIntoAct);
-    m_debugMenu->addAction(m_stepOverAct);
-    m_debugMenu->addAction(m_stepOutAct);
-    m_debugMenu->addAction(m_runToLineAct);
-    m_debugMenu->addSeparator();
-    m_debugMenu->addAction(m_removeAllBreakAct);
-    m_debugMenu->addAction(m_startDebugExternal);
+    other->addAction(m_startDebugExternal);
+    other->addSeparator();
+    other->addAction(m_removeAllBreakAct);
 
     connect(m_manager,SIGNAL(debuggerChanged(LiteApi::IDebugger*)),this,SLOT(setDebugger(LiteApi::IDebugger*)));
     connect(m_liteApp,SIGNAL(loaded()),this,SLOT(appLoaded()));
@@ -295,11 +288,7 @@ void LiteDebug::editorAboutToClose(LiteApi::IEditor *editor)
 
 void LiteDebug::currentEditorChanged(IEditor *editor)
 {
-    if (canDebug(editor)) {
-        m_startDebugAct->setEnabled(true);
-    } else {
-        m_startDebugAct->setEnabled(false);
-    }
+    m_startDebugAct->setEnabled(!m_debugSessionActive && canDebug(editor));
 }
 
 void LiteDebug::startDebugExternal()
@@ -642,7 +631,8 @@ void LiteDebug::debugLoaded()
 
 void LiteDebug::setDebugActionsEnabled(bool running)
 {
-    m_startDebugAct->setEnabled(!running);
+    m_debugSessionActive = running;
+    currentEditorChanged(m_liteApp->editorManager()->currentEditor());
     for (auto *action : {m_continueAct, m_stopDebugAct, m_showLineAct, m_stepOverAct,
                          m_stepIntoAct, m_stepOutAct, m_runToLineAct})
         action->setEnabled(running);

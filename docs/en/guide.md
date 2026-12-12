@@ -10,9 +10,11 @@ Right-click a panel title or tab to move it to the left, right, or bottom. Panel
 
 ## Edit and navigate
 
-Use the [shortcut reference](shortcuts.html) for file and symbol navigation. **View → Command Palette** searches commands by name or ID. Advanced edit and build actions are available there.
+Choose **File → Quick Open File** (`Ctrl+P`) to find files by name. Type `~` to list only open documents, then enter part of a filename or path to narrow the list. **View → Command Palette** searches commands by name or ID. See the [keyboard shortcuts](shortcuts.html).
 
-Use **Find → File Search** to search or replace text across files. To read Go package documentation, place the cursor on an import path and choose **Find → Go Navigation → View Package Documentation**, or use the same command from a Go package folder’s context menu.
+Under **Edit**, use **Line Actions** to move, copy or join lines, **Text Conversion** to change case, indentation or line endings, and **Code Folding** to collapse or expand code blocks.
+
+While editing Go files, use **Find** to jump to symbols and declarations or find usages. Use **Find → File Search** to search or replace text across files. To read Go package documentation, place the cursor on an import path and choose **Find → Go Navigation → View Package Documentation**, or use the same command from a Go package folder’s context menu.
 
 Use **Format Code** to format the current Go file with gofmt and **Organize Imports** to organize its imports with gopls. Under **Editor → Editing and Saving**, configure formatting on save and select goimports if installed. Open **Editor → Code Assistance** to install gopls for completion, definition jumps, references and rename. If an installed gopls fails to start, use **Retry gopls** there.
 

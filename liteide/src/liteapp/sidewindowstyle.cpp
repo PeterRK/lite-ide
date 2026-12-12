@@ -207,13 +207,15 @@ QAction *SideWindowStyle::addToolWindow(LiteApi::IApplication *app, Qt::DockWidg
     connect(action, &QAction::changed, this, [this, action] { updateSelector(m_panels[action].area); });
     if (area == bottom && m_outputMenu) m_outputMenu->addAction(action);
     if (area != bottom && m_sideMenu) m_sideMenu->insertAction(m_outputMenu->menuAction(), action);
-    int index = 0;
-    for (const auto &panel : std::as_const(m_panels))
-        if ((panel.home == bottom) == (area == bottom)) ++index;
-    if (index <= 9 && app->settings()->value(LITEAPP_TOOLWINDOW_SHORTCUTS, true).toBool()) {
-        QString prefix = area == bottom ? (LiteApi::UseMacShortcuts ? "Ctrl+Meta+" : "Ctrl+Shift+") : "Ctrl+Alt+";
-        app->actionManager()->getActionContext(app, "App")->regAction(action, "ToolWindow_" + id,
-                                                                      prefix + QString::number(index));
+    if (app->settings()->value(LITEAPP_TOOLWINDOW_SHORTCUTS, true).toBool()) {
+        // Keep the familiar numbers independent of plugin load order.
+        static const QMap<QString, QString> defaults{
+            {"Folders", "Ctrl+Alt+1"},
+            {"AiAssistant", "Ctrl+Alt+2"},
+            {"BuildOutput", LiteApi::UseMacShortcuts ? "Ctrl+Meta+3" : "Ctrl+Shift+3"},
+            {"Terminal", LiteApi::UseMacShortcuts ? "Ctrl+Meta+5" : "Ctrl+Shift+5"}
+        };
+        app->actionManager()->getActionContext(app, "App")->regAction(action, "ToolWindow_" + id, defaults.value(id));
     }
     if (!m_restored && area == left) action->setChecked(true);
     if (m_restored) {

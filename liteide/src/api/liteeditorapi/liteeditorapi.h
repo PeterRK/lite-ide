@@ -298,6 +298,15 @@ signals:
     void updateLink(const QTextCursor &cursor, const QPoint &pos, bool nav);
 };
 
+// Keep language commands together above the generic editing submenus.
+inline void addLanguageEditActions(IEditor *editor, const QList<QAction *> &actions)
+{
+    if (auto *menu = getEditMenu(editor)) {
+        auto *end = findExtensionObject<QAction *>(editor, "LiteApi.Menu.Edit.LanguageEnd");
+        menu->insertActions(end, actions);
+    }
+}
+
 inline ILiteEditor *getLiteEditor(IEditor *editor)
 {
     if (editor && editor->extension()) {

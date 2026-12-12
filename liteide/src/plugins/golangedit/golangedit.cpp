@@ -59,18 +59,18 @@ GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
         return action;
     };
     m_findInfoAct = registerNavigation("LiteApi.GoplsHoverAction", tr("View Expression Information"),
-                                       "ViewInfo", "Ctrl+Shift+I;F1");
+                                       "ViewInfo", "F1");
     m_jumpDeclAct = registerNavigation("LiteApi.GoplsDefinitionAction", tr("Jump to Declaration"),
-                                       "JumpToDeclaration", "Ctrl+Shift+J;F2");
+                                       "JumpToDeclaration", "F2");
     m_findUseAct = registerNavigation("LiteApi.GoplsReferencesAction", tr("Find Usages"),
                                       "FindUsages", "Ctrl+Shift+U");
     m_renameSymbolAct = registerNavigation("LiteApi.GoplsRenameAction", tr("Rename Symbol Under Cursor"),
                                            "RenameSymbol", "Ctrl+Shift+R");
 
     auto *find = app->actionManager()->loadMenu(ID_MENU_FIND);
+    find->addActions({m_jumpDeclAct, m_findUseAct});
     m_navigationMenu = find->addMenu(QCoreApplication::translate("OptionsBrowser", "Go Navigation"));
-    m_navigationMenu->menuAction()->setVisible(false);
-    m_navigationMenu->addActions({m_jumpDeclAct, m_findUseAct});
+    currentEditorChanged(app->editorManager()->currentEditor());
     auto *implementation = app->actionManager()->actionContextForName("Gopls")->actionInfo("Implementation");
     m_navigationMenu->addAction(implementation->action);
     m_navigationMenu->addActions({m_findInfoAct, m_viewGodocAct});
@@ -90,10 +90,8 @@ void GolangEdit::editorCreated(LiteApi::IEditor *editor)
         return;
     }
 
-    if (auto *menu = LiteApi::getEditMenu(editor)) {
-        auto *imports = m_liteApp->actionManager()->actionContextForName("Gopls")->actionInfo("OrganizeImports");
-        menu->addActions({imports->action, m_renameSymbolAct});
-    }
+    auto *imports = m_liteApp->actionManager()->actionContextForName("Gopls")->actionInfo("OrganizeImports");
+    LiteApi::addLanguageEditActions(editor, {imports->action, m_renameSymbolAct});
     if (auto *menu = LiteApi::getContextMenu(editor)) {
         auto *first = menu->actions().value(0);
         menu->insertActions(first, {m_jumpDeclAct, m_findUseAct, m_renameSymbolAct});
@@ -121,6 +119,8 @@ void GolangEdit::currentEditorChanged(LiteApi::IEditor *editor)
     if (!editor || editor->mimeType() != "text/x-gosrc") {
         editor = nullptr;
     }
+    m_jumpDeclAct->setVisible(editor != nullptr);
+    m_findUseAct->setVisible(editor != nullptr);
     m_navigationMenu->menuAction()->setVisible(editor != nullptr);
     m_editor = LiteApi::getLiteEditor(editor);
 }

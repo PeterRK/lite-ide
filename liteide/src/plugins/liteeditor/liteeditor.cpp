@@ -330,11 +330,7 @@ void LiteEditor::createActions()
     m_commentAct = new QAction(tr("Toggle Comment"),this);
     actionContext->regAction(m_commentAct,"Comment","Ctrl+/");
 
-    m_blockCommentAct = new QAction(tr("Toggle Block Commnet"),this);
-    actionContext->regAction(m_blockCommentAct,"BlockComment","Ctrl+Shift+/");
-
     m_autoIndentAct = new QAction(tr("Auto-indent Selection"),this);
-    actionContext->regAction(m_autoIndentAct,"AutoIndent","Ctrl+I");
     m_autoIndentAct->setVisible(false);
 
 
@@ -348,7 +344,6 @@ void LiteEditor::createActions()
 
 
     m_commentAct->setVisible(false);
-    m_blockCommentAct->setVisible(false);
 
     m_moveLineUpAction = new QAction(tr("Move Line Up"),this);
     actionContext->regAction(m_moveLineUpAction,"MoveLineUp","Ctrl+Shift+Up");
@@ -405,7 +400,6 @@ void LiteEditor::createActions()
     connect(m_resetFontSizeAct,SIGNAL(triggered()),this,SLOT(resetFontSize()));
     connect(m_cleanWhitespaceAct,SIGNAL(triggered()),m_editorWidget,SLOT(cleanWhitespace()));
     connect(m_commentAct,SIGNAL(triggered()),this,SLOT(comment()));
-    connect(m_blockCommentAct,SIGNAL(triggered()),this,SLOT(blockComment()));
     connect(m_autoIndentAct,SIGNAL(triggered()),this,SLOT(autoIndent()));
 
 
@@ -438,19 +432,13 @@ void LiteEditor::createToolBars()
     m_navBar->createToolBar("editor.nav",m_widget);
     m_navBar->toolBar()->setVisible(m_liteApp->settings()->value(EDITOR_NAVBAR_VISIBLE,true).toBool());
 
-    //editor toolbar
-   // m_editToolBar->addSeparator();
     m_editToolBar->addAction(m_undoAct);
     m_editToolBar->addAction(m_redoAct);
     m_editToolBar->addSeparator();
     m_editToolBar->addAction(m_cutAct);
     m_editToolBar->addAction(m_copyAct);
     m_editToolBar->addAction(m_pasteAct);
-
-    //info toolbar
-
     m_editToolBar->addSeparator();
-    //add lock info
     m_editToolBar->addAction(m_lockAct);
     m_editToolBar->addAction(m_unlockAct);
 
@@ -473,28 +461,38 @@ void LiteEditor::createMenu()
     m_editMenu->addAction(m_cutAct);
     m_editMenu->addAction(m_copyAct);
     m_editMenu->addAction(m_pasteAct);
-    m_editMenu->addSeparator();
     m_editMenu->addAction(m_selectAllAct);
     m_editMenu->addSeparator();
-
-    m_editMenu->addAction(m_codeCompleteAct);
-    m_editMenu->addSeparator();
-    m_editMenu->addAction(m_commentAct);
-    m_editMenu->addAction(m_blockCommentAct);
-    m_editMenu->addAction(m_autoIndentAct);
+    m_editMenu->addActions({m_codeCompleteAct, m_commentAct, m_autoIndentAct, m_gotoLineAct});
     m_editMenu->addSeparator();
 
-    m_editMenu->addAction(m_gotoLineAct);
+    m_extension->addObject("LiteApi.Menu.Edit.LanguageEnd", m_editMenu->addSeparator());
+    auto *lines = m_editMenu->addMenu(tr("Line Actions"));
+    lines->addActions({m_cutLineAct, m_copyLineAct, m_deleteLineAct, m_duplicateAct});
+    lines->addSeparator();
+    lines->addActions({m_moveLineUpAction, m_moveLineDownAction, m_copyLineUpAction, m_copyLineDownAction});
+    lines->addSeparator();
+    lines->addActions({m_insertLineBeforeAct, m_insertLineAfterAct, m_joinLinesAction});
 
-    const QList<QAction *> editorCommands = {
-        m_duplicateAct, m_copyLineAct, m_deleteLineAct, m_cutLineAct,
-        m_moveLineUpAction, m_moveLineDownAction, m_copyLineUpAction, m_copyLineDownAction,
-        m_joinLinesAction, m_insertLineBeforeAct, m_insertLineAfterAct, m_cleanWhitespaceAct,
+    auto *convert = m_editMenu->addMenu(tr("Text Conversion"));
+    convert->addActions({m_convertCaseUpperAct, m_convertCaseLowerAct});
+    convert->addSeparator();
+    convert->addActions({m_convertTabToSpaces, m_convertSpacesToTab, m_cleanWhitespaceAct});
+    convert->addSeparator();
+    convert->addActions({m_lineEndingUnixAct, m_lineEndingWindowAct});
+
+    auto *fold = m_editMenu->addMenu(tr("Code Folding"));
+    fold->addActions({m_foldAct, m_unfoldAct, m_foldAllAct, m_unfoldAllAct});
+
+    QList<QAction *> editorCommands = {
         m_selectBlockAct, m_gotoMatchBraceAct, m_gotoPrevBlockAct, m_gotoNextBlockAct,
-        m_convertCaseUpperAct, m_convertCaseLowerAct,
-        m_convertTabToSpaces, m_convertSpacesToTab, m_foldAct, m_unfoldAct, m_foldAllAct, m_unfoldAllAct,
-        m_increaseFontSizeAct, m_decreaseFontSizeAct, m_resetFontSizeAct, m_lineEndingWindowAct, m_lineEndingUnixAct
+        m_increaseFontSizeAct, m_decreaseFontSizeAct, m_resetFontSizeAct
     };
+    for (auto *group : {lines, convert, fold}) {
+        for (auto *item : group->actions()) {
+            if (!item->isSeparator()) editorCommands.append(item);
+        }
+    }
     setActionsShortcutContext(editorCommands, Qt::WidgetWithChildrenShortcut);
     m_widget->addActions(editorCommands);
 
@@ -504,7 +502,6 @@ void LiteEditor::createMenu()
     m_contextMenu->addSeparator();
 
     m_contextMenu->addAction(m_commentAct);
-    m_contextMenu->addAction(m_blockCommentAct);
     m_contextMenu->addAction(m_autoIndentAct);
 }
 
@@ -636,7 +633,7 @@ void LiteEditor::updateReadOnly()
                          m_moveLineDownAction, m_copyLineUpAction, m_copyLineDownAction,
                          m_joinLinesAction, m_insertLineBeforeAct, m_insertLineAfterAct,
                          m_cleanWhitespaceAct, m_convertCaseUpperAct, m_convertCaseLowerAct,
-                         m_convertTabToSpaces, m_convertSpacesToTab, m_commentAct, m_blockCommentAct,
+                         m_convertTabToSpaces, m_convertSpacesToTab, m_commentAct,
                          m_autoIndentAct, m_lineEndingWindowAct, m_lineEndingUnixAct, m_codeCompleteAct}) {
         action->setEnabled(!readOnly);
     }
@@ -1047,6 +1044,10 @@ void LiteEditor::setTabOption(int tabSize, bool tabToSpace)
 
 void LiteEditor::setEnableAutoIndentAction(bool b)
 {
+    if (b && !m_autoIndentAct->data().isValid()) {
+        auto *context = m_liteApp->actionManager()->getActionContext(this, "Editor");
+        context->regAction(m_autoIndentAct, "AutoIndent", "Ctrl+I");
+    }
     m_autoIndentAct->setVisible(b);
 }
 
@@ -1157,10 +1158,6 @@ void LiteEditor::comment()
     cd.setMultiLineStart(comment.multiLineCommentStart);
     cd.setMultiLineEnd(comment.multiLineCommentEnd);
     Utils::unCommentSelection(m_editorWidget,Utils::AutoComment,cd);
-}
-
-void LiteEditor::blockComment()
-{
 }
 
 void LiteEditor::autoIndent()

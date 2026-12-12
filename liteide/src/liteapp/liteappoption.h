@@ -47,7 +47,8 @@ public:
     virtual void load();
 public slots:
     void reloadShortcuts();
-    void shortcutsChanaged(QStandardItem*);
+    void shortcutChanged(QStandardItem *bind);
+    void updateShortcutRows();
     void resetAllShortcuts();
     void resetShortcuts();
     void importShortcuts();

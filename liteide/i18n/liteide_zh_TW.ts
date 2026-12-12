@@ -1994,6 +1994,10 @@ Want to replace to all the search items to whitespace?</source>
         <source>Could not write scheme to %1!</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>%1 is assigned to both %2 and %3.</source>
+        <translation>「%2」和「%3」都使用了快速鍵 %1。</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuild</name>
@@ -2314,6 +2318,10 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteDebug</name>
     <message>
+        <source>Other Actions</source>
+        <translation>其他操作</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litedebug/litedebug.cpp" line="115"/>
         <source>Stop</source>
         <translation>停止</translation>
@@ -2416,6 +2424,18 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteEditor</name>
     <message>
+        <source>Line Actions</source>
+        <translation>行操作</translation>
+    </message>
+    <message>
+        <source>Text Conversion</source>
+        <translation>文字轉換</translation>
+    </message>
+    <message>
+        <source>Code Folding</source>
+        <translation>程式碼摺疊</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="255"/>
         <source>Undo</source>
         <translation type="unfinished">復原</translation>
@@ -2463,11 +2483,6 @@ Use Build or Build and Run first.</source>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="416"/>
         <source>Toggle Comment</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="419"/>
-        <source>Toggle Block Commnet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

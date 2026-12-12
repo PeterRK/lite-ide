@@ -335,7 +335,10 @@ private:
         auto *debug = LiteApi::getLiteDebug(app);
         auto *start = action(app, "StartDebug");
         auto *stop = action(app, "StopDebug");
-        if (!debug || !start || !stop || debug->isRunning())
+        auto *resume = action(app, "Continue");
+        auto *editor = app->editorManager()->currentEditor();
+        if (!debug || !start || !stop || !resume || !editor || !start->isEnabled() ||
+            resume->isEnabled() || debug->isRunning())
             return "Debugger was not initially idle";
         const auto key = QStringLiteral("go/toolPath/dlv");
         const auto previous = app->settings()->value(key);
@@ -349,9 +352,15 @@ private:
         debug->startDebug(target, QStringLiteral("\"quoted value\" tail"), project.absolutePath());
         const bool active = waitFor([&] { return ended || (debug->isRunning() && stop->isEnabled()); })
                             && !ended && !start->isEnabled();
+        // A Go editor change during a session must leave F5 assigned to Continue alone.
+        auto *module = app->fileManager()->openEditor(project.filePath("go.mod"));
+        app->editorManager()->setCurrentEditor(editor);
+        const bool exclusive = module && !start->isEnabled() && resume->isEnabled();
+        if (module) app->editorManager()->closeEditor(module);
         const bool idle = waitFor([&] { return ended && !debug->isRunning(); });
         if (previous.isValid()) app->settings()->setValue(key, previous);
         else app->settings()->remove(key);
+        if (!exclusive || resume->isEnabled()) return "Start and Continue did not exclusively own F5";
         if (!active || !idle || ended != 1 || !start->isEnabled() || stop->isEnabled())
             return "Debugger did not return to idle exactly once after a server error";
         if (fileContents(project.filePath("debug-args")) != target.toUtf8() + "\n--\nquoted value\ntail")
@@ -1053,6 +1062,42 @@ private:
             return "Could not prepare the shortcut scheme check";
         }
         option->load();
+        auto *tree = page->findChild<QTreeView *>("keysTreeView");
+        auto *standard = page->findChild<QCheckBox *>("standardCheckBox");
+        auto *warning = page->findChild<QLabel *>("shortcutWarning");
+        auto *zoom = action(app, "DocumentIncreaseFontSize");
+        auto *build = action(app, "Build");
+        if (!tree || !standard || !warning || !zoom || !build || !warning->text().isEmpty())
+            return "Missing shortcut controls or conflicts in the default keymap";
+        auto *model = tree->model();
+        const auto binding = [&](const QString &id) {
+            for (int i = 0; i < model->rowCount(); ++i) {
+                const auto group = model->index(i, 0);
+                for (int row = 0; row < model->rowCount(group); ++row)
+                    if (model->index(row, 0, group).data().toString() == id)
+                        return model->index(row, 2, group);
+            }
+            return QModelIndex();
+        };
+        if (binding("DocumentDecreaseFontSize").data().toString() != "Ctrl+Alt+6" ||
+            binding("DecreaseFontSize").data().toString() != "Ctrl+Alt+6")
+            return "Legacy shared font shortcut was not migrated";
+        const auto previous = binding("Build").data();
+        const auto zoomKeys = zoom->shortcuts();
+        model->setData(binding("Build"), "Ctrl+T");
+        standard->toggle();
+        if (binding("Build").data().toString() != "Ctrl+T" || warning->text().isEmpty())
+            return "Shortcut filtering discarded an edit or hid a conflict";
+        model->setData(binding("Build"), QString());
+        model->setData(binding("DecreaseFontSize"), "Ctrl+-");
+        option->save();
+        if (action(app, "DocumentDecreaseFontSize")->shortcut() != QKeySequence("Ctrl+Alt+6"))
+            return "Changing editor zoom changed the document shortcut";
+        if (!warning->text().isEmpty() || !build->shortcuts().isEmpty() ||
+            build->toolTip() != build->text() || zoom->shortcuts() != zoomKeys)
+            return "Clearing Build left a stale shortcut or changed document zoom";
+        model->setData(binding("Build"), previous);
+        option->save();
         const QString shortcutKey = QStringLiteral("Build/BuildAndRun");
         const QString shortcut = QStringLiteral("Ctrl+Alt+7");
         const QString oldPath = directory.filePath(QStringLiteral("legacy.kms"));
@@ -1060,6 +1105,7 @@ private:
         QSettings legacy(oldPath, QSettings::IniFormat);
         legacy.setValue(QStringLiteral("liteidex/version"), 1);
         legacy.setValue(shortcutKey, shortcut);
+        legacy.setValue("Document/IncreaseFontSize", "Ctrl+Alt+6");
         legacy.setValue(QStringLiteral("GolangEdit/FindUsages"), QStringLiteral("Ctrl+Shift+U"));
         legacy.setValue(QStringLiteral("Gopls/References"), QStringLiteral("Ctrl+Alt+9"));
         legacy.sync();
@@ -1080,6 +1126,7 @@ private:
         if (exported.value(QStringLiteral("liteide/version")).toInt() != 1 ||
             exported.contains(QStringLiteral("liteidex/version")) ||
             exported.value(shortcutKey).toString() != shortcut ||
+            exported.value("Document/IncreaseFontSize").toString() != "Ctrl+Alt+6" ||
             exported.contains(QStringLiteral("Gopls/References")) ||
             exported.value(QStringLiteral("GolangEdit/FindUsages")).toString() != QStringLiteral("Ctrl+Shift+U; Ctrl+Alt+9")) {
             return "Could not round-trip a legacy shortcut scheme under the current format key";
@@ -1160,9 +1207,15 @@ private:
         auto *palette = quick ? quick->findById("quickopen/command") : nullptr;
         auto *documents = quick ? quick->findById("quickopen/editor") : nullptr;
         if (!palette || !documents) return "Command palette or document switcher missing";
-        documents->updateModel();
-        if (!documents->filterChanged(QFileInfo(editor->filePath()).fileName()).isValid())
-            return "Document switcher could not find the current file by name";
+        auto *openFile = action(app, "QuickOpen");
+        if (!openFile) return "Quick Open File is missing";
+        openFile->trigger();
+        quick->lineEdit()->setText("~" + QFileInfo(editor->filePath()).fileName());
+        const bool foundOpenFile = waitFor([&] {
+            return quick->currentFilter() == documents && quick->currentIndex().isValid();
+        });
+        quick->hidePopup();
+        if (!foundOpenFile) return "Quick Open could not filter open documents with the ~ prefix";
         palette->updateModel();
         QStringList commands;
         auto *model = palette->model();
@@ -1173,6 +1226,34 @@ private:
             if (commands.count(QLatin1String(id)) != 1)
                 return QByteArray("Missing or duplicated palette command: ") + id;
         }
+        auto *fileMenu = app->actionManager()->loadMenu(ID_MENU_FILE);
+        if (!fileMenu) return "Missing File menu";
+        const auto fileActions = fileMenu->actions();
+        const int closeIndex = fileActions.indexOf(action(app, "CloseFile"));
+        auto *closeAll = action(app, "CloseAllFiles");
+        if (closeIndex < 0 || !closeAll || fileActions.value(closeIndex + 1) != closeAll ||
+            fileActions.value(closeIndex + 2) != action(app, "CloseAllFolders") ||
+            !closeAll->shortcuts().isEmpty() || commands.count("CloseAllFiles") != 1)
+            return "Unexpected File menu close actions, shortcuts or palette entries";
+        auto *findMenu = app->actionManager()->loadMenu(ID_MENU_FIND);
+        auto *viewMenu = app->actionManager()->loadMenu(ID_MENU_VIEW);
+        auto *switcher = action(app, "QuickOpenEditor");
+        if (!viewMenu || !switcher || viewMenu->actions().contains(switcher) ||
+            !app->mainWindow()->actions().contains(switcher) ||
+            (expectGopls ? !switcher->shortcuts().isEmpty() : switcher->shortcut() != QKeySequence("Ctrl+Alt+Y")))
+            return "The document switcher should only have a shortcut when configured by the user";
+        const auto direct = [&](QMenu *menu, const QString &id, const QString &key) {
+            auto *item = action(app, id);
+            return menu && item && menu->actions().count(item) == 1 && item->isVisible()
+                   && item->shortcut() == QKeySequence(key);
+        };
+        for (const auto *id : {"OpenFolder", "SaveAllFiles", "Settings"}) {
+            if (!direct(fileMenu, id, {})) return QByteArray("Expected unbound File command: ") + id;
+        }
+        if (!direct(fileMenu, "QuickOpen", "Ctrl+P") ||
+            !direct(findMenu, "QuickOpenSymbol", "Ctrl+Shift+O") ||
+            !direct(findMenu, "JumpToDeclaration", "F2") || !direct(findMenu, "FindUsages", "Ctrl+Shift+U"))
+            return "Missing top-level file or navigation command, or incorrect primary shortcut";
         auto *imports = action(app, "OrganizeImports");
         if (!imports || !LiteApi::getEditMenu(editor)->actions().contains(imports) ||
             !LiteApi::getEditMenu(editor)->actions().contains(action(app, "RenameSymbol")) ||
@@ -1182,10 +1263,50 @@ private:
         for (const auto *id : {"Format", "GoImports", "Make", "ForceBuild", "Go Module Vendor",
                                "PrintDocument", "PrintPreview", "ExportPdf", "GoAddTags", "GoRemoveTags",
                                "GotoNextCharater", "GotoDocStart", "TitleCase", "SwapCase", "FileBuild",
-                               "TestBuild", "TestCoverHtml", "GoFmt", "Go Module Init"}) {
+                               "TestBuild", "TestCoverHtml", "GoFmt", "Go Module Init", "BlockComment", "AutoIndent"}) {
             if (app->actionManager()->actionInfo(QLatin1String(id)))
                 return QByteArray("Retired action still registered: ") + id;
         }
+        auto *editBar = LiteApi::getEditToolBar(editor);
+        auto *editMenu = LiteApi::getEditMenu(editor);
+        auto *context = LiteApi::getContextMenu(editor);
+        auto *breakpoint = action(app, "Breakpoint");
+        if (!editBar || !editMenu || !context || !breakpoint || !editBar->actions().contains(breakpoint))
+            return "Go editor toolbar or breakpoint action missing";
+        const auto editing = editMenu->actions();
+        const int formatIndex = editing.indexOf(action(app, "Gofmt"));
+        if (formatIndex < 0 || editing.value(formatIndex + 1) != imports ||
+            editing.value(formatIndex + 2) != action(app, "RenameSymbol"))
+            return "Go formatting, imports and rename should be adjacent";
+        const auto grouped = [](QMenu *menu, QAction *first, QAction *second) {
+            if (!menu || !first || !second || menu->actions().contains(first) || menu->actions().contains(second))
+                return false;
+            for (auto *item : menu->actions()) {
+                if (!item->menu()) continue;
+                const auto entries = item->menu()->actions();
+                if (entries.contains(first) && entries.contains(second)) return true;
+            }
+            return false;
+        };
+        if (!grouped(editMenu, action(app, "MoveLineUp", editor), action(app, "JoinLines", editor)) ||
+            !grouped(editMenu, action(app, "UpperCase", editor), action(app, "TabToSpaces", editor)) ||
+            !grouped(editMenu, action(app, "Fold", editor), action(app, "UnfoldAll", editor)) ||
+            !grouped(app->actionManager()->loadMenu(ID_MENU_DEBUG), action(app, "StartDebugExternal"),
+                     action(app, "RemoveAllBreakPoints")))
+            return "Missing editor or debug command group";
+        bool sharedBreakpoint = false;
+        for (auto *object : breakpoint->associatedObjects()) {
+            auto *bar = qobject_cast<QToolBar *>(object);
+            if (bar && bar->actions().contains(action(app, "Continue"))) sharedBreakpoint = true;
+        }
+        if (!sharedBreakpoint) return "Debug toolbar does not share the editor breakpoint action";
+#ifndef Q_OS_MAC
+        for (const auto *id : {"Cut", "Copy", "Paste"}) {
+            auto *item = action(app, id, editor);
+            if (!item || !editBar->actions().contains(item) || !editMenu->actions().contains(item) ||
+                !context->actions().contains(item)) return "Unexpected clipboard action placement";
+        }
+#endif
         auto *buildBar = app->actionManager()->loadToolBar(ID_TOOLBAR_BUILD);
         auto *buildMenu = app->actionManager()->loadMenu(ID_MENU_BUILD);
         if (!buildBar || !buildMenu) return "Missing build controls";
@@ -1206,7 +1327,7 @@ private:
                 return "Build menu, toolbar and palette do not share " + id.toUtf8();
         }
         const QMap<QString, QString> buildKeys{
-            {"Stop", "Ctrl+F2"}, {"FileRun", "Alt+Shift+R"}
+            {"BuildAndRun", "Ctrl+R"}, {"Build", "Ctrl+B"}, {"Test", "Ctrl+T"}, {"Stop", "Ctrl+F2"}
         };
         const auto checkBuildMenu = [&](bool source) {
             const auto top = primary + QStringList{"RunOptions", "Stop", "Clean", "TestCover",
@@ -1223,7 +1344,6 @@ private:
             const auto checkAction = [&](QAction *item) {
                 const auto id = item->data().toString();
                 if (item != action(app, id)) return false;
-                if (primary.contains(id)) return true;
                 if (id != "Stop" && id != "Config" && commands.count(id) != 1) return false;
                 return buildKeys.contains(id) ? item->shortcuts() == QList<QKeySequence>{QKeySequence(buildKeys[id])}
                                               : item->shortcuts().isEmpty();
@@ -1268,6 +1388,16 @@ private:
             !outputs->actions().contains(build) || !outputs->actions().contains(results) ||
             !view->actions().contains(folderAction) || menus->actionInfo("HideSideBar"))
             return "View menu does not expose the individual panels and output group";
+        for (const auto *id : {"ToolWindow_EventLog", "ToolWindow_SearchResult", "ToolWindow_DebugOutput"}) {
+            auto *item = action(app, id);
+            const bool custom = !expectGopls && item == results;
+            if (!item || !outputs->actions().contains(item) ||
+                (custom ? item->shortcut() != QKeySequence("Ctrl+Shift+2") : !item->shortcuts().isEmpty()))
+                return QByteArray("Unexpected output panel shortcut or placement: ") + id;
+        }
+        if (!direct(outputs, "ToolWindow_BuildOutput", LiteApi::UseMacShortcuts ? "Ctrl+Meta+3" : "Ctrl+Shift+3") ||
+            !direct(outputs, "ToolWindow_Terminal", LiteApi::UseMacShortcuts ? "Ctrl+Meta+5" : "Ctrl+Shift+5"))
+            return "Build output or terminal shortcuts changed";
         if (!folderAction || !folderTab) return "Collapsed folder tab missing";
         folderAction->setChecked(true);
         auto *header = qobject_cast<QToolBar *>(folders->titleBarWidget());
@@ -1348,6 +1478,10 @@ private:
         if (!definition || !server) {
             return "Could not identify the gopls definition action and process";
         }
+        auto *info = action(app, "ViewInfo");
+        if (!info || info->shortcuts() != QList<QKeySequence>{QKeySequence("F1")} ||
+            (expectGopls && definition->shortcuts() != QList<QKeySequence>{QKeySequence("F2")}))
+            return "Go information and definition commands should have one default shortcut each";
         if (app->settings()->value(QStringLiteral("gopls/usefeatures"), true).toBool() != expectGopls) {
             return "Unexpected language service preference";
         }
@@ -1405,6 +1539,9 @@ private:
                 !buildButtons().isEmpty() || !buildMenu->actions().isEmpty() || buildMenu->isEnabled()) {
                 return "Markdown editing or build profile deactivation failed";
             }
+            if (definition->isVisible() || action(app, "FindUsages")->isVisible() ||
+                action(app, "QuickOpenSymbol")->isVisible())
+                return "Go navigation remained visible in Markdown";
             markdownText->insertPlainText("# ");
             if (!markdownText->toPlainText().startsWith("# Example heading") ||
                 !waitFor([&] { return !markdownText->document()->firstBlock().layout()->formats().isEmpty(); }))
@@ -1486,6 +1623,9 @@ private:
                 return "Module graph did not list the local dependency";
             app->editorManager()->closeEditor(module);
             app->editorManager()->setCurrentEditor(editor);
+            if (!definition->isVisible() || !action(app, "FindUsages")->isVisible() ||
+                !action(app, "QuickOpenSymbol")->isVisible())
+                return "Go navigation was not restored on return to Go";
             if (buildButtons() != primary || !checkBuildMenu(true))
                 return "Go source profile did not restore file actions exactly once";
 
@@ -1625,6 +1765,7 @@ private:
             }
             const auto rpcError = verifyRpc();
             if (!rpcError.isEmpty()) return rpcError;
+            app->editorManager()->setCurrentEditor(editor);
             const auto debugError = verifyDebugger(app, project);
             if (!debugError.isEmpty()) return debugError;
             const auto shortcutError = verifyShortcutScheme(app);
@@ -1804,8 +1945,7 @@ private:
         if (!tips.texts.isEmpty() || QToolTip::isVisible()) {
             return "Ctrl-hover displayed a tooltip with hover information disabled";
         }
-        auto *info = action(app, QStringLiteral("ViewInfo"));
-        if (!info || !info->isEnabled()) {
+        if (!info->isEnabled()) {
             return "Go expression information is unavailable";
         }
         info->trigger();

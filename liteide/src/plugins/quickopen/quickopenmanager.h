@@ -27,6 +27,7 @@
 #include "liteapi/liteapi.h"
 #include "quickopenapi/quickopenapi.h"
 #include "quickopenwidget.h"
+#include "quickopenmimetype.h"
 
 #include <QPointer>
 
@@ -57,7 +58,7 @@ public:
     virtual QLineEdit *lineEdit() const;
     virtual void setTempToolBar(QToolBar *toolBar);
 public:
-    virtual IQuickOpenMimeType *registerQuickOpenMimeType(const QString &sym);
+    virtual QuickOpenMimeType *registerQuickOpenMimeType(const QString &sym);
     virtual void showPopup(QPoint *pos = 0);
     virtual void hidePopup();
 public slots:
@@ -82,7 +83,7 @@ protected:
     QList<IQuickOpen*> m_filterList;
     QMap<QString,IQuickOpen*> m_symFilterMap;
     QMap<IQuickOpen*,bool> m_updateMap;
-    QMap<QString,IQuickOpenMimeType*> m_quickOpenSymbolMap;
+    QMap<QString,QuickOpenMimeType*> m_quickOpenSymbolMap;
     QString m_sym;
     QPointer<IQuickOpen> m_currentFilter;
     QuickOpenFiles *m_quickOpenFiles;

@@ -2000,6 +2000,10 @@ wenn die darunter liegende Datei verändert oder gelöscht wurde.</translation>
         <source>Could not write scheme to %1!</source>
         <translation type="unfinished">Schema (%1) kann nicht geschrieben werden!</translation>
     </message>
+    <message>
+        <source>%1 is assigned to both %2 and %3.</source>
+        <translation>%1 ist sowohl „%2“ als auch „%3“ zugewiesen.</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuild</name>
@@ -2320,6 +2324,10 @@ Führen Sie zuerst „Erstellen“ oder „Erstellen und ausführen“ aus.</tra
 <context>
     <name>LiteDebug</name>
     <message>
+        <source>Other Actions</source>
+        <translation>Weitere Aktionen</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litedebug/litedebug.cpp" line="115"/>
         <source>Stop</source>
         <translation>Stop</translation>
@@ -2422,6 +2430,18 @@ Führen Sie zuerst „Erstellen“ oder „Erstellen und ausführen“ aus.</tra
 <context>
     <name>LiteEditor</name>
     <message>
+        <source>Line Actions</source>
+        <translation>Zeilen bearbeiten</translation>
+    </message>
+    <message>
+        <source>Text Conversion</source>
+        <translation>Text umwandeln</translation>
+    </message>
+    <message>
+        <source>Code Folding</source>
+        <translation>Codefaltung</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="255"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
@@ -2469,11 +2489,6 @@ Führen Sie zuerst „Erstellen“ oder „Erstellen und ausführen“ aus.</tra
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="416"/>
         <source>Toggle Comment</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="419"/>
-        <source>Toggle Block Commnet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

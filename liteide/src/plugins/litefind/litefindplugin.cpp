@@ -90,11 +90,7 @@ bool LiteFindPlugin::load(LiteApi::IApplication *app)
 #else
     actionContext->regAction(m_fileSearchAct,"FileSearch","Ctrl+Shift+F");
 #endif
-    menu->addAction(m_findAct);
-    menu->addAction(m_findNextAct);
-    menu->addAction(m_findPrevAct);
-    menu->addSeparator();
-    menu->addAction(m_replaceAct);
+    menu->addActions({m_findAct, m_replaceAct, m_findNextAct, m_findPrevAct});
     menu->addSeparator();
     menu->addAction(m_fileSearchAct);
 

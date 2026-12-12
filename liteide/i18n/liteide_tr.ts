@@ -1854,6 +1854,10 @@ Tüm arama öğelerini boşluk karkteri yapmak mı istiyorsunuz?</translation>
         <source>Could not write scheme to %1!</source>
         <translation>Klavye Eşleme Şeması (%1) yazılamadı!</translation>
     </message>
+    <message>
+        <source>%1 is assigned to both %2 and %3.</source>
+        <translation>%1 kısayolu hem %2 hem de %3 için atanmış.</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuild</name>
@@ -2119,6 +2123,10 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteDebug</name>
     <message>
+        <source>Other Actions</source>
+        <translation>Diğer işlemler</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litedebug/litedebug.cpp" line="114"/>
         <source>Stop</source>
         <translation>Dur</translation>
@@ -2221,6 +2229,18 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteEditor</name>
     <message>
+        <source>Line Actions</source>
+        <translation>Satır işlemleri</translation>
+    </message>
+    <message>
+        <source>Text Conversion</source>
+        <translation>Metin dönüştürme</translation>
+    </message>
+    <message>
+        <source>Code Folding</source>
+        <translation>Kod katlama</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="254"/>
         <source>Undo</source>
         <translation>Geri al</translation>
@@ -2269,11 +2289,6 @@ Use Build or Build and Run first.</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="415"/>
         <source>Toggle Comment</source>
         <translation>Yorumu Aç / Kapat</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="418"/>
-        <source>Toggle Block Commnet</source>
-        <translation>Blok Yorumunu Aç / Kapat</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="421"/>

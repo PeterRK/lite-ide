@@ -18,8 +18,8 @@
 		<custom id="DebugWorkDir" name = "DEBUGWORKDIR" value="$(TARGTWORKDIR)"/>
 		<custom id="DebugBuildArgs" name = "DEBUGBUILDARGS" value="$(LITEIDE_DEBUG_GCFLAGS) -v -o $(DEBUGNAME)"/>
 		<custom id="DebugTestBuildArgs" name="DEBUGTESTBUILDARGS" value="$(LITEIDE_DEBUG_GCFLAGS) -c -o $(DEBUGTESTNAME)"/>
-		<action id="BuildAndRun" primary="true" img="buildrun.png" key="Ctrl+R;Ctrl+F7" task="BuildForRun;Run" killold="true"/>
-		<action id="Build" func="go-build" primary="true" img="build.png" key="Ctrl+B;F7" cmd="$(GO)" args="build $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
+		<action id="BuildAndRun" primary="true" img="buildrun.png" key="Ctrl+R" task="BuildForRun;Run" killold="true"/>
+		<action id="Build" func="go-build" primary="true" img="build.png" key="Ctrl+B" cmd="$(GO)" args="build $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="BuildForRun" hidden="true" func="go-build-for-run" cmd="$(GO)" args="build $(BUILDARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="Test" primary="true" img="test.png" key = "Ctrl+T" cmd="$(GO)" args="test $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
 		<action id="Clean" menu="main" cmd="$(GO)" args="clean" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
@@ -28,7 +28,7 @@
 		<action id="Run" menu="RunOptions" cmd="$(TARGETNAME)" args="$(TARGETARGS)" output="true" codec="utf-8" readline="true" work="$(TARGTWORKDIR)"/>
 		<action id="RunTerm" menu="RunOptions" func="go-run-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME) $(TARGETARGS)" output="false" readline="true" work="$(TARGTWORKDIR)"/>
 		<action id="RunTerm" menu="RunOptions" os="macosx" func="go-open-mac-terminal" cmd="$(LITEIDE_EXEC)" args="$(LITEIDE_EXECOPT) $(TARGETNAME)" output="false" readline="true" work="$(TARGTWORKDIR)"/>
-		<action id="FileRun" menu="RunOptions" key="Alt+Shift+R" func="go-run-file" cmd="$(GO)" args="run $(EDITOR_FILE_NAME)" save="editor" output="true" codec="utf-8" readline="true" work="$(EDITOR_DIR_PATH)"/>
+		<action id="FileRun" menu="RunOptions" func="go-run-file" cmd="$(GO)" args="run $(EDITOR_FILE_NAME)" save="editor" output="true" codec="utf-8" readline="true" work="$(EDITOR_DIR_PATH)"/>
 		<action id="BuildAll" menu="OtherOptions" cmd="$(GO)" args="build -v ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" navigate="true"/>
 		<action id="TestAll" menu="OtherOptions" cmd="$(GO)" args="test $(TESTARGS) ./..." save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>
 		<action id="FileTest" menu="OtherOptions" func="go-test-file" cmd="$(GO)" args="test $(TESTARGS)" save="all" output="true" codec="utf-8" regex="$(ERRREGEX)" takeall="true" navigate="true"/>

@@ -224,20 +224,12 @@ void JsonEdit::editorCreated(LiteApi::IEditor *editor)
     ed->setLineWrap(true);
     ed->setEnableAutoIndentAction(false);
 
-    QMenu *menu = LiteApi::getContextMenu(editor);
-    if (menu) {
+    const QList<QAction *> actions{m_verifyAct, m_formatAct, m_compactAct};
+    if (auto *menu = LiteApi::getContextMenu(editor)) {
         menu->addSeparator();
-        menu->addAction(m_verifyAct);
-        menu->addAction(m_formatAct);
-        menu->addAction(m_compactAct);
+        menu->addActions(actions);
     }
-    menu = LiteApi::getEditMenu(editor);
-    if (menu) {
-        menu->addSeparator();
-        menu->addAction(m_verifyAct);
-        menu->addAction(m_formatAct);
-        menu->addAction(m_compactAct);
-    }
+    LiteApi::addLanguageEditActions(editor, actions);
 }
 
 void JsonEdit::editorSaved(LiteApi::IEditor *editor)

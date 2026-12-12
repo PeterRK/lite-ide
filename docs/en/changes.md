@@ -2,6 +2,7 @@
 
 - LiteIDE Y now has a separate user settings file and macOS bundle identifier. [User settings](guide.md) are migrated on first use. If saving fails during Build and Run, the running program and its output are preserved.
 - Removed the Markdown formatting menus and Go struct tag dialogs. Markdown editing, highlighting and word wrap remain available.
+- During debugging, `F5` still continues execution after switching Go files. Keyboard settings warn about duplicate bindings and keep pending edits when you toggle **Hide standard commands**. The editor and document viewer now have independent zoom shortcuts.
 - The **Build** menu now includes **Clean**, **Run Benchmarks** and **Test with Coverage**. **Run** groups the other ways to run a program. **Other Actions** groups commands for building and testing all packages, testing the current file, installation, code generation, checks and dependency management. See [keyboard shortcuts](shortcuts.html).
 - In custom build XML, `primary="true"` puts a command at the top level of the Build menu and on the toolbar. `menu="main"` puts it at the top level only. Other visible commands are grouped by the `menu` attribute and default to More Commands. Legacy `folder` and `separator` entries are ignored.
 - The workbench uses Qt 6, and the release workflow targets Linux x86-64, Windows x86-64 and Apple Silicon macOS.

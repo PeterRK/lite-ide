@@ -36,6 +36,7 @@ public:
     virtual QString id() const;
     virtual QString info() const;
     virtual QString placeholderText() const;
+    bool supports(const QString &mimeType) const;
     virtual void activate();
     virtual QAbstractItemModel *model() const;
     virtual QModelIndex rootIndex() const;

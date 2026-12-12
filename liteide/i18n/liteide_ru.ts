@@ -2019,6 +2019,10 @@ Want to replace to all the search items to whitespace?</source>
         <source>Navigate with mouse Back and Forward buttons</source>
         <translation>Навигация кнопками мыши «Назад» и «Вперёд»</translation>
     </message>
+    <message>
+        <source>%1 is assigned to both %2 and %3.</source>
+        <translation>Сочетание %1 назначено и для «%2», и для «%3».</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuild</name>
@@ -2337,6 +2341,10 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteDebug</name>
     <message>
+        <source>Other Actions</source>
+        <translation>Другие действия</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litedebug/litedebug.cpp" line="115"/>
         <source>Stop</source>
         <translation>Остановить</translation>
@@ -2438,6 +2446,18 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteEditor</name>
     <message>
+        <source>Line Actions</source>
+        <translation>Действия со строками</translation>
+    </message>
+    <message>
+        <source>Text Conversion</source>
+        <translation>Преобразование текста</translation>
+    </message>
+    <message>
+        <source>Code Folding</source>
+        <translation>Сворачивание кода</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="255"/>
         <source>Undo</source>
         <translation>Отменить</translation>
@@ -2471,11 +2491,6 @@ Use Build or Build and Run first.</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="416"/>
         <source>Toggle Comment</source>
         <translation>Закомментировать/раскомментировать</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="419"/>
-        <source>Toggle Block Commnet</source>
-        <translation>Установить/снять блочный комментарий</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="422"/>

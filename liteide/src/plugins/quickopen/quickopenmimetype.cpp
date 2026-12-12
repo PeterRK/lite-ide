@@ -57,8 +57,17 @@ QString QuickOpenMimeType::placeholderText() const
     return QString();
 }
 
+bool QuickOpenMimeType::supports(const QString &mimeType) const
+{
+    for (auto *adapter : m_adapterList) {
+        if (adapter->mimeTypes().contains(mimeType)) return true;
+    }
+    return false;
+}
+
 void QuickOpenMimeType::activate()
 {
+    m_symbol.clear();
     QString mimeType;
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
     if (editor) {

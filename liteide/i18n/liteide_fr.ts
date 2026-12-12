@@ -2016,6 +2016,10 @@ Souhaitez-vous supprimer toutes les correspondances par des espaces ?</translati
         <source>Could not write scheme to %1!</source>
         <translation>Impossible d&apos;écrire le schéma vers %1 !</translation>
     </message>
+    <message>
+        <source>%1 is assigned to both %2 and %3.</source>
+        <translation>Le raccourci %1 est attribué à « %2 » et à « %3 ».</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuild</name>
@@ -2336,6 +2340,10 @@ Compilez le programme avant de l’exécuter.</translation>
 <context>
     <name>LiteDebug</name>
     <message>
+        <source>Other Actions</source>
+        <translation>Autres actions</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litedebug/litedebug.cpp" line="115"/>
         <source>Stop</source>
         <translation>Arrêter</translation>
@@ -2438,6 +2446,18 @@ Compilez le programme avant de l’exécuter.</translation>
 <context>
     <name>LiteEditor</name>
     <message>
+        <source>Line Actions</source>
+        <translation>Opérations sur les lignes</translation>
+    </message>
+    <message>
+        <source>Text Conversion</source>
+        <translation>Conversion de texte</translation>
+    </message>
+    <message>
+        <source>Code Folding</source>
+        <translation>Pliage du code</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="255"/>
         <source>Undo</source>
         <translation>Défaire</translation>
@@ -2486,11 +2506,6 @@ Compilez le programme avant de l’exécuter.</translation>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="416"/>
         <source>Toggle Comment</source>
         <translation>Commenter/décommenter</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="419"/>
-        <source>Toggle Block Commnet</source>
-        <translation>Commenter/décommenter le bloc</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="422"/>

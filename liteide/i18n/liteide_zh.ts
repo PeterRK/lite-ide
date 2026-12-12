@@ -1343,7 +1343,7 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <location filename="../src/plugins/gopls/golangastoption.ui" line="20"/>
         <source>QuickOpenSymbol</source>
-        <translation>快速跳转符号</translation>
+        <translation>跳转到符号</translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/golangastoption.ui" line="26"/>
@@ -1369,7 +1369,7 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="98"/>
         <source>Jump to Declaration</source>
-        <translation>跳转到声明</translation>
+        <translation>跳转到定义</translation>
     </message>
     <message>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="101"/>
@@ -1383,7 +1383,7 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="325"/>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="326"/>
         <source>Find Usages</source>
-        <translation>查找使用</translation>
+        <translation>查找用法</translation>
     </message>
     <message>
         <location filename="../src/plugins/golangedit/golangedit.cpp" line="104"/>
@@ -1463,7 +1463,7 @@ Want to replace to all the search items to whitespace?</source>
         <location filename="../src/plugins/golangfmt/golangfmtplugin.cpp" line="66"/>
         <source>Format Code</source>
         <oldsource>Format Code (goimports)</oldsource>
-        <translation>代码格式化</translation>
+        <translation>格式化代码</translation>
     </message>
 </context>
 <context>
@@ -1551,12 +1551,12 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="111"/>
         <source>Find All Implementations (gopls)</source>
-        <translation>查找所有实现 (gopls)</translation>
+        <translation>查找所有实现</translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="114"/>
         <source>Organize Imports (gopls)</source>
-        <translation>整理导入 (gopls)</translation>
+        <translation>整理导入</translation>
     </message>
     <message>
         <location filename="../src/plugins/gopls/goplsplugin.cpp" line="699"/>
@@ -1667,17 +1667,17 @@ Want to replace to all the search items to whitespace?</source>
     <message>
         <location filename="../src/plugins/jsonedit/jsonedit.cpp" line="51"/>
         <source>Verify</source>
-        <translation>校验</translation>
+        <translation>校验 JSON</translation>
     </message>
     <message>
         <location filename="../src/plugins/jsonedit/jsonedit.cpp" line="53"/>
         <source>Format Json</source>
-        <translation>格式化Json</translation>
+        <translation>格式化 JSON</translation>
     </message>
     <message>
         <location filename="../src/plugins/jsonedit/jsonedit.cpp" line="55"/>
         <source>Compact Json</source>
-        <translation>压缩Json</translation>
+        <translation>压缩 JSON</translation>
     </message>
 </context>
 <context>
@@ -2010,6 +2010,10 @@ Want to replace to all the search items to whitespace?</source>
         <source>Could not write scheme to %1!</source>
         <translation>无法写入方案%1!</translation>
     </message>
+    <message>
+        <source>%1 is assigned to both %2 and %3.</source>
+        <translation>“%2”和“%3”都使用了快捷键 %1。</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuild</name>
@@ -2329,6 +2333,10 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteDebug</name>
     <message>
+        <source>Other Actions</source>
+        <translation>其他操作</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litedebug/litedebug.cpp" line="115"/>
         <source>Stop</source>
         <translation>停止</translation>
@@ -2388,12 +2396,12 @@ Use Build or Build and Run first.</source>
     <message>
         <location filename="../src/plugins/litedebug/litedebug.cpp" line="130"/>
         <source>Run to Line</source>
-        <translation>运行到行</translation>
+        <translation>运行到光标处</translation>
     </message>
     <message>
         <location filename="../src/plugins/litedebug/litedebug.cpp" line="133"/>
         <source>Insert/Remove Breakpoint</source>
-        <translation>插入/删除断点</translation>
+        <translation>切换断点</translation>
     </message>
     <message>
         <location filename="../src/plugins/litedebug/litedebug.cpp" line="136"/>
@@ -2431,9 +2439,21 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteEditor</name>
     <message>
+        <source>Line Actions</source>
+        <translation>行操作</translation>
+    </message>
+    <message>
+        <source>Text Conversion</source>
+        <translation>文本转换</translation>
+    </message>
+    <message>
+        <source>Code Folding</source>
+        <translation>代码折叠</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="255"/>
         <source>Undo</source>
-        <translation>撤消</translation>
+        <translation>撤销</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="258"/>
@@ -2458,7 +2478,7 @@ Use Build or Build and Run first.</source>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="269"/>
         <source>Select All</source>
-        <translation>选择所有</translation>
+        <translation>全选</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="359"/>
@@ -2481,11 +2501,6 @@ Use Build or Build and Run first.</source>
         <translation>切换注释</translation>
     </message>
     <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="419"/>
-        <source>Toggle Block Commnet</source>
-        <translation>切换块注释</translation>
-    </message>
-    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="422"/>
         <source>Auto-indent Selection</source>
         <translation>自动代码缩进</translation>
@@ -2493,57 +2508,57 @@ Use Build or Build and Run first.</source>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="430"/>
         <source>Line End Windows (\r\n)</source>
-        <translation>Windows行结束符 (\r\n)</translation>
+        <translation>Windows 换行符 (\r\n)</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="434"/>
         <source>Line End Unix (\n)</source>
-        <translation>Unix行结束符 (\n)</translation>
+        <translation>Unix 换行符 (\n)</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="445"/>
         <source>Move Line Up</source>
-        <translation>移动行（向上）</translation>
+        <translation>向上移动行</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="448"/>
         <source>Move Line Down</source>
-        <translation>移动行（向下）</translation>
+        <translation>向下移动行</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="451"/>
         <source>Copy Line Up</source>
-        <translation>复制行（向上）</translation>
+        <translation>向上复制行</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="454"/>
         <source>Copy Line Down</source>
-        <translation>复制行（向下）</translation>
+        <translation>向下复制行</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="457"/>
         <source>Join Lines</source>
-        <translation>连接行</translation>
+        <translation>合并行</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="464"/>
         <source>Upper Case</source>
-        <translation>大写转换</translation>
+        <translation>转为大写</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="468"/>
         <source>Lower Case</source>
-        <translation>小写转换</translation>
+        <translation>转为小写</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="476"/>
         <source>Tab To Spaces</source>
-        <translation>TAB 转空格</translation>
+        <translation>制表符转空格</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="480"/>
         <source>Spaces To Tab</source>
-        <translation>空格转 TAB</translation>
+        <translation>空格转制表符</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="289"/>
@@ -2575,12 +2590,12 @@ Use Build or Build and Run first.</source>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="348"/>
         <source>Fold All</source>
-        <translation>折叠所有</translation>
+        <translation>全部折叠</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="351"/>
         <source>Unfold All</source>
-        <translation>展开所有</translation>
+        <translation>全部展开</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="1333"/>
@@ -2591,7 +2606,7 @@ Use Build or Build and Run first.</source>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="369"/>
         <source>Duplicate</source>
-        <translation>重复</translation>
+        <translation>重复行或选中内容</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="373"/>
@@ -2611,12 +2626,12 @@ Use Build or Build and Run first.</source>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="385"/>
         <source>Insert Line Before</source>
-        <translation>行前插入</translation>
+        <translation>在上方插入行</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="389"/>
         <source>Insert Line After</source>
-        <translation>行后插入</translation>
+        <translation>在下方插入行</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="393"/>
@@ -2636,12 +2651,12 @@ Use Build or Build and Run first.</source>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="402"/>
         <source>Clean Whitespace</source>
-        <translation>清除空白</translation>
+        <translation>清理空白字符</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="409"/>
         <source>Code Complete</source>
-        <translation>代码完成</translation>
+        <translation>代码补全</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="893"/>
@@ -3526,12 +3541,12 @@ Do you want to replace it?</source>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="83"/>
         <source>Quick Open Editor</source>
-        <translation>快速打开文档</translation>
+        <translation>切换已打开文档</translation>
     </message>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="84"/>
         <source>Quick Open Symbol</source>
-        <translation>快速跳转符号</translation>
+        <translation>跳转到符号</translation>
     </message>
     <message>
         <location filename="../src/plugins/quickopen/quickopenmanager.cpp" line="86"/>
@@ -3584,7 +3599,7 @@ Do you want to replace it?</source>
     <message>
         <location filename="../src/plugins/quickopen/quickopenoption.ui" line="73"/>
         <source>QuickOpenEditor</source>
-        <translation>快速打开文档</translation>
+        <translation>切换已打开文档</translation>
     </message>
 </context>
 <context>
@@ -3774,7 +3789,7 @@ Do you want to replace it?</source>
     <message>
         <location filename="../src/utils/textoutput/terminaledit.cpp" line="80"/>
         <source>Select All</source>
-        <translation>选择所有</translation>
+        <translation>全选</translation>
     </message>
     <message>
         <location filename="../src/utils/textoutput/terminaledit.cpp" line="84"/>
@@ -3818,7 +3833,7 @@ Do you want to replace it?</source>
     <message>
         <location filename="../src/utils/vterm/vtermwidget.cpp" line="67"/>
         <source>Select All</source>
-        <translation>选择所有</translation>
+        <translation>全选</translation>
     </message>
 </context>
 <context>

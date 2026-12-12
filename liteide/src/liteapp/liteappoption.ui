@@ -153,10 +153,6 @@
         </spacer>
        </item>
       </layout>
-      <zorder>groupBox</zorder>
-      <zorder>groupBox_4</zorder>
-      <zorder>groupBox_5</zorder>
-      <zorder>groupBox_10</zorder>
      </widget>
      <widget class="QWidget" name="tab_5">
       <attribute name="title">
@@ -461,6 +457,13 @@
        </item>
        <item>
         <widget class="QTreeView" name="keysTreeView"/>
+       </item>
+       <item>
+        <widget class="QLabel" name="shortcutWarning">
+         <property name="textFormat"><enum>Qt::PlainText</enum></property>
+         <property name="wordWrap"><bool>true</bool></property>
+         <property name="visible"><bool>false</bool></property>
+        </widget>
        </item>
        <item>
         <widget class="QCheckBox" name="standardCheckBox">

@@ -78,6 +78,7 @@ public slots:
     virtual void enterAppInputText(QString);
 private:
     void setDebugActionsEnabled(bool running);
+    bool m_debugSessionActive = false;
 protected slots:
     void setDebugger(LiteApi::IDebugger*);
     void debugLoaded();

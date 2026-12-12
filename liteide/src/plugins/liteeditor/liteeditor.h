@@ -122,7 +122,6 @@ public slots:
     void decreaseFontSize();
     void resetFontSize();
     void comment();
-    void blockComment();
     void autoIndent();
     void triggeredLineEnding(QAction *action);
     void broadcast(const QString &module, const QString &id, const QVariant &param);
@@ -178,7 +177,6 @@ protected:
     bool     m_cleanWhiteSpace;
     QAction *m_overInfoAct;
     QAction *m_commentAct;
-    QAction *m_blockCommentAct;
     QAction *m_autoIndentAct;
     QAction *m_lineEndingWindowAct;
     QAction *m_lineEndingUnixAct;

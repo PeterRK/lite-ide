@@ -66,10 +66,10 @@ DocumentBrowser::DocumentBrowser(LiteApi::IApplication *app, QObject *parent) :
     LiteApi::IActionContext *actionContext = m_liteApp->actionManager()->getActionContext(this,"Document");
 
     m_increaseFontSize = new QAction(tr("Increase Font Size"),this);
-    actionContext->regAction(m_increaseFontSize,"IncreaseFontSize","Ctrl++;Ctrl+=");
+    actionContext->regAction(m_increaseFontSize,"DocumentIncreaseFontSize","Ctrl++;Ctrl+=");
 
     m_decreaseFontSize = new QAction(tr("Decrease Font Size"),this);
-    actionContext->regAction(m_decreaseFontSize,"DecreaseFontSize","Ctrl+-");
+    actionContext->regAction(m_decreaseFontSize,"DocumentDecreaseFontSize","Ctrl+-");
 
     m_resetFontSize = new QAction(tr("Reset Font Size"),this);
     actionContext->regAction(m_resetFontSize,"ResizeFontSize","Ctrl+0");
@@ -90,9 +90,10 @@ DocumentBrowser::DocumentBrowser(LiteApi::IApplication *app, QObject *parent) :
     mainLayout->addWidget(m_textBrowser);
     m_widget->setLayout(mainLayout);
 
-    m_widget->addAction(m_increaseFontSize);
-    m_widget->addAction(m_decreaseFontSize);
-    m_widget->addAction(m_resetFontSize);
+    for (auto *action : {m_increaseFontSize, m_decreaseFontSize, m_resetFontSize}) {
+        action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+        m_widget->addAction(action);
+    }
 
     connect(m_increaseFontSize,SIGNAL(triggered()),this,SLOT(increaseFontSize()));
     connect(m_decreaseFontSize,SIGNAL(triggered()),this,SLOT(decreaseFontSize()));

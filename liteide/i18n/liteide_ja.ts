@@ -1994,6 +1994,10 @@ Want to replace to all the search items to whitespace?</source>
         <source>Could not write scheme to %1!</source>
         <translation>スキーム %1 を書き込めません!</translation>
     </message>
+    <message>
+        <source>%1 is assigned to both %2 and %3.</source>
+        <translation>%1 が「%2」と「%3」の両方に割り当てられています。</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuild</name>
@@ -2314,6 +2318,10 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteDebug</name>
     <message>
+        <source>Other Actions</source>
+        <translation>その他の操作</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litedebug/litedebug.cpp" line="115"/>
         <source>Stop</source>
         <translation>停止</translation>
@@ -2416,6 +2424,18 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteEditor</name>
     <message>
+        <source>Line Actions</source>
+        <translation>行の操作</translation>
+    </message>
+    <message>
+        <source>Text Conversion</source>
+        <translation>テキスト変換</translation>
+    </message>
+    <message>
+        <source>Code Folding</source>
+        <translation>コードの折りたたみ</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="255"/>
         <source>Undo</source>
         <translation>元に戻す</translation>
@@ -2463,11 +2483,6 @@ Use Build or Build and Run first.</source>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="416"/>
         <source>Toggle Comment</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="419"/>
-        <source>Toggle Block Commnet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

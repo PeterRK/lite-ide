@@ -25,7 +25,6 @@
 #include "quickopen_global.h"
 #include "quickopenfiles.h"
 #include "quickopeneditor.h"
-#include "quickopenmimetype.h"
 #include "quickopenaction.h"
 #include "quickopenhelp.h"
 #include "quickopenfilesystem.h"
@@ -75,7 +74,7 @@ bool QuickOpenManager::initWithApp(IApplication *app)
     this->addFilter(">",new QuickOpenAction(m_liteApp,this));
     this->addFilter("?",new QuickOpenHelp(m_liteApp,this));
 
-    this->registerQuickOpenMimeType("@");
+    auto *symbols = registerQuickOpenMimeType("@");
 
     m_quickOpenAct = new QAction(tr("Quick Open File"),this);
     m_quickOpenEditAct = new QAction(tr("Quick Open Editor"),this);
@@ -85,12 +84,22 @@ bool QuickOpenManager::initWithApp(IApplication *app)
 
     LiteApi::IActionContext *context = m_liteApp->actionManager()->getActionContext(m_liteApp,"App");
     context->regAction(m_quickOpenAct,"QuickOpen","CTRL+P");
-    context->regAction(m_quickOpenEditAct,"QuickOpenEditor","CTRL+ALT+P");
+    context->regAction(m_quickOpenEditAct, "QuickOpenEditor", "");
     context->regAction(m_quickOpenActionAct,"QuickOpenCommand","CTRL+SHIFT+P");
     context->regAction(m_quickOpenSymbolAct,"QuickOpenSymbol","CTRL+SHIFT+O");
     context->regAction(m_quickOpenHelpAct,"QuickOpenHelp","");
-    m_liteApp->mainWindow()->addActions({m_quickOpenAct, m_quickOpenEditAct, m_quickOpenSymbolAct, m_quickOpenHelpAct});
+    m_liteApp->mainWindow()->addActions({m_quickOpenEditAct, m_quickOpenHelpAct});
     auto *menus = m_liteApp->actionManager();
+    auto *recent = menus->loadMenu(ID_MENU_RECENT);
+    menus->loadMenu(ID_MENU_FILE)->insertAction(recent->menuAction(), m_quickOpenAct);
+    auto *find = menus->loadMenu(ID_MENU_FIND);
+    find->addSeparator();
+    find->addAction(m_quickOpenSymbolAct);
+    const auto updateSymbols = [this, symbols](LiteApi::IEditor *editor) {
+        m_quickOpenSymbolAct->setVisible(editor && symbols->supports(editor->mimeType()));
+    };
+    connect(app->editorManager(), &LiteApi::IEditorManager::currentEditorChanged, this, updateSymbols);
+    updateSymbols(app->editorManager()->currentEditor());
     auto *view = menus->loadMenu(ID_MENU_VIEW);
     auto *first = view->actions().value(0);
     view->insertAction(first, m_quickOpenActionAct);
@@ -237,9 +246,9 @@ void QuickOpenManager::setTempToolBar(QToolBar *toolBar)
     m_widget->setTempToolBar(toolBar);
 }
 
-IQuickOpenMimeType *QuickOpenManager::registerQuickOpenMimeType(const QString &sym)
+QuickOpenMimeType *QuickOpenManager::registerQuickOpenMimeType(const QString &sym)
 {
-    IQuickOpenMimeType *symbol = m_quickOpenSymbolMap[sym];
+    auto *symbol = m_quickOpenSymbolMap.value(sym);
     if (!symbol) {
         symbol = new QuickOpenMimeType(m_liteApp,this);
         this->addFilter(sym,symbol);

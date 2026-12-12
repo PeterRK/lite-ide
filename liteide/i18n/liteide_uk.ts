@@ -2020,6 +2020,10 @@ Want to replace to all the search items to whitespace?</source>
         <source>Could not write scheme to %1!</source>
         <translation>Помилка запису комбінацій в %1!</translation>
     </message>
+    <message>
+        <source>%1 is assigned to both %2 and %3.</source>
+        <translation>Сполучення %1 призначено для обох команд «%2» і «%3».</translation>
+    </message>
 </context>
 <context>
     <name>LiteBuild</name>
@@ -2340,6 +2344,10 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteDebug</name>
     <message>
+        <source>Other Actions</source>
+        <translation>Інші дії</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/litedebug/litedebug.cpp" line="115"/>
         <source>Stop</source>
         <translation>Зупинити</translation>
@@ -2442,6 +2450,18 @@ Use Build or Build and Run first.</source>
 <context>
     <name>LiteEditor</name>
     <message>
+        <source>Line Actions</source>
+        <translation>Дії з рядками</translation>
+    </message>
+    <message>
+        <source>Text Conversion</source>
+        <translation>Перетворення тексту</translation>
+    </message>
+    <message>
+        <source>Code Folding</source>
+        <translation>Згортання коду</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="255"/>
         <source>Undo</source>
         <translation>Скасувати</translation>
@@ -2490,11 +2510,6 @@ Use Build or Build and Run first.</source>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="416"/>
         <source>Toggle Comment</source>
         <translation>Закоментувати/розкоментувати</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="419"/>
-        <source>Toggle Block Commnet</source>
-        <translation>Закоментувати/розкоментувати блок</translation>
     </message>
     <message>
         <location filename="../src/plugins/liteeditor/liteeditor.cpp" line="422"/>

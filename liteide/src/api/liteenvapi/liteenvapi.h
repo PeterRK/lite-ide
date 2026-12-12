@@ -249,10 +249,14 @@ inline QProcessEnvironment getGoEnvironment(IApplication *app)
 
 inline constexpr char GoRootSourceReadOnly[] = "golangedit/gorootsourcereadonly";
 
+inline constexpr char LastResolvedGoRoot[] = "liteide.lastResolvedGoRoot";
+
 inline QString readOnlyGoRoot(IApplication *app)
 {
-    return app->settings()->value(GoRootSourceReadOnly, false).toBool()
-        ? getGoEnvironment(app).value("GOROOT") : QString();
+    if (!app->settings()->value(GoRootSourceReadOnly, false).toBool()) return {};
+    // A pending or failed go env must not unlock the SDK or supply stale paths to builds.
+    const QString root = getGoEnvironment(app).value("GOROOT");
+    return root.isEmpty() ? app->property(LastResolvedGoRoot).toString() : root;
 }
 
 inline QProcessEnvironment getGoEnvironmentForDirectory(IApplication *app, const QString &directory)

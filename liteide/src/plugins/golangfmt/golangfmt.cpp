@@ -22,6 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "golangfmt.h"
+#include "editorutil/editorutil.h"
 #include "golangfmt_global.h"
 #include "fileutil/fileutil.h"
 #include "liteenvapi/gotoolinstaller.h"
@@ -118,7 +119,7 @@ void GolangFmt::syncfmtEditor(LiteApi::IEditor *editor)
         return;
     }
 
-    QString text = ed->toPlainText();
+    QString text = EditorUtil::sourceText(ed->document());
     if (text.isEmpty()) {
         return;
     }
@@ -196,7 +197,7 @@ void GolangFmt::fmtEditor(LiteApi::IEditor *editor, bool save, bool fixImports)
     if (!edit) {
         return;
     }
-    FormatRequest request{editor, editor->filePath(), edit->toPlainText(), {}, save, fixImports};
+    FormatRequest request{editor, editor->filePath(), EditorUtil::sourceText(edit->document()), {}, save, fixImports};
     for (auto &queued : m_formatQueue) {
         if (queued.editor == editor) {
             queued = std::move(request);
@@ -216,7 +217,7 @@ bool GolangFmt::isCurrentFormat(const FormatRequest &request)
     if (!request.editor || request.editor->isReadOnly()) return false;
     const auto *editor = LiteApi::getPlainTextEdit(request.editor);
     return editor && !editor->document()->isModified() && request.editor->filePath() == request.filePath &&
-           editor->toPlainText() == request.text;
+           EditorUtil::sourceText(editor->document()) == request.text;
 }
 
 void GolangFmt::startNextFormat()

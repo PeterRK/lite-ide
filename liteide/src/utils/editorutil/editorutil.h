@@ -25,11 +25,18 @@
 #define EDITORUTIL_H
 
 #include "liteapi/liteapi.h"
+#include <QTextDocument>
 
 typedef void (*EnumEditorProc)(QTextCursor &cursor, QTextBlock &block, void *param);
 class EditorUtil
 {   
 public:   
+    // toPlainText() turns non-breaking spaces into ordinary spaces, even in literals.
+    static QString sourceText(const QTextDocument *document)
+    {
+        return document->toRawText().replace(QChar::ParagraphSeparator, QLatin1Char('\n'));
+    }
+
     static void EnumEditor(QPlainTextEdit *ed, EnumEditorProc proc, void *param);
     static void InsertHead(QPlainTextEdit *ed, const QString &tag, bool blockStart = true);
     static void RemoveHead(QPlainTextEdit *ed, const QStringList &tags, bool blockStart = true);

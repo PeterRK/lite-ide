@@ -154,7 +154,7 @@ def create_fixture(directory):
         encoding="utf-8",
     )
     (project / "value.go").write_text(
-        'package main\nfunc value() string { return "core " }\n', encoding="utf-8"
+        'package main\n\nconst _ = "left\u00a0right"\n\nfunc value() string { return "core " }\n', encoding="utf-8"
     )
     example = directory / "Example 文件"
     example.mkdir()
@@ -262,7 +262,7 @@ def run_ide(launcher, settings_scope, project, report, env, label, expect_gopls,
                 return False
         print(f"Opening the Windows Go fixture via its {'short' if use_short_path else 'long'} path", flush=True)
     result = subprocess.run(
-        [str(launcher), settings_scope, *(["--reset-setting"] if label == "unavailable local settings" else []),
+        [str(launcher), settings_scope, *(["--reset-setting"] if "LITEIDE_SMOKE_PROFILE" in env else []),
          str(project_arg / "main.go")],
         env=env | {
             "LITEIDE_SMOKE_RESULT": str(report),
@@ -314,6 +314,7 @@ def run(archive, plugin, directory, *, verify_release=False):
     if sys.platform == "darwin":
         env["LITEIDE_RES_PATH"] = str(resources)
     env.pop("LITEIDE_SMOKE_PROFILE", None)
+    env.pop("LITEIDE_SMOKE_SDK", None)
     if verify_release:
         env["LITEIDE_SMOKE_VERIFY_RELEASE"] = "1"
     env.update(
@@ -351,6 +352,7 @@ def run(archive, plugin, directory, *, verify_release=False):
     cases = [("fresh installation", True), ("existing preference", False)]
     if sys.platform.startswith("linux"):
         cases.append(("unavailable local settings", False))
+        cases.append(("blocked config directory", False))
     if is_appimage:
         cases.append(("AppImage runtime", True))
     if sys.platform == "win32":
@@ -419,7 +421,8 @@ def run(archive, plugin, directory, *, verify_release=False):
         elif is_appimage:
             case_env.update(APPDIR=str(launcher.parent), APPIMAGE=str(archive), OWD=str(project))
         migrate = sys.platform.startswith("linux") and label == "existing preference"
-        fallback = label == "unavailable local settings"
+        blocked_directory = label == "blocked config directory"
+        fallback = label == "unavailable local settings" or blocked_directory
         if migrate or fallback:
             user_config = directory / "user config"
             case_env["XDG_CONFIG_HOME"] = str(user_config)
@@ -432,8 +435,23 @@ def run(archive, plugin, directory, *, verify_release=False):
             else:
                 # Make the local path unusable even under root. A reset must not
                 # clear the migrated user profile, or copy the changed legacy file.
-                (config / "liteide.ini").unlink()
-                (config / "liteide.ini").mkdir()
+                if blocked_directory:
+                    config.rename(case / "saved config")
+                    config.write_text("not a directory", encoding="utf-8")
+                    # Only attempt protected writes inside this temporary SDK.
+                    sdk = project / "SDK"
+                    sdk.mkdir()
+                    shutil.copy2(project / "matches.txt", sdk)
+                    # Discover GOROOT through go env so a failed refresh has no environment fallback.
+                    (sdk / "env.json").write_text(json.dumps({"GOROOT": str(sdk)}), encoding="utf-8")
+                    go = tool_dir / "go"
+                    go.write_text('#!/bin/sh\ncat "$LITEIDE_SMOKE_SDK/env.json"\n', encoding="utf-8")
+                    go.chmod(0o755)
+                    case_env.pop("GOROOT", None)
+                    case_env.update(PATH=str(tool_dir) + os.pathsep + case_env["PATH"], LITEIDE_SMOKE_SDK=str(sdk))
+                else:
+                    (config / "liteide.ini").unlink()
+                    (config / "liteide.ini").mkdir()
                 case_env["LITEIDE_SMOKE_PROFILE"] = str(settings_dir / "liteide.ini")
                 legacy.write_text("[gopls]\nusefeatures=true\n", encoding="utf-8")
         settings_file = settings_dir / "liteide.ini"
@@ -444,7 +462,10 @@ def run(archive, plugin, directory, *, verify_release=False):
                       use_short_path=short_path_case)
         if migrate and (legacy.read_text(encoding="utf-8") != case_settings or not settings_file.exists()):
             raise SystemExit("Settings migration failed or modified the upstream profile")
-        if fallback:
+        if blocked_directory:
+            config.unlink()
+            (case / "saved config").rename(config)
+        elif fallback:
             (config / "liteide.ini").rmdir()
         if not expect_gopls:
             retired = {"WelcomePageVisible", "SplashVisible", "session", "batch_css", "batch_usecss", "batch_oupath",

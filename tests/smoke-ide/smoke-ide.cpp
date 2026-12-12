@@ -179,9 +179,14 @@ public:
                 error = "Go source file did not open";
             else if (qEnvironmentVariableIsSet("LITEIDE_SMOKE_PROFILE")) {
                 const auto expected = qEnvironmentVariable("LITEIDE_SMOKE_PROFILE");
-                if (QFileInfo(app->settings()->fileName()) != QFileInfo(expected) ||
+                app->settings()->setValue("smoke/fallback", true);
+                app->settings()->sync();
+                if (app->settings()->status() != QSettings::NoError ||
+                    QFileInfo(app->settings()->fileName()) != QFileInfo(expected) ||
                     app->settings()->value("gopls/usefeatures", true).toBool())
                     error = "Local reset cleared the user profile or re-imported the legacy profile";
+                else if (qEnvironmentVariableIsSet("LITEIDE_SMOKE_SDK"))
+                    error = verifyProtectedWrites(app, editor);
             } else if (qEnvironmentVariableIsSet("LITEIDE_ASSISTANT_FIXTURE"))
                 error = verifyAssistant(app);
             else
@@ -380,9 +385,16 @@ private:
         if (!mainText || !valueText || !saveAll || !saveAll->isEnabled()) {
             return "Could not open both Go documents for asynchronous Save All";
         }
+        const auto original = fileContents(valuePath);
+        const auto literal = QStringLiteral("left\u00a0right").toUtf8();
+        valueText->moveCursor(QTextCursor::End);
+        valueText->insertPlainText("// edit\n");
+        if (!original.contains(literal) || !secondary->save() ||
+            fileContents(valuePath) != original + (original.contains("\r\n") ? "// edit\r\n" : "// edit\n"))
+            return "Saving an unrelated edit changed a Go literal or line endings";
         mainText->setPlainText(mainText->toPlainText().replace(QStringLiteral("func main() {"),
                                                              QStringLiteral("func main(){")));
-        valueText->setPlainText(QStringLiteral("package main\nfunc value()string{return \"core \"}\n"));
+        valueText->setPlainText(QStringLiteral("package main\nconst _=\"left\u00a0right\"\nfunc value()string{return \"core \"}\n"));
         mainText->document()->setModified(true);
         valueText->document()->setModified(true);
         app->settings()->setValue(QStringLiteral("golangfmt/syncfmt"), false);
@@ -394,6 +406,8 @@ private:
         })) {
             return "Asynchronous Save All dropped a Go formatting request";
         }
+        if (!fileContents(valuePath).contains(literal) || !LiteApi::getTextEditor(secondary)->utf8Data().contains(literal))
+            return "Formatting or saving changed a non-breaking space inside a Go literal";
         app->editorManager()->setCurrentEditor(editor);
         return {};
     }
@@ -730,6 +744,7 @@ private:
 #else
         const auto linked = dir.filePath(QStringLiteral("Linked SDK"));
         if (!QFile::link(root, linked) || !FileUtil::isUnderDirectory(linked + "/Sample", root) ||
+            !FileUtil::isUnderDirectory(linked + "/new/sub/file.go", root) ||
             !QFile::setPermissions(tool, QFile::ReadOwner) || !FileUtil::lookPath("Sample", env).isEmpty())
             return "Unix tool permissions or symlink resolution failed";
 #endif
@@ -753,7 +768,59 @@ private:
         return {};
     }
 
-    static QByteArray verifyFileSearch(LiteApi::IApplication *app, const QDir &project)
+    static QByteArray verifyProtectedWrites(LiteApi::IApplication *app, LiteApi::IEditor *editor)
+    {
+        const QDir project = QFileInfo(editor->filePath()).absoluteDir();
+        const QDir sdk(project.filePath("SDK"));
+        if (!FileUtil::compareFile(sdk.path(), qEnvironmentVariable("LITEIDE_SMOKE_SDK")))
+            return "Unexpected temporary SDK";
+        app->settings()->setValue(LiteApi::GoRootSourceReadOnly, true);
+        app->optionManager()->emitApplyOption("option/golangedit");
+        if (!waitFor([&] { return FileUtil::compareFile(LiteApi::readOnlyGoRoot(app), sdk.path()); }))
+            return "The temporary SDK was not selected";
+
+        const auto source = editor->filePath();
+        const auto target = sdk.filePath("matches.txt");
+        const auto original = fileContents(target);
+        auto *env = LiteApi::getEnvManager(app);
+        const auto response = sdk.filePath("env.json");
+        if (!QFile::rename(response, response + ".bak")) return "Could not simulate a failed go env";
+        bool failed = false;
+        QObject observer;
+        connect(env->currentEnv(), &LiteApi::IEnv::goenvError, &observer, [&] { failed = true; });
+        env->reloadCurrentEnv();
+        auto *pending = app->fileManager()->openEditor(target);
+        if (!pending || !pending->isReadOnly()) return "Opening an SDK file during refresh lost protection";
+        if (!waitFor([&] { return failed; }) || !pending->isReadOnly() ||
+            !LiteApi::getGoEnvironment(app).value("GOROOT").isEmpty())
+            return "Failed go env lost SDK protection or leaked a stale GOROOT into builds";
+        app->editorManager()->closeEditor(pending);
+        const auto link = project.filePath("SDK link");
+        const auto dangling = project.filePath("linked.go");
+        const auto missing = sdk.filePath("new.go");
+        if (original.isEmpty() || !QFile::link(sdk.path(), link) || !QFile::link(missing, dangling))
+            return "Could not create temporary SDK links";
+        for (const auto &path : QStringList{target, dangling, link + "/new.go"}) {
+            if (editor->saveAs(path) || QFileInfo::exists(missing) ||
+                fileContents(target) != original || editor->filePath() != source)
+                return "Save As did not reject a protected SDK path: " + path.toUtf8();
+        }
+        auto *locked = app->fileManager()->openEditor(target);
+        const auto copy = project.filePath("copy.txt");
+        if (!locked || !locked->isReadOnly() || !locked->saveAs(copy) || locked->isReadOnly() ||
+            fileContents(copy) != original)
+            return "Could not copy a protected source to an editable file";
+        app->editorManager()->closeEditor(locked);
+        const auto error = verifyFileSearch(app, sdk, true);
+        if (!error.isEmpty()) return error;
+        if (!QFile::rename(response + ".bak", response)) return "Could not restore go env";
+        env->reloadCurrentEnv();
+        if (!waitFor([&] { return FileUtil::compareFile(LiteApi::getGoEnvironment(app).value("GOROOT"), sdk.path()); }))
+            return "Go environment did not recover";
+        return {};
+    }
+
+    static QByteArray verifyFileSearch(LiteApi::IApplication *app, const QDir &project, bool protectedSdk = false)
     {
         auto *manager = LiteApi::getFileSearchManager(app);
         auto *search = manager ? manager->findFileSearch(QStringLiteral("search/filesystem")) : nullptr;
@@ -808,7 +875,7 @@ private:
         if (!run(QStringLiteral("token"), false, QStringLiteral("replace-utf16.txt")) || results.size() != 2) {
             return "File search did not find both matches in the UTF-16 file";
         }
-        unrelatedView->insertPlainText(QStringLiteral("unsaved "));
+        if (!protectedSdk) unrelatedView->insertPlainText(QStringLiteral("unsaved "));
         QWidget *resultWidget = nullptr;
         for (auto *widget : app->mainWindow()->findChildren<QWidget *>()) {
             if (widget->inherits("Find::Internal::SearchResultWidget")) {
@@ -822,9 +889,19 @@ private:
         auto *replacement = resultWidget->findChild<QLineEdit *>();
         if (!replacement) return "File replacement input is missing";
         replacement->setText(QStringLiteral("changed"));
-        if (!QMetaObject::invokeMethod(resultWidget, "handleReplaceButton")) {
-            return "Could not submit the file replacement";
+        const auto submit = [&] { return QMetaObject::invokeMethod(resultWidget, "handleReplaceButton"); };
+        if (protectedSdk) {
+            bool warned = false;
+            const bool submitted = driveModalDialog<QMessageBox>(submit, [&](QMessageBox *dialog) {
+                warned = dialog->text().contains(target);
+                dialog->accept();
+            });
+            if (!submitted || !warned || fileContents(target) != utf16(fixture))
+                return "Replacement did not reject a closed SDK file";
+            app->editorManager()->closeEditor(unrelatedEditor);
+            return {};
         }
+        if (!submit()) return "Could not submit the file replacement";
         QString expected = fixture;
         expected.replace(QStringLiteral("token"), QStringLiteral("changed"));
         const auto actual = fileContents(target);
@@ -1228,8 +1305,13 @@ private:
             if (!standard->isReadOnly() || !standardText->isReadOnly() || editor->isReadOnly() ||
                 !standard->reload() || !standardText->isReadOnly())
                 return "GOROOT protection was lost on reload or applied outside the SDK";
+            editor->setReadOnly(true);
+            app->editorManager()->setCurrentEditor(editor);
+            if (!editor->isReadOnly()) return "Switching tabs cleared an independent read-only flag";
             app->settings()->remove(readOnlyKey);
             app->optionManager()->emitApplyOption("option/golangedit");
+            if (!editor->isReadOnly()) return "Disabling SDK protection cleared another read-only flag";
+            editor->setReadOnly(false);
             if (standard->isReadOnly() != originallyReadOnly)
                 return "Disabling GOROOT protection changed file permissions";
             app->editorManager()->closeEditor(standard);
@@ -1280,6 +1362,29 @@ private:
             if (!markdownText->isReadOnly() || markdown->isModified() || !duplicate || duplicate->isEnabled())
                 return "Read-only editing still accepts custom editing commands";
             markdown->setReadOnly(false);
+            const auto lineAction = [&](const char *id, const QString &input, int from, int to, const QString &expected) {
+                auto *command = action(app, id, markdown);
+                if (!command || !command->isEnabled()) return false;
+                markdownText->setPlainText(input);
+                QTextCursor cursor(markdownText->document());
+                cursor.setPosition(from);
+                cursor.setPosition(to, QTextCursor::KeepAnchor);
+                markdownText->setTextCursor(cursor);
+                command->trigger();
+                if (markdownText->toPlainText() != expected || markdown->isModified() != (input != expected))
+                    return false;
+                markdownText->undo();
+                return markdownText->toPlainText() == input;
+            };
+            const QString lines = "aa\nbb\ncc";
+            if (!lineAction("InsertLineBefore", lines, 1, 1, "\naa\nbb\ncc") ||
+                !lineAction("MoveLineUp", lines, 0, 8, lines) ||
+                !lineAction("MoveLineDown", lines, 7, 7, lines) ||
+                !lineAction("MoveLineUp", lines, 8, 8, "aa\ncc\nbb") ||
+                !lineAction("MoveLineDown", lines, 6, 0, "cc\naa\nbb") ||
+                !lineAction("MoveLineDown", "aa\n\ncc\n", 0, 0, "\naa\ncc\n") ||
+                !lineAction("MoveLineDown", "aa\nbb\n", 3, 3, "aa\nbb\n"))
+                return "Line editing changed a file boundary, selected the wrong lines or broke undo";
             app->editorManager()->closeEditor(markdown);
 
             auto *module = files->openEditor(project.filePath(QStringLiteral("go.mod")));

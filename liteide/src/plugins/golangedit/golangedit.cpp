@@ -26,7 +26,6 @@
 #include "golangtextlexer.h"
 #include "golangedit_global.h"
 #include "golangdocapi/golangdocapi.h"
-#include "fileutil/fileutil.h"
 
 #include <QMenu>
 #include <QToolBar>
@@ -77,38 +76,16 @@ GolangEdit::GolangEdit(LiteApi::IApplication *app, QObject *parent) :
     m_navigationMenu->addActions({m_findInfoAct, m_viewGodocAct});
     connect(m_navigationMenu, &QMenu::aboutToShow, this, &GolangEdit::aboutToShowContextMenu);
 
-    connect(LiteApi::getEnvManager(app), &LiteApi::IEnvManager::currentEnvChanged,
-            this, &GolangEdit::updateGoRoot);
     connect(app->editorManager(), &LiteApi::IEditorManager::currentEditorChanged,
             this, &GolangEdit::currentEditorChanged);
     connect(app->editorManager(), &LiteApi::IEditorManager::editorCreated,
             this, &GolangEdit::editorCreated);
     connect(m_viewGodocAct, &QAction::triggered, this, &GolangEdit::editorViewGodoc);
-    connect(app->optionManager(), &LiteApi::IOptionManager::applyOption, this, &GolangEdit::applyOption);
-    updateGoRoot();
-}
-
-void GolangEdit::applyOption(const QString &option)
-{
-    if (option == OPTION_GOLANGEDIT) updateGoRoot();
-}
-
-void GolangEdit::updateGoRoot()
-{
-    const QString root = LiteApi::readOnlyGoRoot(m_liteApp);
-    if (m_readOnlyRoot == root) return;
-    m_readOnlyRoot = root;
-    for (auto *editor : m_liteApp->editorManager()->editorList()) {
-        editor->setReadOnly(FileUtil::isUnderDirectory(editor->filePath(), root));
-    }
 }
 
 void GolangEdit::editorCreated(LiteApi::IEditor *editor)
 {
     if (!editor) return;
-    if (FileUtil::isUnderDirectory(editor->filePath(), m_readOnlyRoot)) {
-        editor->setReadOnly(true);
-    }
     if (editor->mimeType() != "text/x-gosrc") {
         return;
     }
@@ -141,9 +118,6 @@ void GolangEdit::editorCreated(LiteApi::IEditor *editor)
 
 void GolangEdit::currentEditorChanged(LiteApi::IEditor *editor)
 {
-    if (editor && !m_readOnlyRoot.isEmpty()) {
-        editor->setReadOnly(FileUtil::isUnderDirectory(editor->filePath(), m_readOnlyRoot));
-    }
     if (!editor || editor->mimeType() != "text/x-gosrc") {
         editor = nullptr;
     }

@@ -22,6 +22,7 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "replacedocument.h"
+#include "editorutil/editorutil.h"
 #include "fileutil/atomicfile.h"
 
 #include <QFile>
@@ -39,7 +40,7 @@ bool Find::replaceInDocument(LiteApi::IApplication *app, const QString &fileName
     std::optional<QStringConverter::Encoding> bom;
     if (edit) {
         if (editor->isReadOnly()) return false;
-        source = edit->document()->toRawText().replace(QChar::ParagraphSeparator, QLatin1Char('\n'));
+        source = EditorUtil::sourceText(edit->document());
     } else {
         QFile file(fileName);
         if (!file.open(QIODevice::ReadOnly)) return false;

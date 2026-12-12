@@ -246,6 +246,8 @@ void Env::finished(int code, QProcess::ExitStatus status)
     for (auto it = values.constBegin(); it != values.constEnd(); ++it) {
         m_goEnv.insert(it.key(), it.value().toString());
     }
+    const QString root = m_goEnv.value("GOROOT");
+    if (!root.isEmpty()) m_app->setProperty(LiteApi::LastResolvedGoRoot, root);
     emit goenvChanged();
 }
 

@@ -100,62 +100,47 @@ void LiteEditorWidgetBase::deleteEndOfWord()
 
 void LiteEditorWidgetBase::moveLineUpDown(bool up)
 {
-    QTextCursor cursor = textCursor();
-    QTextCursor move = cursor;
+    QTextCursor move = textCursor();
+    const int anchor = move.anchor();
+    const int position = move.position();
+    const auto first = document()->findBlock(move.selectionStart());
+    // A selection ending at column zero excludes that line.
+    const auto last = document()->findBlock(move.selectionEnd() - (move.hasSelection() ? 1 : 0));
+    const auto adjacent = up ? first.previous() : last.next();
+    if (!adjacent.isValid()) return;
+    // The empty block after a final newline is the file terminator.
+    const auto bottom = up ? last : adjacent;
+    if (bottom == document()->lastBlock() && bottom.length() == 1) return;
 
-    move.setVisualNavigation(false); // this opens folded items instead of destroying them
-
+    const int start = first.position();
+    const int end = last.position() + last.length() - 1;
+    const int shift = up ? -adjacent.length() : adjacent.length();
+    const QString line = adjacent.text();
+    move.setVisualNavigation(false);
     if (m_moveLineUndoHack)
         move.joinPreviousEditBlock();
     else
         move.beginEditBlock();
 
-    bool hasSelection = cursor.hasSelection();
-
-    if (hasSelection) {
-        move.setPosition(cursor.selectionStart());
-        move.movePosition(QTextCursor::StartOfBlock);
-        move.setPosition(cursor.selectionEnd(), QTextCursor::KeepAnchor);
-        move.movePosition(move.atBlockStart() ? QTextCursor::Left: QTextCursor::EndOfBlock,
-                          QTextCursor::KeepAnchor);
-    } else {
-        move.movePosition(QTextCursor::StartOfBlock);
-        move.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
-    }
-    QString text = move.selectedText();
-
-    move.movePosition(QTextCursor::Right, QTextCursor::KeepAnchor);
-    move.removeSelectedText();
-
+    // Move only the neighboring line, including exactly one separator.
     if (up) {
-        move.movePosition(QTextCursor::PreviousBlock);
-        move.insertBlock();
-        move.movePosition(QTextCursor::Left);
-    } else {
-        move.movePosition(QTextCursor::EndOfBlock);
-        if (move.atBlockStart()) { // empty block
-            move.movePosition(QTextCursor::NextBlock);
-            move.insertBlock();
-            move.movePosition(QTextCursor::Left);
-        } else {
-            move.insertBlock();
-        }
-    }
-
-    int start = move.position();
-    move.clearSelection();
-    move.insertText(text);
-    int end = move.position();
-
-    if (hasSelection) {
-        move.setPosition(end);
+        move.setPosition(start + shift);
         move.setPosition(start, QTextCursor::KeepAnchor);
+        move.removeSelectedText();
+        move.setPosition(end + shift);
+        move.insertText('\n' + line);
     } else {
+        move.setPosition(end);
+        move.setPosition(end + shift, QTextCursor::KeepAnchor);
+        move.removeSelectedText();
         move.setPosition(start);
+        move.insertText(line + '\n');
     }
-
     move.endEditBlock();
 
+    const int limit = document()->characterCount() - 1;
+    move.setPosition(qMin(anchor + shift, limit));
+    move.setPosition(qMin(position + shift, limit), QTextCursor::KeepAnchor);
     setTextCursor(move);
     m_moveLineUndoHack = true;
 }
@@ -274,8 +259,14 @@ void LiteEditorWidgetBase::copyLineDown()
 void LiteEditorWidgetBase::insertLineBefore()
 {
     QTextCursor cur = this->textCursor();
-    cur.movePosition(QTextCursor::PreviousBlock);
-    cur.movePosition(QTextCursor::EndOfLine);
+    if (!cur.movePosition(QTextCursor::PreviousBlock)) {
+        cur.movePosition(QTextCursor::Start);
+        cur.insertBlock();
+        cur.movePosition(QTextCursor::Start);
+        setTextCursor(cur);
+        return;
+    }
+    cur.movePosition(QTextCursor::EndOfBlock);
 
     if (m_autoIndent) {
         indentEnter(cur);

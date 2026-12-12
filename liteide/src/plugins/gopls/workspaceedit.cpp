@@ -1,4 +1,5 @@
 #include "workspaceedit.h"
+#include "editorutil/editorutil.h"
 #include "fileutil/fileutil.h"
 
 #include <QCoreApplication>
@@ -105,7 +106,7 @@ QString GoWorkspace::applyEdit(const QJsonObject &workspaceEdit, const Lookup &l
         if (edit.document) {
             if (buffer.expectedRevision >= 0 && buffer.expectedRevision != edit.document->revision())
                 return QCoreApplication::translate("GoplsPlugin", "The Go document version has changed: %1").arg(path);
-            text = edit.document->toPlainText();
+            text = EditorUtil::sourceText(edit.document);
         } else {
             QFile file(target);
             if (!file.open(QIODevice::ReadOnly)) return QCoreApplication::translate("GoplsPlugin", "Cannot read %1: %2").arg(path, file.errorString());

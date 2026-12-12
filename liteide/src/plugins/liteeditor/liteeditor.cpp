@@ -34,6 +34,8 @@
 #include "quickopenapi/quickopenapi.h"
 #include "diff_match_patch/diff_match_patch.h"
 #include "editorutil/editorutil.h"
+#include "fileutil/fileutil.h"
+#include "liteenvapi/liteenvapi.h"
 
 #include <QFileInfo>
 #include <QVBoxLayout>
@@ -101,6 +103,8 @@ LiteEditor::LiteEditor(LiteApi::IApplication *app)
     layout->addWidget(m_editorWidget);
     m_widget->setLayout(layout);
     m_file = new LiteEditorFile(m_liteApp,this);
+    connect(LiteApi::getEnvManager(app), &LiteApi::IEnvManager::currentEnvChanged,
+            this, &LiteEditor::updateReadOnly);
 
     connect(m_editorWidget->document(),SIGNAL(modificationChanged(bool)),this,SIGNAL(modificationChanged(bool)));
     connect(m_editorWidget->document(),SIGNAL(contentsChanged()),this,SIGNAL(contentsChanged()));
@@ -543,7 +547,7 @@ void LiteEditor::initLoad()
 
 void LiteEditor::updateEditorInfo()
 {
-    setReadOnly(m_readOnlyOverride);
+    updateReadOnly();
     m_lineEndingUnixAct->setChecked(m_file->isLineEndUnix());
     m_lineEndingWindowAct->setChecked(!m_file->isLineEndUnix());
 
@@ -596,6 +600,10 @@ bool LiteEditor::save()
 
 bool LiteEditor::saveAs(const QString &fileName)
 {
+    if (FileUtil::isUnderDirectory(fileName, LiteApi::readOnlyGoRoot(m_liteApp))) {
+        m_liteApp->appendLog("LiteEditor", QString("Cannot save %1. Go SDK sources are read-only.").arg(fileName), true);
+        return false;
+    }
     if (m_cleanWhiteSpace) {
         m_editorWidget->cleanWhitespace(true);
     }
@@ -603,7 +611,7 @@ bool LiteEditor::saveAs(const QString &fileName)
         m_completer->clearTemp();
     }
     const bool pathChanged = fileName != m_file->filePath();
-    bool b = m_file->saveText(fileName, m_document->toPlainText());
+    bool b = m_file->saveText(fileName, EditorUtil::sourceText(m_document));
     if (b) {
         if (pathChanged) updateEditorInfo();
         m_editorWidget->document()->setModified(false);
@@ -614,7 +622,13 @@ bool LiteEditor::saveAs(const QString &fileName)
 void LiteEditor::setReadOnly(bool b)
 {
     m_readOnlyOverride = b;
-    const bool readOnly = b || m_file->isBinary() || m_file->isReadOnly();
+    updateReadOnly();
+}
+
+void LiteEditor::updateReadOnly()
+{
+    const bool readOnly = m_readOnlyOverride || m_file->isBinary() || m_file->isReadOnly() ||
+                          FileUtil::isUnderDirectory(filePath(), LiteApi::readOnlyGoRoot(m_liteApp));
     m_lockAct->setVisible(readOnly);
     m_unlockAct->setVisible(!readOnly);
     m_editorWidget->setReadOnly(readOnly);
@@ -675,7 +689,7 @@ int LiteEditor::column() const
 int LiteEditor::utf8Position(bool realFile, int pos) const
 {
     QTextCursor cur = m_editorWidget->textCursor();
-    QString src = cur.document()->toPlainText().left(pos >= 0 ? pos : cur.position());
+    const QString src = EditorUtil::sourceText(m_document).left(pos >= 0 ? pos : cur.position());
     int offset = 0;
     if (realFile && m_file->isLineEndWindow()) {
        offset = cur.blockNumber();
@@ -684,11 +698,7 @@ int LiteEditor::utf8Position(bool realFile, int pos) const
 }
 
 QByteArray LiteEditor::utf8Data() const {
-    QString src = m_editorWidget->document()->toPlainText();
-//    if (m_file->m_lineTerminatorMode == LiteEditorFile::CRLFLineTerminator) {
-//        src = src.replace("\n","\r\n");
-//    }
-    return src.toUtf8();
+    return EditorUtil::sourceText(m_document).toUtf8();
 }
 
 void LiteEditor::setLineWrap(bool wrap)
@@ -778,6 +788,7 @@ QTextCursor LiteEditor::textCursor() const
 
 void LiteEditor::applyOption(QString id)
 {
+    if (id == "option/golangedit") updateReadOnly();
     if (id != OPTION_LITEEDITOR) {
         return;
     }
@@ -1074,7 +1085,7 @@ void LiteEditor::loadDiff(const QString &diff)
 
 void LiteEditor::loadTextUseDiff(const QString &text)
 {
-    QString diff = EditorUtil::unifiedDiffText(m_document->toPlainText(),text);
+    QString diff = EditorUtil::unifiedDiffText(EditorUtil::sourceText(m_document),text);
     loadDiff(diff);
 }
 

@@ -23,6 +23,7 @@
 
 #include "fileutil.h"
 #include <QFile>
+#include <QSet>
 #include <QFileInfo>
 #include <QDir>
 #include <QProcess>
@@ -83,9 +84,28 @@ QString FileUtil::fileIdentity(const QString &path)
     if (path.isEmpty()) {
         return {};
     }
-    const QFileInfo info(path);
-    const QString canonical = info.canonicalFilePath();
-    QString resolved = normalizedFilePath(canonical.isEmpty() ? info.absoluteFilePath() : canonical);
+    // canonicalFilePath() is empty for a new file. Resolve dangling links and
+    // the nearest existing ancestor before appending the missing components.
+    QFileInfo info(path);
+    QStringList missing;
+    QSet<QString> links;
+    QString canonical;
+    while ((canonical = info.canonicalFilePath()).isEmpty()) {
+        if (info.isSymbolicLink()) {
+            const auto link = info.absoluteFilePath();
+            if (links.contains(link)) break;
+            links.insert(link);
+            info.setFile(info.symLinkTarget());
+        } else {
+            const auto parent = info.absolutePath();
+            if (parent == info.absoluteFilePath()) break;
+            missing.prepend(info.fileName());
+            info.setFile(parent);
+        }
+    }
+    if (canonical.isEmpty()) canonical = info.absoluteFilePath();
+    if (!missing.isEmpty()) canonical = QDir(canonical).filePath(missing.join('/'));
+    QString resolved = normalizedFilePath(canonical);
 #ifdef Q_OS_WIN
     resolved = resolved.toCaseFolded();
 #endif

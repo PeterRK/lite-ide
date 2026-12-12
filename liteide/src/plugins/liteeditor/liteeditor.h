@@ -131,6 +131,7 @@ public:
     void sendUpdateFont();
     void initLoad();
     void updateEditorInfo();
+    void updateReadOnly();
 protected:
     LiteApi::IApplication *m_liteApp;
     Extension   *m_extension;

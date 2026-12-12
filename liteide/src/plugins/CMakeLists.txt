@@ -20,7 +20,7 @@ liteide_library(liteeditor MODULE
 )
 target_compile_definitions(liteeditor PRIVATE LITEEDITOR_LIBRARY)
 target_link_libraries(liteeditor PRIVATE
-    liteapi liteeditorapi quickopenapi extension mimetype colorstyle editorutil
+    liteapi liteenvapi fileutil liteeditorapi quickopenapi extension mimetype colorstyle editorutil
     navigate qtctexteditor qtc_editutil treemodelcompleter textcodec
 )
 
@@ -31,7 +31,7 @@ liteide_library(litefind MODULE
     litefind/filesearchmanager.h litefind/replacedocument.h
 )
 target_compile_definitions(litefind PRIVATE LITEFIND_LIBRARY)
-target_link_libraries(litefind PRIVATE liteapi litefindapi textoutput qtc_searchresult)
+target_link_libraries(litefind PRIVATE liteapi liteenvapi fileutil litefindapi textoutput qtc_searchresult)
 
 liteide_library(quickopen MODULE
     quickopen/quickopenplugin.cpp quickopen/quickopenwidget.cpp quickopen/quickopenmanager.cpp

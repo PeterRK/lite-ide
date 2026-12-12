@@ -22,6 +22,8 @@
 // Creator: visualfc <visualfc@gmail.com>
 
 #include "filesearchmanager.h"
+#include "fileutil/fileutil.h"
+#include "liteenvapi/liteenvapi.h"
 #include "qtc_searchresult/searchresultcolor.h"
 #include "replacedocument.h"
 #include <QStackedWidget>
@@ -267,15 +269,18 @@ void FileSearchManager::doReplace(const QString &text, const QList<Find::SearchR
     foreach (const Find::SearchResultItem &item, items)
         changes[QDir::fromNativeSeparators(item.path.first())].append(item);
 
-    // Checking for files without write permissions
-    QHashIterator<QString, QList<Find::SearchResultItem> > it(changes);
+    // SDK protection also applies to closed files. Never offer to chmod them.
+    const QString protectedRoot = LiteApi::readOnlyGoRoot(m_liteApp);
+    QStringList failed;
     QStringList roFiles;
-    while (it.hasNext()) {
-        it.next();
-        const QFileInfo fileInfo(it.key());
-        if (!fileInfo.isWritable()) {
-            roFiles.append(it.key());
+    for (auto it = changes.begin(); it != changes.end(); ) {
+        if (FileUtil::isUnderDirectory(it.key(), protectedRoot)) {
+            failed.append(it.key());
+            it = changes.erase(it);
+            continue;
         }
+        if (!QFileInfo(it.key()).isWritable()) roFiles.append(it.key());
+        ++it;
     }
     if (!roFiles.isEmpty()) {
         QString text = tr("The following files have no write permissions. Do you want to change the permissions?");
@@ -291,13 +296,9 @@ void FileSearchManager::doReplace(const QString &text, const QList<Find::SearchR
     }
 
     m_searchResultWidget->clear();
-    QStringList failed;
-    it.toFront();
-    while (it.hasNext()) {
-        it.next();
-        auto replaced = it.value();
-        if (Find::replaceInDocument(m_liteApp, it.key(), text, replaced)) {
-            m_searchResultWidget->addResults(replaced, Find::AddOrdered, true);
+    for (auto it = changes.begin(); it != changes.end(); ++it) {
+        if (Find::replaceInDocument(m_liteApp, it.key(), text, it.value())) {
+            m_searchResultWidget->addResults(it.value(), Find::AddOrdered, true);
         } else {
             failed.append(it.key());
         }

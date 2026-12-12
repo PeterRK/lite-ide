@@ -27,7 +27,9 @@ bool canStoreLocally(const QString &directory)
     // QSettings also needs to create a lock and an atomic replacement in this directory.
     QDir parent(directory);
     while (!parent.exists()) {
-        const QString next = QFileInfo(parent.absolutePath()).absolutePath();
+        const QFileInfo entry(parent.absolutePath());
+        if (entry.exists() || entry.isSymLink()) return false;
+        const QString next = entry.absolutePath();
         if (next == parent.absolutePath()) return false;
         parent.setPath(next);
     }

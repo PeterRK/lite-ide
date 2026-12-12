@@ -34,8 +34,6 @@ class GolangEdit : public QObject
 public:
     explicit GolangEdit(LiteApi::IApplication *app, QObject *parent = 0);
 public slots:
-    void updateGoRoot();
-    void applyOption(const QString &option);
     void editorCreated(LiteApi::IEditor*);
     void currentEditorChanged(LiteApi::IEditor*);
     void aboutToShowContextMenu();
@@ -43,7 +41,6 @@ public slots:
 protected:
     LiteApi::IApplication *m_liteApp;
     LiteApi::ILiteEditor  *m_editor = nullptr;
-    QString m_readOnlyRoot;
     QMenu *m_navigationMenu;
     QAction *m_findInfoAct;
     QAction *m_jumpDeclAct;

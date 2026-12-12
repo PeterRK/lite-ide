@@ -386,6 +386,42 @@ private:
         return verifyBuildAndRun(app, root, "tagged command");
     }
 
+    static QByteArray verifySaveActions(LiteApi::IApplication *app, LiteApi::IEditor *editor, const QDir &project)
+    {
+        auto *save = action(app, "SaveFile");
+        auto *saveAll = action(app, "SaveAllFiles");
+        auto *bar = app->actionManager()->loadToolBar(ID_TOOLBAR_STD);
+        if (!save || !saveAll || !bar || !bar->actions().contains(save) || !bar->actions().contains(saveAll))
+            return "The standard toolbar does not share the save actions";
+        const auto enabled = [&](bool current, bool any) {
+            return save->isEnabled() == current && saveAll->isEnabled() == any;
+        };
+        if (!enabled(false, false)) return "Save actions enabled with no pending edits";
+        auto *other = app->fileManager()->openEditor(project.filePath("notes.txt"));
+        auto *text = LiteApi::getPlainTextEdit(other);
+        if (!text || !enabled(false, false)) return "Opening a clean document enabled Save All";
+        text->insertPlainText("changed");
+        if (!enabled(true, true)) return "Editing the current document did not enable both save actions";
+        other->setReadOnly(true);
+        if (!enabled(false, false)) return "A read-only document enabled saving";
+        other->setReadOnly(false);
+        if (!enabled(true, true)) return "Restoring write access did not re-enable saving";
+
+        auto *editors = app->editorManager();
+        editors->setCurrentEditor(editor);
+        if (!enabled(false, true)) return "A background edit must only enable Save All";
+        const auto title = app->mainWindow()->windowTitle();
+        text->undo();
+        if (!enabled(false, false)) return "Undoing the last background edit left Save All enabled";
+        text->redo();
+        if (!enabled(false, true) || app->mainWindow()->windowTitle() != title)
+            return "A background edit changed the active document's save state or title";
+        const bool closed = driveModalDialog<QMessageBox>([&] { return editors->closeEditor(other); },
+            [](QMessageBox *dialog) { dialog->button(QMessageBox::No)->click(); });
+        if (!closed || !enabled(false, false)) return "Discarding the last background edit left Save All enabled";
+        return {};
+    }
+
     static QByteArray verifyAsyncSaveAll(LiteApi::IApplication *app, LiteApi::IEditor *editor, const QDir &project)
     {
         const QString valuePath = project.filePath(QStringLiteral("value.go"));
@@ -393,16 +429,16 @@ private:
         auto *mainText = LiteApi::getPlainTextEdit(editor);
         auto *valueText = LiteApi::getPlainTextEdit(secondary);
         auto *saveAll = action(app, QStringLiteral("SaveAllFiles"));
-        if (!mainText || !valueText || !saveAll || !saveAll->isEnabled()) {
+        if (!mainText || !valueText || !saveAll) {
             return "Could not open both Go documents for asynchronous Save All";
         }
         const auto original = fileContents(valuePath);
         const auto literal = QStringLiteral("left\u00a0right").toUtf8();
         valueText->moveCursor(QTextCursor::End);
         valueText->insertPlainText("// edit\n");
-        if (!original.contains(literal) || !secondary->save() ||
+        if (!original.contains(literal) || !secondary->save() || saveAll->isEnabled() ||
             fileContents(valuePath) != original + (original.contains("\r\n") ? "// edit\r\n" : "// edit\n"))
-            return "Saving an unrelated edit changed a Go literal or line endings";
+            return "Saving an unrelated edit changed a Go literal or line endings, or left Save All enabled";
         mainText->setPlainText(mainText->toPlainText().replace(QStringLiteral("func main() {"),
                                                              QStringLiteral("func main(){")));
         valueText->setPlainText(QStringLiteral("package main\nconst _=\"left\u00a0right\"\nfunc value()string{return \"core \"}\n"));
@@ -410,9 +446,10 @@ private:
         valueText->document()->setModified(true);
         app->settings()->setValue(QStringLiteral("golangfmt/syncfmt"), false);
         app->optionManager()->emitApplyOption(QStringLiteral("option/golangfmt"));
+        if (!saveAll->isEnabled()) return "Save All did not become available after editing two files";
         saveAll->trigger();
         if (!waitFor([&] {
-            return fileContents(editor->filePath()).contains("func main() {") &&
+            return !saveAll->isEnabled() && fileContents(editor->filePath()).contains("func main() {") &&
                    fileContents(valuePath).contains("func value() string { return \"core \" }");
         })) {
             return "Asynchronous Save All dropped a Go formatting request";
@@ -987,6 +1024,8 @@ private:
             !view->toPlainText().endsWith(unencodable)) {
             return "Saving unencodable text changed the Latin-1 file or cleared the editor changes";
         }
+        if (!action(app, "SaveFile")->isEnabled() || !action(app, "SaveAllFiles")->isEnabled())
+            return "A failed save disabled retrying the unsaved document";
         bool confirmedSave = false;
         const auto confirmSave = [&](QMessageBox *prompt) {
             if (auto *save = prompt->button(QMessageBox::Save)) {
@@ -1498,6 +1537,8 @@ private:
             if (!QFile::exists(QStringLiteral("icon:images/filter.png"))) {
                 return "The file tree cannot load its built-in icon";
             }
+            const auto saveError = verifySaveActions(app, editor, project);
+            if (!saveError.isEmpty()) return saveError;
             if (!verifyBuildConfiguration(app, project.absolutePath()))
                 return "Build Configuration did not apply, discard or restore directory settings";
             auto *files = app->fileManager();

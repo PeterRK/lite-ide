@@ -213,15 +213,10 @@ void MainWindow::currentEditorChanged(IEditor *editor)
     this->setWindowTitle(name,filePath,isModified);
 }
 
-void MainWindow::editorModifyChanged(IEditor *editor, bool b)
+void MainWindow::editorModifyChanged(IEditor *editor, bool)
 {
-    QString name;
-    QString filePath;
-    if (editor) {
-        name = editor->name();
-        filePath = editor->filePath();
-    }
-    this->setWindowTitle(name,filePath,b);
+    if (editor == m_liteApp->editorManager()->currentEditor())
+        currentEditorChanged(editor);
 }
 
 void MainWindow::about()

@@ -106,8 +106,7 @@ public:
     bool initComponents();
 protected slots:
     void dbclickLogOutput(QTextCursor);
-    void currentEditorChanged(LiteApi::IEditor *editor);
-    void editorModifyChanged(bool);
+    void updateEditorActions();
     void cleanup();
     void escape();
     void newWindow();

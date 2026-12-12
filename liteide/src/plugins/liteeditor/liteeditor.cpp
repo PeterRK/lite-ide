@@ -624,6 +624,7 @@ void LiteEditor::setReadOnly(bool b)
 
 void LiteEditor::updateReadOnly()
 {
+    const bool wasReadOnly = isReadOnly();
     const bool readOnly = m_readOnlyOverride || m_file->isBinary() || m_file->isReadOnly() ||
                           FileUtil::isUnderDirectory(filePath(), LiteApi::readOnlyGoRoot(m_liteApp));
     m_lockAct->setVisible(readOnly);
@@ -637,6 +638,7 @@ void LiteEditor::updateReadOnly()
                          m_autoIndentAct, m_lineEndingWindowAct, m_lineEndingUnixAct, m_codeCompleteAct}) {
         action->setEnabled(!readOnly);
     }
+    if (wasReadOnly != readOnly) emit readOnlyChanged(readOnly);
 }
 
 bool LiteEditor::isReadOnly() const

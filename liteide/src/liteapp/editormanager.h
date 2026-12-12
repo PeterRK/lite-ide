@@ -105,6 +105,7 @@ public slots:
     void closeEditorForTab(int index);
     void updateEditorMenu(IEditContext *context);
 signals:
+    void saveStateChanged();
     void tabAddRequest();
     void doubleClickedTab();
 protected slots:

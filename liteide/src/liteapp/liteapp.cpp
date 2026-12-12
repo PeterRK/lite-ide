@@ -44,6 +44,7 @@
 #include <QApplication>
 #include <QStyleHints>
 #include <QFile>
+#include <algorithm>
 #include <optional>
 #include <QMenuBar>
 #include <QDir>
@@ -283,7 +284,6 @@ LiteApp::LiteApp()
     //add actions
     connect(m_editorManager,SIGNAL(currentEditorChanged(LiteApi::IEditor*)),m_mainwindow,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(m_editorManager,SIGNAL(editorModifyChanged(LiteApi::IEditor*,bool)),m_mainwindow,SLOT(editorModifyChanged(LiteApi::IEditor*,bool)));
-    connect(m_editorManager,SIGNAL(currentEditorChanged(LiteApi::IEditor*)),this,SLOT(currentEditorChanged(LiteApi::IEditor*)));
     connect(m_editorManager,SIGNAL(tabAddRequest()),m_fileManager,SLOT(openEditors()));
     connect(m_editorManager,SIGNAL(editorSaved(LiteApi::IEditor*)),m_fileManager,SLOT(editorSaved(LiteApi::IEditor*)));
     connect(m_editorManager,SIGNAL(editorCreated(LiteApi::IEditor*)),m_fileManager,SLOT(editorCreated(LiteApi::IEditor*)));
@@ -299,6 +299,9 @@ LiteApp::LiteApp()
     connect(esc,SIGNAL(triggered()),this,SLOT(escape()));
 
     createActions();
+    connect(m_editorManager, &EditorManager::currentEditorChanged, this, &LiteApp::updateEditorActions);
+    connect(m_editorManager, &EditorManager::saveStateChanged, this, &LiteApp::updateEditorActions);
+    updateEditorActions();
     createMenus();
     createToolBars();
 
@@ -763,28 +766,18 @@ void LiteApp::createToolBars()
     m_stdToolBar->addAction(m_saveAllAct);
 }
 
-void LiteApp::currentEditorChanged(IEditor *editor)
+void LiteApp::updateEditorActions()
 {
-    bool b = (editor != 0);
-
-    if (b) {
-        connect(editor,SIGNAL(modificationChanged(bool)),this,SLOT(editorModifyChanged(bool)));
-    }
-    m_saveAct->setEnabled(b && editor->isModified() && !editor->isReadOnly());
-    m_saveAsAct->setEnabled(editor && !editor->filePath().isEmpty());
-    m_saveAllAct->setEnabled(b);
-    m_closeAct->setEnabled(b);
-    m_closeAllAct->setEnabled(b);
-}
-
-void LiteApp::editorModifyChanged(bool /*b*/)
-{
-    IEditor *editor = (IEditor*)sender();
-    if (editor && editor->isModified() && !editor->isReadOnly()) {
-        m_saveAct->setEnabled(true);
-    } else {
-        m_saveAct->setEnabled(false);
-    }
+    const auto canSave = [](const IEditor *editor) {
+        return editor && editor->isModified() && !editor->isReadOnly();
+    };
+    const auto *current = m_editorManager->currentEditor();
+    const auto editors = m_editorManager->editorList();
+    m_saveAct->setEnabled(canSave(current));
+    m_saveAllAct->setEnabled(std::any_of(editors.cbegin(), editors.cend(), canSave));
+    m_saveAsAct->setEnabled(current && !current->filePath().isEmpty());
+    m_closeAct->setEnabled(current != nullptr);
+    m_closeAllAct->setEnabled(current != nullptr);
 }
 
 void LiteApp::loadState()

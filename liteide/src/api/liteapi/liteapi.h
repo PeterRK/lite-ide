@@ -342,6 +342,7 @@ public:
     virtual void onActive() = 0;
 signals:
     void modificationChanged(bool);
+    void readOnlyChanged(bool);
     void contentsChanged();
     void reloaded();
 };

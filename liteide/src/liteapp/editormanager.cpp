@@ -279,8 +279,10 @@ void EditorManager::addEditor(IEditor *editor)
         }
         m_editorTabWidget->addTab(w,QIcon(),editor->name(),editor->filePath());
         m_widgetEditorMap.insert(w,editor);
+        connect(editor, &IEditor::modificationChanged, this, &EditorManager::modificationChanged, Qt::UniqueConnection);
+        connect(editor, &IEditor::readOnlyChanged, this, &EditorManager::saveStateChanged, Qt::UniqueConnection);
         emit editorCreated(editor);
-        connect(editor,SIGNAL(modificationChanged(bool)),this,SLOT(modificationChanged(bool)));
+        if (editor->isModified()) emit saveStateChanged();
         LiteApi::IEditContext *context = LiteApi::getEditContext(editor);
         if (context) {
             this->addEditContext(context);
@@ -412,6 +414,7 @@ bool EditorManager::closeEditor(IEditor *editor)
     emit editorAboutToClose(editor);
     m_editorTabWidget->removeTab(index);
     m_widgetEditorMap.remove(editor->widget());
+    if (editor->isModified()) emit saveStateChanged();
     QMapIterator<IEditor*,QAction*> i(m_browserActionMap);
     while (i.hasNext()) {
         i.next();
@@ -738,6 +741,7 @@ void EditorManager::modificationChanged(bool b)
             m_editorTabWidget->setTabText(index,text);
         }
         emit editorModifyChanged(editor,b);
+        emit saveStateChanged();
     }
 }
 

@@ -73,8 +73,10 @@ VTermWidget::VTermWidget(LiteApi::IApplication *app, const QFont &font, QWidget 
     m_contextMenu->addSeparator();
     m_contextMenu->addAction(m_selectAll);
 
-    connect(m_process,SIGNAL(started()),this,SIGNAL(started()));
-    connect(m_process,SIGNAL(exited()),this,SIGNAL(exited()));
+    connect(m_process, &IPtyProcess::exited, this, [this] {
+        m_bStarted = false;
+        emit exited();
+    });
     connect(this,SIGNAL(customContextMenuRequested(QPoint)),this,SLOT(contextMenuRequested(QPoint)));
     connect(m_copy,SIGNAL(triggered()),this,SLOT(copy()));
     connect(m_paste,SIGNAL(triggered()),this,SLOT(paste()));
@@ -83,6 +85,7 @@ VTermWidget::VTermWidget(LiteApi::IApplication *app, const QFont &font, QWidget 
 
 VTermWidget::~VTermWidget()
 {
+    disconnect(m_process, nullptr, this, nullptr);
     delete m_process;
 }
 
@@ -93,7 +96,7 @@ bool VTermWidget::isAvailable() const
 
 void VTermWidget::start(const QString &program, const QStringList &arguments, const QString &workingDirectory, QStringList env)
 {
-    m_bStarted = false;
+    if (m_bStarted) return;
     if (!m_process->isAvailable()) {
         qDebug() << "pty process invalid";
         return;
@@ -104,8 +107,9 @@ void VTermWidget::start(const QString &program, const QStringList &arguments, co
         return;
     }
     m_bStarted = true;
-    connect(m_process->notifier(),SIGNAL(readyRead()),this,SLOT(readyRead()));
-    connect(this,SIGNAL(sizeChanged(int,int)),this,SLOT(resizePty(int,int)));
+    connect(m_process->notifier(), &QIODevice::readyRead, this, &VTermWidget::readyRead, Qt::UniqueConnection);
+    connect(this, &VTermWidget::sizeChanged, this, &VTermWidget::resizePty, Qt::UniqueConnection);
+    emit started();
 }
 
 bool VTermWidget::isStarted() const

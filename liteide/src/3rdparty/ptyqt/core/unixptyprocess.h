@@ -22,8 +22,6 @@ public:
     {
         emit readyRead();
     }
-    int m_sid;
-protected:
 
 private:
     void setupPtyChildProcess();
@@ -50,16 +48,18 @@ public:
     virtual int processList() const;
     void moveToThread(QThread *targetThread);
     QString getUnixProc() const;
-public slots:
-    void stateChanged(QProcess::ProcessState newState);
-    void finished(int, QProcess::ExitStatus);
-    void readActivated(int socket);
 private:
-    ShellProcess m_shellProcess;
-    QSocketNotifier *m_readMasterNotify;
-    QByteArray m_shellReadBuffer;
-    QString m_shellName;
+    void closePty();
+    void readOutput();
+    bool flushInput();
+    void finished();
 
+    ShellProcess m_shellProcess;
+    QSocketNotifier *m_readMasterNotify = nullptr;
+    QSocketNotifier *m_writeMasterNotify = nullptr;
+    QByteArray m_shellReadBuffer;
+    QByteArray m_pendingInput;
+    QString m_shellName;
 };
 
 #endif // UNIXPTYPROCESS_H

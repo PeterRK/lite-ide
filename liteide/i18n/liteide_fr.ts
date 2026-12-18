@@ -3717,6 +3717,16 @@ Voulez-vous le remplacer ?</translation>
 <context>
     <name>Terminal</name>
     <message>
+        <location filename="../src/plugins/terminal/terminal.cpp" line="256"/>
+        <source>No executable shell found.</source>
+        <translation>Aucun shell exécutable trouvé.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/terminal/terminal.cpp" line="604"/>
+        <source>Could not start shell %1</source>
+        <translation>Impossible de démarrer le shell %1</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="143"/>
         <location filename="../src/plugins/terminal/terminal.cpp" line="200"/>
         <location filename="../src/plugins/terminal/terminal.cpp" line="816"/>

@@ -3701,6 +3701,16 @@ Soll es ersetzt werden?</translation>
 <context>
     <name>Terminal</name>
     <message>
+        <location filename="../src/plugins/terminal/terminal.cpp" line="256"/>
+        <source>No executable shell found.</source>
+        <translation>Keine ausführbare Shell gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/terminal/terminal.cpp" line="604"/>
+        <source>Could not start shell %1</source>
+        <translation>Die Shell %1 konnte nicht gestartet werden</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="143"/>
         <location filename="../src/plugins/terminal/terminal.cpp" line="200"/>
         <location filename="../src/plugins/terminal/terminal.cpp" line="816"/>

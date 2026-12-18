@@ -33,10 +33,12 @@
 #include <QTime>
 #include <QFontMetrics>
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QVBoxLayout>
 #include <QToolBar>
 #include <QActionGroup>
 #include <QTemporaryFile>
+#include <QRegularExpression>
 #include <QApplication>
 #include <QStandardPaths>
 //lite_memory_check_begin
@@ -64,7 +66,7 @@ static QString checkFile(const QStringList &dirList, const QString &filePath)
 {
     foreach (QString root, dirList) {
         QFileInfo info(root,filePath);
-        if (info.exists()) {
+        if (info.isFile() && info.isExecutable()) {
             return QDir::toNativeSeparators(info.filePath());
         }
     }
@@ -87,7 +89,9 @@ static QStringList pathDirectories(const QProcessEnvironment &env)
 
 static QString findExecutableInPath(const QString &name, const QProcessEnvironment &env)
 {
-    const QString found = QStandardPaths::findExecutable(name, pathDirectories(env));
+    const auto paths = pathDirectories(env);
+    if (paths.isEmpty()) return {};
+    const QString found = QStandardPaths::findExecutable(name, paths);
     return found.isEmpty() ? QString() : QDir::toNativeSeparators(found);
 }
 
@@ -220,10 +224,11 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
 #else
     QStringList shellList = GetUnixShellList();
     shellList.prepend("/bin/bash");
+    shellList.append("/bin/sh");
     shellList.removeDuplicates();
     foreach (QString shell, shellList) {
         QFileInfo info(shell);
-        if (!info.exists()) {
+        if (!info.isAbsolute() || !info.isFile() || !info.isExecutable()) {
             continue;
         }
         Command cmd;
@@ -246,7 +251,12 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
     m_loginMode = false;
 #endif
 
-    m_newTabAct->setText(tr("New")+" ["+m_curName+"]");
+    if (m_cmdList.isEmpty()) {
+        m_newTabAct->setEnabled(false);
+        layout->addWidget(new QLabel(tr("No executable shell found."), m_widget));
+    } else {
+        m_newTabAct->setText(tr("New")+" ["+m_curName+"]");
+    }
 
 #ifndef Q_OS_WIN
     m_loginModeAct = new QAction(tr("Login Mode (shell --login)"),this);
@@ -280,6 +290,7 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
 
     actions << m_newTabAct;
 #ifndef Q_OS_WIN
+    m_loadEnvAct->setEnabled(!m_cmdList.isEmpty());
     actions << m_loadEnvAct;
 #endif
 
@@ -324,15 +335,10 @@ static QMap<QString,QString> getProcessWorkDirList(const QStringList &pids)
 //    p4153
 //    fcwd
 //    n/Users/vfc
-    int index = 0;
-    foreach (QString line, lines) {
-        if (index %3 == 2) {
-            QString pid = lines[index-2];
-            if (line.startsWith("n") && pid.startsWith("p")) {
-                kv[pid.mid(1)] = line.mid(1);
-            }
-        }
-        index++;
+    QString pid;
+    for (const auto &line : lines) {
+        if (line.startsWith('p')) pid = line.mid(1);
+        else if (!pid.isEmpty() && line.startsWith("n/")) kv[pid] = line.mid(1);
     }
     return kv;
 }
@@ -368,12 +374,9 @@ static QMap<QString,QString> getProcessWorkDirList(const QStringList &pids)
         }
         QByteArray ar = p.readAllStandardOutput();
         QStringList lines = QString::fromUtf8(ar).split("\n",Qt::SkipEmptyParts);
-        foreach (QString line, lines) {
-            QStringList ar = line.split(":",Qt::SkipEmptyParts);
-            QString path = ar[1].trimmed();
-            if (ar.size() == 2 && path.startsWith("/")) {
-                kv[ar[0].trimmed()] = path;
-            }
+        for (const auto &line : lines) {
+            const auto separator = line.indexOf(": /");
+            if (separator > 0) kv[line.left(separator)] = line.mid(separator + 2);
         }
     }
     return kv;
@@ -384,7 +387,7 @@ static QMap<QString,QString> getProcessWorkDirList(const QStringList &pids)
 Terminal::~Terminal()
 {
     m_liteApp->settings()->beginGroup("terminal/tabs");
-    m_liteApp->settings()->remove("");
+    if (!m_cmdList.isEmpty()) m_liteApp->settings()->remove("");
     QStringList pids;
     for (int i = 0; i < m_tab->count(); i++) {
         TabInfoData data = m_tab->tabData(i).value<TabInfoData>();
@@ -393,7 +396,8 @@ Terminal::~Terminal()
         }
     }
     // check pid
-    QMap<QString,QString> kv = getProcessWorkDirList(pids);
+    QMap<QString,QString> kv;
+    if (!pids.isEmpty()) kv = getProcessWorkDirList(pids);
     for (int i = 0; i < m_tab->count(); i++) {
         QString key = QString("%1").arg(i);
         TabInfoData data = m_tab->tabData(i).value<TabInfoData>();
@@ -424,6 +428,7 @@ Terminal::~Terminal()
 void Terminal::openDefaultTerminal(const QString &workDir)
 {
     m_toolWindowAct->setChecked(true);
+    if (m_cmdList.isEmpty()) return;
 
     QString dir = QDir::cleanPath(QDir::fromNativeSeparators(workDir));
 
@@ -458,6 +463,7 @@ void Terminal::openDefaultTerminal(const QString &workDir)
 
 void Terminal::appLoaded()
 {
+    if (m_cmdList.isEmpty()) return;
     m_liteApp->settings()->beginGroup("terminal/tabs");
     foreach(QString key,m_liteApp->settings()->childKeys()) {
         TabInfoData data = m_liteApp->settings()->value(key).value<TabInfoData>();
@@ -537,12 +543,13 @@ Command Terminal::lookupCommand(const QString &name)
             return  cmd;
         }
     }
-    return m_cmdList[0];
+    return m_cmdList.value(0);
 }
 
 void Terminal::openTerminal(int index, VTermWidget *term, const QString &cmdName, bool login, const QString &workdir)
 {
     Command cmd = lookupCommand(cmdName);
+    if (cmd.path.isEmpty()) return;
 
     term->setFocus();
     term->updateGeometry();
@@ -592,15 +599,18 @@ void Terminal::openTerminal(int index, VTermWidget *term, const QString &cmdName
         env = LiteApi::getGoEnvironment(m_liteApp);
     }
 
+    term->start(cmd.path,args,dir,env.toStringList());
+    if (!term->isStarted()) {
+        const auto message = tr("Could not start shell %1").arg(cmd.path);
+        term->inputWrite((message + "\r\n" + term->process()->lastError() + "\r\n").toUtf8());
+        m_tab->setTabData(index, QVariant());
+        return;
+    }
+
     TabInfoData data;
-    data.cmd = cmdName;
+    data.cmd = cmd.name;
     data.dir = QDir::fromNativeSeparators(dir);
     data.login = login;
-
-    m_tab->setTabData(index,QVariant::fromValue(data));
-
-    term->start(cmd.path,args,dir,env.toStringList());
-
     data.open = true;
     data.pid = QString("%1").arg(term->process()->pid());
 
@@ -654,6 +664,7 @@ bool Terminal::eventFilter(QObject *obj, QEvent *e)
 
 void Terminal::newTerminal()
 {
+    if (m_cmdList.isEmpty()) return;
     QString cmdName = m_curName;
     QString dir;
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
@@ -718,32 +729,28 @@ void Terminal::termStarted()
 void Terminal::loadEnv(int index)
 {
     VTermWidget *widget = static_cast<VTermWidget*>(m_tab->widget(index));
-    if (widget->process()->processList() > 1) {
+    if (!widget || !widget->isStarted() || widget->process()->processList() > 1) {
         return;
     }
-    TabInfoData data = m_tab->tabData(index).value<TabInfoData>();
+    // Treat paths and values as literal data, including quotes and dollar signs.
+    const auto quote = [](QString value) {
+        return "'" + value.replace('\'', "'\\''").toUtf8() + "'";
+    };
     QTemporaryFile file;
-    file.setAutoRemove(false);
-    if (file.open()) {
-        QProcessEnvironment env = LiteApi::getGoEnvironment(m_liteApp);
-        QStringList list;
-        foreach (QString key, env.keys()) {
-            if (key.contains("(")) {
-                continue;
-            }
-            list << QString("export %1=\"%2\"").arg(key).arg(env.value(key));
-        }
-        file.write("#!/bin/sh\n");
-        file.write("echo \"load environment form LiteIDE.\"");
-        file.write("\n");
-        file.write(list.join("\n").toUtf8());
-        file.write("\n");
-        file.write("rm "+file.fileName().toUtf8());
-        file.write("\n");
-        file.close();
+    if (!file.open()) return;
+    const auto path = quote(file.fileName());
+    QByteArray script = "/bin/rm -f " + path + "\necho 'Loading environment from LiteIDE.'\n";
+    const auto env = LiteApi::getGoEnvironment(m_liteApp);
+    static const QRegularExpression validKey(QStringLiteral("\\A[A-Za-z_][A-Za-z_0-9]*\\z"));
+    for (const auto &key : env.keys()) {
+        if (validKey.match(key).hasMatch())
+            script += "export " + key.toUtf8() + "=" + quote(env.value(key)) + "\n";
     }
-    file.setPermissions(file.permissions() | QFile::ExeUser | QFile::ExeOwner);
-    widget->process()->write("source "+file.fileName().toUtf8()+"\n");
+    if (file.write(script) != script.size() || !file.flush()) return;
+    file.close();
+    const auto shell = m_tab->tabData(index).value<TabInfoData>().cmd;
+    const QByteArray command = (shell == "sh" || shell == "dash" ? ". " : "source ") + path + "\n";
+    if (widget->process()->write(command) == command.size()) file.setAutoRemove(false);
 }
 
 void Terminal::termTitleChanged(QString title)
@@ -780,8 +787,6 @@ void Terminal::tabCurrentChanged(int index)
         term->setFocus();
         return;
     }
-    data.open = true;
-    m_tab->setTabData(index,QVariant::fromValue(data));
     VTermWidget *term = static_cast<VTermWidget*>(m_tab->widget(index));
     openTerminal(index,term,data.cmd,data.login,data.dir);
 }

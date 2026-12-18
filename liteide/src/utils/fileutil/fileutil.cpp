@@ -171,8 +171,8 @@ QStringList pathDirectories(const QProcessEnvironment &env)
     QStringList dirs;
     const QStringList entries = env.value("PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts);
     for (QString dir : entries) {
-        dir = dir.trimmed();
 #ifdef Q_OS_WIN
+        dir = dir.trimmed();
         // cmd.exe accepts quoted PATH entries; keep supporting them when the
         // environment comes from a shell or a user's variable override.
         if (dir.size() > 2 && dir.startsWith('"') && dir.endsWith('"')) {
@@ -198,11 +198,10 @@ QString FileUtil::lookPath(const QString &file, const QProcessEnvironment &env)
         const QString found = executableAt(QDir(dir).filePath(name), suffixes);
         if (!found.isEmpty()) return found;
     }
-    // Let Qt's platform lookup handle Windows search details too (PATHEXT
-    // normalization, 8.3 paths and executable suffix handling). Some Windows
-    // PATH entries are not found by a naive file existence loop alone.
-    const QString platformFound = QStandardPaths::findExecutable(name, dirs);
-    if (!platformFound.isEmpty()) return platformFound;
+#ifdef Q_OS_WIN
+    // Qt falls back to the process PATH for an empty directory list.
+    if (!dirs.isEmpty()) return QStandardPaths::findExecutable(name, dirs);
+#endif
     return {};
 }
 

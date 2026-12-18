@@ -32,7 +32,9 @@
 #include <QSettings>
 #include <QStandardPaths>
 #ifdef Q_OS_MACOS
-#include <QtConcurrent/QtConcurrent>
+#include <QFileOpenEvent>
+#include <QPointer>
+#include <utility>
 #endif
 #include <QDebug>
 #include <QtGlobal>
@@ -65,37 +67,41 @@ static bool loadAppTranslation(QTranslator &translator, QByteArray &catalog, con
 #ifdef Q_OS_MACOS
 class LiteIDEApplication : public QApplication {
 public:
-    IApplication *liteApp = nullptr;
-
     LiteIDEApplication(int &argc, char **argv) : QApplication(argc, argv) {}
+
+    void setLiteApp(IApplication *app)
+    {
+        m_liteApp = app;
+        for (const auto &filePath : std::as_const(m_pendingFiles)) {
+            openFileOrFolder(filePath);
+        }
+        m_pendingFiles.clear();
+    }
 
     bool event(QEvent *event) override
     {
         if (event->type() == QEvent::FileOpen) {
-            QString filePath = static_cast<QFileOpenEvent *>(event)->file();
-            if (liteApp == nullptr) {
-                // Cold start, wait liteApp ready
-                QFuture<void> future = QtConcurrent::run([this, filePath](){
-                    while(this->liteApp == nullptr) QThread::sleep(1);
-                    QMetaObject::invokeMethod(this, [this, filePath]() {
-                        openFileOrFolder(filePath);
-                    }, Qt::QueuedConnection);
-                });
-            } else {
-                openFileOrFolder(filePath);
-            }
+            const auto filePath = static_cast<QFileOpenEvent *>(event)->file();
+            if (filePath.isEmpty()) return QApplication::event(event);
+            // Finder may deliver file opens before the first window is ready.
+            if (m_liteApp) openFileOrFolder(filePath);
+            else m_pendingFiles.append(filePath);
+            return true;
         }
         return QApplication::event(event);
     }
 
 private:
-    void openFileOrFolder(QString filePath) {
+    QPointer<IApplication> m_liteApp;
+    QStringList m_pendingFiles;
+
+    void openFileOrFolder(const QString &filePath) {
         QFileInfo f(filePath);
-        if (!f.exists() || liteApp == nullptr) return;
+        if (!f.exists() || !m_liteApp) return;
         if (f.isFile()) {
-            liteApp->fileManager()->openEditor(filePath);
+            m_liteApp->fileManager()->openEditor(filePath);
         } else if (f.isDir()) {
-            liteApp->fileManager()->addFolderList(filePath);
+            m_liteApp->fileManager()->addFolderList(filePath);
         }
     }
 };
@@ -172,7 +178,7 @@ int main(int argc, char *argv[])
     }
 
 #ifdef Q_OS_MACOS
-    app.liteApp = liteApp;
+    app.setLiteApp(liteApp);
 #endif
 
     foreach(QString file, fileList) {

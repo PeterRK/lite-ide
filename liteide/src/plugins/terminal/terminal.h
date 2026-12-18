@@ -49,8 +49,8 @@ struct TabInfoData
     QString dir;   //work dir
     QString title; // tab title
     QString pid; //process id
-    bool    login; // --login
-    bool    open;  // open terminal
+    bool    login = false; // --login
+    bool    open = false;  // open terminal
 };
 
 inline QDataStream &operator<<(QDataStream &s, const TabInfoData &data)

@@ -3708,6 +3708,16 @@ Do you want to replace it?</source>
 <context>
     <name>Terminal</name>
     <message>
+        <location filename="../src/plugins/terminal/terminal.cpp" line="256"/>
+        <source>No executable shell found.</source>
+        <translation>Исполняемая командная оболочка не найдена.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/terminal/terminal.cpp" line="604"/>
+        <source>Could not start shell %1</source>
+        <translation>Не удалось запустить оболочку %1</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="144"/>
         <source>Open a new terminal</source>
         <translation type="unfinished"></translation>

@@ -3695,6 +3695,16 @@ Do you want to replace it?</source>
 <context>
     <name>Terminal</name>
     <message>
+        <location filename="../src/plugins/terminal/terminal.cpp" line="256"/>
+        <source>No executable shell found.</source>
+        <translation>実行可能なシェルが見つかりません。</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/terminal/terminal.cpp" line="604"/>
+        <source>Could not start shell %1</source>
+        <translation>シェル %1 を起動できませんでした</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="143"/>
         <location filename="../src/plugins/terminal/terminal.cpp" line="200"/>
         <location filename="../src/plugins/terminal/terminal.cpp" line="816"/>

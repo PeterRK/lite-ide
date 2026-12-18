@@ -3462,6 +3462,16 @@ Değiştirmek istiyor musun?</translation>
 <context>
     <name>Terminal</name>
     <message>
+        <location filename="../src/plugins/terminal/terminal.cpp" line="256"/>
+        <source>No executable shell found.</source>
+        <translation>Çalıştırılabilir kabuk bulunamadı.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/terminal/terminal.cpp" line="604"/>
+        <source>Could not start shell %1</source>
+        <translation>%1 kabuğu başlatılamadı</translation>
+    </message>
+    <message>
         <location filename="../src/plugins/terminal/terminal.cpp" line="132"/>
         <location filename="../src/plugins/terminal/terminal.cpp" line="189"/>
         <location filename="../src/plugins/terminal/terminal.cpp" line="773"/>

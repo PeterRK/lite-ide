@@ -1,5 +1,5 @@
 #include "unixptyprocess.h"
-//#include <QStandardPaths>
+#include <utility>
 
 #include <termios.h>
 #include <errno.h>
@@ -34,12 +34,8 @@ static char *pty_getproc(int fd, char *tty);
 
 
 UnixPtyProcess::UnixPtyProcess()
-    : IPtyProcess()
-    , m_readMasterNotify(0)
 {
-//    m_shellProcess.setWorkingDirectory(QStandardPaths::writableLocation(QStandardPaths::HomeLocation));
-    QObject::connect(&m_shellProcess,SIGNAL(finished(int, QProcess::ExitStatus)),this,SLOT(finished(int, QProcess::ExitStatus)));
-    QObject::connect(&m_shellProcess,SIGNAL(stateChanged(QProcess::ProcessState)),this,SLOT(stateChanged(QProcess::ProcessState)));
+    connect(&m_shellProcess, &QProcess::finished, this, &UnixPtyProcess::finished);
 }
 
 UnixPtyProcess::~UnixPtyProcess()
@@ -49,20 +45,16 @@ UnixPtyProcess::~UnixPtyProcess()
 
 bool UnixPtyProcess::startProcess(const QString &shellPath, const QStringList &arguments, const QString &workingDirectory, QStringList environment, qint16 cols, qint16 rows)
 {
-//    if (!isAvailable())
-//    {
-//        m_lastError = QString("UnixPty Error: unavailable");
-//        return false;
-//    }
-
-    if (m_shellProcess.state() == QProcess::Running)
+    if (m_shellProcess.state() != QProcess::NotRunning) {
+        m_lastError = QStringLiteral("Terminal process is already running");
         return false;
+    }
 
-    QFileInfo fi(shellPath);
-    if (fi.isRelative() || !QFile::exists(shellPath))
-    {
-        //todo add auto-find executable in PATH env var
-        m_lastError = QString("UnixPty Error: shell file path must be absolute");
+    m_shellReadBuffer.clear();
+    m_lastError.clear();
+    const QFileInfo fi(shellPath);
+    if (fi.isRelative() || !fi.isFile() || !fi.isExecutable()) {
+        m_lastError = QStringLiteral("Invalid shell executable: %1").arg(shellPath);
         return false;
     }
 #ifdef Q_OS_MAC
@@ -77,10 +69,10 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, const QStringList &a
     int rc = 0;
 
     m_shellProcess.m_handleMaster = ::posix_openpt(O_RDWR | O_NOCTTY);
-    if (m_shellProcess.m_handleMaster <= 0)
+    if (m_shellProcess.m_handleMaster < 0)
     {
         m_lastError = QString("UnixPty Error: unable to open master -> %1").arg(strerror(errno));
-        kill();
+        closePty();
         return false;
     }
 
@@ -88,17 +80,15 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, const QStringList &a
     if ( m_shellProcess.m_handleSlaveName.isEmpty())
     {
         m_lastError = QString("UnixPty Error: unable to get slave name -> %1").arg(strerror(errno));
-        kill();
+        closePty();
         return false;
     }
-
-    signal(SIGINT, SIG_DFL);
 
     rc = grantpt(m_shellProcess.m_handleMaster);
     if (rc != 0)
     {
         m_lastError = QString("UnixPty Error: unable to change perms for slave -> %1").arg(strerror(errno));
-        kill();
+        closePty();
         return false;
     }
 
@@ -106,7 +96,7 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, const QStringList &a
     if (rc != 0)
     {
         m_lastError = QString("UnixPty Error: unable to unlock slave -> %1").arg(strerror(errno));
-        kill();
+        closePty();
         return false;
     }
 
@@ -114,7 +104,7 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, const QStringList &a
     if (m_shellProcess.m_handleSlave < 0)
     {
         m_lastError = QString("UnixPty Error: unable to open slave -> %1").arg(strerror(errno));
-        kill();
+        closePty();
         return false;
     }
 
@@ -122,7 +112,7 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, const QStringList &a
     if (rc == -1)
     {
         m_lastError = QString("UnixPty Error: unable to set flags for master -> %1").arg(strerror(errno));
-        kill();
+        closePty();
         return false;
     }
 
@@ -130,21 +120,24 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, const QStringList &a
     if (rc == -1)
     {
         m_lastError = QString("UnixPty Error: unable to set flags for slave -> %1").arg(strerror(errno));
-        kill();
+        closePty();
         return false;
     }
 
-#ifdef Q_OS_MAC
-    fcntl(m_shellProcess.m_handleMaster, F_SETFL, fcntl(m_shellProcess.m_handleMaster, F_GETFL) | O_NONBLOCK);
-    fcntl(m_shellProcess.m_handleSlave, F_SETFL, fcntl(m_shellProcess.m_handleSlave, F_GETFL) | O_NONBLOCK);
-#endif
+    // Keep the shell's slave blocking. Only the GUI side uses readiness notifications.
+    const int flags = fcntl(m_shellProcess.m_handleMaster, F_GETFL);
+    if (flags < 0 || fcntl(m_shellProcess.m_handleMaster, F_SETFL, flags | O_NONBLOCK) < 0) {
+        m_lastError = QStringLiteral("Unable to configure terminal I/O: %1").arg(strerror(errno));
+        closePty();
+        return false;
+    }
 
     struct ::termios ttmode;
     rc = tcgetattr(m_shellProcess.m_handleMaster, &ttmode);
     if (rc != 0)
     {
         m_lastError = QString("UnixPty Error: termios fail -> %1").arg(strerror(errno));
-        kill();
+        closePty();
         return false;
     }
 
@@ -185,34 +178,16 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, const QStringList &a
     rc = tcsetattr(m_shellProcess.m_handleMaster, TCSANOW, &ttmode);
     if (rc != 0)
     {
-        m_lastError = QString("UnixPty Error: unabble to set associated params -> %1").arg(strerror(errno));
-        kill();
+        m_lastError = QString("UnixPty Error: unable to set associated params -> %1").arg(strerror(errno));
+        closePty();
         return false;
     }
 
-    m_readMasterNotify = new QSocketNotifier(m_shellProcess.m_handleMaster, QSocketNotifier::Read, &m_shellProcess);
-    m_readMasterNotify->setEnabled(true);
-    m_readMasterNotify->moveToThread(m_shellProcess.thread());
-    QObject::connect(m_readMasterNotify,SIGNAL(activated(int)),this,SLOT(readActivated(int)));
-//    QObject::connect(m_readMasterNotify, &QSocketNotifier::activated, [this](int socket)
-//    {
-//        Q_UNUSED(socket)
-
-//        QByteArray buffer;
-//        int size = 1025;
-//        int readSize = 1024;
-//        QByteArray data;
-//        do
-//        {
-//            char nativeBuffer[size];
-//            int len = ::read(m_shellProcess.m_handleMaster, nativeBuffer, readSize);
-//            data = QByteArray(nativeBuffer, len);
-//            buffer.append(data);
-//        } while (data.size() == readSize); //last data block always < readSize
-
-//        m_shellReadBuffer.append(buffer);
-//        m_shellProcess.emitReadyRead();
-//    });
+    if (!resize(cols, rows)) {
+        m_lastError = QStringLiteral("Unable to set terminal size: %1").arg(strerror(errno));
+        closePty();
+        return false;
+    }
 
     QProcessEnvironment envFormat;
     envFormat.insert("TERM", "xterm-256color");
@@ -236,12 +211,20 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, const QStringList &a
         m_shellProcess.setupPtyChildProcess();
     });
     m_shellProcess.start(m_shellPath, arguments);
-    m_shellProcess.waitForStarted();
+    if (!m_shellProcess.waitForStarted()) {
+        m_lastError = m_shellProcess.errorString();
+        kill();
+        return false;
+    }
 
     m_pid = m_shellProcess.processId();
-
-    resize(cols, rows);
-
+    const int master = m_shellProcess.m_handleMaster;
+    m_readMasterNotify = new QSocketNotifier(master, QSocketNotifier::Read, &m_shellProcess);
+    m_writeMasterNotify = new QSocketNotifier(master, QSocketNotifier::Write, &m_shellProcess);
+    m_writeMasterNotify->setEnabled(false);
+    connect(m_readMasterNotify, &QSocketNotifier::activated, this, &UnixPtyProcess::readOutput);
+    connect(m_writeMasterNotify, &QSocketNotifier::activated, this, &UnixPtyProcess::flushInput);
+    emit started();
     return true;
 }
 
@@ -263,52 +246,33 @@ bool UnixPtyProcess::resize(qint16 cols, qint16 rows)
     return res;
 }
 
-//bool tty_kill(int fd, int signal)
-//{
-//#if defined(TIOCSIG)
-//    if (ioctl(fd, TIOCSIG, signal) == -1)
-//        return false;
-//#elif defined(TIOCSIGNAL)
-//    if (ioctl(fd, TIOCSIGNAL, signal) == -1)
-//        return false;
-//#endif
-//    return  true;
-//}
+void UnixPtyProcess::closePty()
+{
+    for (auto *notifier : {m_readMasterNotify, m_writeMasterNotify}) {
+        if (!notifier) continue;
+        notifier->setEnabled(false);
+        notifier->deleteLater();
+    }
+    m_readMasterNotify = m_writeMasterNotify = nullptr;
+    m_pendingInput.clear();
+    m_pid = 0;
+    m_shellProcess.m_handleSlaveName.clear();
+    for (auto *fd : {&m_shellProcess.m_handleSlave, &m_shellProcess.m_handleMaster}) {
+        if (*fd >= 0) ::close(std::exchange(*fd, -1));
+    }
+}
 
 bool UnixPtyProcess::kill()
 {
-    m_shellProcess.m_handleSlaveName = QString();
-    if (m_shellProcess.m_handleSlave >= 0)
-    {
-        ::close(m_shellProcess.m_handleSlave);
-        m_shellProcess.m_handleSlave = -1;
-    }
-    if (m_shellProcess.m_handleMaster >= 0)
-    {
-        ::close(m_shellProcess.m_handleMaster);
-        m_shellProcess.m_handleMaster = -1;
-    }
-    if (!m_readMasterNotify) {
-       return false;
-    }
-    if (m_shellProcess.state() == QProcess::Running)
-    {
-        m_readMasterNotify->disconnect();
-        m_readMasterNotify->deleteLater();
-
+    closePty();
+    if (m_shellProcess.state() != QProcess::NotRunning) {
         m_shellProcess.terminate();
-        m_shellProcess.waitForFinished(1000);
-
-        if (m_shellProcess.state() == QProcess::Running)
-        {
-            QProcess::startDetached( QString("kill -9 %1").arg( pid() ) );
+        if (!m_shellProcess.waitForFinished(1000) && m_shellProcess.state() != QProcess::NotRunning) {
             m_shellProcess.kill();
             m_shellProcess.waitForFinished(1000);
         }
-
-        return (m_shellProcess.state() == QProcess::NotRunning);
     }
-    return false;
+    return m_shellProcess.state() == QProcess::NotRunning;
 }
 
 IPtyProcess::PtyType UnixPtyProcess::type()
@@ -342,10 +306,33 @@ QByteArray UnixPtyProcess::readAll()
 
 qint64 UnixPtyProcess::write(const QByteArray &byteArray)
 {
-    int result = ::write(m_shellProcess.m_handleMaster, byteArray.constData(), byteArray.size());
-    Q_UNUSED(result)
+    if (!m_writeMasterNotify) return -1;
+    m_pendingInput.append(byteArray);
+    // A slow reader can fill the PTY. Preserve order across subsequent key presses.
+    return flushInput() ? byteArray.size() : -1;
+}
 
-    return byteArray.size();
+bool UnixPtyProcess::flushInput()
+{
+    if (!m_writeMasterNotify) return false;
+    while (!m_pendingInput.isEmpty()) {
+        const auto count = ::write(m_shellProcess.m_handleMaster, m_pendingInput.constData(), m_pendingInput.size());
+        if (count > 0) {
+            m_pendingInput.remove(0, count);
+            continue;
+        }
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            m_writeMasterNotify->setEnabled(true);
+            return true;
+        }
+        m_lastError = QStringLiteral("Cannot write terminal input: %1").arg(strerror(count < 0 ? errno : EIO));
+        m_pendingInput.clear();
+        m_writeMasterNotify->setEnabled(false);
+        return false;
+    }
+    m_writeMasterNotify->setEnabled(false);
+    return true;
 }
 
 bool UnixPtyProcess::isAvailable()
@@ -377,37 +364,36 @@ QString UnixPtyProcess::getUnixProc() const
     return tmp;
 }
 
-void UnixPtyProcess::stateChanged(QProcess::ProcessState newState)
+void UnixPtyProcess::finished()
 {
-    if (newState == QProcess::Starting) {
-        emit started();
-    }
-}
-
-void UnixPtyProcess::finished(int /*exitCode*/, QProcess::ExitStatus /*exitStatus*/)
-{
+    // QProcess may report exit before the last PTY read notification.
+    readOutput();
+    closePty();
     emit exited();
 }
 
-void UnixPtyProcess::readActivated(int socket)
+void UnixPtyProcess::readOutput()
 {
-    Q_UNUSED(socket)
-
-    QByteArray buffer;
-    int readSize = 4096;
-    QByteArray data;
-    do
-    {
-        char nativeBuffer[4096];
-        int len = ::read(m_shellProcess.m_handleMaster, nativeBuffer, readSize);
-        data = QByteArray(nativeBuffer, len);
-        buffer.append(data);
-    } while (data.size() == readSize); //last data block always < readSize
-
-    m_shellReadBuffer.append(buffer);
-    m_shellProcess.emitReadyRead();
+    if (!m_readMasterNotify) return;
+    char buffer[4096];
+    qsizetype received = 0;
+    // Yield to the event loop under continuous output.
+    while (received < 65536) {
+        const auto count = ::read(m_shellProcess.m_handleMaster, buffer, sizeof(buffer));
+        if (count > 0) {
+            m_shellReadBuffer.append(buffer, count);
+            received += count;
+            continue;
+        }
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
+        if (count < 0 && errno != EIO)
+            m_lastError = QStringLiteral("Cannot read terminal output: %1").arg(strerror(errno));
+        m_readMasterNotify->setEnabled(false);
+        break;
+    }
+    if (received) m_shellProcess.emitReadyRead();
 }
-
 
 void UnixPtyProcess::moveToThread(QThread *targetThread)
 {
@@ -417,13 +403,14 @@ void UnixPtyProcess::moveToThread(QThread *targetThread)
 
 void ShellProcess::setupPtyChildProcess()
 {
-    dup2(m_handleSlave, STDIN_FILENO);
-    dup2(m_handleSlave, STDOUT_FILENO);
-    dup2(m_handleSlave, STDERR_FILENO);
-
-    pid_t sid = setsid();
-    ioctl(m_handleSlave, TIOCSCTTY, 0);
-    tcsetpgrp(m_handleSlave, sid);
+    signal(SIGINT, SIG_DFL);
+    for (int fd : {STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO}) {
+        if (dup2(m_handleSlave, fd) < 0) failChildProcessModifier("dup2", errno);
+    }
+    const pid_t sid = setsid();
+    if (sid < 0) failChildProcessModifier("setsid", errno);
+    if (ioctl(m_handleSlave, TIOCSCTTY, 0) < 0) failChildProcessModifier("TIOCSCTTY", errno);
+    if (tcsetpgrp(m_handleSlave, sid) < 0) failChildProcessModifier("tcsetpgrp", errno);
 
 #if !defined(Q_OS_ANDROID) && !defined(Q_OS_BSD4)
     // on Android imposible to put record to the 'utmp' file
@@ -436,11 +423,10 @@ void ShellProcess::setupPtyChildProcess()
     if (device.startsWith("/dev/"))
         device = device.mid(5);
 
-    const char *d = device.toLatin1().constData();
-
-    strncpy(utmpxInfo.ut_line, d, sizeof(utmpxInfo.ut_line));
-
-    strncpy(utmpxInfo.ut_id, d + strlen(d) - sizeof(utmpxInfo.ut_id), sizeof(utmpxInfo.ut_id));
+    const QByteArray deviceName = device.toLatin1();
+    const QByteArray id = deviceName.right(sizeof(utmpxInfo.ut_id));
+    strncpy(utmpxInfo.ut_line, deviceName.constData(), sizeof(utmpxInfo.ut_line));
+    strncpy(utmpxInfo.ut_id, id.constData(), sizeof(utmpxInfo.ut_id));
 
     struct timeval tv;
     gettimeofday(&tv, 0);
@@ -539,7 +525,7 @@ pty_getproc(int fd, char *tty) {
   }
 
   size = sizeof kp;
-  if (sysctl(mib, 4, &kp, &size, NULL, 0) == -1) {
+  if (sysctl(mib, 4, &kp, &size, NULL, 0) == -1 || size != sizeof kp) {
     return NULL;
   }
 

@@ -7,6 +7,7 @@
 #include "quickopenapi/quickopenapi.h"
 #include "fileutil/fileutil.h"
 #include "vterm/vtermwidgetbase.h"
+#include "ptyqt/core/ptyqt.h"
 
 #include <QAbstractItemView>
 #include <QApplication>
@@ -779,6 +780,45 @@ private:
         return {};
     }
 
+#ifndef Q_OS_WIN
+    static QByteArray verifyUnixTerminal()
+    {
+        QTemporaryDir dir;
+        if (!dir.isValid()) return "Could not create terminal working directory";
+        std::unique_ptr<IPtyProcess> process(PtyQt::createPtyProcess());
+        int starts = 0;
+        QByteArray output;
+        QObject observer;
+        connect(process.get(), &IPtyProcess::started, &observer, [&] { ++starts; });
+        const QStringList env{"PATH=/usr/bin:/bin", "LC_ALL=C"};
+        if (process->startProcess("/bin/sh", {}, dir.filePath("missing"), env, 80, 24) ||
+            starts || process->pid() || process->lastError().isEmpty())
+            return "A failed terminal launch was reported as successful";
+
+        const QStringList args{"-c", "stty raw -echo || exit 2; printf READY; exec /bin/cat"};
+        if (!process->startProcess("/bin/sh", args, dir.path(), env, 80, 24) ||
+            starts != 1 || process->pid() <= 0)
+            return "Could not restart the terminal after a failed launch";
+        connect(process->notifier(), &QIODevice::readyRead, &observer, [&] { output += process->readAll(); });
+        if (!waitFor([&] { return output == "READY"; })) return "Terminal did not enter raw mode";
+        output.clear();
+        // Fill the PTY before returning to the event loop, then append a second write.
+        QByteArray payload(512 * 1024 - 3, Qt::Uninitialized);
+        for (qsizetype i = 0; i < payload.size(); ++i) payload[i] = char('A' + i % 26);
+        if (process->write(payload) != payload.size() || process->write("END") != 3 ||
+            !waitFor([&] { return output.size() >= payload.size() + 3; }) || output != payload + "END")
+            return "The terminal lost or reordered buffered input";
+        if (!process->kill() || process->pid() || process->write("closed") != -1)
+            return "A closed terminal still accepted input";
+
+        output.clear();
+        if (!process->startProcess("/bin/sh", {"-c", "printf done"}, dir.path(), env, 80, 24) ||
+            !waitFor([&] { return !process->pid(); }) || starts != 2 || output != "done")
+            return "Terminal exit lost the last output or failed to reset the process";
+        return {};
+    }
+#endif
+
     static QByteArray verifyFileIdentity()
     {
         QTemporaryDir dir;
@@ -796,7 +836,7 @@ private:
         QProcessEnvironment env;
 #ifdef Q_OS_WIN
         const auto tool = root + QStringLiteral("/Sample.EXE");
-        env.insert("PATH", '"' + QDir::toNativeSeparators(root) + '"');
+        env.insert("PATH", "  \"" + QDir::toNativeSeparators(root) + "\"  ");
         env.insert("PATHEXT", "EXE;.CMD");
 #else
         const auto tool = root + QStringLiteral("/Sample");
@@ -815,6 +855,15 @@ private:
             !QDir().mkdir(root + "/Directory.EXE") || !FileUtil::lookPath("Directory", env).isEmpty())
             return "Windows tool lookup or case-insensitive directory matching failed";
 #else
+        QProcessEnvironment isolated;
+        if (!FileUtil::lookPath("sh", isolated).isEmpty()) return "Missing PATH inherited the IDE's PATH";
+        isolated.insert("PATH", ":");
+        if (!FileUtil::lookPath("sh", isolated).isEmpty()) return "Empty PATH entries inherited the IDE's PATH";
+        const auto padded = root + ' ';
+        isolated.insert("PATH", padded);
+        if (!QDir().mkdir(padded) || !QFile::copy(tool, padded + "/Sample") ||
+            !FileUtil::compareFile(FileUtil::lookPath("Sample", isolated), padded + "/Sample"))
+            return "Unix PATH lookup stripped a significant trailing space";
         const auto linked = dir.filePath(QStringLiteral("Linked SDK"));
         if (!QFile::link(root, linked) || !FileUtil::isUnderDirectory(linked + "/Sample", root) ||
             !FileUtil::isUnderDirectory(linked + "/new/sub/file.go", root) ||
@@ -1965,6 +2014,10 @@ private:
                 if (terminal.getLineText(0, 0, 4) != combined || terminal.getLineText(0, 0, 1) != combined.left(2))
                     return "Terminal selection lost combining marks or wide characters";
             }
+#ifndef Q_OS_WIN
+            const auto terminalError = verifyUnixTerminal();
+            if (!terminalError.isEmpty()) return terminalError;
+#endif
             const auto rpcError = verifyRpc();
             if (!rpcError.isEmpty()) return rpcError;
             app->editorManager()->setCurrentEditor(editor);

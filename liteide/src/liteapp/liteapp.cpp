@@ -333,7 +333,7 @@ bool LiteApp::load(const QString &sessionName, IApplication *baseApp)
 
     m_currentSession = sessionName;
     if (!bLoadSession) {
-        m_currentSession = "emtpy";
+        m_currentSession = "empty";
     }
 
     loadMimeType();
@@ -778,7 +778,10 @@ void LiteApp::saveState()
 {
     m_settings->setValue("liteapp/geometry",m_mainwindow->saveGeometry());
     m_settings->setValue("liteapp/state",m_mainwindow->saveState());
-
+    // Persist the panel layout and window state now. Waiting for QSettings
+    // destruction loses both if shutdown is interrupted by a misbehaving
+    // plugin or a Windows terminal process.
+    m_settings->sync();
 }
 
 
@@ -837,6 +840,7 @@ void LiteApp::saveSession(const QString &session)
     LiteApi::updateSetting(m_settings,sessionKey+"_cureditor",editorName,"");
     LiteApi::updateSetting(m_settings,sessionKey+"_alleditor",fileList,QStringList());
     LiteApi::updateSetting(m_settings,sessionKey+"_folderList",m_fileManager->folderList(),QStringList());
+    m_settings->sync();
 }
 
 QStringList LiteApp::sessionList() const

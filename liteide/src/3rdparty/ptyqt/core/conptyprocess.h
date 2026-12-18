@@ -5,10 +5,12 @@
 #include <windows.h>
 #include <process.h>
 #include <QLibrary>
-#include <stdio.h>
 #include <QMutex>
-#include <QTimer>
-#include <QThread>
+#include <QIODevice>
+#include <atomic>
+#include <string>
+#include <thread>
+#include <vector>
 
 //Taken from the RS5 Windows SDK, but redefined here in case we're targeting <= 17733
 //Just for compile, ConPty doesn't work with Windows SDK < 17733
@@ -58,15 +60,20 @@ public:
 
         //try to load symbols from library
         //if it fails -> we can't use ConPty API
-        HANDLE kernel32Handle = LoadLibraryExW(L"kernel32.dll", 0, 0);
+        HMODULE kernel32Handle = GetModuleHandleW(L"kernel32.dll");
+        if (kernel32Handle == nullptr)
+            kernel32Handle = LoadLibraryExW(L"kernel32.dll", nullptr, 0);
 
         if (kernel32Handle != nullptr)
         {
-            createPseudoConsole = (CreatePseudoConsolePtr)GetProcAddress((HMODULE)kernel32Handle, "CreatePseudoConsole");
-            resizePseudoConsole = (ResizePseudoConsolePtr)GetProcAddress((HMODULE)kernel32Handle, "ResizePseudoConsole");
-            closePseudoConsole = (ClosePseudoConsolePtr)GetProcAddress((HMODULE)kernel32Handle, "ClosePseudoConsole");
-            if (createPseudoConsole == NULL || resizePseudoConsole == NULL || closePseudoConsole == NULL)
+            createPseudoConsole = (CreatePseudoConsolePtr)GetProcAddress(kernel32Handle, "CreatePseudoConsole");
+            resizePseudoConsole = (ResizePseudoConsolePtr)GetProcAddress(kernel32Handle, "ResizePseudoConsole");
+            closePseudoConsole = (ClosePseudoConsolePtr)GetProcAddress(kernel32Handle, "ClosePseudoConsole");
+            if (createPseudoConsole == nullptr || resizePseudoConsole == nullptr || closePseudoConsole == nullptr)
             {
+                createPseudoConsole = nullptr;
+                resizePseudoConsole = nullptr;
+                closePseudoConsole = nullptr;
                 m_lastError = QString("WindowsContext/ConPty error: %1").arg("Invalid on load API functions");
                 return false;
             }
@@ -95,66 +102,86 @@ private:
     QString m_lastError;
 };
 
+// A QIODevice used only as the readyRead notifier. The read thread appends
+// data under a lock; the GUI thread drains it through ConPtyProcess::readAll().
 class PtyBuffer : public QIODevice
 {
     friend class ConPtyProcess;
     Q_OBJECT
 public:
+    explicit PtyBuffer(QObject *parent = nullptr) : QIODevice(parent) { }
+    ~PtyBuffer() override { }
 
-    PtyBuffer() {  }
-    ~PtyBuffer() { }
+    qint64 readData(char *, qint64) override { return 0; }
+    qint64 writeData(const char *, qint64) override { return 0; }
 
-    //just empty realization, we need only 'readyRead' signal of this class
-    qint64 readData(char *data, qint64 maxlen) { return 0; }
-    qint64 writeData(const char *data, qint64 len) { return 0; }
-
-    bool   isSequential() { return true; }
-    qint64 bytesAvailable() { return m_readBuffer.size(); }
-    qint64 size() { return m_readBuffer.size(); }
-
-    void emitReadyRead()
+    bool isSequential() const override { return true; }
+    qint64 bytesAvailable() const override
     {
-        //for emit signal from PtyBuffer own thread
-        QTimer::singleShot(1, this, [this]()
-        {
-             emit readyRead();
-        });
+        QMutexLocker locker(&m_mutex);
+        return m_readBuffer.size();
+    }
+    qint64 size() const override
+    {
+        QMutexLocker locker(&m_mutex);
+        return m_readBuffer.size();
     }
 
 private:
+    void appendData(const char *data, qint64 length)
+    {
+        QMutexLocker locker(&m_mutex);
+        m_readBuffer.append(data, length);
+    }
+
+    QByteArray takeAll()
+    {
+        QMutexLocker locker(&m_mutex);
+        QByteArray data;
+        data.swap(m_readBuffer);
+        return data;
+    }
+
+    mutable QMutex m_mutex;
     QByteArray m_readBuffer;
 };
 
 class ConPtyProcess : public IPtyProcess
 {
+    Q_OBJECT
 public:
     ConPtyProcess();
-    ~ConPtyProcess();
+    ~ConPtyProcess() override;
 
-    bool startProcess(const QString &shellPath, const QStringList &arguments, const QString &workingDirectory, QStringList environment, qint16 cols, qint16 rows);
-    bool resize(qint16 cols, qint16 rows);
-    bool kill();
-    PtyType type();
-    QString dumpDebugInfo();
-    virtual QIODevice *notifier();
-    virtual QByteArray readAll();
-    virtual qint64 write(const QByteArray &byteArray);
-    bool isAvailable();
-    void moveToThread(QThread *targetThread);
-    virtual int processList() const;
+    bool startProcess(const QString &shellPath, const QStringList &arguments, const QString &workingDirectory, QStringList environment, qint16 cols, qint16 rows) override;
+    bool resize(qint16 cols, qint16 rows) override;
+    bool kill() override;
+    PtyType type() override;
+    QString dumpDebugInfo() override;
+    QIODevice *notifier() override;
+    QByteArray readAll() override;
+    qint64 write(const QByteArray &byteArray) override;
+    bool isAvailable() override;
+    void moveToThread(QThread *targetThread) override;
+    int processList() const override;
 private:
     HRESULT createPseudoConsoleAndPipes(HPCON* phPC, HANDLE* phPipeIn, HANDLE* phPipeOut, qint16 cols, qint16 rows);
     HRESULT initializeStartupInfoAttachedToPseudoConsole(STARTUPINFOEX* pStartupInfo, HPCON hPC);
+    void readLoop();
+    void waitForProcess();
+    void finishSession();
 
 private:
     WindowsContext m_winContext;
     HPCON m_ptyHandler;
     HANDLE m_hPipeIn, m_hPipeOut;
+    HANDLE m_hProcess;
+    HANDLE m_stopEvent;
 
-    QThread *m_readThread;
-    QMutex m_bufferMutex;
+    std::thread m_reader;
+    std::thread m_waiter;
+    std::atomic_bool m_exitNotified;
     PtyBuffer m_buffer;
-
 };
 
 #endif // CONPTYPROCESS_H

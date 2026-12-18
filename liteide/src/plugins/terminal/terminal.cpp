@@ -38,6 +38,7 @@
 #include <QActionGroup>
 #include <QTemporaryFile>
 #include <QApplication>
+#include <QStandardPaths>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
      #define _CRTDBG_MAP_ALLOC
@@ -70,6 +71,26 @@ static QString checkFile(const QStringList &dirList, const QString &filePath)
     return QString();
 }
 
+static QStringList pathDirectories(const QProcessEnvironment &env)
+{
+    QStringList dirs;
+    const QStringList entries = env.value("PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts);
+    for (QString dir : entries) {
+        dir = dir.trimmed();
+        if (dir.size() > 2 && dir.startsWith('"') && dir.endsWith('"')) {
+            dir = dir.mid(1, dir.size() - 2);
+        }
+        if (!dir.isEmpty()) dirs.append(dir);
+    }
+    return dirs;
+}
+
+static QString findExecutableInPath(const QString &name, const QProcessEnvironment &env)
+{
+    const QString found = QStandardPaths::findExecutable(name, pathDirectories(env));
+    return found.isEmpty() ? QString() : QDir::toNativeSeparators(found);
+}
+
 static QString GetWindowGitBash()
 {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
@@ -79,10 +100,35 @@ static QString GetWindowGitBash()
     return checkFile(dirList,"Git\\bin\\bash.exe");
 }
 
+static QString GetWindowPwsh()
+{
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    QString pwsh = findExecutableInPath(QStringLiteral("pwsh.exe"), env);
+    if (!pwsh.isEmpty()) {
+        return pwsh;
+    }
+    QStringList dirList;
+    dirList << env.value("ProgramFiles","C:\\Program Files");
+    dirList << env.value("ProgramW6432","C:\\Program Files");
+    dirList << env.value("LOCALAPPDATA");
+    foreach (const QString &relative, QStringList() << "PowerShell\\7\\pwsh.exe"
+                                                     << "PowerShell\\7-preview\\pwsh.exe"
+                                                     << "Microsoft\\WindowsApps\\pwsh.exe") {
+        pwsh = checkFile(dirList, relative);
+        if (!pwsh.isEmpty()) {
+            return pwsh;
+        }
+    }
+    return QString();
+}
 
 static QString GetWindowPowerShell()
 {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    const QString inPath = findExecutableInPath(QStringLiteral("powershell.exe"), env);
+    if (!inPath.isEmpty()) {
+        return inPath;
+    }
     QStringList dirList;
     dirList << env.value("windir","C:\\Windows");
     return checkFile(dirList,"System32\\WindowsPowerShell\\v1.0\\powershell.exe");
@@ -91,9 +137,12 @@ static QString GetWindowPowerShell()
 static QString GetWindowsShell()
 {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    QString windir = env.value("windir","C:\\Windows");
-    QFileInfo info(windir,"System32\\cmd.exe");
-    return QDir::toNativeSeparators(info.filePath());
+    const QString inPath = findExecutableInPath(QStringLiteral("cmd.exe"), env);
+    if (!inPath.isEmpty()) {
+        return inPath;
+    }
+    const QString windir = env.value("windir","C:\\Windows");
+    return checkFile(QStringList() << windir, "System32\\cmd.exe");
 }
 #endif
 
@@ -153,11 +202,17 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
     m_filterMenu->setIcon(QIcon("icon:images/filter.png"));
 #ifdef Q_OS_WIN
     QString bash = GetWindowGitBash();
+    QString pwsh = GetWindowPwsh();
     QString powershell = GetWindowPowerShell();
     QString shell = GetWindowsShell();
-    m_cmdList.append(makeCommand("cmd",shell));
+    if (!pwsh.isEmpty()) {
+        m_cmdList.append(makeCommand("pwsh",pwsh));
+    }
     if (!powershell.isEmpty()) {
         m_cmdList.append(makeCommand("powershell",powershell));
+    }
+    if (!shell.isEmpty()) {
+        m_cmdList.append(makeCommand("cmd",shell));
     }
     if (!bash.isEmpty()) {
         m_cmdList.append(makeCommand("bash",bash));
@@ -178,7 +233,14 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
         m_cmdList << cmd;
     }
 #endif
-    m_curName = m_liteApp->settings()->value(TERMINAL_CURCMD,m_cmdList[0].name).toString();
+    m_curName = m_cmdList.isEmpty() ? QString() : m_cmdList[0].name;
+    const QString savedCommand = m_liteApp->settings()->value(TERMINAL_CURCMD).toString();
+    foreach (const Command &cmd, m_cmdList) {
+        if (cmd.name == savedCommand) {
+            m_curName = savedCommand;
+            break;
+        }
+    }
     m_loginMode = m_liteApp->settings()->value(TERMINAL_LOGINSHELL,false).toBool();
 #ifdef Q_OS_WIN
     m_loginMode = false;

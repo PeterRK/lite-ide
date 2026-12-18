@@ -1,91 +1,150 @@
 #include "conptyprocess.h"
-#include <QFile>
+#include <QDir>
 #include <QFileInfo>
-#include <QThread>
-#include <sstream>
-#include <QTimer>
-#include <QMutexLocker>
-#include <QCoreApplication>
-#include <QDebug>
+#include <QMetaObject>
+#include <algorithm>
+#include <system_error>
+#include <vector>
 
-#define READ_INTERVAL_MSEC 500
+namespace {
+
+// Quote one argument with the CommandLineToArgvW / MSVC runtime rules.
+std::wstring quoteWindowsArgument(const std::wstring &argument)
+{
+    if (argument.empty()) return L"\"\"";
+    if (argument.find_first_of(L" \t\n\v\"") == std::wstring::npos) return argument;
+
+    std::wstring quoted(1, L'"');
+    size_t backslashes = 0;
+    for (wchar_t character : argument) {
+        if (character == L'\\') {
+            ++backslashes;
+        } else if (character == L'"') {
+            quoted.append(backslashes * 2 + 1, L'\\');
+            quoted.push_back(L'"');
+            backslashes = 0;
+        } else {
+            quoted.append(backslashes, L'\\');
+            backslashes = 0;
+            quoted.push_back(character);
+        }
+    }
+    quoted.append(backslashes * 2, L'\\');
+    quoted.push_back(L'"');
+    return quoted;
+}
+
+std::wstring buildCommandLine(const QString &program, const QStringList &arguments)
+{
+    std::wstring commandLine = quoteWindowsArgument(QDir::toNativeSeparators(program).toStdWString());
+    for (const QString &argument : arguments) {
+        commandLine.push_back(L' ');
+        commandLine += quoteWindowsArgument(argument.toStdWString());
+    }
+    return commandLine;
+}
+
+std::wstring buildEnvironmentBlock(const QStringList &environment)
+{
+    QStringList entries;
+    for (const QString &entry : environment) {
+        if (entry.contains(QLatin1Char('='))) entries.append(entry);
+    }
+    std::sort(entries.begin(), entries.end(), [](const QString &left, const QString &right) {
+        return QString::compare(left, right, Qt::CaseInsensitive) < 0;
+    });
+
+    std::wstring block;
+    for (const QString &entry : entries) {
+        block += entry.toStdWString();
+        block.push_back(L'\0');
+    }
+    block.push_back(L'\0');
+    return block;
+}
+
+} // namespace
 
 HRESULT ConPtyProcess::createPseudoConsoleAndPipes(HPCON* phPC, HANDLE* phPipeIn, HANDLE* phPipeOut, qint16 cols, qint16 rows)
 {
-    HRESULT hr{ E_UNEXPECTED };
     HANDLE hPipePTYIn{ INVALID_HANDLE_VALUE };
     HANDLE hPipePTYOut{ INVALID_HANDLE_VALUE };
+    HANDLE hPipeIn{ INVALID_HANDLE_VALUE };
+    HANDLE hPipeOut{ INVALID_HANDLE_VALUE };
 
-    // Create the pipes to which the ConPTY will connect
-    if (CreatePipe(&hPipePTYIn, phPipeOut, NULL, 0) &&
-            CreatePipe(phPipeIn, &hPipePTYOut, NULL, 0))
-    {
-        // Create the Pseudo Console of the required size, attached to the PTY-end of the pipes
-        hr = m_winContext.createPseudoConsole({cols, rows}, hPipePTYIn, hPipePTYOut, 0, phPC);
-
-        // Note: We can close the handles to the PTY-end of the pipes here
-        // because the handles are dup'ed into the ConHost and will be released
-        // when the ConPTY is destroyed.
-        if (INVALID_HANDLE_VALUE != hPipePTYOut) CloseHandle(hPipePTYOut);
-        if (INVALID_HANDLE_VALUE != hPipePTYIn) CloseHandle(hPipePTYIn);
+    // CreatePipe gives us the pipe ends in this order:
+    //   hPipeIn  <- conhost writes here, LiteIDE reads it as the terminal output.
+    //   hPipeOut -> LiteIDE writes keyboard input here, conhost reads it as the terminal input.
+    if (!CreatePipe(&hPipeIn, &hPipePTYOut, nullptr, 0)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    if (!CreatePipe(&hPipePTYIn, &hPipeOut, nullptr, 0)) {
+        const DWORD error = GetLastError();
+        CloseHandle(hPipeIn);
+        CloseHandle(hPipePTYOut);
+        return HRESULT_FROM_WIN32(error);
     }
 
-    return hr;
+    const HRESULT hr = m_winContext.createPseudoConsole({cols, rows}, hPipePTYIn, hPipePTYOut, 0, phPC);
+    // The pseudoconsole owns its duplicates of these ends after the call.
+    CloseHandle(hPipePTYIn);
+    CloseHandle(hPipePTYOut);
+    if (FAILED(hr)) {
+        CloseHandle(hPipeIn);
+        CloseHandle(hPipeOut);
+        return hr;
+    }
+
+    *phPipeIn = hPipeIn;
+    *phPipeOut = hPipeOut;
+    return S_OK;
 }
 
-// Initializes the specified startup info struct with the required properties and
-// updates its thread attribute list with the specified ConPTY handle
+// Initializes the startup info struct and attaches the pseudoconsole to it.
+// The caller owns lpAttributeList and must delete/free it after CreateProcess.
 HRESULT ConPtyProcess::initializeStartupInfoAttachedToPseudoConsole(STARTUPINFOEX* pStartupInfo, HPCON hPC)
 {
-    HRESULT hr{ E_UNEXPECTED };
+    if (!pStartupInfo) return E_INVALIDARG;
 
-    if (pStartupInfo)
-    {
-        SIZE_T attrListSize{};
+    pStartupInfo->StartupInfo.cb = sizeof(STARTUPINFOEX);
+    // Windows Terminal's ConPTY host sets this flag even though the standard
+    // handles are populated by the pseudoconsole attribute. Some shells
+    // (notably PowerShell 7) do not process input pipes reliably without it.
+    pStartupInfo->StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    SIZE_T attrListSize{};
+    InitializeProcThreadAttributeList(nullptr, 1, 0, &attrListSize);
+    if (attrListSize == 0) return HRESULT_FROM_WIN32(GetLastError());
 
-        pStartupInfo->StartupInfo.cb = sizeof(STARTUPINFOEX);
-        pStartupInfo->StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    pStartupInfo->lpAttributeList = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(malloc(attrListSize));
+    if (!pStartupInfo->lpAttributeList) return E_OUTOFMEMORY;
 
-
-        // Get the size of the thread attribute list.
-        InitializeProcThreadAttributeList(NULL, 1, 0, &attrListSize);
-
-        // Allocate a thread attribute list of the correct size
-        pStartupInfo->lpAttributeList =
-                reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(malloc(attrListSize));
-
-        // Initialize thread attribute list
-        if (pStartupInfo->lpAttributeList
-                && InitializeProcThreadAttributeList(pStartupInfo->lpAttributeList, 1, 0, &attrListSize))
-        {
-            // Set Pseudo Console attribute
-            hr = UpdateProcThreadAttribute(
-                        pStartupInfo->lpAttributeList,
-                        0,
-                        PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE,
-                        hPC,
-                        sizeof(HPCON),
-                        NULL,
-                        NULL)
-                    ? S_OK
-                    : HRESULT_FROM_WIN32(GetLastError());
-        }
-        else
-        {
-            hr = HRESULT_FROM_WIN32(GetLastError());
-        }
+    if (!InitializeProcThreadAttributeList(pStartupInfo->lpAttributeList, 1, 0, &attrListSize)) {
+        const DWORD error = GetLastError();
+        free(pStartupInfo->lpAttributeList);
+        pStartupInfo->lpAttributeList = nullptr;
+        return HRESULT_FROM_WIN32(error);
     }
-    return hr;
+
+    if (!UpdateProcThreadAttribute(pStartupInfo->lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE,
+                                   hPC, sizeof(HPCON), nullptr, nullptr)) {
+        const DWORD error = GetLastError();
+        DeleteProcThreadAttributeList(pStartupInfo->lpAttributeList);
+        free(pStartupInfo->lpAttributeList);
+        pStartupInfo->lpAttributeList = nullptr;
+        return HRESULT_FROM_WIN32(error);
+    }
+    return S_OK;
 }
 
 ConPtyProcess::ConPtyProcess()
     : IPtyProcess()
-    , m_ptyHandler { INVALID_HANDLE_VALUE }
+    , m_ptyHandler { nullptr }
     , m_hPipeIn { INVALID_HANDLE_VALUE }
     , m_hPipeOut { INVALID_HANDLE_VALUE }
-    , m_readThread(nullptr)
+    , m_hProcess { nullptr }
+    , m_stopEvent { nullptr }
+    , m_exitNotified { false }
 {
-
 }
 
 ConPtyProcess::~ConPtyProcess()
@@ -93,188 +152,208 @@ ConPtyProcess::~ConPtyProcess()
     kill();
 }
 
-VOID NTAPI waitForExit(PVOID p, BOOLEAN b) {
-    ConPtyProcess *pThis = (ConPtyProcess*)(p);
-    emit pThis->exited();
-}
-
-bool ConPtyProcess::startProcess(const QString &shellPath,const QStringList &arguments, const QString &workingDirectory, QStringList environment, qint16 cols, qint16 rows)
+bool ConPtyProcess::startProcess(const QString &shellPath, const QStringList &arguments,
+                                 const QString &workingDirectory, QStringList environment,
+                                 qint16 cols, qint16 rows)
 {
-    if (!isAvailable())
-    {
+    if (!isAvailable()) {
         m_lastError = m_winContext.lastError();
         return false;
     }
 
-    //already running
-    if (m_ptyHandler != INVALID_HANDLE_VALUE)
+    if (m_ptyHandler != nullptr || m_reader.joinable()) {
+        m_lastError = QStringLiteral("ConPty Error: terminal is already running");
         return false;
+    }
 
-    QFileInfo fi(shellPath);
-    if (fi.isRelative() || !QFile::exists(shellPath))
-    {
-        //todo add auto-find executable in PATH env var
-        m_lastError = QString("ConPty Error: shell file path must be absolute");
+    const QFileInfo shellInfo(shellPath);
+    if (shellInfo.isRelative() || !shellInfo.isFile()) {
+        m_lastError = QStringLiteral("ConPty Error: shell file path must be absolute");
         return false;
     }
 
     m_shellPath = shellPath;
     m_size = QPair<qint16, qint16>(cols, rows);
 
-    //env
-    std::wstringstream envBlock;
-    foreach (QString line, environment)
-    {
-        envBlock << line.toStdWString() << '\0';
-    }
-    envBlock << '\0';
-    std::wstring env = envBlock.str();
-    auto envV = vectorFromString(env);
-    LPWSTR envArg = envV.empty() ? nullptr : envV.data();
+    const std::wstring application = QDir::toNativeSeparators(shellInfo.absoluteFilePath()).toStdWString();
+    std::wstring commandLine = buildCommandLine(shellInfo.absoluteFilePath(), arguments);
+    const std::wstring envBlock = buildEnvironmentBlock(environment);
+    const QString working = workingDirectory.isEmpty() ? QDir::homePath() : workingDirectory;
+    const std::wstring workingDir = QDir::toNativeSeparators(working).toStdWString();
 
-    HRESULT hr{ E_UNEXPECTED };
-
-    //  Create the Pseudo Console and pipes to it
-    hr = createPseudoConsoleAndPipes(&m_ptyHandler, &m_hPipeIn, &m_hPipeOut, cols, rows);
-
-    if (S_OK != hr)
-    {
-        m_lastError = QString("ConPty Error: CreatePseudoConsoleAndPipes fail");
+    HRESULT hr = createPseudoConsoleAndPipes(&m_ptyHandler, &m_hPipeIn, &m_hPipeOut, cols, rows);
+    if (FAILED(hr)) {
+        m_lastError = QStringLiteral("ConPty Error: CreatePseudoConsoleAndPipes failed (0x%1)")
+                          .arg(static_cast<quint32>(hr), 8, 16, QLatin1Char('0'));
+        m_ptyHandler = nullptr;
         return false;
     }
 
-    // Initialize the necessary startup info struct
     STARTUPINFOEX startupInfo{};
-    if (S_OK != initializeStartupInfoAttachedToPseudoConsole(&startupInfo, m_ptyHandler))
-    {
-        m_lastError = QString("ConPty Error: InitializeStartupInfoAttachedToPseudoConsole fail");
+    hr = initializeStartupInfoAttachedToPseudoConsole(&startupInfo, m_ptyHandler);
+    if (FAILED(hr)) {
+        m_lastError = QStringLiteral("ConPty Error: InitializeStartupInfo failed (0x%1)")
+                          .arg(static_cast<quint32>(hr), 8, 16, QLatin1Char('0'));
+        kill();
         return false;
     }
 
-    // Launch ping to emit some text back via the pipe
-    PROCESS_INFORMATION piClient{};
-    hr = CreateProcess(
-                NULL,                           // No module name - use Command Line
-                (LPWSTR)m_shellPath.toStdWString().c_str(),                         // Command Line
-                NULL,                           // Process handle not inheritable
-                NULL,                           // Thread handle not inheritable
-                FALSE,                          // Inherit handles
-                EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT,   // Creation flags
-                envArg, //NULL,                           // Use parent's environment block
-                (LPCWSTR)(workingDirectory.toStdWString().c_str()),                           // Use parent's starting directory
-                &startupInfo.StartupInfo,       // Pointer to STARTUPINFO
-                &piClient)                      // Pointer to PROCESS_INFORMATION
-            ? S_OK
-            : GetLastError();
+    const DWORD creationFlags = EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT;
+    PROCESS_INFORMATION processInfo{};
+    const BOOL created = CreateProcessW(application.c_str(), commandLine.data(), nullptr, nullptr, FALSE,
+                                        creationFlags, const_cast<wchar_t *>(envBlock.data()),
+                                        workingDir.empty() ? nullptr : workingDir.c_str(),
+                                        &startupInfo.StartupInfo, &processInfo);
 
-    if (hr != S_OK)
-    {
-        m_lastError = QString("ConPty Error: Cannot create process -> %1").arg(hr);
+    DeleteProcThreadAttributeList(startupInfo.lpAttributeList);
+    free(startupInfo.lpAttributeList);
+    startupInfo.lpAttributeList = nullptr;
+
+    if (!created) {
+        const DWORD error = GetLastError();
+        m_lastError = QStringLiteral("ConPty Error: Cannot create process (%1)").arg(error);
+        kill();
         return false;
     }
-    m_pid = piClient.dwProcessId;
 
-    HANDLE hWait = NULL;
-    RegisterWaitForSingleObject(&hWait,piClient.hThread,waitForExit,this,INFINITE,WT_EXECUTEONLYONCE);
+    CloseHandle(processInfo.hThread);
+    m_hProcess = processInfo.hProcess;
+    m_pid = processInfo.dwProcessId;
+    m_exitNotified.store(false);
+    m_stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (!m_stopEvent) {
+        m_lastError = QStringLiteral("ConPty Error: Cannot create process wait event (%1)").arg(GetLastError());
+        kill();
+        return false;
+    }
 
-//    QThread::create([this,&piClient,&startupInfo]()
-//    {
-//        qDebug() << "wait";
-//         WaitForSingleObject(piClient.hProcess, INFINITE);
-//         qDebug() << "end wait";
-////         CloseHandle(piClient.hThread);
-////         CloseHandle(piClient.hProcess);
-////         emit exited();
-//    })->start();
+    try {
+        m_waiter = std::thread(&ConPtyProcess::waitForProcess, this);
+        m_reader = std::thread(&ConPtyProcess::readLoop, this);
+    } catch (const std::system_error &error) {
+        m_lastError = QStringLiteral("ConPty Error: Cannot start reader thread: %1")
+                          .arg(QString::fromUtf8(error.what()));
+        kill();
+        return false;
+    }
 
-    //this code runned in separate thread
-    m_readThread = QThread::create([this, &piClient, &startupInfo]()
-    {
-        forever
-        {
-            //buffers
-            const DWORD BUFF_SIZE{ 512 };
-            char szBuffer[BUFF_SIZE]{};
-
-            //DWORD dwBytesWritten{};
-            DWORD dwBytesRead{};
-            BOOL fRead{ FALSE };
-
-            // Read from the pipe
-            fRead = ReadFile(m_hPipeIn, szBuffer, BUFF_SIZE, &dwBytesRead, NULL);
-            {
-                QMutexLocker locker(&m_bufferMutex);
-                m_buffer.m_readBuffer.append(szBuffer, dwBytesRead);
-                m_buffer.emitReadyRead();
-            }
-
-            if (QThread::currentThread()->isInterruptionRequested())
-                break;
-
-            QCoreApplication::processEvents();
-        }
-
-        // Now safe to clean-up client app's process-info & thread
-        CloseHandle(piClient.hThread);
-        CloseHandle(piClient.hProcess);
-
-        // Cleanup attribute list
-        DeleteProcThreadAttributeList(startupInfo.lpAttributeList);
-        //free(startupInfo.lpAttributeList);
-    });
-
-    //start read thread
-    m_readThread->start();
-
+    emit started();
     return true;
+}
+
+void ConPtyProcess::readLoop()
+{
+    char buffer[4096];
+    for (;;) {
+        DWORD bytesRead = 0;
+        const BOOL read = ReadFile(m_hPipeIn, buffer, sizeof(buffer), &bytesRead, nullptr);
+        if (bytesRead > 0) {
+            m_buffer.appendData(buffer, static_cast<qint64>(bytesRead));
+            QMetaObject::invokeMethod(this, [this] { emit m_buffer.readyRead(); }, Qt::QueuedConnection);
+        }
+        if (!read || bytesRead == 0) break;
+    }
+
+    // The output pipe closed. Let the GUI thread perform teardown and emit
+    // exactly one exit notification, whether the shell or a kill caused it.
+    QMetaObject::invokeMethod(this, [this] { finishSession(); }, Qt::QueuedConnection);
+}
+
+void ConPtyProcess::waitForProcess()
+{
+    const HANDLE waits[] = {m_hProcess, m_stopEvent};
+    const DWORD result = WaitForMultipleObjects(2, waits, FALSE, INFINITE);
+    if (result == WAIT_OBJECT_0) {
+        // The shell exited on its own. A pseudoconsole can keep its output
+        // pipe open after its client is gone, so close it from the GUI thread
+        // to wake the blocked reader and let the terminal tab close.
+        QMetaObject::invokeMethod(this, [this] { finishSession(); }, Qt::QueuedConnection);
+    }
+}
+
+void ConPtyProcess::finishSession()
+{
+    if (m_exitNotified.exchange(true)) return;
+
+    if (m_ptyHandler != nullptr) {
+        m_winContext.closePseudoConsole(m_ptyHandler);
+        m_ptyHandler = nullptr;
+    }
+    if (m_stopEvent != nullptr) SetEvent(m_stopEvent);
+
+    if (m_reader.joinable() && m_reader.get_id() != std::this_thread::get_id()) {
+        CancelSynchronousIo(reinterpret_cast<HANDLE>(m_reader.native_handle()));
+        m_reader.join();
+    }
+    if (m_waiter.joinable() && m_waiter.get_id() != std::this_thread::get_id()) {
+        m_waiter.join();
+    }
+    emit exited();
 }
 
 bool ConPtyProcess::resize(qint16 cols, qint16 rows)
 {
-    if (m_ptyHandler == nullptr)
-    {
+    if (m_ptyHandler == nullptr) {
         return false;
     }
-
-    bool res = SUCCEEDED(m_winContext.resizePseudoConsole(m_ptyHandler, {cols, rows}));
-
-    if (res)
-    {
-        m_size = QPair<qint16, qint16>(cols, rows);
+    if (FAILED(m_winContext.resizePseudoConsole(m_ptyHandler, {cols, rows}))) {
+        return false;
     }
-
-    return res;
-
+    m_size = QPair<qint16, qint16>(cols, rows);
     return true;
 }
 
 bool ConPtyProcess::kill()
 {
-    bool exitCode = false;
+    const bool wasRunning = m_ptyHandler != nullptr || m_reader.joinable() || m_waiter.joinable() ||
+                            m_hPipeIn != INVALID_HANDLE_VALUE || m_hPipeOut != INVALID_HANDLE_VALUE ||
+                            m_hProcess != nullptr || m_stopEvent != nullptr;
+    if (!wasRunning) return false;
 
-    if ( m_ptyHandler != INVALID_HANDLE_VALUE )
-    {
-        m_readThread->requestInterruption();
-        QThread::msleep(200);
-        m_readThread->quit();
-        m_readThread->deleteLater();
-        m_readThread = nullptr;
+    // Suppress the queued exited signal for a terminal we are tearing down.
+    m_exitNotified.store(true);
 
-        // Close ConPTY - this will terminate client process if running
+    if (m_ptyHandler != nullptr) {
         m_winContext.closePseudoConsole(m_ptyHandler);
+        m_ptyHandler = nullptr;
+    }
+    if (m_stopEvent != nullptr) SetEvent(m_stopEvent);
 
-        // Clean-up the pipes
-        if (INVALID_HANDLE_VALUE != m_hPipeOut) CloseHandle(m_hPipeOut);
-        if (INVALID_HANDLE_VALUE != m_hPipeIn) CloseHandle(m_hPipeIn);
-        m_pid = 0;
-        m_ptyHandler = INVALID_HANDLE_VALUE;
-        m_hPipeIn = INVALID_HANDLE_VALUE;
-        m_hPipeOut = INVALID_HANDLE_VALUE;
-
-        exitCode = true;
+    if (m_reader.joinable()) {
+        if (m_reader.get_id() != std::this_thread::get_id()) {
+            // Closing the pseudoconsole normally makes ReadFile return EOF.
+            // Cancel a still-blocked synchronous read so joining is bounded.
+            CancelSynchronousIo(reinterpret_cast<HANDLE>(m_reader.native_handle()));
+            m_reader.join();
+        }
+    }
+    if (m_waiter.joinable() && m_waiter.get_id() != std::this_thread::get_id()) {
+        m_waiter.join();
     }
 
-    return exitCode;
+    if (m_hPipeIn != INVALID_HANDLE_VALUE) {
+        CloseHandle(m_hPipeIn);
+        m_hPipeIn = INVALID_HANDLE_VALUE;
+    }
+    if (m_hPipeOut != INVALID_HANDLE_VALUE) {
+        CloseHandle(m_hPipeOut);
+        m_hPipeOut = INVALID_HANDLE_VALUE;
+    }
+    if (m_hProcess != nullptr) {
+        if (WaitForSingleObject(m_hProcess, 1000) == WAIT_TIMEOUT) {
+            TerminateProcess(m_hProcess, 1);
+            WaitForSingleObject(m_hProcess, 1000);
+        }
+        CloseHandle(m_hProcess);
+        m_hProcess = nullptr;
+    }
+    if (m_stopEvent != nullptr) {
+        CloseHandle(m_stopEvent);
+        m_stopEvent = nullptr;
+    }
+
+    m_pid = 0;
+    return true;
 }
 
 IPtyProcess::PtyType ConPtyProcess::type()
@@ -300,15 +379,24 @@ QIODevice *ConPtyProcess::notifier()
 
 QByteArray ConPtyProcess::readAll()
 {
-    QMutexLocker locker(&m_bufferMutex);
-    return m_buffer.m_readBuffer;
+    return m_buffer.takeAll();
 }
 
 qint64 ConPtyProcess::write(const QByteArray &byteArray)
 {
-    DWORD dwBytesWritten{};
-    WriteFile(m_hPipeOut, byteArray.data(), byteArray.size(), &dwBytesWritten, NULL);
-    return dwBytesWritten;
+    if (m_hPipeOut == INVALID_HANDLE_VALUE || byteArray.isEmpty()) return 0;
+    qint64 total = 0;
+    while (total < byteArray.size()) {
+        DWORD bytesWritten = 0;
+        const DWORD length = static_cast<DWORD>(qMin<qint64>(byteArray.size() - total, 65536));
+        if (!WriteFile(m_hPipeOut, byteArray.constData() + total, length, &bytesWritten, nullptr) ||
+            bytesWritten == 0) {
+            m_lastError = QStringLiteral("ConPty Error: Cannot write terminal input (%1)").arg(GetLastError());
+            break;
+        }
+        total += bytesWritten;
+    }
+    return total;
 }
 
 bool ConPtyProcess::isAvailable()
@@ -317,7 +405,7 @@ bool ConPtyProcess::isAvailable()
     return false; //very importnant! ConPty can be built, but it doesn't work if built with old sdk and Win10 < 1903
 #endif
 
-    qint32 buildNumber = QSysInfo::kernelVersion().split(".").last().toInt();
+    const qint32 buildNumber = QSysInfo::kernelVersion().split('.').last().toInt();
     if (buildNumber < CONPTY_MINIMAL_WINDOWS_VERSION)
         return false;
     return m_winContext.init();
@@ -325,7 +413,8 @@ bool ConPtyProcess::isAvailable()
 
 void ConPtyProcess::moveToThread(QThread *targetThread)
 {
-    //nothing for now...
+    Q_UNUSED(targetThread);
+    // The QIODevice notifier stays on the GUI thread; output is delivered by queued calls.
 }
 
 int ConPtyProcess::processList() const

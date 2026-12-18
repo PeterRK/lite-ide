@@ -412,13 +412,16 @@ int VTermWidgetBase::vterm_resize(int rows, int cols)
 int VTermWidgetBase::vterm_sb_pushline(int cols, const VTermScreenCell *cells)
 {
 //    qDebug() << "vterm_sb_pushline" << cols;
+    if (cols <= 0 || !cells) {
+        return 0;
+    }
     ScrollbackLine *sb = new ScrollbackLine;
     sb->cols = cols;
     sb->cells.resize(cols);
     memcpy(&sb->cells[0],cells,sizeof(cells[0])*size_t(cols));
     m_sbList.push_front(sb);
     while (m_sbList.size() > m_sbListCapacity) {
-        m_sbList.pop_back();
+        delete m_sbList.takeLast();
     }
 
     this->verticalScrollBar()->setRange(0,m_sbList.size());
@@ -437,7 +440,9 @@ int VTermWidgetBase::vterm_sb_popline(int cols, VTermScreenCell *cells)
     if (ncells > cols) {
         ncells = cols;
     }
-    memcpy(cells, &sb->cells[0], sizeof(cells[0]) * size_t(ncells));
+    if (ncells > 0) {
+        memcpy(cells, &sb->cells[0], sizeof(cells[0]) * size_t(ncells));
+    }
     if (cols > ncells) {
         memset(&cells[ncells],0,sizeof(cells[0])*size_t(cols-ncells));
     }
@@ -746,6 +751,11 @@ void VTermWidgetBase::resizeEvent(QResizeEvent *e)
     // save scroll
     int rows = (e->size().height()-m_ptOffset.y()*2) /m_cellSize.height();
     int cols = (e->size().width()-this->verticalScrollBar()->sizeHint().width() - m_ptOffset.x()*2) /m_cellSize.width();
+    // Qt emits resize events for newly parented/hidden widgets with zero or
+    // negative dimensions. libvterm computes allocation sizes from these
+    // values, so never forward an invalid terminal grid size.
+    rows = qMax(1, rows);
+    cols = qMax(1, cols);
     int oldMax = this->verticalScrollBar()->maximum();
     int oldValue = this->verticalScrollBar()->value();
 

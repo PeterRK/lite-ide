@@ -28,6 +28,7 @@
 #include <QDir>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QStandardPaths>
 #include <QDesktopServices>
 
 
@@ -165,6 +166,24 @@ QString executableAt(const QString &path, const QStringList &suffixes)
     return {};
 }
 
+QStringList pathDirectories(const QProcessEnvironment &env)
+{
+    QStringList dirs;
+    const QStringList entries = env.value("PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts);
+    for (QString dir : entries) {
+        dir = dir.trimmed();
+#ifdef Q_OS_WIN
+        // cmd.exe accepts quoted PATH entries; keep supporting them when the
+        // environment comes from a shell or a user's variable override.
+        if (dir.size() > 2 && dir.startsWith('"') && dir.endsWith('"')) {
+            dir = dir.mid(1, dir.size() - 2);
+        }
+#endif
+        if (!dir.isEmpty()) dirs.append(dir);
+    }
+    return dirs;
+}
+
 } // namespace
 
 QString FileUtil::lookPath(const QString &file, const QProcessEnvironment &env)
@@ -174,16 +193,16 @@ QString FileUtil::lookPath(const QString &file, const QProcessEnvironment &env)
     const QString name = QDir::fromNativeSeparators(file);
     if (name.contains('/')) return executableAt(name, suffixes);
 
-    const auto dirs = env.value("PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts);
-    for (QString dir : dirs) {
-#ifdef Q_OS_WIN
-        if (dir.size() > 2 && dir.startsWith('"') && dir.endsWith('"')) {
-            dir = dir.mid(1, dir.size() - 2);
-        }
-#endif
+    const auto dirs = pathDirectories(env);
+    for (const QString &dir : dirs) {
         const QString found = executableAt(QDir(dir).filePath(name), suffixes);
         if (!found.isEmpty()) return found;
     }
+    // Let Qt's platform lookup handle Windows search details too (PATHEXT
+    // normalization, 8.3 paths and executable suffix handling). Some Windows
+    // PATH entries are not found by a naive file existence loop alone.
+    const QString platformFound = QStandardPaths::findExecutable(name, dirs);
+    if (!platformFound.isEmpty()) return platformFound;
     return {};
 }
 
@@ -222,7 +241,7 @@ QString FileUtil::lookupGoSdkBin(const QString &bin, const QProcessEnvironment &
     if (QDir::fromNativeSeparators(bin).contains('/')) return lookPath(bin, env);
     const QString goroot = env.value("GOROOT");
     if (!goroot.isEmpty()) {
-        const QString tool = findExecute(QDir(goroot).filePath("bin/" + bin));
+        const QString tool = lookPathInDir(bin, QDir(goroot).filePath("bin"));
         if (!tool.isEmpty()) {
             return tool;
         }

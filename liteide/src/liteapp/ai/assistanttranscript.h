@@ -34,6 +34,7 @@ protected:
 private:
     void syncTheme();
     void clearScrollAnchor();
+    bool deferRendering() const;
     bool requestOlderHistoryAtTop();
     struct Reply {
         QTextBrowser *view;
@@ -53,6 +54,7 @@ private:
     QTimer *m_restoreScroll;
     QHash<QString, Reply> m_replies;
     QHash<QString, Activity> m_activities;
+    bool m_finishPending = false;
     bool m_prepending = false;
     bool m_canLoadOlder = false;
     bool m_handlingWheel = false;

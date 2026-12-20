@@ -126,7 +126,7 @@ AssistantTranscript::AssistantTranscript(QWidget *parent) : QScrollArea(parent),
     m_restoreScroll->setSingleShot(true);
     auto *scroll = verticalScrollBar();
     connect(m_restoreScroll, &QTimer::timeout, this, [this, scroll] {
-        if (m_scrollAnchor) {
+        if (m_scrollAnchor && !scroll->isSliderDown()) {
             m_layout->activate();
             scroll->setValue(scroll->value() + m_scrollAnchor->mapTo(viewport(), QPoint()).y() - m_anchorY);
         }
@@ -135,21 +135,30 @@ AssistantTranscript::AssistantTranscript(QWidget *parent) : QScrollArea(parent),
     connect(scroll, &QScrollBar::rangeChanged, this, [this, scroll, lastMax = 0](int, int maximum) mutable {
         const bool follow = scroll->value() >= lastMax - 1;
         lastMax = maximum;
+        if (scroll->isSliderDown()) return;
         if (m_scrollAnchor) m_restoreScroll->start(0);
         else if (follow && !m_prepending) scroll->setValue(maximum);
     });
-    connect(scroll, &QScrollBar::actionTriggered, this, [this, scroll](int action) {
+    connect(scroll, &QScrollBar::actionTriggered, this, [this](int action) {
         if (m_handlingWheel) return;
         clearScrollAnchor();
         if (action == QAbstractSlider::SliderSingleStepSub || action == QAbstractSlider::SliderPageStepSub ||
-            action == QAbstractSlider::SliderToMinimum ||
-            (action == QAbstractSlider::SliderMove && scroll->isSliderDown()))
+            action == QAbstractSlider::SliderToMinimum)
             QTimer::singleShot(0, this, [this] { requestOlderHistoryAtTop(); });
     });
     m_render = new QTimer(this);
     m_render->setSingleShot(true);
     m_render->setInterval(60);
     connect(m_render, &QTimer::timeout, this, &AssistantTranscript::renderPending);
+    connect(scroll, &QScrollBar::sliderPressed, this, [this] {
+        clearScrollAnchor();
+        m_render->stop();
+    });
+    connect(scroll, &QScrollBar::sliderReleased, this, [this] {
+        if (std::exchange(m_finishPending, false)) finishTurn();
+        else renderPending();
+        requestOlderHistoryAtTop();
+    });
     syncTheme();
 }
 
@@ -192,7 +201,7 @@ void AssistantTranscript::keyPressEvent(QKeyEvent *event)
 bool AssistantTranscript::requestOlderHistoryAtTop()
 {
     const auto *scroll = verticalScrollBar();
-    if (!m_canLoadOlder || m_prepending || scroll->value() != scroll->minimum()) return false;
+    if (!m_canLoadOlder || m_prepending || scroll->isSliderDown() || scroll->value() != scroll->minimum()) return false;
     emit olderHistoryRequested();
     return true;
 }
@@ -226,6 +235,7 @@ void AssistantTranscript::clear()
 {
     m_restoreScroll->stop();
     clearScrollAnchor();
+    m_finishPending = false;
     m_prepending = false;
     setCanLoadOlderHistory(false);
     m_render->stop();
@@ -268,7 +278,8 @@ void AssistantTranscript::prependHistory(const std::function<void()> &render)
     m_layout = currentLayout;
     if (olderLayout->count()) m_layout->insertWidget(0, page);
     else delete page;
-    if (std::any_of(m_replies.cbegin(), m_replies.cend(), [](const Reply &reply) { return reply.dirty; }))
+    if (!verticalScrollBar()->isSliderDown() &&
+        std::any_of(m_replies.cbegin(), m_replies.cend(), [](const Reply &reply) { return reply.dirty; }))
         m_render->start();
 
     m_restoreScroll->start(0);
@@ -313,18 +324,30 @@ void AssistantTranscript::userMessage(const QString &text, const QList<QPair<QSt
     m_layout->addWidget(row);
 }
 
+bool AssistantTranscript::deferRendering() const
+{
+    // Older pages use a separate layout and must be sized before restoring the anchor.
+    return verticalScrollBar()->isSliderDown() && m_layout == m_page->layout();
+}
+
 void AssistantTranscript::assistantMessage(const QString &id, const QString &text, bool complete)
 {
     auto it = m_replies.find(id);
     if (it == m_replies.end()) {
+        if (text.isEmpty()) return;
         auto *view = newTextView();
         view->setObjectName("assistantReply");
+        // Reserve the message's place without giving an empty browser a temporary height.
+        view->hide();
         m_layout->addWidget(view);
         it = m_replies.insert(id, {view, {}, false});
     }
-    if (complete && !text.isEmpty()) it->text = text;
-    else it->text += text;
-    it->dirty = true;
+    if (!text.isEmpty() && (!complete || it->text != text)) {
+        if (complete) it->text = text;
+        else it->text += text;
+        it->dirty = true;
+    }
+    if (deferRendering()) return;
     if (complete) renderPending();
     else if (!m_render->isActive()) m_render->start();
 }
@@ -333,10 +356,13 @@ void AssistantTranscript::renderPending()
 {
     for (auto &reply : m_replies) {
         if (!reply.dirty) continue;
-        reply.view->document()->setMarkdown(reply.text, QTextDocument::MarkdownFeatures(QTextDocument::MarkdownDialectGitHub) | QTextDocument::MarkdownNoHTML);
         auto *document = reply.view->document();
-        const auto colors = m_page->palette();
-        styleMarkdown(document, colors);
+        // Apply Markdown and theme colors in a single layout pass.
+        document->setLayoutEnabled(false);
+        document->setMarkdown(reply.text, QTextDocument::MarkdownFeatures(QTextDocument::MarkdownDialectGitHub) | QTextDocument::MarkdownNoHTML);
+        styleMarkdown(document, m_page->palette());
+        document->setLayoutEnabled(true);
+        reply.view->show();
         reply.dirty = false;
     }
 }
@@ -374,6 +400,10 @@ void AssistantTranscript::activity(const QString &id, const QString &title, cons
 
 void AssistantTranscript::finishTurn()
 {
+    if (deferRendering()) {
+        m_finishPending = true;
+        return;
+    }
     m_render->stop();
     renderPending();
     m_replies.clear();

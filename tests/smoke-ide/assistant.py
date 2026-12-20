@@ -46,6 +46,8 @@ def fixture():
          "keyPresent": os.getenv("DEEPSEEK_API_KEY") == "test-session-key"})
     active_thread = "thread"
     pending_steer = None
+    streamed = "more received\n\n" + "A **long** reply.\n\n" * 60
+    tail = "stream tail\n\n" + "Another paragraph.\n\n" * 10
     for line in sys.stdin:
         message = json.loads(line)
         log(message)
@@ -170,11 +172,15 @@ def fixture():
                 pending_steer = message["id"]
                 continue
             if prompt == "reject":
+                event("item/agentMessage/delta", turnId="turn", itemId="stream", delta=tail)
                 send({"id": message["id"], "error": {"code": -32601, "message": "steer unsupported"}})
                 continue
             event("item/completed", turnId="turn", item={"id": prompt, "type": "userMessage", "content": inputs})
-            event("item/completed", turnId="turn", item={"id": prompt + "-reply", "type": "agentMessage",
-                  "text": "more received" if prompt == "more" else "steered reply"})
+            if prompt == "more":
+                event("item/agentMessage/delta", turnId="turn", itemId="stream", delta=streamed)
+            else:
+                event("item/completed", turnId="turn", item={"id": prompt + "-reply", "type": "agentMessage",
+                      "text": "steered reply"})
             result = {"turnId": "turn"}
         elif method == "thread/unsubscribe":
             assert message["params"]["threadId"] == active_thread
@@ -209,6 +215,8 @@ def fixture():
                 event("item/completed", item={"id": "deep", "type": "agentMessage", "text": prompt + " reply"})
                 complete()
         if method == "turn/interrupt":
+            event("item/completed", turnId="turn", item={"id": "stream", "type": "agentMessage",
+                  "text": streamed + tail + "final paragraph"})
             complete()
             if pending_steer is not None:
                 send({"id": pending_steer, "error": {"code": -32600, "message": "turn already completed"}})

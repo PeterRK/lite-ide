@@ -445,18 +445,40 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     prompt->setPlainText("more");
     send->click();
     prompt->setPlainText("reject");
-    if (!waitUntil([&] { return send->isEnabled() && containsReply("more received"); }) ||
+    auto *scroll = history->verticalScrollBar();
+    if (!waitUntil([&] { return send->isEnabled() && containsReply("more received") && scroll->maximum() > 0; }) ||
         prompt->toPlainText() != "reject") return "steer acknowledgement overwrote a new draft";
+    scroll->setSliderDown(true);
+    const int middle = scroll->maximum() / 2;
+    scroll->setSliderPosition(middle);
     send->click();
     if (!waitUntil([&] { return send->isEnabled() && hasStatus("steer unsupported"); }) ||
         prompt->toPlainText() != "reject") return "rejected steer lost the draft or error";
+    // Give the normal streaming timer time to fire while the scroll thumb is held.
+    QEventLoop drag;
+    QTimer::singleShot(120, &drag, &QEventLoop::quit);
+    drag.exec();
+    if (containsReply("stream tail") || scroll->value() != middle) return "stream changed during scrollbar drag";
+    const int beforeFlush = scroll->maximum();
+    scroll->setSliderDown(false);
+    if (!waitUntil([&] { return containsReply("stream tail") && scroll->maximum() > beforeFlush; }) ||
+        scroll->value() != middle) return "releasing the scrollbar lost text or moved the reading position";
     prompt->setPlainText("late");
     send->click();
     if (send->isEnabled() || !stop->isEnabled()) return "cannot stop while steering";
+    scroll->setSliderDown(true);
+    scroll->setSliderPosition(scroll->maximum());
     stop->click();
     prompt->setPlainText("next draft");
     if (send->isEnabled() || stop->isEnabled()) return "stop allowed more requests";
     if (!waitUntil([&] { return provider->isEnabled(); })) return "turn did not stop";
+    if (containsReply("final paragraph")) return "turn completion interrupted the drag";
+    const int beforeFinal = scroll->maximum();
+    scroll->setSliderDown(false);
+    if (!waitUntil([&] {
+        return containsReply("final paragraph") && scroll->maximum() > beforeFinal && scroll->value() == scroll->maximum();
+    }))
+        return "releasing at the bottom lost the final message or stopped following";
     if (!send->isEnabled() || prompt->toPlainText() != "next draft" || !hasStatus("turn already completed"))
         return "late steer lost the draft or error";
     for (auto *view : history->findChildren<QTextBrowser *>("assistantUserMessage"))
@@ -514,7 +536,6 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     button(panel, "Send")->click();
     if (!waitUntil([&] { return containsReply("continued") && button(panel, "Stop")->isEnabled(); }))
         return "could not continue before loading older history";
-    auto *scroll = history->verticalScrollBar();
     const bool shortHistory = qEnvironmentVariable("LITEIDE_ASSISTANT_SHORT_HISTORY") == "1";
     if ((scroll->maximum() == scroll->minimum()) != shortHistory)
         return "unexpected scroll range in the history fixture";

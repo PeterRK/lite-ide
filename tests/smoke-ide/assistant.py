@@ -45,6 +45,7 @@ def fixture():
     log({"start": sys.argv[1:], "cwd": str(Path.cwd()),
          "keyPresent": os.getenv("DEEPSEEK_API_KEY") == "test-session-key"})
     active_thread = "thread"
+    pending_steer = None
     for line in sys.stdin:
         message = json.loads(line)
         log(message)
@@ -162,6 +163,19 @@ def fixture():
             result = {"thread": {"id": "thread"}, "approvalsReviewer": "user", "approvalPolicy": "untrusted"}
         elif method == "turn/start":
             result = {"turn": {"id": "turn"}}
+        elif method == "turn/steer":
+            inputs = message["params"]["input"]
+            prompt = inputs[0]["text"]
+            if prompt == "late":
+                pending_steer = message["id"]
+                continue
+            if prompt == "reject":
+                send({"id": message["id"], "error": {"code": -32601, "message": "steer unsupported"}})
+                continue
+            event("item/completed", turnId="turn", item={"id": prompt, "type": "userMessage", "content": inputs})
+            event("item/completed", turnId="turn", item={"id": prompt + "-reply", "type": "agentMessage",
+                  "text": "more received" if prompt == "more" else "steered reply"})
+            result = {"turnId": "turn"}
         elif method == "thread/unsubscribe":
             assert message["params"]["threadId"] == active_thread
             active_thread = "thread"
@@ -196,6 +210,9 @@ def fixture():
                 complete()
         if method == "turn/interrupt":
             complete()
+            if pending_steer is not None:
+                send({"id": pending_steer, "error": {"code": -32600, "message": "turn already completed"}})
+                pending_steer = None
     if slow_stop:
         log({"slowStop": str(Path.cwd())})
         send({"id": "obsolete-approval", "method": "item/commandExecution/requestApproval",
@@ -258,6 +275,9 @@ def run(installation, plugin, tmp):
     threads = [r["params"] for r in rows if r.get("method") == "thread/start"]
     assert [Path(t["cwd"]) for t in threads] == [project, other, project]
     assert threads[0]["model"] == "gpt-test"
+    steers = [r["params"] for r in rows if r.get("method") == "turn/steer"]
+    assert steers == [{"threadId": "thread", "expectedTurnId": "turn", "input": [{"type": "text", "text": text}]}
+                      for text in ("补充说明", "more", "reject", "late")], steers
     turns = [r["params"] for r in rows if r.get("method") == "turn/start"]
     assert turns.pop(4)["input"][0]["text"] == "project B"
     resumed = turns.pop(3)
@@ -281,7 +301,7 @@ def run(installation, plugin, tmp):
     assert (codex / "config.toml").read_bytes() == baseline
     assert "fontSize=9" in config.read_text()
     assert "test-session-key" not in config.read_text() + trace.read_text()
-    print("AI panel passed Markdown, source links, tool output, image and text file attachments, model/effort/speed, approval routing, and session checks.")
+    print("AI panel passed text steering, Markdown, source links, tool output, image and text file attachments, model/effort/speed, approval routing, and session checks.")
 
 
 if __name__ == "__main__":

@@ -3758,6 +3758,11 @@ Değiştirmek istiyor musun?</translation>
         <translation>Gönder</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="412"/>
+        <source>Add to current turn</source>
+        <translation>Mevcut isteğe ekle</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
         <source>Stop</source>
         <translation>Durdur</translation>

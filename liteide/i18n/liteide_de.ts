@@ -3946,6 +3946,11 @@ Soll es ersetzt werden?</translation>
         <translation>Senden</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="412"/>
+        <source>Add to current turn</source>
+        <translation>Zur aktuellen Anfrage hinzufügen</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
         <source>Stop</source>
         <translation>Stoppen</translation>

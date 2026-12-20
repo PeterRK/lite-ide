@@ -3953,6 +3953,11 @@ Do you want to replace it?</source>
         <translation>Отправить</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="412"/>
+        <source>Add to current turn</source>
+        <translation>Добавить к текущему запросу</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
         <source>Stop</source>
         <translation>Остановить</translation>

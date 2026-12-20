@@ -15,6 +15,8 @@ public:
     const QString &thread() const { return m_thread; }
     const QString &turn() const { return m_turn; }
     bool turning() const { return m_state == Starting || m_state == Running; }
+    bool canInterrupt() const { return m_state == Running && !m_interruptPending; }
+    bool canSteer() const { return m_state == Running && !m_interruptPending && !m_steerPending; }
 
     void disconnect()
     {
@@ -74,13 +76,20 @@ public:
         m_state = Running;
     }
 
+    void beginSteer() { m_steerPending = true; }
+    void finishSteer() { m_steerPending = false; }
+    void beginInterrupt() { m_interruptPending = true; }
+    void interruptFailed() { m_interruptPending = false; }
+
     struct Notification {
         QString method;
         QJsonObject params;
     };
     bool deferNotification(const QString &method, const QJsonObject &params)
     {
-        if (m_state != Starting && m_state != Resuming) return false;
+        // Keep tool starts live so approval requests can show the proposed changes.
+        const bool waitForSteer = m_steerPending && method != "item/started";
+        if (m_state != Starting && m_state != Resuming && !waitForSteer) return false;
         m_notifications.append({method, params});
         return true;
     }
@@ -112,6 +121,7 @@ public:
     bool completeTurn(const QString &id)
     {
         if (id.isEmpty() || m_state != Running || m_turn != id) return false;
+        m_interruptPending = false;
         m_turn.clear();
         m_state = Ready;
         return true;
@@ -119,6 +129,8 @@ public:
 
 private:
     State m_state = Offline;
+    bool m_steerPending = false;
+    bool m_interruptPending = false;
     QString m_thread;
     QString m_turn;
     QString m_resumingThread;

@@ -289,7 +289,6 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
     row->addWidget(m_picker);
     m_send = new QPushButton(QStringLiteral("↑"));
     m_send->setObjectName("assistantSend");
-    m_send->setAccessibleName(tr("Send"));
     m_stop = new QPushButton(QStringLiteral("■"));
     m_stop->setObjectName("assistantStop");
     m_stop->setToolTip(tr("Stop"));
@@ -402,18 +401,22 @@ void AssistantPanel::updateControls()
     m_connect->setVisible(m_conversation.state() == AssistantConversation::Offline && !m_workspace.isEmpty());
     m_login->setVisible(m_conversation.state() == AssistantConversation::Ready && m_loginRequired && !m_signedIn);
     m_diff->setVisible(!m_lastDiff.isEmpty());
-    m_send->setVisible(!turning);
+    const bool hasText = !m_prompt->toPlainText().trimmed().isEmpty();
+    const bool textOnly = hasText && !m_attachments->count();
     const bool unsupportedImage = !m_supportsImages && m_attachments->containsImages();
-    m_send->setEnabled(m_conversation.state() == AssistantConversation::Ready && m_modelLoaded && (!m_loginRequired || m_signedIn)
-                       && (!m_prompt->toPlainText().trimmed().isEmpty() || m_attachments->count())
-                       && !unsupportedImage && (m_conversation.thread().isEmpty() || m_sessions->isHidden()));
+    const bool canStart = m_conversation.state() == AssistantConversation::Ready && m_modelLoaded
+                          && (!m_loginRequired || m_signedIn) && (hasText || m_attachments->count())
+                          && !unsupportedImage && (m_conversation.thread().isEmpty() || m_sessions->isHidden());
+    m_send->setVisible(!turning || (textOnly && !m_conversation.turn().isEmpty()));
+    m_send->setEnabled(canStart || (textOnly && m_conversation.canSteer()));
+    m_send->setAccessibleName(turning ? tr("Add to current turn") : tr("Send"));
     m_attachFiles->setEnabled(m_conversation.state() == AssistantConversation::Ready && m_modelLoaded);
     m_attachmentRow->setVisible(m_attachments->count() > 0);
     m_attachmentRow->setEnabled(!busy);
     if (unsupportedImage) m_send->setToolTip(tr("Choose a model that supports images."));
-    else m_send->setToolTip(tr("Send") + " (Shift+Enter)");
+    else m_send->setToolTip(m_send->accessibleName() + " (Shift+Enter)");
     m_stop->setVisible(turning);
-    m_stop->setEnabled(!m_conversation.turn().isEmpty());
+    m_stop->setEnabled(m_conversation.canInterrupt());
     const bool canEditSettings = turning || m_conversation.state() == AssistantConversation::Ready;
     m_picker->setEnabled(canEditSettings && m_modelLoaded && m_model->count() > 0);
     m_picker->setNextTurn(turning);
@@ -722,6 +725,10 @@ void AssistantPanel::sendMessage()
 {
     if (!m_send->isEnabled()) return;
     const QString prompt = m_prompt->toPlainText();
+    if (m_conversation.canSteer()) {
+        steerTurn(prompt);
+        return;
+    }
     // Capture the submitted settings before thread creation can wait for the server.
     QJsonArray input = m_attachments->inputs();
     if (!prompt.trimmed().isEmpty()) input.prepend(QJsonObject{{"type", "text"}, {"text", prompt}});
@@ -796,13 +803,39 @@ void AssistantPanel::startTurn(const QString &prompt, QJsonObject params)
     });
 }
 
+void AssistantPanel::steerTurn(const QString &prompt)
+{
+    m_conversation.beginSteer();
+    updateControls();
+    const QJsonArray input{QJsonObject{{"type", "text"}, {"text", prompt}}};
+    m_client.request("turn/steer", {{"threadId", m_conversation.thread()}, {"expectedTurnId", m_conversation.turn()},
+                                    {"input", input}}, [this, prompt](const QJsonObject &result, const QString &error) {
+        const bool accepted = error.isEmpty() && result.value("turnId").toString() == m_conversation.turn();
+        if (accepted) {
+            m_history->userMessage(prompt, {});
+            if (m_prompt->toPlainText() == prompt) m_prompt->clear();
+            m_status->hide();
+        }
+        // A reply or turn/completed can arrive before the steer acknowledgement.
+        m_conversation.finishSteer();
+        replayNotifications();
+        if (!accepted) showError(error.isEmpty() ? tr("Invalid response from Codex.") : error);
+        updateControls();
+    });
+}
+
 void AssistantPanel::interrupt()
 {
-    if (m_conversation.turn().isEmpty()) return;
-    m_stop->setEnabled(false);
-    m_client.request("turn/interrupt", {{"threadId", m_conversation.thread()}, {"turnId", m_conversation.turn()}},
-                     [this](const QJsonObject &, const QString &error) {
-        if (!error.isEmpty()) { showError(error); updateControls(); }
+    if (!m_conversation.canInterrupt()) return;
+    m_conversation.beginInterrupt();
+    updateControls();
+    const auto turn = m_conversation.turn();
+    m_client.request("turn/interrupt", {{"threadId", m_conversation.thread()}, {"turnId", turn}},
+                     [this, turn](const QJsonObject &, const QString &error) {
+        if (error.isEmpty() || turn != m_conversation.turn()) return;
+        m_conversation.interruptFailed();
+        showError(error);
+        updateControls();
     });
 }
 

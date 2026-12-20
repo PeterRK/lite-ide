@@ -3962,6 +3962,11 @@ Voulez-vous le remplacer ?</translation>
         <translation>Envoyer</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="412"/>
+        <source>Add to current turn</source>
+        <translation>Ajouter à la demande en cours</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="105"/>
         <source>Stop</source>
         <translation>Arrêter</translation>

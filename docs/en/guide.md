@@ -64,6 +64,8 @@ Use the model control to choose a model and reasoning effort. Fast mode is avail
 
 Click **+** to attach source files, logs or images. To include selected code, right-click the prompt and choose **Insert editor selection**. Press **Shift+Enter** to send the message. Expand a command or file change in the transcript to see its output or diff.
 
+While a task is running, type additional instructions and click **↑** or press **Shift+Enter** to add them to the current turn. Only text is supported during a turn. If sending fails, your draft stays in the prompt. Click **■** to stop the task.
+
 ## Command-line options
 
 - `liteide [files or folders]` opens the given paths.

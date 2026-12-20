@@ -145,11 +145,12 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     };
     auto *prompt = panel->findChild<QPlainTextEdit *>("assistantPrompt");
     if (!picker || !popup || !composer || !add || !provider || !model || !speed || !history || !effort || !reviewer || !prompt) return "missing controls";
-    if (!waitUntil([&] {
+    const auto hasStatus = [panel](const QString &message) {
         for (auto *label : panel->findChildren<QLabel *>())
-            if (label->text().contains("test initialization failure")) return true;
+            if (label->isVisible() && label->text().contains(message)) return true;
         return false;
-    })) return "startup error missing from panel";
+    };
+    if (!waitUntil([&] { return hasStatus("test initialization failure"); })) return "startup error missing from panel";
     button(panel, "Connect")->click();
     if (!waitUntil([&] { return model->count() == 2 && picker->isEnabled(); })) return "missing model picker";
     auto *send = button(panel, "Send");
@@ -426,8 +427,41 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     popup->hide();
     reviewer->setCurrentIndex(reviewer->findData("never"));
     emit reviewer->activated(reviewer->currentIndex());
+    prompt->setPlainText("  \n");
+    prompt->paste();
+    if (send->isEnabled() || send->isVisible() || add->isEnabled() || attachments->count())
+        return "empty steer or attachment allowed";
+    prompt->setPlainText("补充说明");
+    if (!send->isEnabled() || !send->isVisible() || !stop->isVisible() || button(panel, "Add to current turn") != send)
+        return "missing text steering controls";
+    pressEnter(Qt::Key_Return, Qt::ShiftModifier);
+    pressEnter(Qt::Key_Return, Qt::ShiftModifier);
+    if (!waitUntil([&] { return containsReply("steered reply") && prompt->toPlainText().isEmpty(); }))
+        return "steer did not update the running turn";
+    int steers = 0;
+    for (auto *view : history->findChildren<QTextBrowser *>("assistantUserMessage"))
+        if (view->toPlainText() == "补充说明") ++steers;
+    if (steers != 1 || provider->isEnabled() || !stop->isEnabled()) return "steer duplicated or ended the turn";
+    prompt->setPlainText("more");
+    send->click();
+    prompt->setPlainText("reject");
+    if (!waitUntil([&] { return send->isEnabled() && containsReply("more received"); }) ||
+        prompt->toPlainText() != "reject") return "steer acknowledgement overwrote a new draft";
+    send->click();
+    if (!waitUntil([&] { return send->isEnabled() && hasStatus("steer unsupported"); }) ||
+        prompt->toPlainText() != "reject") return "rejected steer lost the draft or error";
+    prompt->setPlainText("late");
+    send->click();
+    if (send->isEnabled() || !stop->isEnabled()) return "cannot stop while steering";
     stop->click();
+    prompt->setPlainText("next draft");
+    if (send->isEnabled() || stop->isEnabled()) return "stop allowed more requests";
     if (!waitUntil([&] { return provider->isEnabled(); })) return "turn did not stop";
+    if (!send->isEnabled() || prompt->toPlainText() != "next draft" || !hasStatus("turn already completed"))
+        return "late steer lost the draft or error";
+    for (auto *view : history->findChildren<QTextBrowser *>("assistantUserMessage"))
+        if (view->toPlainText() == "reject" || view->toPlainText() == "late") return "failed steer in transcript";
+    prompt->clear();
     QTemporaryDir directory;
     const QString filename = directory.filePath("file image.png");
     if (!picture.save(filename)) return "cannot create picture fixture";

@@ -3,6 +3,7 @@
 #include "liteapi/liteids.h"
 
 #include <QAction>
+#include <QCheckBox>
 #include <QClipboard>
 #include <QFileDialog>
 #include <QListWidget>
@@ -23,6 +24,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QScreen>
 #include <QSlider>
 #include <QTabBar>
 #include <QSpinBox>
@@ -293,28 +295,64 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     model->setCurrentIndex(model->findData("gpt-other"));
     reviewer->setCurrentIndex(reviewer->findData("auto_review"));
     emit reviewer->activated(reviewer->currentIndex());
-    if (!waitUntil([&] { return panel->findChild<QMessageBox *>() != nullptr; })) return "missing command approval";
+    const auto pending = [panel](const QString &id) -> QDialog * {
+        for (auto *box : panel->findChildren<QDialog *>("assistantApproval")) {
+            if (box->isVisible() && box->property("requestId").toString() == id) return box;
+        }
+        return nullptr;
+    };
+    const auto fits = [](QDialog *box) {
+        auto *buttons = box->findChild<QDialogButtonBox *>();
+        if (!buttons || !box->screen()->availableGeometry().contains(box->frameGeometry())) return false;
+        for (auto role : {QDialogButtonBox::No, QDialogButtonBox::Yes}) {
+            auto *button = buttons->button(role);
+            if (!button || !button->isVisible() || !button->isEnabled() ||
+                !box->rect().contains(QRect(button->mapTo(box, QPoint()), button->size()))) return false;
+        }
+        return buttons->button(QDialogButtonBox::No)->isDefault();
+    };
+    const auto checkPreview = [&](QDialog *box, const QString &start, const QString &middle, const QString &end) {
+        auto *view = box->findChild<QPlainTextEdit *>("assistantApprovalDetails");
+        auto *full = box->findChild<QCheckBox *>();
+        if (!fits(box) || !view || !view->isReadOnly() || !full || !full->isVisible() || full->isChecked()) return false;
+        const QString preview = view->toPlainText();
+        if (!preview.contains(start) || !preview.contains("…") || preview.contains(middle) || !preview.endsWith(end))
+            return false;
+        const auto size = box->size();
+        full->click();
+        if (!waitUntil([&] { return view->verticalScrollBar()->maximum() > 0; }) || box->size() != size ||
+            !fits(box) || !view->toPlainText().contains(middle) || !view->toPlainText().endsWith(end)) return false;
+        full->click();
+        return view->toPlainText() == preview && box->size() == size && fits(box);
+    };
+    if (!waitUntil([&] { return pending("command"); })) return "missing command approval";
     QToolButton *liveTool = nullptr;
     if (!waitUntil([&] {
         liveTool = history->findChild<QToolButton *>("assistantActivity");
         return liveTool && liveTool->isVisible();
     }) || history->findChild<QToolButton *>("assistantActivityGroup"))
         return "tool calls were grouped before the turn finished";
-    auto *approval = panel->findChild<QMessageBox *>();
-    if (!approval->informativeText().contains("go test ./...") ||
-        !approval->informativeText().contains(QFileInfo(app->editorManager()->currentEditor()->filePath()).absolutePath())) return "missing approval command or project";
-    approval->button(QMessageBox::No)->click();
-    const auto pending = [panel](const QString &detail) -> QMessageBox * {
-        for (auto *box : panel->findChildren<QMessageBox *>()) {
-            if (box->isVisible() && box->informativeText().contains(detail))
-                return box;
-        }
-        return nullptr;
-    };
-    if (!waitUntil([&] { return pending("+example"); })) return "missing proposed file diff";
-    pending("+example")->button(QMessageBox::Yes)->click();
-    if (!waitUntil([&] { return pending("network"); })) return "missing permission prompt";
-    pending("network")->button(QMessageBox::No)->click();
+    auto *approval = pending("command");
+    const auto commandCwd = QFileInfo(app->editorManager()->currentEditor()->filePath()).absolutePath();
+    if (!checkPreview(approval, commandCwd + "\ngo test ./...", "<literal>", " -v")) {
+        const auto frame = approval->frameGeometry();
+        const auto screen = approval->screen()->availableGeometry();
+        return QString("invalid command approval (%1,%2 %3x%4 on %5x%6)")
+            .arg(frame.x()).arg(frame.y()).arg(frame.width()).arg(frame.height()).arg(screen.width()).arg(screen.height()).toUtf8();
+    }
+    QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+    QApplication::sendEvent(approval, &enter);
+    if (!waitUntil([&] { return pending("edit"); })) return "missing proposed file diff";
+    auto *edit = pending("edit");
+    if (!checkPreview(edit, "+example", "+middle", "+last line")) return "invalid long file approval";
+    edit->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Yes)->click();
+    if (!waitUntil([&] { return pending("perm"); })) return "missing permission prompt";
+    auto *permissions = pending("perm");
+    auto *details = permissions->findChild<QPlainTextEdit *>();
+    if (!fits(permissions) || !details || !details->toPlainText().contains("network") || permissions->findChild<QCheckBox *>())
+        return "invalid short permission approval";
+    QKeyEvent dismissPermission(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QApplication::sendEvent(permissions, &dismissPermission);
     if (!waitUntil([&] { return containsReply("hello world") && provider->isEnabled() && button(panel, "View changes")->isVisible(); }))
         return "streamed reply or diff missing";
     bool diffOk = false;
@@ -650,7 +688,7 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
         return "project switching blocked while stopping Codex";
     if (!waitUntil([&] { return recent->parentWidget()->isVisible() && add->isEnabled(); }))
         return "the last project switch did not connect";
-    if (qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+    if (pending("obsolete-approval"))
         return "approval from the previous connection appeared after switching";
     if (recent->topLevelItemCount() || containsReply("continued reply")) return "history leaked into another project";
     app->fileManager()->openEditor(first + "/main.go");

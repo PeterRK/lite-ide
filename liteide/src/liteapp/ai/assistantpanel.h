@@ -17,7 +17,7 @@ class QHBoxLayout;
 class QComboBox;
 class QTreeWidget;
 class QLabel;
-class QMessageBox;
+class QDialog;
 class QPlainTextEdit;
 class QPushButton;
 template<class T> class QFutureWatcher;
@@ -106,5 +106,5 @@ private:
     bool m_modelLoaded = false;
     QJsonArray m_models;
     QHash<QString, QString> m_fileChanges;
-    QList<QPointer<QMessageBox>> m_approvals;
+    QList<QPointer<QDialog>> m_approvals;
 };

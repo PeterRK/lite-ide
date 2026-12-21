@@ -6,6 +6,7 @@
 #include "keystore.h"
 
 #include <QAbstractItemView>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDialog>
@@ -17,7 +18,6 @@
 #include <QFutureWatcher>
 #include <QJsonDocument>
 #include <QLabel>
-#include <QMessageBox>
 #include <QMenu>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -25,6 +25,7 @@
 #include <QStylePainter>
 #include <QStyledItemDelegate>
 #include <QRegularExpression>
+#include <QScreen>
 #include <QSignalBlocker>
 #include <QTextCursor>
 #include <QTextDocumentFragment>
@@ -125,6 +126,17 @@ QString tomlString(const QString &value)
     // A JSON-quoted path also escapes quotes and backslashes in TOML basic strings.
     const auto encoded = QJsonDocument(QJsonArray{value}).toJson(QJsonDocument::Compact);
     return QString::fromUtf8(encoded.mid(1, encoded.size()-2));
+}
+
+QString approvalPreview(const QString &text)
+{
+    // Bound both multiline scripts and single commands with long arguments.
+    if (text.size() <= 600 && text.count('\n') < 10) return text;
+    auto head = text.left(400).section('\n', 0, 5);
+    auto tail = text.right(160).section('\n', -3);
+    if (!head.isEmpty() && head.back().isHighSurrogate()) head.chop(1);
+    if (!tail.isEmpty() && tail.front().isLowSurrogate()) tail.remove(0, 1);
+    return head + QStringLiteral("\n…\n") + tail;
 }
 }
 
@@ -376,7 +388,8 @@ void AssistantPanel::applyChatFont()
         "QTextBrowser#assistantReply, QTextBrowser#assistantUserMessage, QPlainTextEdit#assistantPrompt, "
         "QTreeWidget#assistantSessions, QToolButton#assistantActivity, QToolButton#assistantActivityGroup, QLabel#assistantSentFile "
         "{ font-family: \"%1\"; font-size: %2pt; } "
-        "QTextBrowser#assistantToolOutput, QPlainTextEdit#assistantDiff { font-family: \"%3\"; font-size: %2pt; }")
+        "QTextBrowser#assistantToolOutput, QPlainTextEdit#assistantDiff, QPlainTextEdit#assistantApprovalDetails "
+        "{ font-family: \"%3\"; font-size: %2pt; }")
         .arg(quotedFamily(font.family()), QString::number(font.pointSize()),
              quotedFamily(QFontDatabase::systemFont(QFontDatabase::FixedFont).family())));
     m_prompt->ensurePolished();
@@ -977,22 +990,50 @@ void AssistantPanel::approval(const QJsonValue &id, const QString &method, const
         detail = QString::fromUtf8(QJsonDocument(params.value("permissions").toObject()).toJson(QJsonDocument::Indented));
     if (detail.isEmpty())
         detail = QString::fromUtf8(QJsonDocument(params).toJson(QJsonDocument::Indented));
-    auto *box = new QMessageBox(QMessageBox::Question, tr("Codex approval"),
-                                permissions ? tr("Allow these permissions for this turn?") :
-                                command ? tr("Allow this command?") : tr("Allow these file changes?"),
-                                QMessageBox::Yes | QMessageBox::No, this);
-    box->setProperty("requestId", id.toVariant());
-    box->setTextFormat(Qt::PlainText);
     auto requestCwd = params.value("cwd").toString();
     if (QDir(requestCwd) == QDir(m_workspace)) requestCwd.clear();
-    box->setInformativeText(QStringList{m_workspace, requestCwd, detail, params.value("reason").toString(),
-                                        params.value("grantRoot").toString()}.join('\n').trimmed());
-    box->setDefaultButton(QMessageBox::No);
+    QStringList fields{m_workspace, requestCwd, detail, params.value("reason").toString(),
+                       params.value("grantRoot").toString()};
+    fields.removeAll(QString());
+    const auto text = fields.join('\n');
+    const auto preview = approvalPreview(text);
+
+    auto *box = new QDialog(this);
+    box->setObjectName("assistantApproval");
+    box->setWindowTitle(tr("Codex approval"));
+    box->setProperty("requestId", id.toVariant());
+    auto *layout = new QVBoxLayout(box);
+    auto *question = new QLabel(permissions ? tr("Allow these permissions for this turn?") :
+                                command ? tr("Allow this command?") : tr("Allow these file changes?"));
+    question->setWordWrap(true);
+    layout->addWidget(question);
+    auto *view = new QPlainTextEdit(preview);
+    view->setObjectName("assistantApprovalDetails");
+    view->setReadOnly(true);
+    view->setTabChangesFocus(true);
+    layout->addWidget(view, 1);
+    if (preview != text) {
+        auto *showFull = new QCheckBox(tr("Show full text"));
+        layout->addWidget(showFull);
+        connect(showFull, &QCheckBox::toggled, view, [view, text, preview](bool full) {
+            view->setPlainText(full ? text : preview);
+        });
+    }
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Yes | QDialogButtonBox::No);
+    layout->addWidget(buttons);
+    buttons->button(QDialogButtonBox::No)->setDefault(true);
+    buttons->button(QDialogButtonBox::No)->setFocus();
+    connect(buttons, &QDialogButtonBox::accepted, box, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, box, &QDialog::reject);
+    const auto available = screen()->availableGeometry();
+    box->resize(QSize(640, preview == text ? 240 : 380).boundedTo(available.size() * 0.8));
+    if (!available.contains(window()->frameGeometry()))
+        box->move(available.center() - box->rect().center());
     box->setAttribute(Qt::WA_DeleteOnClose);
     m_approvals.append(box);
-    connect(box, &QMessageBox::finished, this, [this, id, box, permissions, params](int decision) {
+    connect(box, &QDialog::finished, this, [this, id, box, permissions, params](int decision) {
         m_approvals.removeAll(box);
-        const bool allow = decision == QMessageBox::Yes;
+        const bool allow = decision == QDialog::Accepted;
         if (permissions)
             m_client.answer(id, {{"permissions", allow ? params.value("permissions").toObject() : QJsonObject()}, {"scope", "turn"}});
         else

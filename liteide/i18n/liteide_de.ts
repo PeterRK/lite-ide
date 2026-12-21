@@ -4006,6 +4006,11 @@ Soll es ersetzt werden?</translation>
         <translation>Codex-Freigabe</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="1016"/>
+        <source>Show full text</source>
+        <translation>Vollständigen Text anzeigen</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="539"/>
         <source>Allow these permissions for this turn?</source>
         <translation>Diese Berechtigungen für diese Runde erteilen?</translation>

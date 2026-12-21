@@ -4000,6 +4000,11 @@ Do you want to replace it?</source>
         <translation>Codex の承認</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="1016"/>
+        <source>Show full text</source>
+        <translation>全文を表示</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="539"/>
         <source>Allow these permissions for this turn?</source>
         <translation>このターンに限りこれらの権限を許可しますか？</translation>

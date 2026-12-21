@@ -4022,6 +4022,11 @@ Voulez-vous le remplacer ?</translation>
         <translation>Autorisation Codex</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="1016"/>
+        <source>Show full text</source>
+        <translation>Afficher le texte intégral</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="539"/>
         <source>Allow these permissions for this turn?</source>
         <translation>Accorder ces autorisations pour cet échange ?</translation>

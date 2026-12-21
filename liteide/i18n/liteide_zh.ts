@@ -4013,6 +4013,11 @@ Do you want to replace it?</source>
         <translation>Codex 操作确认</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="1016"/>
+        <source>Show full text</source>
+        <translation>显示全文</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="539"/>
         <source>Allow these permissions for this turn?</source>
         <translation>允许在本轮对话中使用这些权限？</translation>

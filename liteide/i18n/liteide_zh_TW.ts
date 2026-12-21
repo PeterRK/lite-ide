@@ -3998,6 +3998,11 @@ Do you want to replace it?</source>
         <translation>確認 Codex 操作</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="1016"/>
+        <source>Show full text</source>
+        <translation>顯示全文</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="539"/>
         <source>Allow these permissions for this turn?</source>
         <translation>允許在本輪對話中使用這些權限？</translation>

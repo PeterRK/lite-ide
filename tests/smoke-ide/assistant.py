@@ -56,7 +56,8 @@ def fixture():
         if not method:
             if message["id"] == "command":
                 assert message["result"]["decision"] == "decline"
-                event("item/started", item={"id": "edit", "type": "fileChange", "changes": [{"path": "main.go", "diff": "+example"}]})
+                diff = "+example\n" + "+line\n" * 35 + "+middle\n" + "+line\n" * 35 + "+last line"
+                event("item/started", item={"id": "edit", "type": "fileChange", "changes": [{"path": "main.go", "diff": diff}]})
                 send({"id": "edit", "method": "item/fileChange/requestApproval",
                       "params": {"threadId": "thread", "itemId": "edit"}})
                 continue
@@ -208,8 +209,9 @@ def fixture():
                 complete()
             if prompt == "review":
                 event("item/started", item={"id": "shell", "type": "commandExecution", "command": "ls -la"})
+                command = "go test ./... " + "x" * 2000 + "<literal>" + "y" * 2000 + " -v"
                 send({"id": "command", "method": "item/commandExecution/requestApproval",
-                      "params": {"threadId": "thread", "command": "go test ./..."}})
+                      "params": {"threadId": "thread", "command": command}})
             if prompt.startswith("File: lib/example.go"):
                 prompt = "deep"
             if prompt in ("flash", "deep"):

@@ -4013,6 +4013,11 @@ Do you want to replace it?</source>
         <translation>Подтверждение Codex</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="1016"/>
+        <source>Show full text</source>
+        <translation>Показать весь текст</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="539"/>
         <source>Allow these permissions for this turn?</source>
         <translation>Разрешить эти права на этот ход?</translation>

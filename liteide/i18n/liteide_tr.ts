@@ -3818,6 +3818,11 @@ Değiştirmek istiyor musun?</translation>
         <translation>Codex onayı</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="1016"/>
+        <source>Show full text</source>
+        <translation>Tam metni göster</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="539"/>
         <source>Allow these permissions for this turn?</source>
         <translation>Bu izinler bu tur için verilsin mi?</translation>

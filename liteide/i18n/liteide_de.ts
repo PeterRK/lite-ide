@@ -3971,6 +3971,11 @@ Soll es ersetzt werden?</translation>
         <translation>DeepSeek-API-Schlüssel in den Assistenteneinstellungen eingeben.</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="511"/>
+        <source>Codex default</source>
+        <translation>Codex-Standard</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
         <source>Connecting to Codex…</source>
         <translation>Verbindung zu Codex wird hergestellt…</translation>

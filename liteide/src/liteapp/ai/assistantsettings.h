@@ -12,6 +12,8 @@ public:
     LiteApi::IOption *create(const QString &) override;
     static QString findCodex(const QString &path);
     QString program() const;
+    QString providerOverride() const;
+    void setProviderOverride(const QString &provider);
     QString explicitApiKey() const;
     QFont chatFont() const;
     void detect(bool changedKey = false);

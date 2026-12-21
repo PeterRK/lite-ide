@@ -271,10 +271,15 @@ def run(installation, plugin, tmp):
                LITEIDE_ASSISTANT_FIXTURE=str(exe), LITEIDE_ASSISTANT_TRACE=str(trace),
                LITEIDE_SMOKE_RESULT=str(report), LITEIDE_SMOKE_ORIGINAL_COMPONENT=str(original), GOPROXY="off")
     env["PATH"] = str(tmp) + os.pathsep + env["PATH"]
-    result = subprocess.run([root / "bin/liteide", "--local-setting", project / "main.go"], env=env, cwd=project,
-                            capture_output=True, text=True, timeout=100)
-    status = report.read_text() if report.exists() else "no test report"
-    assert result.returncode == 0 and status.strip() == "passed", (status, result.stderr[-2400:])
+    def launch(folder, restore=""):
+        report.unlink(missing_ok=True)
+        env["LITEIDE_ASSISTANT_RESTORE"] = restore
+        result = subprocess.run([root / "bin/liteide", "--local-setting", folder / "main.go"], env=env, cwd=folder,
+                                capture_output=True, text=True, timeout=100)
+        status = report.read_text() if report.exists() else "no test report"
+        assert result.returncode == 0 and status.strip() == "passed", (status, result.stderr[-2400:])
+
+    launch(project)
     rows = [json.loads(line) for line in trace.read_text().splitlines()]
     starts = [r for r in rows if "start" in r]
     assert [r["keyPresent"] for r in starts] == [False, False, False, False, True, False], starts
@@ -309,6 +314,11 @@ def run(installation, plugin, tmp):
     assert turns[3]["effort"] == "high" and "approvalsReviewer" not in turns[3]
     assert turns[4]["effort"] == "low"
     assert turns[0]["serviceTierForTurn"] == "priority" and all("serviceTierForTurn" not in turn for turn in turns[3:])
+    assert "connection=chatgpt" in config.read_text()
+    launch(other, "chatgpt")
+    assert "connection=deepseek" in config.read_text()
+    launch(project, "deepseek")
+    assert "connection=" not in config.read_text()
     assert (codex / "config.toml").read_bytes() == baseline
     assert "fontSize=9" in config.read_text()
     assert "test-session-key" not in config.read_text() + trace.read_text()

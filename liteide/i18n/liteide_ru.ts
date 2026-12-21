@@ -3978,6 +3978,11 @@ Do you want to replace it?</source>
         <translation>Введите ключ API DeepSeek в настройках ИИ-ассистента.</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="511"/>
+        <source>Codex default</source>
+        <translation>По умолчанию в Codex</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
         <source>Connecting to Codex…</source>
         <translation>Подключение к Codex…</translation>

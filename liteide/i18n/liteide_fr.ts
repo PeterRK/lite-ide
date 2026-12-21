@@ -3987,6 +3987,11 @@ Voulez-vous le remplacer ?</translation>
         <translation>Saisissez une clé API DeepSeek dans les paramètres de l’assistant IA.</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="511"/>
+        <source>Codex default</source>
+        <translation>Configuration par défaut de Codex</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
         <source>Connecting to Codex…</source>
         <translation>Connexion à Codex…</translation>

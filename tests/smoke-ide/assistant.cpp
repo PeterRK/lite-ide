@@ -87,6 +87,30 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
         }
         return nullptr;
     };
+    const auto restored = qEnvironmentVariable("LITEIDE_ASSISTANT_RESTORE");
+    if (!restored.isEmpty()) {
+        if (!action()) return "assistant unavailable after restart";
+        action()->setChecked(true);
+        auto *panel = window->findChild<QWidget *>("assistantPanel");
+        if (!panel) return "assistant did not reopen";
+        auto *provider = panel->findChild<QComboBox *>("assistantConnection");
+        auto *model = panel->findChild<QComboBox *>("assistantModel");
+        if (!provider || !model || provider->currentData() != restored) return "provider not restored on startup";
+        if (restored == "chatgpt") {
+            if (!waitUntil([&] { return button(panel, "Sign in with ChatGPT")->isVisible(); }))
+                return "saved ChatGPT connection did not start";
+            provider->setCurrentIndex(provider->findData("deepseek"));
+        }
+        if (!waitUntil([&] { return model->currentData() == "deepseek-flash"; }))
+            return "DeepSeek connection did not start";
+        if (restored == "deepseek") {
+            if (provider->findData("configured") < 0) return "missing Codex default";
+            provider->setCurrentIndex(provider->findData("configured"));
+            if (!waitUntil([&] { return provider->currentData() == "chatgpt" && provider->toolTip() == "test"; }))
+                return "could not return to Codex configuration";
+        }
+        return {};
+    }
     if (action()) return "missing executable should hide the panel";
     bool settingsOk = false;
     QTimer::singleShot(0, [&] {

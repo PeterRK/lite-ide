@@ -158,7 +158,8 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
     m_connection->setObjectName("assistantConnection");
     m_connection->addItem(QStringLiteral("ChatGPT"), "chatgpt");
     m_connection->addItem(QStringLiteral("DeepSeek"), "deepseek");
-    m_connection->setCurrentIndex(-1);
+    m_providerOverride = settings->providerOverride();
+    m_connection->setCurrentIndex(m_connection->findData(m_providerOverride));
     buildProjectPicker(top);
     top->addWidget(m_connection);
     const QString selectorStyle = QStringLiteral(
@@ -347,6 +348,7 @@ AssistantPanel::AssistantPanel(AssistantSettings *settings, QWidget *parent)
         const auto selected = m_connection->currentData().toString();
         m_providerOverride = selected == "configured" || (selected == "deepseek" && m_configuredDeepSeek)
                 ? QString() : selected;
+        m_settings->setProviderOverride(m_providerOverride);
         newConversation();
         openConnection();
     });
@@ -505,6 +507,8 @@ void AssistantPanel::openConnection()
 {
     if (m_conversation.state() != AssistantConversation::Offline)
         return;
+    if (!m_providerOverride.isEmpty() && m_connection->findData("configured") < 0)
+        m_connection->addItem(tr("Codex default"), "configured");
     m_program = m_settings->program();
     if (m_program.isEmpty()) {
         showError(tr("Codex executable not found."));
@@ -599,6 +603,7 @@ void AssistantPanel::initializeConnection(const QString &version)
         if (m_providerOverride.isEmpty()) {
             // Select the effective provider without restarting the process that supplied it.
             const QSignalBlocker blocker(m_connection);
+            m_connection->removeItem(m_connection->findData("configured"));
             QString choice = "chatgpt";
             m_configuredDeepSeek = m_provider == "deepseek" || m_provider == "liteide_deepseek";
             if (m_configuredDeepSeek) {
@@ -607,9 +612,7 @@ void AssistantPanel::initializeConnection(const QString &version)
                 choice = "configured";
                 const auto provider = config.value("model_providers").toObject().value(m_provider).toObject();
                 const auto name = provider.value("name").toString(m_provider);
-                const int index = m_connection->findData(choice);
-                if (index < 0) m_connection->addItem(name, choice);
-                else m_connection->setItemText(index, name);
+                m_connection->addItem(name, choice);
             }
             m_connection->setCurrentIndex(m_connection->findData(choice));
         }
@@ -630,7 +633,7 @@ void AssistantPanel::initializeConnection(const QString &version)
                 m_signedIn = account.value("type") == "chatgpt" || account.value("type") == "chatgptAuthTokens";
                 if (m_providerOverride.isEmpty() && account.value("type") == "apiKey") {
                     const QSignalBlocker blocker(m_connection);
-                    if (m_connection->findData("configured") < 0) m_connection->addItem("OpenAI API", "configured");
+                    m_connection->addItem("OpenAI API", "configured");
                     m_connection->setCurrentIndex(m_connection->findData("configured"));
                 }
                 m_loginRequired = m_providerOverride == "chatgpt" || (account.isEmpty() && result.value("requiresOpenaiAuth").toBool(true));

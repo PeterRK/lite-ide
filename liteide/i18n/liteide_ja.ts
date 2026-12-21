@@ -3965,6 +3965,11 @@ Do you want to replace it?</source>
         <translation>AI アシスタントの設定に DeepSeek API キーを入力してください。</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="511"/>
+        <source>Codex default</source>
+        <translation>Codex の既定値</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
         <source>Connecting to Codex…</source>
         <translation>Codex に接続中…</translation>

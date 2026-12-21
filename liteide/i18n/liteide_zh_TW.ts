@@ -3963,6 +3963,11 @@ Do you want to replace it?</source>
         <translation>請在 AI 助理設定中輸入 DeepSeek API 金鑰。</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="511"/>
+        <source>Codex default</source>
+        <translation>Codex 預設設定</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
         <source>Connecting to Codex…</source>
         <translation>正在連線至 Codex…</translation>

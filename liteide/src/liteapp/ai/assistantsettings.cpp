@@ -22,6 +22,7 @@
 
 namespace {
 const auto pathSetting = "assistant/codexPath";
+const auto connectionSetting = "assistant/connection";
 const auto fontFamilySetting = "assistant/fontFamily";
 const auto fontSizeSetting = "assistant/fontSize";
 constexpr int minFontSize = 6, maxFontSize = 48;
@@ -159,7 +160,6 @@ public:
     void save() override
     {
         settings->app->settings()->setValue(pathSetting, path->text().trimmed());
-        settings->app->settings()->remove("assistant/connection");
         const bool changedKey = !key->text().trimmed().isEmpty();
         if (changedKey) {
             settings->sessionKey = key->text().trimmed();
@@ -235,6 +235,20 @@ QString AssistantSettings::findCodex(const QString &path)
 QString AssistantSettings::program() const
 {
     return findCodex(app->settings()->value(pathSetting).toString());
+}
+
+QString AssistantSettings::providerOverride() const
+{
+    const auto provider = app->settings()->value(connectionSetting).toString();
+    return provider == "chatgpt" || provider == "deepseek" ? provider : QString();
+}
+
+void AssistantSettings::setProviderOverride(const QString &provider)
+{
+    if (provider.isEmpty())
+        app->settings()->remove(connectionSetting);
+    else
+        app->settings()->setValue(connectionSetting, provider);
 }
 
 QString AssistantSettings::explicitApiKey() const

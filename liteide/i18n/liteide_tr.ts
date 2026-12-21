@@ -3783,6 +3783,11 @@ Değiştirmek istiyor musun?</translation>
         <translation>Asistan ayarlarına DeepSeek API anahtarını girin.</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="511"/>
+        <source>Codex default</source>
+        <translation>Codex varsayılanı</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
         <source>Connecting to Codex…</source>
         <translation>Codex bağlantısı kuruluyor…</translation>

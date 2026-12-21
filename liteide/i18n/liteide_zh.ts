@@ -3978,6 +3978,11 @@ Do you want to replace it?</source>
         <translation>请在 AI 助手设置中填写 DeepSeek API 密钥。</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="511"/>
+        <source>Codex default</source>
+        <translation>Codex 默认配置</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
         <source>Connecting to Codex…</source>
         <translation>正在连接 Codex…</translation>

@@ -3991,6 +3991,11 @@ Do you want to replace it?</source>
         <translation>Введіть ключ API DeepSeek у налаштуваннях ШІ-асистента.</translation>
     </message>
     <message>
+        <location filename="../src/liteapp/ai/assistantpanel.cpp" line="511"/>
+        <source>Codex default</source>
+        <translation>Типово для Codex</translation>
+    </message>
+    <message>
         <location filename="../src/liteapp/ai/assistantpanel.cpp" line="240"/>
         <source>Connecting to Codex…</source>
         <translation>З’єднання з Codex…</translation>

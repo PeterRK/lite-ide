@@ -46,8 +46,9 @@ def fixture():
          "keyPresent": os.getenv("DEEPSEEK_API_KEY") == "test-session-key"})
     active_thread = "thread"
     pending_steer = None
-    streamed = "more received\n\n" + "A **long** reply.\n\n" * 60
-    tail = "stream tail\n\n" + "Another paragraph.\n\n" * 10
+    # Cross multiple lazy text layout batches even with a small chat font.
+    streamed = "more received\n\n" + "A **long** reply.\n\n" * 240
+    tail = "stream tail\n\n" + "Another paragraph.\n\n" * 40
     for line in sys.stdin:
         message = json.loads(line)
         log(message)
@@ -66,7 +67,7 @@ def fixture():
                 continue
             assert message["result"] == {"permissions": {}, "scope": "turn"}
             event("item/completed", item={"id": "shell", "type": "commandExecution", "command": "ls -la",
-                                          "exitCode": 0, "aggregatedOutput": "tool output"})
+                                          "exitCode": 0, "aggregatedOutput": "tool output\n" * 320})
             for delta in ["**hello ", "world**"]:
                 event("item/agentMessage/delta", itemId="a", delta=delta)
             event("item/completed", item={"id": "failed", "type": "commandExecution", "command": "false",

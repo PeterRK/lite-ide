@@ -34,6 +34,7 @@ protected:
 private:
     void syncTheme();
     void clearScrollAnchor();
+    void restorePosition(QWidget *anchor, int viewportY);
     bool deferRendering() const;
     bool requestOlderHistoryAtTop();
     struct Reply {
@@ -47,6 +48,8 @@ private:
         bool failed;
     };
     void renderPending();
+    void setExpanded(QToolButton *button, QWidget *contents, bool open);
+    void settleLayout(QWidget *row);
     QTextBrowser *newTextView();
     QWidget *m_page;
     QVBoxLayout *m_layout;
@@ -54,6 +57,7 @@ private:
     QTimer *m_restoreScroll;
     QHash<QString, Reply> m_replies;
     QHash<QString, Activity> m_activities;
+    bool m_toggling = false;
     bool m_finishPending = false;
     bool m_prepending = false;
     bool m_canLoadOlder = false;

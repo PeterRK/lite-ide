@@ -35,6 +35,22 @@
 #include <functional>
 
 namespace {
+// Observe the geometry Qt actually paints without querying the document,
+// which would force lazy text layout to finish and mask intermediate frames.
+class FirstPagePaint : public QObject
+{
+public:
+    explicit FirstPagePaint(QWidget *page) { page->installEventFilter(this); }
+    int height = -1;
+
+    bool eventFilter(QObject *page, QEvent *event) override
+    {
+        if (event->type() == QEvent::Paint && height < 0)
+            height = static_cast<QWidget *>(page)->height();
+        return false;
+    }
+};
+
 bool waitUntil(const std::function<bool()> &condition)
 {
     QElapsedTimer timeout;
@@ -352,17 +368,47 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     if (tools.size() != 2 || tools.first() != liveTool || !tools.last()->text().endsWith("false") ||
         tools.first()->isVisible() || tools.last()->isVisible())
         return "completed tool group lost the call order or left a call visible";
+    // The page can be taller than its contents. Check the next row and the
+    // clicked button directly, including when the view was following the bottom.
+    const auto replyTop = [&] { return reply()->mapTo(history->widget(), QPoint()).y(); };
+    const auto screenY = [history](QWidget *widget) { return widget->mapTo(history->viewport(), QPoint()).y(); };
+    auto *scroll = history->verticalScrollBar();
+    scroll->setValue(scroll->maximum());
+    const int groupY = screenY(group);
+    const int collapsedTop = replyTop();
     group->click();
     auto *toggle = tools.first();
     if (!toggle->isVisible() || toggle->isChecked()) return "tool output should be collapsed";
+    const int groupTop = replyTop();
+    if (groupTop <= collapsedTop || screenY(group) != groupY)
+        return "expanding the tool group left stale rows or moved its button";
     if (toggle->parentWidget()->findChild<QTextBrowser *>()) return "collapsed tool output was rendered";
+    const int toggleY = screenY(toggle);
+    FirstPagePaint firstPaint(history->widget());
     toggle->click();
     auto *output = toggle->parentWidget()->findChild<QTextBrowser *>();
     if (!output || !output->isVisible() || !output->toPlainText().contains("tool output")) return "tool output missing";
+    const int expandedTop = replyTop();
+    if (expandedTop <= groupTop || screenY(toggle) != toggleY)
+        return "expanding a tool call left stale rows or moved its button";
+    if (!waitUntil([&] { return firstPaint.height >= 0; }) || firstPaint.height != history->widget()->height() ||
+        replyTop() != expandedTop || screenY(toggle) != toggleY)
+        return "long tool output changed layout after expansion";
+    toggle->click();
+    if (toggle->isChecked() || output->isVisible()) return "collapsing a tool call did not hide its output";
+    if (replyTop() != groupTop || screenY(toggle) != toggleY)
+        return "collapsing a tool call was not laid out before repaint";
+    toggle->click();
+    if (!output->isVisible() || replyTop() != expandedTop)
+        return "reopening a tool call did not restore the transcript layout";
     group->click();
     if (toggle->isVisible() || output->isVisible()) return "collapsing the tool group did not hide its calls";
+    if (replyTop() != collapsedTop || screenY(group) != groupY)
+        return "collapsing the tool group did not restore the transcript layout";
     group->click();
     if (!toggle->isVisible() || !output->isVisible()) return "reopening the tool group lost the expanded output";
+    if (replyTop() != expandedTop || screenY(group) != groupY)
+        return "reopening the tool group did not restore the transcript layout";
     if (prompt->font().pointSize() != 14) return "saved assistant font size was not loaded";
     const int chatSize = 9;
     QString chatFamily;
@@ -445,7 +491,6 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     prompt->setPlainText("more");
     send->click();
     prompt->setPlainText("reject");
-    auto *scroll = history->verticalScrollBar();
     if (!waitUntil([&] { return send->isEnabled() && containsReply("more received") && scroll->maximum() > 0; }) ||
         prompt->toPlainText() != "reject") return "steer acknowledgement overwrote a new draft";
     scroll->setSliderDown(true);
@@ -460,9 +505,11 @@ QByteArray verifyAssistant(LiteApi::IApplication *app)
     drag.exec();
     if (containsReply("stream tail") || scroll->value() != middle) return "stream changed during scrollbar drag";
     const int beforeFlush = scroll->maximum();
+    firstPaint.height = -1;
     scroll->setSliderDown(false);
-    if (!waitUntil([&] { return containsReply("stream tail") && scroll->maximum() > beforeFlush; }) ||
+    if (!waitUntil([&] { return firstPaint.height >= 0 && containsReply("stream tail") && scroll->maximum() > beforeFlush; }) ||
         scroll->value() != middle) return "releasing the scrollbar lost text or moved the reading position";
+    if (firstPaint.height != history->widget()->height()) return "streamed reply painted a partial layout";
     prompt->setPlainText("late");
     send->click();
     if (send->isEnabled() || !stop->isEnabled()) return "cannot stop while steering";

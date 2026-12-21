@@ -77,9 +77,20 @@ public:
         setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
         viewport()->setAutoFillBackground(false);
         document()->setDocumentMargin(4);
-        connect(document()->documentLayout(), &QAbstractTextDocumentLayout::documentSizeChanged,
-                this, [this](const QSizeF &size) { setFixedHeight(qCeil(size.height())); });
+        connect(document()->documentLayout(), &QAbstractTextDocumentLayout::documentSizeChanged, this, [this] {
+            // Notify nested tool rows and the page together, before the next paint.
+            for (QWidget *w = this; w && w->parentWidget() != m_scrollViewport; w = w->parentWidget()) {
+                if (w->isHidden()) break;
+                w->updateGeometry();
+            }
+        });
     }
+
+    // A long document can report partial heights while laying out its blocks.
+    // Query the full height when the parent layout actually needs it.
+    QSize sizeHint() const override { return QSize(0, qCeil(document()->size().height())); }
+    QSize minimumSizeHint() const override { return sizeHint(); }
+
 protected:
     void wheelEvent(QWheelEvent *event) override
     {
@@ -125,17 +136,14 @@ AssistantTranscript::AssistantTranscript(QWidget *parent) : QScrollArea(parent),
     m_restoreScroll = new QTimer(this);
     m_restoreScroll->setSingleShot(true);
     auto *scroll = verticalScrollBar();
-    connect(m_restoreScroll, &QTimer::timeout, this, [this, scroll] {
-        if (m_scrollAnchor && !scroll->isSliderDown()) {
-            m_layout->activate();
-            scroll->setValue(scroll->value() + m_scrollAnchor->mapTo(viewport(), QPoint()).y() - m_anchorY);
-        }
+    connect(m_restoreScroll, &QTimer::timeout, this, [this] {
+        restorePosition(m_scrollAnchor, m_anchorY);
         m_prepending = false;
     });
     connect(scroll, &QScrollBar::rangeChanged, this, [this, scroll, lastMax = 0](int, int maximum) mutable {
         const bool follow = scroll->value() >= lastMax - 1;
         lastMax = maximum;
-        if (scroll->isSliderDown()) return;
+        if (scroll->isSliderDown() || m_toggling) return;
         if (m_scrollAnchor) m_restoreScroll->start(0);
         else if (follow && !m_prepending) scroll->setValue(maximum);
     });
@@ -164,6 +172,10 @@ AssistantTranscript::AssistantTranscript(QWidget *parent) : QScrollArea(parent),
 
 bool AssistantTranscript::eventFilter(QObject *watched, QEvent *event)
 {
+    // Qt coalesces page layout requests. Sync the scrollbar in the same event
+    // so the next frame cannot paint new rows with the previous scroll range.
+    if (watched == m_page && event->type() == QEvent::LayoutRequest && isVisible())
+        settleLayout(m_page);
     if (watched == m_scrollAnchor && event->type() == QEvent::Move)
         m_restoreScroll->start(0);
     return QScrollArea::eventFilter(watched, event);
@@ -173,6 +185,13 @@ void AssistantTranscript::clearScrollAnchor()
 {
     if (m_scrollAnchor) m_scrollAnchor->removeEventFilter(this);
     m_scrollAnchor.clear();
+}
+
+void AssistantTranscript::restorePosition(QWidget *anchor, int viewportY)
+{
+    auto *scroll = verticalScrollBar();
+    if (!anchor || scroll->isSliderDown()) return;
+    scroll->setValue(anchor->mapTo(m_page, QPoint()).y() - viewportY);
 }
 
 void AssistantTranscript::wheelEvent(QWheelEvent *event)
@@ -276,8 +295,14 @@ void AssistantTranscript::prependHistory(const std::function<void()> &render)
     m_replies = std::move(replies);
     m_activities = std::move(activities);
     m_layout = currentLayout;
-    if (olderLayout->count()) m_layout->insertWidget(0, page);
-    else delete page;
+    if (olderLayout->count()) {
+        m_layout->insertWidget(0, page);
+        page->show();
+        settleLayout(page);
+        restorePosition(m_scrollAnchor, m_anchorY);
+    } else {
+        delete page;
+    }
     if (!verticalScrollBar()->isSliderDown() &&
         std::any_of(m_replies.cbegin(), m_replies.cend(), [](const Reply &reply) { return reply.dirty; }))
         m_render->start();
@@ -307,6 +332,7 @@ void AssistantTranscript::userMessage(const QString &text, const QList<QPair<QSt
         thumb->setAccessibleName(attachment.first);
         thumb->setToolTip(attachment.first);
         m_layout->addWidget(thumb, 0, Qt::AlignRight);
+        thumb->show();
     }
     if (text.isEmpty()) return;
     auto *row = new QWidget(m_page);
@@ -322,6 +348,7 @@ void AssistantTranscript::userMessage(const QString &text, const QList<QPair<QSt
     if (text.contains('\n')) view->setMaximumWidth(QWIDGETSIZE_MAX);
     layout->addWidget(view, 5);
     m_layout->addWidget(row);
+    row->show();
 }
 
 bool AssistantTranscript::deferRendering() const
@@ -384,7 +411,7 @@ void AssistantTranscript::activity(const QString &id, const QString &title, cons
                 layout->addWidget(output);
             }
             if (open) output->setPlainText(toggle->property("detail").toString());
-            if (output) output->setVisible(open);
+            if (output) setExpanded(toggle, output, open);
         });
         it = m_activities.insert(id, {toggle, m_layout->count(), failed});
         m_layout->addWidget(row);
@@ -444,6 +471,35 @@ void AssistantTranscript::finishTurn()
                               : tr("Tool calls (%1)").arg(activities.size());
     summary->setText(title);
     summary->setToolTip(title);
-    connect(summary, &QToolButton::toggled, details, &QWidget::setVisible);
+    connect(summary, &QToolButton::toggled, details, [this, summary, details](bool open) {
+        setExpanded(summary, details, open);
+    });
     m_layout->insertWidget(position, group);
+    group->show();
+}
+
+void AssistantTranscript::setExpanded(QToolButton *button, QWidget *contents, bool open)
+{
+    // A manual disclosure should keep the clicked button in place even at the bottom.
+    clearScrollAnchor();
+    const QScopedValueRollback toggling(m_toggling, true);
+    const int y = button->mapTo(viewport(), QPoint()).y();
+    contents->setVisible(open);
+    settleLayout(button->parentWidget());
+    restorePosition(button, y);
+}
+
+void AssistantTranscript::settleLayout(QWidget *row)
+{
+    // Only the changed branch needs to propagate its new size to the scroll area.
+    const int width = m_page->width();
+    QEvent request(QEvent::LayoutRequest);
+    for (int pass = 0; pass < 2; ++pass) {
+        for (auto *widget = row; widget && widget != viewport(); widget = widget->parentWidget()) {
+            if (auto *layout = widget->layout()) layout->activate();
+        }
+        QCoreApplication::sendEvent(this, &request);
+        // A scrollbar appearing or disappearing can change the text wrapping.
+        if (width == m_page->width()) break;
+    }
 }

@@ -506,6 +506,11 @@ def run(archive, plugin, directory, *, verify_release=False):
                 print(f"- Windows 8.3 path smoke test {outcome}.", file=summary)
         if label == "fresh installation":
             check_terminal_helper(executable, project)
+            # Reopen the same local profile with Terminal selected at shutdown.
+            settings_file.write_text(case_settings + "[gopls]\nusefeatures=false\n", encoding="utf-8")
+            for step in ("open", "restore"):
+                run_ide(case_launcher, settings_scope, project, case / f"terminal-{step}.txt",
+                        case_env | {"LITEIDE_SMOKE_TERMINAL": step}, f"terminal {step}", False)
     if verify_release:
         print("The archived IDE loaded QtCore from the package")
     print("Packaged LiteIDE passed Go editing, Build and Run, language service preferences, and the terminal helper")

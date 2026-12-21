@@ -40,6 +40,8 @@
 #include <QTemporaryFile>
 #include <QRegularExpression>
 #include <QApplication>
+#include <QSet>
+#include <QSignalBlocker>
 #include <QStandardPaths>
 //lite_memory_check_begin
 #if defined(WIN32) && defined(_MSC_VER) &&  defined(_DEBUG)
@@ -302,9 +304,7 @@ Terminal::Terminal(LiteApi::IApplication *app, QObject *parent) : LiteApi::ITerm
 
 
     m_toolWindowAct = m_liteApp->toolWindowManager()->addToolWindow(Qt::BottomDockWidgetArea,m_widget,"Terminal",tr("Terminal"),true,actions);
-    connect(m_toolWindowAct,SIGNAL(toggled(bool)),this,SLOT(visibilityChanged(bool)));
     connect(m_tab,SIGNAL(tabCloseRequested(int)),this,SLOT(tabCloseRequested(int)));
-    connect(m_tab,SIGNAL(currentChanged(int)),this,SLOT(tabCurrentChanged(int)));
 
     applyOption(OPTION_TERMIANL);
 
@@ -406,7 +406,6 @@ Terminal::~Terminal()
             QString dir = kv[data.pid];
             if (!dir.isEmpty()) {
                 data.dir = dir;
-                data.title = makeTitle(QFileInfo(dir).fileName());
             }
         }
         m_liteApp->settings()->setValue(key,QVariant::fromValue(data));
@@ -427,38 +426,35 @@ Terminal::~Terminal()
 
 void Terminal::openDefaultTerminal(const QString &workDir)
 {
-    m_toolWindowAct->setChecked(true);
-    if (m_cmdList.isEmpty()) return;
-
-    QString dir = QDir::cleanPath(QDir::fromNativeSeparators(workDir));
-
-    for (int i = 0; i < m_tab->count(); i++) {
-        TabInfoData data = m_tab->tabData(i).value<TabInfoData>();
-        QString pwd = getTabCurrentWorkDir(i); // check current work dir is same
-        if (data.dir == dir && pwd == dir && data.cmd == m_curName) {
-            if (!data.open) {
-                m_tab->setCurrentIndex(i);
-                return;
-            } else {
-                VTermWidget *widget = (VTermWidget*)m_tab->widget(i);
-                if (widget && widget->process()->processList() == 1) {
-                    m_tab->setCurrentIndex(i);
-                    widget->setFocus();
-                    return;
-                }
-            }
-        }
+    if (m_cmdList.isEmpty()) {
+        m_toolWindowAct->setChecked(true);
+        return;
     }
 
+    // Select the requested directory before showing the panel starts a shell.
+    const QString dir = QDir::cleanPath(QDir::fromNativeSeparators(workDir));
+    for (int i = 0; i < m_tab->count(); i++) {
+        const auto data = m_tab->tabData(i).value<TabInfoData>();
+        if (data.dir != dir || data.cmd != m_curName || getTabCurrentWorkDir(i) != dir) {
+            continue;
+        }
+        auto *widget = static_cast<VTermWidget *>(m_tab->widget(i));
+        if (data.open && widget->process()->processList() != 1) continue;
+        m_tab->setCurrentIndex(i);
+        m_toolWindowAct->setChecked(true);
+        widget->setFocus();
+        return;
+    }
+    createTerminal(dir);
+}
 
-    QString cmdName = m_curName;
-    dir = QDir::toNativeSeparators(workDir);
+void Terminal::createTerminal(const QString &dir)
+{
     VTermWidget *term = new VTermWidget(m_liteApp, m_terminalFont, m_widget);
-
-    QString title = makeTitle(QFileInfo(dir).fileName());
-    int index = m_tab->addTab(term,title,dir);
+    int index = m_tab->addTab(term,makeTitle(dir),QDir::toNativeSeparators(dir));
     m_tab->setCurrentIndex(index);
-    openTerminal(index,term,cmdName,m_loginMode,dir);
+    m_toolWindowAct->setChecked(true);
+    openTerminal(index,term,m_curName,m_loginMode,dir);
 }
 
 void Terminal::appLoaded()
@@ -467,9 +463,9 @@ void Terminal::appLoaded()
     m_liteApp->settings()->beginGroup("terminal/tabs");
     foreach(QString key,m_liteApp->settings()->childKeys()) {
         TabInfoData data = m_liteApp->settings()->value(key).value<TabInfoData>();
-        if (!data.cmd.isEmpty() && !data.title.isEmpty()) {
+        if (!data.cmd.isEmpty() && !data.dir.isEmpty()) {
             VTermWidget *widget = new VTermWidget(m_liteApp,m_terminalFont, m_widget);
-            int index = m_tab->addTab(widget,data.title,QDir::toNativeSeparators(data.dir));
+            int index = m_tab->addTab(widget,makeTitle(data.dir),QDir::toNativeSeparators(data.dir));
             data.open = false;
             m_tab->setTabData(index,QVariant::fromValue(data));
         }
@@ -478,6 +474,10 @@ void Terminal::appLoaded()
     if (m_tab->count() >= 1) {
         m_tab->setCurrentIndex(m_tab->count()-1);
     }
+    // Layout restoration can select Terminal before loaded() restores its tabs.
+    connect(m_toolWindowAct, &QAction::toggled, this, &Terminal::visibilityChanged);
+    connect(m_tab, &LiteTabWidget::currentChanged, this, &Terminal::tabCurrentChanged);
+    visibilityChanged(m_toolWindowAct->isChecked());
 }
 
 void Terminal::aboutToShowListMenu()
@@ -617,24 +617,19 @@ void Terminal::openTerminal(int index, VTermWidget *term, const QString &cmdName
     m_tab->setTabData(index,QVariant::fromValue(data));
 }
 
-QString Terminal::makeTitle(const QString &baseName) const
+QString Terminal::makeTitle(const QString &dir) const
 {
-    bool rename = false;
-    int index = 0;
+    const QString name = QFileInfo(dir).fileName();
+    const QString baseName = name.isEmpty() ? QDir::toNativeSeparators(dir) : name;
+    QSet<QString> titles;
     for (int i = 0; i < m_tab->count(); i++) {
-        QString name = m_tab->tabText(i);
-        if (name == baseName) {
-            rename = true;
-            index++;
-        }
-        if (name.startsWith(baseName+" (")) {
-            index++;
-        }
+        titles.insert(m_tab->tabText(i));
     }
-    if (!rename) {
-        return baseName;
+    QString title = baseName;
+    for (int suffix = 1; titles.contains(title); ++suffix) {
+        title = QString("%1 (%2)").arg(baseName, QString::number(suffix));
     }
-    return QString("%1 (%2)").arg(baseName).arg(index);
+    return title;
 }
 
 QString Terminal::getTabCurrentWorkDir(int index) const
@@ -665,7 +660,6 @@ bool Terminal::eventFilter(QObject *obj, QEvent *e)
 void Terminal::newTerminal()
 {
     if (m_cmdList.isEmpty()) return;
-    QString cmdName = m_curName;
     QString dir;
     LiteApi::IEditor *editor = m_liteApp->editorManager()->currentEditor();
     if (editor && !editor->filePath().isEmpty()) {
@@ -674,13 +668,7 @@ void Terminal::newTerminal()
     if (dir.isEmpty()) {
         dir = QDir::homePath();
     }
-    dir = QDir::toNativeSeparators(dir);
-    QString title = makeTitle(QFileInfo(dir).fileName());
-    VTermWidget *term = new VTermWidget(m_liteApp, m_terminalFont, m_widget);
-    int index = m_tab->addTab(term,title,QDir::toNativeSeparators(dir));
-
-    m_tab->setCurrentIndex(index);
-    openTerminal(index,term,cmdName,m_loginMode,dir);
+    createTerminal(dir);
 }
 
 void Terminal::tabLoadEnv()
@@ -698,12 +686,8 @@ void Terminal::visibilityChanged(bool b)
     }
     if (m_tab->count() == 0) {
         newTerminal();
+        return;
     }
-    QWidget *widget = m_tab->currentWidget();
-    if (widget) {
-        widget->setFocus();
-    }
-    //deploy load
     tabCurrentChanged(m_tab->currentIndex());
 }
 
@@ -793,13 +777,10 @@ void Terminal::tabCurrentChanged(int index)
 
 void Terminal::closeAllTab()
 {
+    // Removing the active tab must not start the next one during teardown.
+    const QSignalBlocker blocker(m_tab);
     for (int i = m_tab->count()-1; i >= 0; i--) {
-        VTermWidget *widget = static_cast<VTermWidget*>(m_tab->widget(i));
-        m_tab->removeTab(i);
-        if (widget) {
-            disconnect(widget,0,this,0);
-            widget->deleteLater();
-        }
+        tabCloseRequested(i);
     }
 }
 

@@ -5,8 +5,9 @@
 #include "litefindapi/litefindapi.h"
 #include "liteenvapi/liteenvapi.h"
 #include "quickopenapi/quickopenapi.h"
+#include "terminalapi/terminalapi.h"
 #include "fileutil/fileutil.h"
-#include "vterm/vtermwidgetbase.h"
+#include "vterm/vtermwidget.h"
 #include "ptyqt/core/ptyqt.h"
 
 #include <QAbstractItemView>
@@ -35,6 +36,7 @@
 #include <QPluginLoader>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QSet>
 #include <QSettings>
 #include <QStringConverter>
 #include <QTabBar>
@@ -180,6 +182,8 @@ public:
             QByteArray error;
             if (!opened)
                 error = "Go source file did not open";
+            else if (qEnvironmentVariableIsSet("LITEIDE_SMOKE_TERMINAL"))
+                error = verifyTerminalTabs(app, editor);
             else if (qEnvironmentVariableIsSet("LITEIDE_SMOKE_PROFILE")) {
                 const auto expected = qEnvironmentVariable("LITEIDE_SMOKE_PROFILE");
                 app->settings()->setValue("smoke/fallback", true);
@@ -208,6 +212,11 @@ public:
                 }
             }
             const bool written = result.open(QIODevice::WriteOnly) && result.write(report) == report.size();
+            if (written && error.isEmpty() && qEnvironmentVariableIsSet("LITEIDE_SMOKE_TERMINAL")) {
+                // A regular window close saves the panel layout and the terminal tabs.
+                app->mainWindow()->close();
+                return;
+            }
             QCoreApplication::exit(written && error.isEmpty() ? 0 : 1);
         });
         timer->start(50);
@@ -221,6 +230,41 @@ private:
         const auto *info = editor ? actions->getActionContext(editor, QStringLiteral("Editor"))->actionInfo(name)
                                   : actions->actionInfo(name);
         return info ? info->action : nullptr;
+    }
+
+    static QByteArray verifyTerminalTabs(LiteApi::IApplication *app, LiteApi::IEditor *editor)
+    {
+        auto *terminal = LiteApi::getTerminalManager(app);
+        auto *panel = action(app, "ToolWindow_Terminal");
+        auto *dock = app->mainWindow()->findChild<QDockWidget *>("side_dock_8");
+        auto *tabs = dock ? dock->findChild<QTabBar *>() : nullptr;
+        if (!terminal || !panel || !tabs) return "Terminal controls missing";
+        const bool opening = qEnvironmentVariable("LITEIDE_SMOKE_TERMINAL") == "open";
+        if (opening) {
+            const auto project = QFileInfo(editor->filePath()).dir();
+            terminal->openDefaultTerminal(project.absoluteFilePath("../library"));
+            if (tabs->count() != 1 || tabs->tabText(0) != "library")
+                return "Opening a directory started an extra default terminal";
+            for (int i = 0; i < 3; ++i) QMetaObject::invokeMethod(terminal, "newTerminal");
+            tabs->tabCloseRequested(2);
+            QMetaObject::invokeMethod(terminal, "newTerminal");
+        }
+        if (!panel->isChecked() || tabs->count() != 4 || tabs->tabText(0) != "library")
+            return "Opening or restoring the terminal panel changed the expected tabs";
+        QSet<QString> titles;
+        for (int i = 0; i < tabs->count(); ++i) titles.insert(tabs->tabText(i));
+        if (titles.size() != tabs->count()) return "Terminal tabs have duplicate titles";
+        if (!opening) {
+            int running = 0;
+            for (auto *widget : dock->findChildren<QWidget *>()) {
+                if (!widget->inherits("VTermWidget")) continue;
+                const bool started = static_cast<VTermWidget *>(widget)->isStarted();
+                if (started != widget->isVisible()) return "A restored shell did not match its tab visibility";
+                if (started) ++running;
+            }
+            if (running != 1) return "Restoring terminal tabs should start exactly one shell";
+        }
+        return {};
     }
 
     static bool completionVisible(LiteApi::ICompleter *completer, const QString &symbol)

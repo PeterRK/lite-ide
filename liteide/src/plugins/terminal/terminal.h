@@ -82,7 +82,7 @@ public:
     virtual void openDefaultTerminal(const QString &workDir);
     void openTerminal(int index, VTermWidget *term, const QString &cmdName, bool login, const QString &workdir);
     Command lookupCommand(const QString &name);
-    QString makeTitle(const QString &baseName) const;
+    QString makeTitle(const QString &dir) const;
     QString getTabCurrentWorkDir(int index) const;
     bool eventFilter(QObject *obj, QEvent *e);
     void loadEnv(int index);
@@ -105,6 +105,8 @@ public slots:
     void aboutToShowListMenu();
     void triggeredListAction(QAction* act);
     void updateFont();
+private:
+    void createTerminal(const QString &dir);
 protected:
     LiteApi::IApplication *m_liteApp;
     QWidget *m_widget;

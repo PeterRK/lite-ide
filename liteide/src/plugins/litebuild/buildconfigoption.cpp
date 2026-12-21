@@ -115,6 +115,9 @@ void BuildConfigOption::showAdvancedParameters(bool show)
     for (int row = 0; row < m_customModel->rowCount(); ++row) {
         ui->customTableView->setRowHidden(row, !show && advanced.contains(m_customModel->item(row)->data().toString()));
     }
+    // The header can size itself before the model has any visible rows.
+    ui->customTableView->resizeColumnToContents(0);
+    ui->customTableView->resizeColumnToContents(2);
 }
 
 void BuildConfigOption::save()

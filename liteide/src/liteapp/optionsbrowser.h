@@ -70,7 +70,6 @@ private:
     QList<LiteApi::IOption *> m_options;
     QMap<Category, QTreeWidgetItem *> m_categories;
     QMap<QString, QTreeWidgetItem *> m_pages;
-    QMap<QTreeWidgetItem *, QTreeWidgetItem *> m_lastChild;
     QMap<QWidget *, QList<LiteApi::IOption *>> m_pageOptions;
     QSet<LiteApi::IOption *> m_loaded;
     QSet<LiteApi::IOption *> m_changed;

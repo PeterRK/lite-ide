@@ -13,6 +13,7 @@
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QCheckBox>
+#include <QCommandLinkButton>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDockWidget>
@@ -48,6 +49,7 @@
 #include <QToolBar>
 #include <QToolTip>
 #include <QTreeView>
+#include <QTreeWidget>
 #include <QUrl>
 #include <QWidgetAction>
 #include <functional>
@@ -999,12 +1001,43 @@ private:
             }, [&](QDialog *dialog) {
                 auto *path = dialog->findChild<QLabel *>("buildFileLabel");
                 auto *table = dialog->findChild<QTableView *>("customTableView");
+                auto *tree = dialog->findChild<QTreeWidget *>("navigation");
+                auto *page = tree ? tree->currentItem() : nullptr;
                 auto *buttons = dialog->findChild<QDialogButtonBox *>("buttonBox", Qt::FindDirectChildrenOnly);
-                if (!path || path->text() != directory || !table || !table->isVisible() || !buttons) {
+                if (!path || path->text() != directory || !table || !table->isVisible() || !buttons ||
+                    !page || !page->parent()) {
+                    dialog->reject();
+                    return;
+                }
+                auto *category = page->parent();
+                const auto point = tree->visualItemRect(category).center();
+                sendMouse(tree->viewport(), point, QEvent::MouseButtonPress, Qt::NoModifier);
+                sendMouse(tree->viewport(), point, QEvent::MouseButtonRelease, Qt::NoModifier);
+                if (tree->currentItem() != category || !category->isExpanded() || table->isVisible()) {
+                    dialog->reject();
+                    return;
+                }
+                for (auto *link : dialog->findChildren<QCommandLinkButton *>()) {
+                    if (link->isVisible() && link->text() == page->text(0)) {
+                        link->click();
+                        break;
+                    }
+                }
+                if (tree->currentItem() != page || !table->isVisible()) {
                     dialog->reject();
                     return;
                 }
                 auto *model = table->model();
+                for (int row = 0; row < model->rowCount(); ++row) {
+                    if (table->isRowHidden(row)) continue;
+                    for (int column : {0, 2}) {
+                        const auto text = model->index(row, column).data().toString();
+                        if (table->columnWidth(column) < table->fontMetrics().horizontalAdvance(text)) {
+                            dialog->reject();
+                            return;
+                        }
+                    }
+                }
                 for (int row = 0; row < model->rowCount(); ++row) {
                     if (model->index(row, 0).data(Qt::UserRole + 1) != "TargetArgs") continue;
                     const auto args = model->index(row, 1);

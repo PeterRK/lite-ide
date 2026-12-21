@@ -27,8 +27,10 @@
 
 #include <QAbstractItemModel>
 #include <QComboBox>
+#include <QCommandLinkButton>
 #include <QFileInfo>
 #include <QGroupBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QScopedValueRollback>
@@ -71,12 +73,8 @@ OptionsBrowser::OptionsBrowser(QWidget *parent)
         }
         if (item->childCount()) {
             item->setExpanded(true);
-            ui->navigation->setCurrentItem(m_lastChild.value(item, item->child(0)));
-            return;
-        }
-        if (item->parent()) {
+        } else if (item->parent()) {
             item->parent()->setExpanded(true);
-            m_lastChild.insert(item->parent(), item);
         }
         ui->stackedWidget->setCurrentIndex(item->data(0, Qt::UserRole).toInt());
         loadPage(ui->stackedWidget->currentWidget());
@@ -264,6 +262,30 @@ void OptionsBrowser::createPages()
     addPage(Assistant, {}, "option/assistant", {whole("option/assistant")});
     for (auto *option : options) {
         addPage(Other, option->name(), option->mimeType(), {{option, option->widget()}});
+    }
+
+    for (auto *category : m_categories) {
+        if (!category->childCount()) continue;
+        auto *overview = new QWidget;
+        auto *layout = new QVBoxLayout(overview);
+        auto *heading = new QLabel(category->text(0));
+        auto font = heading->font();
+        font.setBold(true);
+        heading->setFont(font);
+        layout->addWidget(heading);
+        for (int i = 0; i < category->childCount(); ++i) {
+            auto *child = category->child(i);
+            auto *link = new QCommandLinkButton(child->text(0));
+            link->setIcon(QIcon());
+            link->setAutoDefault(false);
+            connect(link, &QCommandLinkButton::clicked, this, [this, child] {
+                ui->navigation->setCurrentItem(child);
+                ui->navigation->setFocus();
+            });
+            layout->addWidget(link, 0, Qt::AlignLeading);
+        }
+        layout->addStretch();
+        category->setData(0, Qt::UserRole, ui->stackedWidget->addWidget(overview));
     }
 
     ui->navigation->header()->setStretchLastSection(false);

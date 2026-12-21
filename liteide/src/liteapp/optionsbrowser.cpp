@@ -27,10 +27,8 @@
 
 #include <QAbstractItemModel>
 #include <QComboBox>
-#include <QCommandLinkButton>
 #include <QFileInfo>
 #include <QGroupBox>
-#include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QScopedValueRollback>
@@ -264,28 +262,9 @@ void OptionsBrowser::createPages()
         addPage(Other, option->name(), option->mimeType(), {{option, option->widget()}});
     }
 
+    const int emptyPage = ui->stackedWidget->addWidget(new QWidget);
     for (auto *category : m_categories) {
-        if (!category->childCount()) continue;
-        auto *overview = new QWidget;
-        auto *layout = new QVBoxLayout(overview);
-        auto *heading = new QLabel(category->text(0));
-        auto font = heading->font();
-        font.setBold(true);
-        heading->setFont(font);
-        layout->addWidget(heading);
-        for (int i = 0; i < category->childCount(); ++i) {
-            auto *child = category->child(i);
-            auto *link = new QCommandLinkButton(child->text(0));
-            link->setIcon(QIcon());
-            link->setAutoDefault(false);
-            connect(link, &QCommandLinkButton::clicked, this, [this, child] {
-                ui->navigation->setCurrentItem(child);
-                ui->navigation->setFocus();
-            });
-            layout->addWidget(link, 0, Qt::AlignLeading);
-        }
-        layout->addStretch();
-        category->setData(0, Qt::UserRole, ui->stackedWidget->addWidget(overview));
+        if (category->childCount()) category->setData(0, Qt::UserRole, emptyPage);
     }
 
     ui->navigation->header()->setStretchLastSection(false);

@@ -13,7 +13,6 @@
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QCheckBox>
-#include <QCommandLinkButton>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDockWidget>
@@ -39,6 +38,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QSettings>
+#include <QStackedWidget>
 #include <QStringConverter>
 #include <QTabBar>
 #include <QTableView>
@@ -1010,19 +1010,19 @@ private:
                     return;
                 }
                 auto *category = page->parent();
-                const auto point = tree->visualItemRect(category).center();
-                sendMouse(tree->viewport(), point, QEvent::MouseButtonPress, Qt::NoModifier);
-                sendMouse(tree->viewport(), point, QEvent::MouseButtonRelease, Qt::NoModifier);
-                if (tree->currentItem() != category || !category->isExpanded() || table->isVisible()) {
+                const auto clickItem = [tree](QTreeWidgetItem *item) {
+                    const auto point = tree->visualItemRect(item).center();
+                    sendMouse(tree->viewport(), point, QEvent::MouseButtonPress, Qt::NoModifier);
+                    sendMouse(tree->viewport(), point, QEvent::MouseButtonRelease, Qt::NoModifier);
+                };
+                clickItem(category);
+                auto *stack = dialog->findChild<QStackedWidget *>("stackedWidget", Qt::FindDirectChildrenOnly);
+                if (tree->currentItem() != category || !category->isExpanded() || table->isVisible() ||
+                    !stack || !stack->currentWidget() || stack->currentWidget()->findChild<QWidget *>()) {
                     dialog->reject();
                     return;
                 }
-                for (auto *link : dialog->findChildren<QCommandLinkButton *>()) {
-                    if (link->isVisible() && link->text() == page->text(0)) {
-                        link->click();
-                        break;
-                    }
-                }
+                clickItem(page);
                 if (tree->currentItem() != page || !table->isVisible()) {
                     dialog->reject();
                     return;
